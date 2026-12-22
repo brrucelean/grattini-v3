@@ -255,3 +255,11 @@
 .mb-foot strong { background: var(--yellow); padding: 7px 16px; border-left: 2px solid var(--ink); }
 .mb-note { gap: 10px; padding: 5px 10px; background: var(--ink); color: var(--paper); height: 30px; flex-shrink: 0; overflow: hidden; }
 .mb-note b { color: var(--yellow); letter-spacing: 1px; }
+
+/* Tratteggio nel colore del quartiere, distinto dal nero delle mosse disponibili. */
+.mb-node.is-exit .mb-face { outline: 3px solid var(--district); outline-offset: 2px; }
+.mb-node.is-exit .mb-label { background: var(--district); color: #fff9e6; padding-inline: 5px; }
+@media (prefers-reduced-motion: no-preference) {
+  .mb-ahead { animation: mbTrace .58s linear infinite; }
+  @keyframes mbTrace { to { stroke-dashoffset: -13; } }
+}

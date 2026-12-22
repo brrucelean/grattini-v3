@@ -1,3 +1,4 @@
+import { collectRisk, STOP_COUNT } from "../utils/collectRisk.js";
 import { createPortal } from "react-dom";
 import { useState, useEffect, useRef } from "react";
 import { NAIL_INFO } from "../data/nails.js";
@@ -434,7 +435,10 @@ export function ScratchCardView({ card, onDone, nailState, nailImplant=null, gra
       });
       const jollyCount = newCells.filter(c => c.scratched && c.isJolly).length;
       const isNear = Object.values(counts).some(c => c + jollyCount === card.matchNeeded - 1);
-      if (isNear && !nearWin) setNearWin(true);
+      if (isNear && !nearWin && newScratched < totalCells) {
+        setNearWin(true);
+        AudioEngine.almost();
+      }
     }
     if (newScratched >= totalCells && !sym && !winFound) stopWithLoss();
   };
@@ -576,7 +580,7 @@ export function ScratchCardView({ card, onDone, nailState, nailImplant=null, gra
       {cells.map((cell, idx) => {
         const matchCount = revealedCounts[cell.symbol] || 0;
         return (
-          <ScratchCell key={idx} cell={cell} idx={idx}
+          <ScratchCell toolId={equippedGrattatore?.id} key={idx} cell={cell} idx={idx}
             onScratch={doScratch} finished={locked} onFirstTouch={onFirstTouch}
             isWinSymbol={cell.scratched && winFound && cell.symbol === winSymbol}
             isPartialMatch={cell.scratched && !winFound && matchCount >= 2 && matchCount < card.matchNeeded}
@@ -597,6 +601,9 @@ export function ScratchCardView({ card, onDone, nailState, nailImplant=null, gra
   const reducedByRot = !finished && (nailState === "marcia" || scratchedWhileMarcia.current);
   const canScratchAll = !locked && !winFound && scratched < totalCells && !NO_MATCH_MECHANICS.has(card.mechanic);
   const missing = 13 - runningSum;
+  const remaining = totalCells - scratched;
+  const doubleCell = equippedGrattatore?.effect === "doubleCell";
+  const risk = card.mechanic === "collect" ? collectRisk(remaining, doubleCell) : 0;
 
   return (
     <div className="st-play">
@@ -614,10 +621,15 @@ export function ScratchCardView({ card, onDone, nailState, nailImplant=null, gra
         </div>
       )}
       {card.mechanic === "collect" && (
-        <div className="st-strip" data-state={hitStop ? "hot" : undefined}>
+        <div className="st-strip" data-state={hitStop || (!winFound && risk >= .5) ? "hot" : undefined}>
           <span>BOTTINO</span><b key={collected} className="k-pop">€{collected}</b>
-          <span className="st-say">{hitStop ? "STOP: hai perso tutto" : collected > 0 ? "Incassa adesso o rischia ancora" : "5 caselle su 16 sono STOP"}</span>
-          {!hitStop && !winFound && !finished && collected > 0 && <KBtn onClick={() => handleFinish(true)}>Incassa €{collected}</KBtn>}
+          <span className="st-say" aria-live="polite">
+            {hitStop ? "STOP: hai perso tutto" : winFound ? "Tutte le caselle buone!" :
+              <>{STOP_COUNT} STOP su {remaining} caselle<br/>
+                <span key={remaining} className="st-risk k-pop">Rischio {doubleCell ? "su due caselle" : "al prossimo colpo"} {Math.round(risk * 100)}%</span>
+              </>}
+          </span>
+          {!hitStop && !winFound && !finished && collected > 0 && <KBtn onClick={() => handleFinish(true)}>Incassa ora</KBtn>}
         </div>
       )}
       {card.mechanic === "doppioOnulla" && !finished && (
@@ -662,8 +674,8 @@ export function ScratchCardView({ card, onDone, nailState, nailImplant=null, gra
       {toSide(grattaMania && !finished && (
         <div className="st-note is-bad"><b>GrattaMania</b>Premio doppio. Ma ogni casella consuma un'unghia a caso.</div>
       ))}
-      {toSide(card.malus && card.malus.type !== "nailBleed" && !finished && (
-        <div className="st-note is-bad"><b>Se perdi</b>{ticketGuide(card).risk || card.malus.desc}</div>
+      {toSide(!guide.risk && card.malus && card.malus.type !== "nailBleed" && !finished && (
+        <div className="st-note is-bad"><b>Se perdi</b>{card.malus.desc}</div>
       ))}
       {toSide(extraTiles.length > 0 && (
         <div className="st-note"><b>Tessere extra</b>

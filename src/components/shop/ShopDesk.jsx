@@ -29,7 +29,7 @@ function Ticket({ card, price, rarity, can, i, onBuy, tooltip }) {
 function Goods({ id, def, price, can, onBuy, uses }) {
   return (
     <Tooltip text={`${def.name}\n${def.desc || ""}`}>
-      <button type="button" className="st-tool k-tilt k-foil" data-tilt="" data-audio="item" onClick={onBuy} disabled={!can} aria-label={`Compra ${def.name}, €${fmtMoney(price)}`}>
+      <button type="button" className="st-tool k-tilt k-foil" data-tilt="" data-audio="item" data-tool={uses ? id : undefined} onClick={onBuy} disabled={!can} aria-label={`Compra ${def.name}, €${fmtMoney(price)}`}>
         <Asset id={`item-${id}`} emoji={def.emoji} size={42} />
         <span className="nm">{def.name}</span>
         <span className="us">€{fmtMoney(price)}{uses && <small style={{ fontSize: 15, color: "#5a5340" }}> · {uses}</small>}</span>

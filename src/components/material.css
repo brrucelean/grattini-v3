@@ -1,0 +1,29 @@
+/* Le sagome degli oggetti si muovono su un piano diverso dal cartoncino. */
+[data-tool] img {
+  pointer-events:none;transform-origin:50% 80%;
+  filter:drop-shadow(1px 2px #080f202f);
+  transition:filter .13s;
+}
+[data-tool]:focus-visible {outline:3px solid #ffcf38;outline-offset:3px}
+[data-tool][data-lit] img {
+  transform:translate(calc(4px * var(--tx)),calc(-7px * var(--tl) + 2px * var(--ty)))
+    rotate(calc(var(--tx)*8deg - var(--tl)*4deg)) scale(calc(1 + .1*var(--tl)));
+  filter:drop-shadow(calc(3px - 3px * var(--tx)) calc(2px + 6px * var(--tl)) #08192e66);
+}
+[data-tool][data-lit].st-tool {z-index:5;box-shadow:0 4px #b69d68, 4px 11px #061719a8}
+[data-tool][data-lit].st-tool[aria-pressed=true] {box-shadow:0 4px #a85b1f, 0 0 0 3px #e83927, 4px 11px #061719a8}
+@keyframes touch-chime {
+  0% {transform:translate(0,4px) scale(.5);opacity:0}
+  29% {transform:translate(0,-2px) scale(1.05);opacity:1}
+  100% {transform:translate(3px,-12px) scale(.32);opacity:0}
+}
+[data-tool][data-lit]::before {
+  content:""; position:absolute; right:12%; top:13%; height:18px;width:14px;
+  pointer-events:none;z-index:6;background:#fff0a5;
+  clip-path:polygon(50% 0,64% 35%,100% 50%,64% 65%,50% 100%,36% 65%,0 50%,36% 35%);
+  animation:touch-chime .33s ease-out both;
+}
+@media (prefers-reduced-motion:reduce) {
+  [data-tool][data-lit] img {transform:none;transition:none}
+  [data-tool][data-lit]::before {display:none}
+}

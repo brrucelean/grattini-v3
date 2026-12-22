@@ -10,7 +10,7 @@ export function Pocket({ player, onEquip, onUse }) {
     <div className="pk" aria-label="In tasca">
       {player.grattatori.map((g, i) => (
         <Tooltip key={`g${i}`} text={GRATTATORE_DEFS[g.id]?.desc || g.name}>
-          <button type="button" onClick={() => onEquip(i)} aria-pressed={player.equippedGrattatore?.inventoryIdx === i}>
+          <button type="button" data-tool={g.id} data-tilt="" className="k-tilt" onClick={() => onEquip(i)} aria-pressed={player.equippedGrattatore?.inventoryIdx === i}>
             <Asset id={`item-${g.id}`} emoji={g.emoji} size={28} />{g.name}<small>×{g.usesLeft}</small>
           </button>
         </Tooltip>

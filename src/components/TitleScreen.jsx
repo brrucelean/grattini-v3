@@ -1,5 +1,6 @@
-import { useState } from "react";
-import { CARD_TYPES } from "../data/cards.js";
+import { useState, useLayoutEffect, useRef } from "react";
+import { ToolCase } from "./desk/ToolCase.jsx";
+import { CARD_TYPES, ticketGuide } from "../data/cards.js";
 import { TicketThumb } from "./TicketThumb.jsx";
 import "./title.css";
 import { ACHIEVEMENTS } from "../data/achievements.js";
@@ -18,25 +19,61 @@ const META_CARDS = [
 // Si sfogliano i tipi di carta, senza generare premi o consumare la sequenza della run.
 function Fan() {
   const [index, setIndex] = useState(2);
+  const [pinned, setPinned] = useState(false);
+  const [reading, setReading] = useState(false);
+  const stack = useRef(null);
+  const refocus = useRef(false);
+  useLayoutEffect(() => {
+    if (refocus.current) stack.current.querySelector(".pos-0")?.focus({preventScroll:true});
+    refocus.current = false;
+  }, [index]);
   const n = CARD_TYPES.length;
-  const step = delta => setIndex(i => (i + delta + n) % n);
+  const guide = ticketGuide(CARD_TYPES[index]);
+  const explain = pinned || reading;
+  const step = delta => {
+    refocus.current = stack.current.contains(document.activeElement) && document.activeElement.matches(":focus-visible");
+    setIndex(i => (i + delta + n) % n);
+  };
   return (
-    <section className="tm-fan" aria-label="Collezione biglietti">
-      <div className="tm-stack">
+    <section className="tm-fan" aria-label="Collezione biglietti"
+      onKeyDown={e=>{
+        if(e.key==="Escape"){setPinned(false);setReading(false);}
+        if(e.key==="ArrowLeft" || e.key==="ArrowRight"){
+          e.preventDefault();step(e.key==="ArrowLeft" ? -1 : 1);
+        }
+      }}>
+      <div ref={stack} className="tm-stack"
+        onPointerEnter={e=>{if(e.pointerType!=="touch")setReading(true);}}
+        onPointerLeave={()=>setReading(false)}
+        onFocus={e=>{if(e.target.matches(":focus-visible"))setReading(true);}}
+        onBlur={()=>setReading(false)}>
         {[2,1,0].map(offset => {
           const card = CARD_TYPES[(index + offset) % n];
           return <button key={card.id} className={`tm-card pos-${offset}`} data-tilt={offset ? undefined : ""}
             tabIndex={offset ? -1 : 0} aria-hidden={!!offset} aria-label={card.name + ". Sfoglia il prossimo biglietto"}
-            type="button" onClick={()=>step(offset || 1)} data-audio="card">
-            <span className="tm-face k-tilt k-foil" style={{ "--deg": 12 }}><TicketThumb card={card} width="100%" /></span>
+            type="button" data-series={(index+offset)%n} onClick={e=>{
+              if (!offset && e.nativeEvent.pointerType==="touch") setPinned(v=>!v);
+              else step(offset || 1);
+            }} data-audio="card" aria-describedby={offset ? undefined : "tm-guide"}>
+            <span className="tm-face k-tilt k-foil" style={{ "--deg": 12 }}><TicketThumb card={card} width="100%">
+              {offset===0 && <span id="tm-guide" className={"tm-guide"+(explain?" visible":"")}>
+                <span className="tm-instructions">
+                  <strong>COME SI VINCE</strong>
+                  <span>{guide.how}</span>
+                  {guide.risk && <em>{guide.risk}</em>}
+                </span>
+              </span>}
+            </TicketThumb></span>
           </button>;
         })}
       </div>
       <div className="tm-pager">
-        <button type="button" aria-label="Biglietto precedente" onClick={()=>step(-1)}>◀</button>
+        <button type="button" data-audio="card" data-series={(index+n-1)%n} aria-label="Biglietto precedente" onClick={()=>step(-1)}>◀</button>
         <span aria-live="polite">{CARD_TYPES[index].name} &nbsp; {String(index+1).padStart(2,"0")}/{n}</span>
-        <button type="button" aria-label="Biglietto successivo" onClick={()=>step(1)}>▶</button>
+        <button type="button" data-audio="card" data-series={(index+1)%n} aria-label="Biglietto successivo" onClick={()=>step(1)}>▶</button>
       </div>
+      <button className="tm-read" type="button" aria-pressed={pinned} aria-controls="tm-guide"
+        data-audio="card" onClick={()=>setPinned(v=>!v)}>{pinned?"Nascondi regole":"Come si vince?"}</button>
     </section>
   );
 }
@@ -55,6 +92,7 @@ export function TitleScreen({
   onOpenPedine,
   onOpenSettings,
 }) {
+  const [tools, setTools] = useState(false);
   const cedola = CEDOLE.find(c => c.id === activeCedola);
   const counts = {
     trophies: [Object.keys(achievements || {}).length, ACHIEVEMENTS.length],
@@ -70,7 +108,8 @@ export function TitleScreen({
   };
 
   return (
-    <main className="tm" style={{fontFamily:FONT}} aria-label="Grattini">
+    <>
+    <main inert={tools ? "" : undefined} className="tm" style={{fontFamily:FONT}} aria-label="Grattini">
       <header className="tm-rail">
         <span><b>T</b> TABACCHI CLANDESTINI</span>
         <span>RICEVITORIA DELLA FORTUNA</span>
@@ -97,6 +136,12 @@ export function TitleScreen({
         <Fan/>
       </div>
       <nav className="tm-stubs" aria-label="Archivio">
+        <button type="button" onClick={()=>setTools(true)} data-audio="item" aria-haspopup="dialog" aria-expanded={tools}>
+          <svg width="26" height="26" viewBox="0 0 16 16" aria-hidden="true" fill="currentColor">
+            <path fillRule="evenodd" d="M1 4h3V2h8v2h3v10H1zM6 3v1h4V3zM2 7v1h4v2h4V8h4V7z"/>
+          </svg>
+          GRATTATORI
+        </button>
         {META_CARDS.map(({key,label,path})=>{
           const [current, total] = counts[key];
           const value = key === "stats" ? Math.round(current / (total || 1) * 100) + "% VINTE" : current + " / " + total;
@@ -108,5 +153,7 @@ export function TitleScreen({
       </nav>
       <footer>SPAZIO PER COMINCIARE &nbsp; · &nbsp; I PROGRESSI RESTANO SU QUESTO DISPOSITIVO</footer>
     </main>
+    {tools && <ToolCase onClose={()=>setTools(false)} />}
+    </>
   );
 }

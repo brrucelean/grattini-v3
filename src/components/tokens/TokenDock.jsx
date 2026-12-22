@@ -25,7 +25,7 @@ export function TokenDock({ tokens, canSwap = false }) {
           if (!id) return <div key={`empty-${idx}`} className="sh-token is-empty">Posto libero</div>;
           return (
             <Tooltip key={id} text={`${TOKENS[id].name}\n${TOKENS[id].pro}\nClicca per la scheda.`}>
-              <button type="button" className={`sh-token k-tilt k-foil${idx === 0 ? " is-on" : ""}`} data-tilt="" draggable={canSwap}
+              <button type="button" className={`sh-token k-tilt k-foil${idx === 0 ? " is-on" : ""}`} data-tilt="" data-audio="coin" draggable={canSwap}
                 onDragStart={e => {
                   e.dataTransfer.effectAllowed = "move";
                   e.dataTransfer.setData("text/token", id);

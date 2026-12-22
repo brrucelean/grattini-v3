@@ -13,7 +13,7 @@ export function useSpacebarShortcut({ screen, startGame, handlePreScratch, enter
     if (screen === "gameOver" || screen === "victory") { setScreen("title"); return; }
   };
   useEffect(() => {
-    const onKey = (e) => { if (e.code !== "Space") return; e.preventDefault(); globalSpaceRef.current?.(); };
+    const onKey = (e) => { if (e.code !== "Space" || e.defaultPrevented || e.target.closest?.('button,input,[role="dialog"]')) return; e.preventDefault(); globalSpaceRef.current?.(); };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);

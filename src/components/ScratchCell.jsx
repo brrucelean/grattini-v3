@@ -44,10 +44,11 @@ function inkFor(sym = "") {
   return PRINT_INKS[h % PRINT_INKS.length];
 }
 
-export function ScratchCell({ cell, idx, onScratch, finished, isWinSymbol, isPartialMatch, ambidestri=false, bloodMode=false, isBloody=false, themeColor=null, blocked=false, onBlockedAttempt=null, fill=false, winTier=1, printSkin=false, onFirstTouch=null }) {
+export function ScratchCell({ toolId, cell, idx, onScratch, finished, isWinSymbol, isPartialMatch, ambidestri=false, bloodMode=false, isBloody=false, themeColor=null, blocked=false, onBlockedAttempt=null, fill=false, winTier=1, printSkin=false, onFirstTouch=null }) {
   const canvasRef = useRef(null);
   const rootRef = useRef(null);
   const drawing = useRef(false);
+  const lastStroke = useRef(null);
   const revealed = useRef(cell.scratched);
   const scratchTicks = useRef(0); // throttle del check getImageData (costoso su mobile)
   const touched = useRef(false); // primo tocco già segnalato a onFirstTouch
@@ -161,9 +162,14 @@ export function ScratchCell({ cell, idx, onScratch, finished, isWinSymbol, isPar
     ctx.arc(x, y, 32, 0, Math.PI*2);
     if (ambidestri) { ctx.arc(x + 36, y - 10, 28, 0, Math.PI*2); }
     ctx.fill();
-    AudioEngine.scratch();
+    const now = performance.now(), prev = lastStroke.current;
+    const dx = prev ? x-prev.x : 0, dy = prev ? y-prev.y : 0;
+    const speed = prev && now - prev.t < 110
+      ? Math.min(1, Math.hypot(dx,dy) / Math.max(5,now-prev.t) * 1.5) : .42;
+    lastStroke.current = { x,y,t:now };
+    AudioEngine.scratch(speed,toolId);
     Haptics.scratch();
-    ParticleSystem.spawn(clientX, clientY, 9, bloodMode);
+    ParticleSystem.spawn(clientX, clientY, 2 + Math.round(8*speed), bloodMode);
     // Check how much is scratched — getImageData è costoso, throttle a 1 ogni 3
     // chiamate (su mobile il touchmove spara decine di eventi/secondo).
     scratchTicks.current += 1;
@@ -336,11 +342,11 @@ export function ScratchCell({ cell, idx, onScratch, finished, isWinSymbol, isPar
             cursor: finished ? "default" : "inherit",
             touchAction:"none",
           }}
-          onMouseDown={(e)=>{ drawing.current=true; doScratch(e); }}
+          onMouseDown={(e)=>{ lastStroke.current=null; drawing.current=true; doScratch(e); }}
           onMouseUp={()=>{ drawing.current=false; }}
           onMouseLeave={()=>{ drawing.current=false; }}
           onMouseMove={(e)=>{ if(drawing.current) doScratch(e); }}
-          onTouchStart={(e)=>{ e.preventDefault(); drawing.current=true; doScratch(e); }}
+          onTouchStart={(e)=>{ e.preventDefault(); lastStroke.current=null; drawing.current=true; doScratch(e); }}
           onTouchMove={(e)=>{ e.preventDefault(); doScratch(e); }}
           onTouchEnd={()=>{ drawing.current=false; }}
         />

@@ -1,3 +1,4 @@
+import { toolSounds, playTouch, noiseBand, timbreFor } from "./utils/touchSound.js";
 import { prefersReducedMotion } from "./utils/motion.js";
 import { emitFx } from "./utils/fx.js";
 
@@ -130,8 +131,26 @@ export const AudioEngine = (() => {
     } catch {}
   };
 
+  // Le entrate in una fila hanno attacchi corti, con meno volume se ravvicinate.
+  let lastStrike = -Infinity;
+  function strike(sound, pan = 0, level = 1) {
+    if (!masterVolume || !sound) return;
+    try {
+      const ac = getCtx();
+      // Un browser può richiedere un clic prima di riprodurre audio.
+      // Evita di accodare hover che partirebbero insieme allo sblocco.
+      if (ac.state !== "running") return;
+      const gap = ac.currentTime - lastStrike;
+      if (gap < .018) return;
+      lastStrike = ac.currentTime;
+      const intensity = level * (gap < .085 ? .76 : 1);
+      playTouch(ac, getMaster(), sound, intensity, pan);
+      playNoise({duration:.026, volume:.018*intensity, frequency:noiseBand(sound.family)});
+    } catch { /* Il gioco funziona anche senza Web Audio. */ }
+  }
+
   return {
-    scratch: () => {
+    scratch: (speed = .5, toolId) => {
       if (!mayPlay("scratch", 38)) return;
       if (masterVolume === 0) return;
       try {
@@ -139,8 +158,11 @@ export const AudioEngine = (() => {
         const src = ac.createBufferSource();
         src.buffer = getScratchBuffer();
         const filt = ac.createBiquadFilter();
-        filt.type = "bandpass"; filt.frequency.value = 2500 + Math.random()*2000; filt.Q.value = 0.5;
-        const gain = ac.createGain(); gain.gain.value = 0.20;
+        filt.type = "bandpass"; const energy = Math.max(0, Math.min(1, speed));
+        filt.frequency.value = 1150 + noiseBand(timbreFor(toolId)) * .64 + 1700 * energy + Math.random()*240;
+        filt.Q.value = 0.6;
+        const gain = ac.createGain(); gain.gain.setValueAtTime(.085 + .14 * energy, ac.currentTime);
+        gain.gain.exponentialRampToValueAtTime(.001, ac.currentTime + .075);
         src.connect(filt); filt.connect(gain); gain.connect(getMaster());
         src.start(); src.stop(ac.currentTime + 0.09);
       } catch(e) {}
@@ -153,6 +175,17 @@ export const AudioEngine = (() => {
       [330,220,150].forEach((f,i) => setTimeout(()=>playTone(f,0.22,"sawtooth",0.06), i*115));
     },
     // UI tattile: carta/plastica morbida, non bleeps da menu generico.
+    almost: () => {
+      if (!masterVolume || !mayPlay("almost", 240)) return;
+      playTone(523.25,.12,"sine",.044);
+      playTone(783.99,.18,"sine",.038,.073);
+    },
+    toolNote: (id, pan = 0) => strike(toolSounds[id], pan),
+    paperNote: (index = 0) => {
+      if (!mayPlay("paper", 48)) return;
+      strike({hz:[392,440,523,587,659][index % 5], family:"paper"}, 0, .66);
+      if (ctx?.state === "running") playNoise({duration:.065,volume:.017,frequency:1360,q:.45});
+    },
     hover: () => {
       if (!mayPlay("hover", 85)) return;
       playTone(1180 + Math.random()*90, .018, "sine", .018);
@@ -508,18 +541,35 @@ export const AudioEngine = (() => {
       if (uiCleanup || typeof document === "undefined") return uiCleanup;
       const interactive = 'button:not(:disabled), [role="button"], [data-audio-interactive="true"]';
       const unlock = () => AudioEngine.init();
-      const over = (e) => {
-        if (e.pointerType === "touch") return;
-        const el = e.target.closest?.(interactive);
-        if (!el || el.contains(e.relatedTarget)) return;
-        AudioEngine.hover();
+      const soundFor = (el, clientX) => {
+        if (el.dataset.tool) {
+          const pan = Number.isFinite(clientX) ? clientX / window.innerWidth - .5 : 0;
+          AudioEngine.toolNote(el.dataset.tool, pan);
+        } else if (el.dataset.audio === "card") AudioEngine.paperNote(+el.dataset.series || 0);
+        else if (el.dataset.audio === "nail") AudioEngine.nailTap(el.dataset.audioVariant);
+        else if (el.dataset.audio === "coin") strike({hz:880, family:"coin"},0,.55);
+        else if (el.dataset.audio !== "none") AudioEngine.hover();
       };
-      const focus = (e) => { if (e.target.closest?.(interactive)) AudioEngine.hover(); };
+      const over = (e) => {
+        if (e.pointerType === "touch" || (navigator.userActivation?.hasBeenActive === false && ctx?.state !== "running")) return;
+        const el = e.target.closest?.(interactive + ",[data-tool]");
+        if (!el || el.contains(e.relatedTarget)) return;
+        soundFor(el,e.clientX);
+      };
+      const focus = (e) => {
+        const el = e.target.closest?.(interactive);
+        if (el?.matches(":focus-visible")) soundFor(el);
+      };
       const down = (e) => {
         unlock();
         const el = e.target.closest?.(interactive);
         if (!el || el.classList.contains("btn-ui")) return;
         const family = el.dataset.audio;
+        if (el.dataset.tool) {
+          if (e.pointerType === "touch" || el.dataset.audition !== undefined) soundFor(el,e.clientX);
+          else AudioEngine.itemTap();
+          return;
+        }
         if (family === "none") return;
         if (family === "nail") AudioEngine.nailTap(el.dataset.audioVariant);
         else if (family === "card") AudioEngine.cardTap();

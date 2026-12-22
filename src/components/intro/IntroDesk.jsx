@@ -1,3 +1,4 @@
+import { fmtMoney } from "../../utils/money.js";
 import { FONT } from "../../data/theme.js";
 import { msgPlainText } from "../../utils/message.js";
 import { KBtn, Typed, useTyped } from "../kit/Kit.jsx";
@@ -15,6 +16,7 @@ function Carmelo({ line }) {
 }
 
 export function IntroDesk({ messages, cards, prizes, onScratch, onRefuse, onPocket }) {
+  const best = Math.max(0, ...prizes.map(p => p.prize));
   const choosing = cards.length === 0 && prizes.length >= 3;
   const line = messages.slice(choosing ? -2 : -1).map(msgPlainText).join("\n");
   return (
@@ -26,9 +28,9 @@ export function IntroDesk({ messages, cards, prizes, onScratch, onRefuse, onPock
             <h2 className="tc-ruling">Tieni un solo premio</h2>
             <div className="tc-display">
               {prizes.map((ip, idx) => (
-                <button key={idx} type="button" className="tc-prize k-sheet k-tilt k-foil k-deal" data-tilt="" style={{ "--i": idx }} onClick={() => onPocket(ip)}>
+                <button key={idx} type="button" data-audio="coin" className="tc-prize k-sheet k-tilt k-foil k-deal" data-tilt="" style={{ "--i": idx }} onClick={() => onPocket(ip)}>
                   <span>{ip.cardName}</span>
-                  <span className="tc-value">€{ip.prize > 0 ? ip.prize : 0}</span>
+                  <span className="tc-value">€{fmtMoney(Math.max(0, ip.prize))}</span>
                   <span className="k-btn">Tieni questo</span>
                 </button>
               ))}
@@ -36,15 +38,17 @@ export function IntroDesk({ messages, cards, prizes, onScratch, onRefuse, onPock
           </>
         ) : cards.length > 0 && (
           <>
-            <h2 className="tc-ruling">Biglietti gratis <span>ne restano {cards.length}</span></h2>
+            <h2 className="tc-ruling">Biglietti gratis <span>{cards.length === 1 ? "Ultimo biglietto" : "Ne restano " + cards.length}</span>
+              <span>{prizes.length ? "Miglior premio €" + fmtMoney(best) : "Alla fine tieni un premio"}</span></h2>
             <div className="tc-display">
               {cards.map((card, i) => (
                 <TicketChoice key={card.id} i={i} card={card} gift onPick={() => onScratch(card)} />
               ))}
             </div>
             <footer className="tc-foot">
-              <p>Grattando l'unghia si rovina. Se è marcia prendi solo il 25% del premio.</p>
-              <KBtn kind="dark" size="small" onClick={onRefuse}>No grazie, tengo le unghie</KBtn>
+              <p>{best > 0 ? "Finisci i tre biglietti per scegliere un premio. Se esci ora, lasci tutto a Carmelo."
+                : "Grattare consuma le unghie. Con un’unghia marcia incassi solo il 25%."}</p>
+              <KBtn kind="dark" size="small" onClick={onRefuse}>{best > 0 ? "Esci senza premio" : "No grazie, tengo le unghie"}</KBtn>
             </footer>
           </>
         )}

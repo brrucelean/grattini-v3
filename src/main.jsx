@@ -1,3 +1,4 @@
+import "./components/material.css";
 import React from "react";
 import ReactDOM from "react-dom/client";
 import "@fontsource/tiny5/400.css";

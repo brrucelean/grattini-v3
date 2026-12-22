@@ -42,7 +42,7 @@ export function MapBoard({ map, currentRow, visitedNodes, onSelectNode, reachabl
   const pedinaId = tokens?.equipped || "ottone";
   const [panelOpen, setPanelOpen] = useState(false);
   const [tokenDropActive, setTokenDropActive] = useState(false);
-  const [detail, setDetail] = useState("");
+  const [inspected, inspect] = useState(null);
   const boardRef = useRef(null);
   const { w: bw, h: bh } = useSize(boardRef);
   const reducedMotion = useReducedMotion();
@@ -81,7 +81,7 @@ export function MapBoard({ map, currentRow, visitedNodes, onSelectNode, reachabl
   const choose = (node) => {
     if (moving || timer.current) return;
     setPanelOpen(false);
-    setDetail("");
+    inspect(null);
     if (reducedMotion) { onSelectNode(node, node.row); return; }
     setMoving(node);
     timer.current = setTimeout(() => {
@@ -89,7 +89,7 @@ export function MapBoard({ map, currentRow, visitedNodes, onSelectNode, reachabl
       onSelectNode(node, node.row);
     }, 345);
   };
-  useEffect(() => { setMoving(null); setDetail(""); }, [currentRow]);
+  useEffect(() => { setMoving(null); inspect(null); }, [currentRow]);
 
   // All'ingresso la pedina è sopra la bandiera. Dopo il primo passo prende
   // il posto dello sprite visitato, senza coprire una destinazione vicina.
@@ -116,6 +116,14 @@ export function MapBoard({ map, currentRow, visitedNodes, onSelectNode, reachabl
   // può aver aperto un segreto a prescindere dalla Fortuna.
   const baseSecret = mod?.secretFortuneThreshold ?? 2;
   const secretThreshold = tokens ? tokenSecretThreshold(tokens, baseSecret) : baseSecret;
+
+  // Mostra solo le uscite note e percorribili con la fortuna attuale.
+  const hiddenNode = n => n.secret && !visitedNodes.includes(n.id) &&
+    !(tokens ? isSecretOpen(tokens, n, playerFortuna, baseSecret) : playerFortuna >= secretThreshold);
+  const preview = !moving && !dadoPicking && inspected?.clickable ? inspected.id : null;
+  const exits = new Set(preview == null ? [] : flat.filter(n =>
+    map.connections[preview]?.includes(n.id) && !visitedNodes.includes(n.id) && !hiddenNode(n)
+  ).map(n => n.id));
 
   const minMoney = BOSS_MIN_MONEY[biome.boss];
   const shortfall = Math.max(0, minMoney - playerMoney);
@@ -170,15 +178,17 @@ export function MapBoard({ map, currentRow, visitedNodes, onSelectNode, reachabl
               if (!a || !b) return null;
               const past = visitedNodes.includes(fromId) && visitedNodes.includes(toId);
               const active = previous?.id === fromId && reachableNodes.includes(toId);
+              const ahead = preview === fromId && exits.has(toId);
               const mid = (a.x + b.x) / 2;
               const shortcut = Math.abs(b.x - a.x) > colW * 1.5;
               const d = shortcut
                 ? `M${a.x} ${a.y} Q${mid} ${Math.min(a.y, b.y) - 48} ${b.x} ${b.y}`
                 : `M${a.x} ${a.y} C${mid} ${a.y} ${mid} ${b.y} ${b.x} ${b.y}`;
               return <path key={fromId + "-" + toId} d={d}
-                stroke={past ? "var(--red)" : active ? "var(--ink)" : shortcut ? "var(--district)" : "#898675"}
-                strokeWidth={active || past ? 4 : 1.8}
-                strokeDasharray={past || active ? undefined : "4 4"} />;
+                className={ahead ? "mb-ahead" : undefined}
+                stroke={ahead ? "var(--district)" : past ? "var(--red)" : active ? "var(--ink)" : shortcut ? "var(--district)" : "#898675"}
+                strokeWidth={ahead || active || past ? 4 : 1.8}
+                strokeDasharray={ahead ? "8 5" : past || active ? undefined : "4 4"} />;
             })}
           </svg>
 
@@ -186,8 +196,7 @@ export function MapBoard({ map, currentRow, visitedNodes, onSelectNode, reachabl
             const p = pos[node.id];
             const visited = visitedNodes.includes(node.id);
             const isBoss = node.type === "boss";
-            const secretUnlocked = node.secret && (tokens ? isSecretOpen(tokens, node, playerFortuna, baseSecret) : playerFortuna >= secretThreshold);
-            const hidden = node.secret && !secretUnlocked && !visited;
+            const hidden = hiddenNode(node);
             const elite = node.elite && !visited && !hidden;
             const family = nodeFamily(node);
             const dadoTarget = dadoPicking && tokenPowers?.dado?.targets.includes(node.id);
@@ -200,18 +209,20 @@ export function MapBoard({ map, currentRow, visitedNodes, onSelectNode, reachabl
             const sprite = isBoss ? BOSS_SPRITE[node.bossName] : node.type;
             const size = isBoss ? Math.min(tile + 14, Math.floor(colW - 8)) : clickable ? tile + 4 : tile - 4;
             const cls = ["mb-node", family, clickable && "is-active", visited && "visited", hidden && "locked",
-              elite && "elite", dadoTarget && "dado"].filter(Boolean).join(" ");
+              exits.has(node.id) && "is-exit", elite && "elite", dadoTarget && "dado"].filter(Boolean).join(" ");
+            const show = () => inspect({ id: node.id, clickable, tooltip });
+            const clear = () => inspect(prev => prev?.id === node.id ? null : prev);
             return (
               <div key={node.id} className={cls} data-node={node.id}
                 style={{ left: p.x, top: p.y, "--diam": size + "px", "--width": Math.floor(colW - 3) + "px" }}
-                onMouseEnter={() => setDetail(tooltip)} onMouseLeave={() => setDetail("")}
-                onTouchStart={() => setDetail(tooltip)}>
+                onMouseEnter={show} onMouseLeave={clear}
+                onTouchStart={show}>
                 <button type="button" className="mb-tile" disabled={!clickable} data-tilt={clickable ? "" : undefined}
                   onClick={() => {
                     if (dadoTarget) { tokenPowers.dado.onPick(node.id); setDadoPicking(false); }
                     else if (clickable) choose(node);
                   }}
-                  onFocus={() => setDetail(tooltip)} onBlur={() => setDetail("")}
+                  onFocus={show} onBlur={clear}
                   aria-description={tooltip}
                   aria-label={`${title}${elite ? ", élite" : ""}, ${visited ? "già visitato" : clickable ? "raggiungibile" : hidden ? "segreto bloccato" : "non ancora raggiungibile"}`}>
                   <span className="mb-face" aria-hidden>
@@ -265,10 +276,10 @@ export function MapBoard({ map, currentRow, visitedNodes, onSelectNode, reachabl
           ))}
           <span><i className="mb-star">★</i>Élite</span>
         </div>
-        <strong>{step === cols ? "Vai dal boss" : "Scegli la tappa"}</strong>
+        <strong>{step === cols ? "Vai dal boss" : exits.size ? (exits.size === 1 ? "1 uscita" : exits.size + " uscite") : "Scegli la tappa"}</strong>
       </footer>
       <div className="mb-note">
-        {detail || (mod && <><b>{mod.label}</b> {mod.desc.replace("🔮 ", "")}</>)}
+        {inspected?.tooltip || (mod && <><b>{mod.label}</b> {mod.desc.replace("🔮 ", "")}</>)}
       </div>
     </section>
   );
