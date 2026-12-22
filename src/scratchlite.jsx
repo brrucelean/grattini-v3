@@ -20,7 +20,7 @@ import { useReducedMotion } from "./hooks/useReducedMotion.js";
 import { NODE_ICONS } from "./data/map.js";
 import { ITEM_DEFS, RELIC_DEFS, GRATTATORE_DEFS } from "./data/items.js";
 import { BIOMES, CEDOLE, BIOME_PALETTE, BOSS_MIN_MONEY } from "./data/biomes.js";
-import { MECH_RULES } from "./data/cards.js";
+import { CARD_TYPES, MECH_RULES } from "./data/cards.js";
 import { AudioEngine } from "./audio.js";
 import { Haptics } from "./utils/haptics.js";
 import { degradeNailObj, healDamagedNails, nailCursor, grattatoreCursor } from "./utils/nail.js";
@@ -2147,6 +2147,7 @@ export default function Grattini() {
           <Suspense fallback={<LazyFallback />}>
           {wideShell ? (
           <MapBoard
+            playerMoney={player.money}
             map={map}
             currentRow={currentRow}
             visitedNodes={visitedNodes}
@@ -3424,6 +3425,7 @@ export default function Grattini() {
         };
         const rar = IFM_RARITY[itemFoundModal.rarity] || null;
         const isToken = !!itemFoundModal.tokenId;
+        const foundTicket = CARD_TYPES.find(c => c.name === itemFoundModal.name);
         const em = itemFoundModal.emoji || "✦";
         const sub = (itemFoundModal.subtitle || "").toLowerCase();
         const nm  = (itemFoundModal.name    || "").toLowerCase();
@@ -3484,6 +3486,7 @@ export default function Grattini() {
                 <div style={{fontSize:"50px", position:"relative", zIndex:1, filter:`drop-shadow(0 0 14px ${accent})`, animation:isDanger?ANIM.pulseActive:"none"}}>
                   {itemFoundModal.tokenId
                     ? <Pedina id={itemFoundModal.tokenId} size={64} />
+                    : foundTicket ? <TicketThumb card={foundTicket} width={120}/>
                     : <Asset id={itemFoundModal.assetId || assetIdByName(itemFoundModal.name)} emoji={em} size={64} />}
                 </div>
               </div>

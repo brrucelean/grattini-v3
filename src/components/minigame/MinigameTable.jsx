@@ -3,8 +3,8 @@ import { FONT } from "../../data/theme.js";
 import { CARD_TYPES, ticketGuide } from "../../data/cards.js";
 import { TABLE_BG, MAT_STYLE, Dossier, RightRail, TableTopBar } from "../scratch/ScratchTable.jsx";
 import { TICKET_LAYOUT, TICKET_LAYOUT_FALLBACK } from "../../data/ticketLayout.js";
-import { assetUrl } from "../../assets/registry.js";
-import { TicketHeader } from "../TicketHeader.jsx";
+import { paintFoil } from "../scratch/foil.js";
+import { TicketHeader, ticketLight } from "../TicketHeader.jsx";
 import { WinPanel, NoWinPanel } from "../scratch/OutcomePanel.jsx";
 import { AudioEngine, ParticleSystem } from "../../audio.js";
 
@@ -28,17 +28,7 @@ function ScratchCoat({ onReveal, hot = false }) {
   useEffect(() => {
     const cv = ref.current;
     if (!cv) return;
-    const ctx = cv.getContext("2d");
-    // argento a retino 2×2, bordo in rilievo, "?" (o ★ se è la casella indicata)
-    for (let y = 0; y < cv.height; y += 2) for (let x = 0; x < cv.width; x += 2) {
-      ctx.fillStyle = (x + y) % 4 === 0 ? "#b9bec4" : "#c9ced3";
-      ctx.fillRect(x, y, 2, 2);
-    }
-    ctx.fillStyle = "#e4e8ec"; ctx.fillRect(0, 0, cv.width, 2); ctx.fillRect(0, 0, 2, cv.height);
-    ctx.fillStyle = "#8a9096"; ctx.fillRect(0, cv.height - 2, cv.width, 2); ctx.fillRect(cv.width - 2, 0, 2, cv.height);
-    ctx.fillStyle = hot ? "#1f7a4a" : "#6c7278";
-    ctx.font = "bold 18px monospace"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.fillText(hot ? "★" : "?", cv.width / 2, cv.height / 2);
+    paintFoil(cv, 0, hot);
   }, [hot]);
   const scratch = (e) => {
     if (done.current) return;
@@ -121,7 +111,6 @@ export function MinigameTable({ ticketId, accent, status, hint, children, action
   const guide = ticketGuide(card);
   const lay = TICKET_LAYOUT[ticketId] || TICKET_LAYOUT_FALLBACK;
   const box = (z) => ({ position: "absolute", top: `${z.top}%`, left: `${z.left}%`, right: `${z.right}%`, bottom: `${z.bottom}%` });
-  const art = assetUrl(`ticket-${ticketId}-v3`);
   const { player, gameStats, biome, log, onEquipGrattatore } = frame;
 
   return (
@@ -137,12 +126,10 @@ export function MinigameTable({ ticketId, accent, status, hint, children, action
         {/* ── il tappetino ── */}
         <div style={{ flex: "1 1 auto", minWidth: 0, minHeight: 0, padding: "16px", ...MAT_STYLE, display: "flex", flexDirection: "column", gap: "8px" }}>
           <div style={{ flex: 1, minHeight: 0, width: "100%", containerType: "size", display: "flex", alignItems: "center", justifyContent: "center" }}>
-            <article aria-label={card.name} style={{
+            <article className="ticket97" {...ticketLight} aria-label={card.name} style={{
               position: "relative", width: "min(100cqw, 100cqh * 4 / 3)", aspectRatio: "4 / 3",
-              background: art ? `url(${art}) center / 100% 100% no-repeat` : CREAM, imageRendering: "pixelated",
-              filter: `drop-shadow(6px 6px 0 ${SHADOW})`,
             }}>
-              <TicketHeader card={card} accent={accent} layout={lay} />
+              <TicketHeader card={card} layout={lay} />
               <div style={{ ...box(lay.play), containerType: "size" }}>
                 <div style={{ width: "100%", height: "100%", boxSizing: "border-box", padding: "2.5cqh 1.5cqw", display: "flex", alignItems: "stretch", justifyContent: "center" }}>
                   {children}

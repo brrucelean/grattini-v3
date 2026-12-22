@@ -1,125 +1,165 @@
 import { memo } from "react";
-import { Asset } from "../Asset.jsx";
-import { GOLD, SILVER } from "./mapTheme.js";
 import { TOKENS } from "../../data/tokens.js";
+import { hasAsset } from "../../assets/registry.js";
+import { Asset } from "../Asset.jsx";
 
-// ─── PEDINA — il gettone del giocatore sulla mappa ───────────────
-// È il gettone equipaggiato (G-01, docs/G-01-MAP-TOKENS.md). Lo sprite
-// `pedina-<id>` si accende da solo tramite Asset quando esiste; fino ad allora
-// si disegna il gettone qui sotto: forma, colore e lettera per ogni pedina.
+// Conio a 24 unità. Tre piani di metallo e un'unica luce, in alto a sinistra.
+// I rilievi occupano circa due terzi del diametro anche nella custodia a 24px.
+const brass = ["#ffef9f","#edb538","#9d5319","#522b13"];
+const silver = ["#f8f6df","#c0c6ce","#70788e","#353546"];
+const copper = ["#ffd19a","#da8042","#9e4024","#502322"];
+const ivory = ["#ffffec","#ede1ba","#b19369","#543531"];
+const jade = ["#c2ffcd","#5ac892","#197370","#113441"];
+const blue = ["#cdfaff","#64cbdc","#28789e","#1a304f"];
+const red = ["#ffb998","#f04b38","#a6242c","#481631"];
+const purple = ["#ffe1f5","#c68ce2","#72509b","#392651"];
+const black = ["#a6b0c2","#47455e","#29273c","#131327"];
 
-const BLUE = { hi: "#bfe2ff", mid: "#3d8be0", lo: "#1f4f8f", dark: "#0b2244" };
-const RED = { hi: "#ffb8a8", mid: "#e04a3a", lo: "#8f2418", dark: "#3d0c06" };
-const INK = { hi: "#8a8a92", mid: "#3a3a42", lo: "#1c1c22", dark: "#000000" };
-const COPPER = { hi: "#ffd0a0", mid: "#c9703a", lo: "#7e3c16", dark: "#2e1206" };
-const IVORY = { hi: "#ffffff", mid: "#e8e0cc", lo: "#a89c80", dark: "#3a3226" };
-const GREEN = { hi: "#c8ffb0", mid: "#4fb83a", lo: "#27661c", dark: "#0c2408" };
-const PURPLE = { hi: "#e8c0ff", mid: "#9a4ad8", lo: "#55207e", dark: "#1e0830" };
-const CYAN = { hi: "#d0ffff", mid: "#3ac8d0", lo: "#1a6e74", dark: "#062628" };
-const ORANGE = { hi: "#ffe0a0", mid: "#f08a2a", lo: "#8e4a10", dark: "#301604" };
-const MAGENTA = { hi: "#ffc0f0", mid: "#e03ab8", lo: "#7e1a64", dark: "#2c0622" };
-const STONE = { hi: "#d8d4cc", mid: "#8e8a82", lo: "#5a5650", dark: "#23211e" };
-const GHOST = { hi: "#ffffff88", mid: "#c8d8e866", lo: "#8898a866", dark: "#223344" };
-// facce a più colori (fasce a gradini, niente sfumature morbide)
-const PEARL = { hi: "#ffffff", mid: "linear-gradient(135deg,#fff4fb 0 30%,#e0fff8 30% 55%,#fff6dc 55% 80%,#ecdcff 80%)", lo: "#b8a8c8", dark: "#4a3a5a" };
-const PRISM = { hi: "#ffffff", mid: "linear-gradient(90deg,#ff8a8a 0 33%,#e8f4ff 33% 67%,#8ae8ff 67%)", lo: "#6a8aa8", dark: "#1a2a3a" };
-const FILM = { hi: "#ffd8a0", mid: "#3a2a1a", lo: "#1a120a", dark: "#ffb050" };
-const MOOD = { hi: "#ffffff", mid: "linear-gradient(90deg,#ff9a4a 0 50%,#4a9aff 50%)", lo: "#2a3a5a", dark: "#10141e" };
-const AURA = { hi: "#ffffff", mid: "#9ad8ff", lo: "#3a78a8", dark: "#0a2238" };
-const HALFTONE = { hi: "#ffffff", mid: "radial-gradient(circle,#1a1a1a 30%,#f0e8d8 32%) 0 0 / 5px 5px", lo: "#8a8070", dark: "#1a1a1a" };
-
-// Colore di ripiego per rarità, finché un gettone non ha la sua faccia.
-const BY_RARITY = { base: GOLD, comune: SILVER, raro: BLUE, maledetto: INK, cianfrusaglia: COPPER };
-
-// shape: "octagon" (gettone da slot) · "chip" (fiche con tacche) · "round"
-// (moneta) · "square" (tessera) · "cap" (tappo a corona).
-// Lettere e colori sono provvisori: gli sprite `pedina-<id>` arrivano in fase 6.
-const FACES = {
-  ottone:        { face: "G", c: GOLD,     shape: "octagon" },
-  ficheBlu:      { face: "F", c: BLUE,     shape: "chip" },
-  monetaVicolo:  { face: "V", c: SILVER,   shape: "round" },
-  bigliaBambino: { face: "B", c: CYAN,     shape: "round" },
-  telefono:      { face: "T", c: COPPER,   shape: "octagon" },
-  magnetica:     { face: "U", c: RED,      shape: "octagon" },
-  sassolino:     { face: "S", c: STONE,    shape: "round" },
-  dado:          { face: "D", c: IVORY,    shape: "square" },
-  santino:       { face: "+", c: IVORY,    shape: "square" },
-  ficheTruccata: { face: "T", c: PURPLE,   shape: "chip" },
-  mezzoCorno:    { face: "C", c: RED,      shape: "round" },
-  denteOro:      { face: "D", c: GOLD,     shape: "round" },
-  autoscontro:   { face: "A", c: ORANGE,   shape: "octagon" },
-  testaCroce:    { face: "X", c: SILVER,   shape: "round" },
-  nero:          { face: "N", c: INK,      shape: "chip" },
-  contraffatto:  { face: "$", c: GREEN,    shape: "round" },
-  incollata:     { face: "I", c: SILVER,   shape: "round" },
-  debito:        { face: "-", c: RED,      shape: "octagon" },
-  lira99:        { face: "L", c: SILVER,   shape: "round" },
-  invisibile:    { face: "?", c: GHOST,    shape: "round" },
-  sorpresina:    { face: "?", c: ORANGE,   shape: "round" },
-  ferroStiro:    { face: "F", c: STONE,    shape: "square" },
-  spumante:      { face: "*", c: GOLD,     shape: "cap" },
-  flipper:       { face: "P", c: MAGENTA,  shape: "round" },
-  madreperla:    { face: "M", c: PEARL,    shape: "round" },
-  prisma:        { face: "P", c: PRISM,    shape: "octagon" },
-  pellicola:     { face: "35", c: FILM,    shape: "square" },
-  umore:         { face: "U", c: MOOD,     shape: "round" },
-  aura:          { face: "A", c: AURA,     shape: "round" },
-  retino:        { face: "R", c: HALFTONE, shape: "square" },
-  mercurio:      { face: "Hg", c: SILVER,  shape: "round" },
-  vhs:           { face: ">", c: INK,      shape: "square" },
-  specchietto:   { face: "<", c: CYAN,     shape: "round" },
+// Metallo, taglio del bordo, incisione. Nessuna dipendenza da font o emoji.
+const dies = {
+  ottone: [brass,"oct", <>
+    <circle cx="12" cy="11" r="7" stroke={brass[2]} strokeWidth="1.3" fill="none"/>
+    <path fill={brass[0]} d="M12 5l2 4 4 2-4 2-2 4-2-4-4-2 4-2z"/>
+    <path d="M10 9h4v4h-4z"/>
+  </>],
+  ficheBlu: [["#afd8ff","#367ae4","#1f469c","#142956"],"chip",
+    <path fill="#fff3cd" d="M12 5l5 6-5 6-5-6z"/>],
+  monetaVicolo: [silver,"reed", <>
+    <path d="M5 7h4v3h2v3H9v2H5zm10-2h3v3h1v7h-5v-2h-1V8h2zM11 14h2l3 4H8z"/>
+    <path fill="#ffefab" d="M6 9h2v2H6zm10 1h2v2h-2z"/>
+  </>],
+  bigliaBambino: [blue,"glass", <>
+    <path fill="#0b679a" d="M4 13Q11 19 14 4Q20 16 8 19z"/>
+    <path fill="#ff733f" d="M5 12Q12 14 14 4Q15 16 6 16z"/>
+    <path fill="white" d="M6 7h2V5h4v3H9v2H6zm9 7h2v2h-2z"/>
+  </>],
+  telefono: [copper,"coin", <>
+    <path d="M5 10V8h2V7h10v1h2v5h-5v-3h-4v3H5zM6 15h12v2H6z"/>
+    <path fill={copper[0]} d="M6 17h12v1H6z"/>
+  </>],
+  magnetica: [red,"oct", <>
+    <path fill="#fff0cb" d="M6 6h4v7h4V6h4v9h-2v2H8v-2H6z"/>
+    <path d="M6 6h4v3H6zm8 0h4v3h-4z"/>
+  </>],
+  sassolino: [["#e7e2c7","#a2a094","#697070","#323746"],"rough", <>
+    <path d="M5 13l4-6 6-1 4 6-3 4-9 1z"/>
+    <path fill="#bbb9aa" d="M6 13l4-5 5-1 2 4-4 3H7z"/><path fill="#fff3d4" d="M8 12l2-4h5l-4 4z"/>
+  </>],
+  dado: [ivory,"nick", <path d="M5 5h4v4H5zm10 0h3v3h-3zm-5 5h4v4h-4zm-5 5h4v3H5zm10 0h4v3h-4z"/>],
+  santino: [ivory,"tile", <>
+    <circle cx="12" cy="8" r="5" fill="#ecaa25"/>
+    <path fill="#214785" d="M6 18v-4h2v-3h2V6h4v5h2v3h2v4z"/>
+    <path fill="#fff2cd" d="M10 12h4l-2 5z"/>
+    <path fill="white" opacity=".7" d="M5 4h5L4 10V6z"/>
+  </>],
+  ficheTruccata: [purple,"chip", <>
+    <path d="M5 11l4-4h6l4 4-4 4H9z"/><circle fill="#fff1d2" cx="12" cy="11" r="3"/>
+    <circle cx="13" cy="11" r="1.8"/>
+  </>],
+  mezzoCorno: [brass,"coin", <>
+    <path fill="#ab1a22" d="M7 6l4 1 1-2 5 3q0 10-11 10 8-5 1-12"/>
+    <path fill="#ff5734" d="M9 8l5 1-1 5z"/><path d="M9 5l2-2 5 2-1 2z"/>
+  </>],
+  denteOro: [brass,"reed", <>
+    <path d="M6 7l3-2 3 1 3-1 3 2-1 6-2 5h-2l-1-5-1 5H9l-2-5z"/>
+    <path fill="#fff6b0" d="M8 8l4 1 4-1-1 4-3-1-3 1z"/>
+  </>],
+  autoscontro: [copper,"oct", <>
+    <path d="M4 13h2v-3h3V7H7V5h4v5h4v2h3v2h2v2H4z"/><path fill={ivory[0]} d="M6 13h9v1H6zM13 5l4-2-1 3h3l-5 4 1-3z"/>
+  </>],
+  testaCroce: [silver,"coin", <>
+    <path d="M10 5v13H8v-3H6v-3H4l2-4zM14 7h2v3h3v2h-3v4h-2v-4h-2v-2h2z"/>
+  </>],
+  nero: [black,"chip", <circle cx="12" cy="11" r="5" stroke="#afa3d0" strokeWidth="1.5"/>],
+  contraffatto: [jade,"rough", <>
+    <path d="M11 4h2v2h4v3H9v1h8v6h-4v2h-2v-2H7v-2h7v-2H7V6h4z"/>
+    <path d="M5 17L18 5" stroke="#fff8d8" strokeWidth="2"/>
+  </>],
+  incollata: [silver,"coin", <>
+    <path fill="#b88238" d="M5 9l5-3 5 2 3 5-2 2-1 4h-2v-5l-4 1-1 2H6z"/>
+    <path fill="#ffde7d" d="M6 9l5-2 4 2-2 4-6 1z"/>
+    <path d="M10 8h4v3h-4z"/>
+  </>],
+  debito: [red,"oct", <path fill="#fff0c1" d="M5 10h14v4H5z"/>],
+  lira99: [silver,"reed", <path d="M6 6h4v4H6zm8 0h4v4h-4zM8 14l3-5m5 5 3-5M8 17h8" stroke="currentColor" strokeWidth="2" fill="none"/>],
+  invisibile: [blue,"ghost", <path fill="#edfaff" stroke="#376077" strokeWidth="1.3" d="M6 17V9a6 6 0 0 1 12 0v8l-3-2-3 2-3-2zM9 9v3m6-3v3"/>],
+  sorpresina: [copper,"coin", <>
+    <path fill="#ffefce" d="M5 10h14v7H5zM8 5h3l1 3 2-3h3v3l-5 2-4-2z"/>
+    <path fill="#c8253f" d="M5 10h14v2H5zM11 9h3v8h-3z"/>
+  </>],
+  ferroStiro: [silver,"tile", <path fillRule="evenodd" d="M4 15l4-5h7V8H9V6h9l2 11H4zm2 0h12v1H6z"/>],
+  spumante: [brass,"cap", <>
+    <path fill="#175343" d="M6 7l3 3 3-5 3 5 3-3-2 8H8zM8 16h8v2H8z"/>
+  </>],
+  flipper: [["#ffbfe5","#ea4d8c","#a52968","#48223f"],"oct", <>
+    <path d="M5 12l8 3-1 3-8-2zM19 11l-5 3 2 3 4-3z"/>
+    <circle cx="10" cy="8" r="4" fill="#fffcec" stroke="#283d67" strokeWidth="1.4"/>
+  </>],
+  madreperla: [["#ffffff","#efdaf7","#9c9bba","#584363"],"glass", <>
+    <path fill="#8ecfcb" d="M4 12Q14 9 14 3l6 7-11 9z"/>
+    <path fill="#fff4c9" d="M6 15L19 6l1 5-10 8z"/>
+    <circle cx="12" cy="11" r="5" fill="#fff8fc" stroke="#af85ac" strokeWidth="1.5"/><path fill="#d9bce2" d="M8 12q5 3 8-3-1 10-8 3"/>
+  </>],
+  prisma: [blue,"oct", <>
+    <path fill="#fff5ce" d="M12 4l8 13H4z"/>
+    <path fill="#db5191" d="M12 7v9H7z"/><path fill="#4a65cb" d="M12 7l5 9h-5z"/>
+  </>],
+  pellicola: [copper,"coin", <>
+    <circle cx="12" cy="11" r="7"/>
+    {[[12,7],[8,10],[16,10],[10,14],[14,14]].map(([x,y])=><circle key={x} cx={x} cy={y} r="1.7" fill="#ffe5ab"/>)}
+  </>],
+  umore: [blue,"coin", <>
+    <path fill="#ff9d59" d="M12 3a8 8 0 0 0 0 16z"/>
+    <path d="M7 8h3v3H7zm7 0h3v3h-3zM6 12h2v2h4v2H8v-1H6zm6 0h4v1h2v3h-2v-2h-4z"/>
+  </>],
+  aura: [purple,"glass", <>
+    <circle cx="12" cy="11" r="7" stroke="#fff1ff" strokeWidth="1.5" fill="#7150a2"/>
+    <path fill="#a0ffff" d="M12 4l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/>
+  </>],
+  retino: [ivory,"tile", Array.from({length:16},(_,i)=>
+    <circle key={i} cx={6+(i%4)*4} cy={5+Math.floor(i/4)*4} r={.6+(i%4)*.43}/>)],
+  mercurio: [silver,"glass", <>
+    <path d="M12 3Q6 10 6 13a6 6 0 0 0 12 0Q18 10 12 3"/>
+    <path fill="#94b7da" d="M7 13l5-8 5 8-5 3z"/>
+    <path fill="white" d="M8 12l4-5-1 5zm4 4 5-4-2 4z"/>
+  </>],
+  vhs: [black,"tile", <>
+    <path fill="#f3e8cc" d="M4 7h16v7H4z"/><path fill="#fc4f41" d="M6 15h12v2H6z"/>
+    <circle cx="8" cy="10.5" r="2.5"/><circle cx="16" cy="10.5" r="2.5"/>
+  </>],
+  specchietto: [blue,"coin", <>
+    <path d="M13 13l6 5" stroke="#8f4427" strokeWidth="3"/>
+    <circle cx="10.5" cy="9.5" r="5.6" fill="#baf4fd" stroke="#764721" strokeWidth="2"/>
+    <path fill="white" d="M6 10l5-5h2l-6 7zm3 3 5-5v2l-3 3z"/>
+  </>],
 };
 
-const pedinaFace = (id) => {
-  const f = FACES[id];
-  if (f) return f;
-  const t = TOKENS[id];
-  return { face: (t?.name || "?").replace(/^[^A-Za-z]*(Gettone |Pedina |Tappo )?/, "")[0] || "?", c: BY_RARITY[t?.rarity] || GOLD, shape: "octagon" };
+const silhouettes = {
+  oct:"M7 1H17L23 7V15L17 21H7L1 15V7Z",
+  rough:"M6 3L15 1 21 5 23 14 17 20 9 21 2 17 1 9Z",
+  tile:"M4 1H20L23 4V18L20 21H4L1 18V4Z",
+  nick:"M4 1H15L14 5 18 4 19 7 23 6V18L20 21H4L1 18V4Z",
+  cap:"M9 1H15L16 3 20 3 20 6 23 8 22 11 23 14 20 16 20 19 16 19 15 21H9L8 19 4 19 4 16 1 14 2 11 1 8 4 6 4 3 8 3Z",
 };
-
-const clipFor = (shape, u) => {
-  if (shape === "cap") {
-    // corona a 12 punte: dentini di un "pixel"
-    const pts = [];
-    for (let i = 0; i < 24; i++) {
-      const a = (Math.PI * 2 * i) / 24;
-      const r = i % 2 ? 50 : 50 - u * 1.6;
-      pts.push(`${(50 + Math.cos(a) * r).toFixed(1)}% ${(50 + Math.sin(a) * r).toFixed(1)}%`);
-    }
-    return `polygon(${pts.join(",")})`;
-  }
-  if (shape === "round") return "circle(50%)";
-  if (shape === "square") return "none";
-  return `polygon(${u * 2}px 0, calc(100% - ${u * 2}px) 0, 100% ${u * 2}px, 100% calc(100% - ${u * 2}px), calc(100% - ${u * 2}px) 100%, ${u * 2}px 100%, 0 calc(100% - ${u * 2}px), 0 ${u * 2}px)`;
-};
-
-function PedinaImpl({ id = "ottone", size = 28 }) {
-  const p = pedinaFace(id);
-  const name = TOKENS[id]?.name || "Gettone";
-  const u = Math.max(2, Math.round(size / 14)); // "pixel" del gettone
-  const ghost = TOKENS[id]?.visual === "fantasma"; // Pedina Invisibile: si vede appena
-  return (
-    <span role="img" aria-label={`Pedina: ${name}`} style={{
-      width: size, height: size, display: "inline-flex", alignItems: "center", justifyContent: "center",
-      position: "relative", flexShrink: 0, opacity: ghost ? 0.45 : undefined,
-    }}>
-      <Asset id={`pedina-${id}`} size={size} emoji={
-        <span style={{
-          width: size, height: size, display: "flex", alignItems: "center", justifyContent: "center",
-          background: p.c.mid, color: p.c.dark, position: "relative",
-          clipPath: clipFor(p.shape, u),
-          boxShadow: `inset 0 0 0 ${u}px ${p.c.dark}, inset ${u * 2}px ${u * 2}px 0 0 ${p.c.hi}, inset -${u * 2}px -${u * 2}px 0 0 ${p.c.lo}`,
-          fontSize: Math.round(size * 0.5), fontWeight: "bold", lineHeight: 1,
-        }}>
-          {/* fiche: anello tratteggiato di tacche bianche */}
-          {p.shape === "chip" && (
-            <span aria-hidden style={{ position: "absolute", inset: u * 2, border: `${u}px dashed #ffffffcc`, boxSizing: "border-box" }} />
-          )}
-          <span style={{ position: "relative" }}>{p.face}</span>
-        </span>
-      } />
-    </span>
-  );
-}
-
-export const Pedina = memo(PedinaImpl);
+const rim = "M8 1H16L20 3 23 8V14L20 19 16 21H8L4 19 1 14V8L4 3Z";
+export const Pedina = memo(function Pedina({ id="ottone", size=28 }) {
+  const [[hi,mid,lo,ink],cut,mark] = dies[id] || dies.ottone;
+  const edge = silhouettes[cut] || rim;
+  const name = "Pedina: " + (TOKENS[id]?.name || "Gettone");
+  if (hasAsset("pedina-"+id)) return <Asset id={"pedina-"+id} size={size} alt={name}/>;
+  const round = !silhouettes[cut];
+  return <svg role="img" aria-label={name} width={size} height={size} viewBox="0 0 24 24"
+    style={{flexShrink:0,verticalAlign:"middle",color:ink,opacity:cut === "ghost" ? .62 : 1}}>
+    <g stroke="#19162b" strokeWidth="1.45" strokeLinejoin="round">
+      <path d={edge} transform="translate(0 2)" fill={lo}/>
+      <path d={edge} fill={mid}/>
+    </g>
+    {cut==="chip" && <circle cx="12" cy="11" r="8.7" stroke="#fff1d2" strokeWidth="3.3" strokeDasharray="3.4 3.43" fill="none"/>}
+    {cut==="reed" && <circle cx="12" cy="11" r="9" stroke={ink} strokeWidth="1.5" strokeDasharray="1 1.35" fill="none"/>}
+    {round && cut!=="glass" && <circle cx="12" cy="11" r="7.6" stroke={lo} strokeWidth="1" fill={mid}/>}
+    <path d={round ? "M3 10Q4 3 13 3" : cut==="tile" || cut==="nick" ? "M3 14V5L5 3H12" : "M3 11V8L8 3H14"}
+      fill="none" stroke={hi} strokeWidth="1.7"/>
+    <path d={round ? "M21 12Q19 19 12 19" : "M20 14L15 19H9"} fill="none" stroke={lo} strokeWidth="1.5"/>
+    <g fill={ink}>{mark}</g>
+  </svg>;
+});

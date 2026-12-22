@@ -11,11 +11,11 @@ import { Btn } from "./Btn.jsx";
 import { NoWinPanel } from "./scratch/OutcomePanel.jsx";
 import { PlayingCardFace } from "./PlayingCardFace.jsx";
 import { ScratchCell } from "./ScratchCell.jsx";
-import { hasAsset, assetUrl } from "../assets/registry.js";
-import { ticketLayout, inset } from "../data/ticketLayout.js";
+
+import { ticketLayout, inset, SERIES } from "../data/ticketLayout.js";
 import { applyTrapToJolly, matchWinSymbol, matchWinPrize } from "../utils/card.js";
 import { combatOnlyScratchBlock } from "../utils/grattatore.js";
-import { TicketHeader } from "./TicketHeader.jsx";
+import { TicketHeader, ticketLight } from "./TicketHeader.jsx";
 import { ANIM } from "../styles/animations.js";
 
 const RUOTA_SYMS = CARD_SYMBOLS.ruota;
@@ -569,18 +569,9 @@ export function ScratchCardView({ card, onDone, nailState, nailImplant=null, gra
 
   const panelBorder = winFound ? C.green : accent;
 
-  // ── Biglietto AI: se esiste ticket-<id> uso l'immagine come faccia del biglietto
-  //    (proporzione 4:3 fissa) con griglia in overlay; altrimenti layout classico.
-  const v3TicketId = `ticket-${card.id}-v3`;
-  const legacyTicketId = `ticket-${card.id}`;
-  const hasV3Ticket = hasAsset(v3TicketId);
-  const ticketAssetId = hasV3Ticket ? v3TicketId : legacyTicketId;
-  const hasTicket = hasAsset(ticketAssetId);
-  const ticketUrl = hasTicket ? assetUrl(ticketAssetId) : null;
-  // layoutOverride = anteprima dal vivo dell'editor dev (?edit=1)
+  // Le carte della serie hanno una matrice comune, con override per l'editor.
+  const hasTicket = !!SERIES[card.id];
   const layout = layoutOverride || ticketLayout(card.id);
-  // Ogni biglietto ha la SUA zona grattabile, misurata sul pannello scuro
-  // dell'arte (ticketLayout.js): niente più gabbia unica per tutti.
   const playLayout = layout.play;
   // Modalità tavolo (fit): gli esiti che compaiono durante la grattata vengono
   // disegnati come cartellino sopra il fondo del biglietto, non sotto: il
@@ -590,7 +581,7 @@ export function ScratchCardView({ card, onDone, nailState, nailImplant=null, gra
   // Pannelli della meccanica (Banco, punteggio, contatori, avvisi) sul tavolo,
   // nella colonna di destra: sotto il biglietto resta solo uno spazio fisso.
   const toSide = (node) => (fit && gameHost && node) ? createPortal(node, gameHost) : node;
-  // Griglia che RIEMPIE il pannello scuro dell'arte: righe e colonne in frazioni
+  // Griglia che RIEMPIE il pannello scuro di stampa: righe e colonne in frazioni
   // uguali, le celle si stirano per occuparlo tutto. Niente fasce vuote, e ogni
   // biglietto detta la forma delle sue celle. Solo le griglie minuscole (1 cella)
   // vengono limitate, altrimenti diventerebbero enormi.
@@ -600,7 +591,7 @@ export function ScratchCardView({ card, onDone, nailState, nailImplant=null, gra
 
   // ── Contenuto "zona-gioco" (griglia celle-argento o display meccanica) ──
   // Estratto in una const così viene renderizzato UNA sola volta: in overlay
-  // sul biglietto AI (hasTicket) oppure nel flusso classico (fallback).
+  // sul biglietto stampato (hasTicket) oppure nel flusso classico (fallback).
   // Labirinto, Gratta & Combina e Mappa del Tesoro nel gioco aprono un
   // minigioco dedicato e non passano mai da qui: solo la galleria dev li mostra.
   // Al posto di celle finte (grattabili ma senza vincita) si spiega il gioco.
@@ -651,7 +642,7 @@ export function ScratchCardView({ card, onDone, nailState, nailImplant=null, gra
             <div key={idx}
               onClick={() => !cell.scratched && !finished && doScratch(idx)}
               style={{
-                // sul biglietto AI i rulli crescono col pannello (container query)
+                // sul biglietto stampato i rulli crescono col pannello (container query)
                 width: hasTicket ? "clamp(72px, 24cqw, 150px)" : "80px",
                 height: hasTicket ? "clamp(82px, 42cqh, 175px)" : "90px",
                 border:`2px solid ${cell.scratched ? (isMatch ? C.gold : C.cyan) : C.text}`,
@@ -685,9 +676,9 @@ export function ScratchCardView({ card, onDone, nailState, nailImplant=null, gra
       <div style={{
         display:"grid", gridTemplateColumns:`repeat(${card.cols}, 1fr)`,
         ...(hasTicket ? {
-          // Overlay sul biglietto AI: la griglia riempie il pannello scuro dell'arte.
+          // Overlay sul biglietto stampato: la griglia riempie il pannello scuro di stampa.
           gridTemplateRows: `repeat(${gridRows}, 1fr)`,
-          gap: hasV3Ticket ? "1.5%" : "2.4%",
+          gap: "2%",
           width: gridSize, height: gridSize, margin: "auto",
         } : {
           gap: "4px", maxWidth: "min(340px, 94vw)", width: "100%", margin: "6px auto 8px",
@@ -710,7 +701,7 @@ export function ScratchCardView({ card, onDone, nailState, nailImplant=null, gra
               isBloody={bloodyCells.has(idx)}
               blocked={scratchBlocked} onBlockedAttempt={warnBlocked}
               ambidestri={ambidestri} themeColor={card.theme?.border} fill={hasTicket}
-              printSkin={hasV3Ticket}
+              printSkin={hasTicket}
               /* Scala la festa dei coriandoli col valore del biglietto:
                  la LEGGENDARIA merita più della COMUNE. */
               winTier={tier} />
@@ -720,18 +711,12 @@ export function ScratchCardView({ card, onDone, nailState, nailImplant=null, gra
     </>
   );
 
-  // ── Header del biglietto (nome / costo / max) — overlay dentro il cartiglio ──
-  // Impaginazione condivisa con l'anteprima (TicketThumb): vedi TicketHeader.jsx
-  const ticketHeaderOverlay = (
-    <TicketHeader card={card} accent={accent} layout={layout} />
-  );
-
   return (
     <div className={tier >= 3 && !hasTicket ? "holo" : undefined} style={{
       ...S.panel, textAlign:"center",
       maxWidth: hasTicket ? "760px" : "440px", margin:"8px auto",
       position: "relative",
-      // Con biglietto AI: nessuna cornice CSS (la fornisce l'immagine); solo contenitore trasparente.
+      // Con biglietto stampato: nessuna cornice CSS (la fornisce l'immagine); solo contenitore trasparente.
       border: hasTicket ? "none" : `2px solid ${panelBorder}`,
       background: hasTicket ? "transparent" : `linear-gradient(180deg, ${panelBorder}08 0%, #05050b 18%)`,
       boxShadow: hasTicket ? "none" : `0 0 28px ${panelBorder}33, inset 0 0 32px ${panelBorder}0a, 4px 4px 0 #000`,
@@ -746,13 +731,7 @@ export function ScratchCardView({ card, onDone, nailState, nailImplant=null, gra
       animation: winFound && !hasTicket ? "winFlash 1.5s ease-out" : "screenIn 0.25s ease-out",
       transition: "border-color 0.3s, box-shadow 0.3s",
     }}>
-      {/* Respiro neon dell'insegna — definito qui così vale anche fuori dal gioco. */}
       <style>{`
-        @keyframes ticketNeon {
-          0%, 100% { filter: brightness(1); }
-          45%      { filter: brightness(1.16); }
-          52%      { filter: brightness(0.97); }
-        }
         @keyframes printWin { 0% { filter: brightness(1.35); } 50% { filter: none; } }
         @keyframes crtWinFlicker { 0% { filter: brightness(1); } 8% { filter: brightness(1.45); } 12% { filter: brightness(0.9); } 16% { filter: brightness(1.2); } 22%, 100% { filter: brightness(1); } }
         @media (prefers-reduced-motion: reduce) { @keyframes crtWinFlicker { from {} to {} } }
@@ -760,7 +739,7 @@ export function ScratchCardView({ card, onDone, nailState, nailImplant=null, gra
       `}</style>
       {!hasTicket && cornerBrackets(panelBorder, 12, 6, true)}
 
-      {/* ═══ BIGLIETTO AI — faccia 4:3 con header + griglia in overlay ═══ */}
+      {/* ═══ BIGLIETTO STAMPATO — faccia 4:3 con header + griglia in overlay ═══ */}
       {hasTicket && (
         <div style={fit
           ? { flex: "1 1 0", minHeight: 0, containerType: "size", display: "flex", alignItems: "center", justifyContent: "center", marginBottom: "8px", position: "relative" }
@@ -771,7 +750,7 @@ export function ScratchCardView({ card, onDone, nailState, nailImplant=null, gra
             width: "min(92%, 640px)", zIndex: 30, display: "flex", flexDirection: "column", gap: "6px",
           }} />
         )}
-        <div data-ticket-face={card.id} style={{
+        <div className="ticket97" {...ticketLight} data-ticket-face={card.id} style={{
           // Larghezza legata all'altezza disponibile: il biglietto resta 4:3
           // e non si deforma quando lo schermo è basso.
           position: "relative",
@@ -779,23 +758,12 @@ export function ScratchCardView({ card, onDone, nailState, nailImplant=null, gra
           aspectRatio: "4 / 3",
           isolation: "isolate",
           margin: fit ? "0 auto" : "0 auto 8px",
-          backgroundImage: `url(${ticketUrl})`,
-          backgroundSize: "100% 100%",
-          backgroundRepeat: "no-repeat",
-          filter: "none",
-          transition: "filter 0.3s",
         }}>
-          {ticketHeaderOverlay}
-          {/* AREA-GIOCO — nessun box grigio: solo una cornice neon sul rettangolo
-              scuro già presente nell'arte, e dentro la griglia che lo riempie. */}
+          <TicketHeader card={card} layout={layout} />
           <div style={{
             position: "absolute", inset: inset(playLayout), zIndex: 2,
             containerType: "size",
             display: "flex", alignItems: "center", justifyContent: "center",
-            // Stampati: il pannello scuro è già nell'arte, niente alone al neon.
-            border: hasV3Ticket ? "none" : `1px solid ${winFound ? C.green : accent}55`,
-            boxShadow: hasV3Ticket ? "none" : `0 0 12px ${winFound ? C.green : accent}44, inset 0 0 22px ${winFound ? C.green : accent}22`,
-            animation: hasV3Ticket ? "none" : "ticketNeon 3.2s ease-in-out infinite",
           }}>
             {playContent}
           </div>
@@ -835,7 +803,7 @@ export function ScratchCardView({ card, onDone, nailState, nailImplant=null, gra
 
       {<>
       {/* ═══ CARD HEADER — Vintage neon title + tier badge + meta pills ═══ */}
-      {/* Nascosto col biglietto AI: il nome/costo/max sono in overlay sul ticket. */}
+      {/* Nascosto col biglietto stampato: il nome/costo/max sono in overlay sul ticket. */}
       {!hasTicket && (
       <div style={{
         position: "relative",
@@ -1167,7 +1135,7 @@ export function ScratchCardView({ card, onDone, nailState, nailImplant=null, gra
         </div>
       ))}
 
-      {/* Grid — celle-argento (nel flusso classico; col biglietto AI è in overlay) */}
+      {/* Grid — celle-argento (nel flusso classico; col biglietto stampato è in overlay) */}
       {!hasTicket && playContent}
 
       {/* Extra tiles */}

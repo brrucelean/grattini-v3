@@ -1,0 +1,29 @@
+// Metallizzazione a fasce, impressa NEL canvas. La stella e la filigrana
+// vengono asportate insieme alla patina, anche se il gesto si interrompe.
+export function paintFoil(canvas, index = 0, hot = false) {
+  const {width:w, height:h} = canvas;
+  const ctx = canvas.getContext("2d");
+  ctx.save();
+  ctx.globalCompositeOperation = "source-over";
+  ctx.fillStyle = "#b9c3cf";
+  ctx.fillRect(0,0,w,h);
+  const x = (index * 7) % 17 - 8;
+  for (const [left, width, tint] of [[-25,37,"#9ea9bc"],[22,16,"#ced7de"],[38,4,"#eaece4"],[42,6,"#dbe1e6"],[70,22,"#abb2c5"],[92,6,"#cfd7de"]]) {
+    ctx.fillStyle = tint;
+    for(let i=0;i<h;i+=2) ctx.fillRect(Math.floor((left+x)*w/100+(h/2-i)*.54),i,Math.ceil(width*w/100),2);
+  }
+  ctx.fillStyle = "#38436d36";
+  for(let y=1;y<h;y+=4) for(let u=(y%8);u<w;u+=8) ctx.fillRect(u,y,1,1);
+  ctx.fillStyle = "#fffdf1";
+  ctx.fillRect(0,0,w,2); ctx.fillRect(0,0,1,h);
+  ctx.fillStyle = "#79829d";
+  ctx.fillRect(0,h-2,w,2); ctx.fillRect(w-1,0,1,h);
+  const star = [1,1,2,2,3,4,6,9,6,4,3,2,2,1,1];
+  for(const [dy,tint] of [[2,"#f4f4ed"],[0,hot?"#04683b":"#525d79"]]){
+    ctx.fillStyle=tint;
+    star.forEach((v,i)=>ctx.fillRect(w/2-v,h/2+2*(i-7)+dy,2*v,2));
+    ctx.fillRect(w/2-13,h/2-9+dy,4,2);
+    ctx.fillRect(w/2+9,h/2+9+dy,4,2);
+  }
+  ctx.restore();
+}

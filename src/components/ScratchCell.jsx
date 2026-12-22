@@ -1,3 +1,4 @@
+import { paintFoil } from "./scratch/foil.js";
 import { useState, useRef, useEffect } from "react";
 import { C, FONT, T } from "../data/theme.js";
 import { PlayingCardFace } from "./PlayingCardFace.jsx";
@@ -113,22 +114,21 @@ export function ScratchCell({ cell, idx, onScratch, finished, isWinSymbol, isPar
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
-    // Patina da vero gratta e vinci: opaca, stampata e leggermente irregolare.
-    // I biglietti V3 evitano il vecchio effetto "pannello cromato".
+    if (printSkin) return paintFoil(canvas, idx);
     const grad = ctx.createLinearGradient(0,0,canvas.width,canvas.height);
-    grad.addColorStop(0,   printSkin ? "#8f928c" : "#aaaaaa");
-    grad.addColorStop(0.3, printSkin ? "#c5c6bc" : "#d4d4d4");
-    grad.addColorStop(0.55,printSkin ? "#a7aaa3" : "#e8e8e8");
-    grad.addColorStop(0.78,printSkin ? "#d2d0c4" : "#c0c0c0");
-    grad.addColorStop(1,   printSkin ? "#858982" : "#888888");
+    grad.addColorStop(0,   "#aaaaaa");
+    grad.addColorStop(0.3, "#d4d4d4");
+    grad.addColorStop(0.55,"#e8e8e8");
+    grad.addColorStop(0.78,"#c0c0c0");
+    grad.addColorStop(1,   "#888888");
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     // Shimmer highlights
-    ctx.fillStyle = printSkin ? "rgba(255,255,230,0.24)" : "rgba(255,255,255,0.5)";
-    for (let i=0; i<55; i++) ctx.fillRect((i * 37 + idx * 11) % canvas.width, (i * 19 + idx * 7) % canvas.height, printSkin ? 1 : 1.5, printSkin ? 1 : 1.5);
+    ctx.fillStyle = "rgba(255,255,255,0.5)";
+    for (let i=0; i<55; i++) ctx.fillRect((i * 37 + idx * 11) % canvas.width, (i * 19 + idx * 7) % canvas.height, 1.5, 1.5);
     // Dark grit
-    ctx.fillStyle = printSkin ? "rgba(42,48,45,0.18)" : "rgba(0,0,0,0.2)";
-    for (let i=0; i<25; i++) ctx.fillRect((i * 29 + idx * 17) % canvas.width, (i * 31 + idx * 5) % canvas.height, printSkin ? 1 : 2, printSkin ? 1 : 2);
+    ctx.fillStyle = "rgba(0,0,0,0.2)";
+    for (let i=0; i<25; i++) ctx.fillRect((i * 29 + idx * 17) % canvas.width, (i * 31 + idx * 5) % canvas.height, 2, 2);
     // Diagonal texture lines
     ctx.strokeStyle = "rgba(255,255,255,0.08)";
     ctx.lineWidth = 0.5;
@@ -137,13 +137,6 @@ export function ScratchCell({ cell, idx, onScratch, finished, isWinSymbol, isPar
       ctx.moveTo(i*(canvas.width/7), 0);
       ctx.lineTo(0, i*(canvas.height/7));
       ctx.stroke();
-    }
-    if (printSkin) {
-      ctx.fillStyle = "rgba(35,55,52,0.48)";
-      ctx.font = "bold 11px monospace";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText("★", canvas.width / 2, canvas.height / 2);
     }
   }, [idx, printSkin]);
 
@@ -242,13 +235,13 @@ export function ScratchCell({ cell, idx, onScratch, finished, isWinSymbol, isPar
     <div style={{
       position:"absolute", inset:0, containerType:"size",
       border: printSkin && !cell.scratched
-        ? "2px solid #ead56b"
+        ? "1px solid #161d38"
         : `${printSkin ? 2 : 3}px solid ${cell.scratched && isBloody ? "#ff2030" : (cell.scratched ? borderColor : unrevealedBorder)}`,
-      outline: printSkin && !cell.scratched ? "1px solid #6f1d24"
+      outline: printSkin && !cell.scratched ? "none"
         : printSkin && cell.scratched && isPartialMatch ? `2px solid ${PRINT.partialEdge}` : "none",
       outlineOffset: "-3px",
-      borderRadius: printSkin ? "2px" : "0", overflow:"hidden",
-      background: cell.scratched ? bg : "#111",
+      borderRadius: 0, overflow:"hidden",
+      background: cell.scratched ? bg : printSkin ? PRINT.paper : "#111",
       // Biglietto stampato: la vincita è la casella gialla + lampeggio netto
       // (printWin, due scatti). Niente aloni, anelli o coriandoli.
       boxShadow: winAnim && printSkin

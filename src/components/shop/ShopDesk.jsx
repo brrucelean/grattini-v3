@@ -1,6 +1,6 @@
 import { FONT } from "../../data/theme.js";
 import { fmtMoney } from "../../utils/money.js";
-import { ticketArtCrop, TICKET_ART_ASPECT } from "../../data/ticketLayout.js";
+import { TicketThumb } from "../TicketThumb.jsx";
 import { Asset } from "../Asset.jsx";
 import { Tooltip } from "../Tooltip.jsx";
 
@@ -39,7 +39,6 @@ const CSS = `
 .sd-ticker { animation: sdTicker 28s linear infinite; }
 .sd-tile { transition: transform 0.08s steps(2); }
 .sd-tile:not(:disabled):hover { transform: translateY(-4px); }
-.sd-tile:not(:disabled):hover .sd-art { filter: brightness(1.15) saturate(1.2); }
 @media (prefers-reduced-motion: reduce) {
   .sd-flicker, .sd-pulse, .sd-blink, .sd-sticker, .sd-chase, .sd-ticker { animation: none !important; }
   .sd-tile:not(:disabled):hover { transform: none; }
@@ -82,7 +81,6 @@ function Sticker({ price, can }) {
 }
 
 function TicketTile({ card, price, rarity, can, hot, onBuy, tooltip }) {
-  const crop = ticketArtCrop(card.id);
   const col = RARITY_COL[rarity] || RARITY_COL.comune;
   return (
     <Tooltip text={tooltip}>
@@ -93,18 +91,14 @@ function TicketTile({ card, price, rarity, can, hot, onBuy, tooltip }) {
           boxShadow: can ? `0 0 0 2px ${col}, 0 0 12px ${col}66` : "0 0 0 1px #3a2f4a",
           display: "flex", flexDirection: "column", gap: "4px",
         }}>
-        <span style={{ position: "relative", display: "block", aspectRatio: String(TICKET_ART_ASPECT), overflow: "hidden", background: "#000" }}>
-          <Asset id={`ticket-${card.id}-v3`} emoji={card.emoji || "🎫"} size="100%" className="sd-art" style={{
-            position: "absolute", maxWidth: "none",
-            width: `${10000 / crop.width}%`, height: `${10000 / crop.height}%`,
-            left: `${-crop.left * 100 / crop.width}%`, top: `${-crop.top * 100 / crop.height}%`,
-          }} />
+        <span style={{ position: "relative", display: "block", aspectRatio: "4/3", overflow: "visible", background: "#000" }}>
+          <TicketThumb card={{...card,cost:price}} width="100%" />
           {hot && (
-            <span className="sd-blink" style={{ position: "absolute", left: 0, top: 0, fontSize: "10px", letterSpacing: "1px", padding: "2px 6px",
+            <span className="sd-blink" style={{ position: "absolute", left: "-2px", top: "-6px", fontSize: "10px", letterSpacing: "1px", padding: "2px 6px",
               color: "#1a0a00", background: RED, boxShadow: `0 0 8px ${RED}` }}>HOT</span>
           )}
           {!hot && rarity !== "comune" && (
-            <span style={{ position: "absolute", left: 0, top: 0, fontSize: "9px", letterSpacing: "1px", padding: "1px 5px", color: "#0b0714", background: col }}>
+            <span style={{ position: "absolute", left: "-2px", top: "-6px", fontSize: "9px", letterSpacing: "1px", padding: "1px 5px", color: "#0b0714", background: col }}>
               {rarity === "VIP" ? "VIP" : rarity.toUpperCase()}
             </span>
           )}
@@ -300,17 +294,12 @@ export function ShopDesk({
             ) : (
               <div style={{ flex: 1, minHeight: 0, overflowY: "auto", display: "grid", gridTemplateColumns: "repeat(3, minmax(0,1fr))", gap: "6px", alignContent: "start" }}>
                 {player.scratchCards.map((c, i) => {
-                  const crop = ticketArtCrop(c.id);
                   return (
                     <Tooltip key={i} text={`${c.name}\nclic per grattarlo`}>
                       <button type="button" className="sd-tile" onClick={() => (onScratchCard ? onScratchCard(i) : onScratch())}
                         aria-label={`Gratta ${c.name}`} style={{ position: "relative", display: "block", width: "100%", padding: 0, border: "none", cursor: "pointer",
-                          aspectRatio: String(TICKET_ART_ASPECT), overflow: "hidden", background: "#000", boxShadow: `0 0 0 1px ${YELLOW}, 0 0 8px ${YELLOW}44` }}>
-                        <Asset id={`ticket-${c.id}-v3`} emoji={c.emoji || "🎫"} size="100%" style={{
-                          position: "absolute", maxWidth: "none",
-                          width: `${10000 / crop.width}%`, height: `${10000 / crop.height}%`,
-                          left: `${-crop.left * 100 / crop.width}%`, top: `${-crop.top * 100 / crop.height}%`,
-                        }} />
+                          aspectRatio: "4/3", overflow: "visible", background: "#000", boxShadow: `0 0 0 1px ${YELLOW}, 0 0 8px ${YELLOW}44` }}>
+                        <TicketThumb card={c} width="100%" />
                         <span style={{ position: "absolute", left: 0, right: 0, bottom: 0, fontSize: "10px", letterSpacing: "1px", padding: "2px 0",
                           textAlign: "center", color: "#1a0a00", background: YELLOW }}>GRATTA</span>
                       </button>

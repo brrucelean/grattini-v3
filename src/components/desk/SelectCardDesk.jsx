@@ -1,49 +1,55 @@
+import { FONT } from "../../data/theme.js";
 import { ticketGuide } from "../../data/cards.js";
 import { TicketThumb } from "../TicketThumb.jsx";
-import { Tooltip } from "../Tooltip.jsx";
-import { MK, mkPanel, MkButton, MkScreen, MkTitle } from "./mapKit.jsx";
+import "./ticketCounter.css";
 
-// ─── I TUOI BIGLIETTI — cosa grattare (desktop) ─────────────────
-// Prima: griglia di riquadri al neon con un'emoji al posto del biglietto.
-// Ora i biglietti veri (illustrazione con nome e cartiglio), nei colori
-// della mappa, con rarità, prezzo, premio massimo, malus e il GRATTA.
+const TIER = ["COMUNE", "MEDIA", "RARA", "LEGGENDARIA"];
 
-const TIER = { 1: ["COMUNE", "#9aa6b0"], 2: ["MEDIA", "#40c9c0"], 3: ["RARA", "#b07ae0"], 4: ["LEGGENDARIA", "#f2cf44"] };
+// La superficie resta ferma. Solo il cartoncino interno si inclina.
+export function TicketChoice({ card, onPick, gift = false, locked = false }) {
+  const tier = Math.min(4, Math.max(1, card.tier || 1));
+  return (
+    <article className="tc-slip" aria-label={card.name}>
+      {!gift && (
+        <span className="tc-edition">
+          <span aria-hidden="true">{"★".repeat(tier)}</span> {TIER[tier - 1]}
+        </span>
+      )}
+      <button type="button" className="tc-cover" disabled={locked} data-audio="card" onClick={onPick}
+        aria-label={locked ? `${card.name}, serve un grattatore` : `Gratta ${card.name}`}>
+        <TicketThumb card={card} width={280} />
+      </button>
+      <p className="tc-rule">{ticketGuide(card).how}</p>
+      {card.malus && <p className="tc-risk">! {card.malus.desc}</p>}
+      {card.requiresGrattatore && !locked && <p className="tc-risk">Richiede un grattatore in mano</p>}
+      <button className="tc-stub" type="button" onClick={onPick} disabled={locked}>
+        {locked ? "PRENDI UN GRATTATORE" : <>
+          <span>GRATTA</span>
+          <span className="tc-limit">FINO A €{card.maxPrize}</span>
+        </>}
+      </button>
+    </article>
+  );
+}
 
 export function SelectCardDesk({ cards, onSelect, onBack, hasGrattatore }) {
   return (
-    <MkScreen width={1100}>
-      <MkTitle label="LE TUE TASCHE" title="I tuoi biglietti"
-        sub={`${cards.length} ${cards.length === 1 ? "biglietto" : "biglietti"} in mano. Scegli cosa grattare.`} />
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, 240px)", justifyContent: "center", gap: "14px" }}>
-        {cards.map((card, idx) => {
-          const [tierLabel, tierCol] = TIER[Math.min(4, Math.max(1, card.tier || 1))];
-          const locked = card.requiresGrattatore && !hasGrattatore;
-          return (
-            <article key={idx} aria-label={card.name} style={{ ...mkPanel(), padding: "12px", display: "flex", flexDirection: "column", alignItems: "center", gap: "8px", textAlign: "center" }}>
-              <Tooltip text={ticketGuide(card).how}>
-                <button type="button" onClick={() => onSelect(idx)} aria-label={`Gratta ${card.name}`}
-                  style={{ border: "none", padding: 0, background: "none", cursor: "pointer" }}>
-                  <TicketThumb card={card} width={200} />
-                </button>
-              </Tooltip>
-              <span style={{ fontSize: "10px", letterSpacing: "2px", color: tierCol }}>{tierLabel}</span>
-              <span style={{ fontSize: "16px", color: MK.txt }}>{card.name}</span>
-              <span style={{ fontSize: "12px", color: MK.ink }}>
-                €{card.cost} · <span style={{ color: MK.green }}>fino a €{card.maxPrize}</span>
-              </span>
-              {card.malus && <span style={{ fontSize: "11px", color: MK.red, lineHeight: 1.4 }}>⚠ {card.malus.desc}</span>}
-              {card.requiresGrattatore && <span style={{ fontSize: "11px", color: MK.accent }}>🔧 serve un grattatore in mano</span>}
-              <MkButton onClick={() => onSelect(idx)} disabled={locked} style={{ width: "100%", marginTop: "auto" }}>
-                {locked ? "PRENDI UN GRATTATORE" : "GRATTA"}
-              </MkButton>
-            </article>
-          );
-        })}
+    <div className="tc-felt" style={{ fontFamily: FONT }}>
+      <div className="tc-inner">
+        <header className="tc-heading">
+          <div>
+            <span className="tc-edition">IN TASCA · {cards.length} {cards.length === 1 ? "BIGLIETTO" : "BIGLIETTI"}</span>
+            <h2>Cosa gratti?</h2>
+          </div>
+          <button type="button" className="tc-back" onClick={onBack}>← TORNA INDIETRO</button>
+        </header>
+        <div className="tc-display">
+          {cards.map((card, idx) => (
+            <TicketChoice key={idx} card={card} onPick={() => onSelect(idx)}
+              locked={card.requiresGrattatore && !hasGrattatore} />
+          ))}
+        </div>
       </div>
-      <div style={{ display: "flex", justifyContent: "center" }}>
-        <MkButton kind="secondary" onClick={onBack}>← TORNA INDIETRO</MkButton>
-      </div>
-    </MkScreen>
+    </div>
   );
 }

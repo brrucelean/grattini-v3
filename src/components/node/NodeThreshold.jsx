@@ -2,7 +2,7 @@ import { FONT, FONT_TITLE } from "../../data/theme.js";
 import { NODE_ICONS, NODE_TOOLTIPS } from "../../data/map.js";
 import { BOSS_SPRITE } from "../../data/biomes.js";
 import { ITEM_DEFS } from "../../data/items.js";
-import { ticketArtCrop, TICKET_ART_ASPECT } from "../../data/ticketLayout.js";
+import { TicketThumb } from "../TicketThumb.jsx";
 import { hasAsset } from "../../assets/registry.js";
 import { fmtMoney } from "../../utils/money.js";
 import { groupItems } from "../../utils/backpack.js";
@@ -126,16 +126,11 @@ export function NodeThreshold({ node, player, preScratchCount, onPreScratch, onE
               <>
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(80px, 1fr))", gap: "8px" }}>
                   {cards.slice(0, 6).map((c, i) => {
-                    const crop = ticketArtCrop(c.id);
                     return (
                       <Tooltip key={i} text={`${c.name} — ${c.desc || ""}`}>
                         <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
-                          <div style={{ position: "relative", aspectRatio: String(TICKET_ART_ASPECT), overflow: "hidden", boxShadow: `inset 0 0 0 2px ${MK.lineHi}` }}>
-                            <Asset id={`ticket-${c.id}-v3`} emoji={c.emoji || "🎫"} size="100%" style={{
-                              position: "absolute", maxWidth: "none",
-                              width: `${10000 / crop.width}%`, height: `${10000 / crop.height}%`,
-                              left: `${-crop.left * 100 / crop.width}%`, top: `${-crop.top * 100 / crop.height}%`,
-                            }} />
+                          <div style={{ position: "relative", aspectRatio: "4/3", overflow: "visible", boxShadow: `inset 0 0 0 2px ${MK.lineHi}` }}>
+                            <TicketThumb card={c} width="100%" />
                           </div>
                           <span style={{ fontSize: "10px", color: MK.ink, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{c.name}</span>
                         </div>

@@ -3,7 +3,7 @@
 // nome-file senza estensione (es. "combat-attacco", "nail-sana", "hud-hp").
 // Basta droppare un PNG con il nome giusto e si "accende" nel gioco via <Asset>,
 // senza toccare altro codice. Vite fa il bundling con import.meta.glob.
-const modules = import.meta.glob("./img/*.{png,webp,svg}", {
+const modules = import.meta.glob(["./img/*.{png,webp,svg}", "!./img/ticket-*"], {
   eager: true,
   query: "?url",
   import: "default",
