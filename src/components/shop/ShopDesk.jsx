@@ -1,57 +1,87 @@
+import { useState } from "react";
 import { fmtMoney } from "../../utils/money.js";
+import { MAX_ITEMS } from "../../data/theme.js";
 import { TicketThumb } from "../TicketThumb.jsx";
 import { Asset } from "../Asset.jsx";
 import { Tooltip } from "../Tooltip.jsx";
-import { KBtn, KRuling } from "../kit/Kit.jsx";
-import "../scratch/table.css";
+import { KBtn } from "../kit/Kit.jsx";
+import { ShopService } from "./ShopService.jsx";
+import { displayStock, shelfPage } from "./shelves.js";
 import "./shop.css";
 
-// ─── IL TABACCAIO ────────────────────────────────────────────────
-// Banco Serie 97: chi serve in alto, biglietti e mensole a sinistra (si
-// scorrono insieme), slot, Broker e tasca a destra.
-// Cataloghi, prezzi e callback arrivano da ShopView invariati.
+// Le pagine appartengono ai singoli ripiani. Una spesa può cambiare
+// l'assortimento: in quel caso mostra l'ultima pagina ancora disponibile.
+function Shelf({ title, stock, size, className, render }) {
+  const [page, setPage] = useState(0);
+  const { pages, index, shown } = shelfPage(stock, size, page);
+  const turn = step => setPage((index + step + pages) % pages);
+  return (
+    <section className={className} aria-label={title}>
+      <div className="sd-ruling">
+        <h3>{title}</h3>
+        {pages > 1 && <div className="sd-pages">
+          <button type="button" aria-label={title + ", pagina precedente"} data-audio="card" onClick={()=>turn(-1)}>◀</button>
+          <span aria-live="polite">{index + 1} / {pages}</span>
+          <button type="button" aria-label={title + ", pagina successiva"} data-audio="card" onClick={()=>turn(1)}>▶</button>
+        </div>}
+      </div>
+      <div className="sd-row" style={{"--size":shown.length || 1}}>{shown.map(render)}</div>
+    </section>
+  );
+}
 
 function Ticket({ card, price, rarity, can, i, onBuy, tooltip }) {
   return (
     <Tooltip text={tooltip}>
-      <button type="button" className="sd-ticket k-deal" style={{ "--i": i }} onClick={onBuy} disabled={!can} data-audio="card"
+      <button type="button" className="sd-ticket" style={{ "--i": i }} onClick={onBuy} disabled={!can} data-audio="card" data-series={i}
         aria-label={`Compra ${card.name}, €${fmtMoney(price)}, vinci fino a €${card.maxPrize}`}>
-        <span style={{ position: "relative", display: "block", aspectRatio: "4/3" }}>
-          <TicketThumb card={{ ...card, cost: price }} width="100%" />
-          {rarity === "VIP" && <span className="k-stamp" style={{ position: "absolute", left: -4, top: -8, zIndex: 6 }}>VIP</span>}
-        </span>
-        <span className="sd-price">€{fmtMoney(price)}<small>{can ? "compra" : "non bastano"}</small></span>
+        <TicketThumb card={{ ...card, cost: price }} width="100%" />
+        <span className="sd-price">€{fmtMoney(price)}{rarity === "VIP" && <span className="sd-tag">VIP</span>}<small>{can ? "Compra" : "Non bastano"}</small></span>
       </button>
     </Tooltip>
   );
 }
 
-function Goods({ id, def, price, can, onBuy, uses }) {
+function Goods({ entry, player, onBuy, tool = false }) {
+  const { id, def, price, rarity } = entry;
+  const full = !tool && player.items.length >= MAX_ITEMS;
+  const uses = tool && (def.maxUses === 99 ? "∞" : def.maxUses + (def.maxUses === 1 ? " uso" : " usi"));
+  const label = full ? "Zaino pieno" : "€" + fmtMoney(price);
   return (
-    <Tooltip text={`${def.name}\n${def.desc || ""}`}>
-      <button type="button" className="st-tool k-tilt k-foil" data-tilt="" data-audio="item" data-tool={uses ? id : undefined} onClick={onBuy} disabled={!can} aria-label={`Compra ${def.name}, €${fmtMoney(price)}`}>
-        <Asset id={`item-${id}`} emoji={def.emoji} size={42} />
-        <span className="nm">{def.name}</span>
-        <span className="us">€{fmtMoney(price)}{uses && <small style={{ fontSize: 15, color: "#5a5340" }}> · {uses}</small>}</span>
+    <Tooltip text={`${def.name}\n${def.desc || ""}${full ? "\nZaino pieno. Libera un posto per comprarlo." : ""}`}>
+      <button type="button" className="sd-goods" data-tilt="" data-audio="item" data-tool={tool ? id : undefined}
+        disabled={full || player.money < price} onClick={() => onBuy(id)}
+        aria-label={`Compra ${def.name}, ${label}${uses ? ", " + uses : ""}`}>
+        <span className="sd-sprite"><Asset id={"item-" + id} emoji={def.emoji} size={52} /></span>
+        <span className="sd-name">{id === "portaChiavi" ? "Porta-Chiavi" : def.name}</span>
+        <span className="sd-cost">{label}{uses && <small>{uses}</small>}</span>
+        {rarity === "VIP" && <span className="sd-vip">VIP</span>}
       </button>
     </Tooltip>
   );
 }
 
-function SlotMachine({ reels, spinning, result, cost, prizes, canPay, onSpin }) {
-  const win = !spinning && result && result.type !== "lose";
+function Pocket({ pocket, onScratch, onScratchCard }) {
+  const offset = Math.max(0, pocket.length - 4);
   return (
-    <section aria-label="Slot machine" className={`sd-slot${spinning ? " is-spinning" : ""}`}>
-      <h3>SLOT</h3>
-      <div className="sd-reels">
-        {reels.map((sym, i) => <div key={i} className={`sd-reel${win ? " is-win" : ""}`}><span>{sym}</span></div>)}
-      </div>
-      <div aria-live="polite" className="sd-say" style={win ? { color: "#ffcf38" } : undefined}>
-        {spinning ? "Gira, gira, gira…" : result ? result.text : "Servono due simboli uguali."}
-      </div>
-      <div className="sd-pays"><span>2 uguali €{prizes.small}</span><span>3 uguali €{prizes.jackpot}</span><span>777 €{prizes.superjackpot}</span></div>
-      <KBtn onClick={onSpin} disabled={spinning || !canPay}>{canPay ? `Tira la leva €${cost}` : `Ti servono €${cost}`}</KBtn>
-    </section>
+    <div className="sd-pocket">
+      {pocket.length === 0 ? <span className="sd-empty">
+        <svg width="32" height="23" viewBox="0 0 32 23" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+          <path d="M1 2H31V8H28V15H31V21H1V15H4V8H1Z"/><path d="M21 2V21" strokeDasharray="3 2"/><path d="M8 9H17M8 13H14"/>
+        </svg>Tasca vuota
+      </span> : <>
+        {offset > 0 && <button className="sd-more" type="button" aria-label="Vedi tutti i biglietti" onClick={onScratch}>+{offset}</button>}
+        {pocket.slice(offset).map((card,i) => (
+          <Tooltip key={offset + i} text={`Gratta ${card.name}`}>
+            <button type="button" className="sd-mini k-pop" data-audio="card" aria-label={`Gratta ${card.name}`}
+              onClick={() => onScratchCard ? onScratchCard(offset + i) : onScratch()}>
+              <TicketThumb card={card} width={54} />
+            </button>
+          </Tooltip>
+        ))}
+        <KBtn onClick={onScratch} size="small">Gratta ({pocket.length})</KBtn>
+      </>}
+    </div>
   );
 }
 
@@ -59,69 +89,43 @@ export function ShopDesk({
   player, punchline, cards, vipCards, grattatori, consumabili, vipItems,
   slot, broker, onBuyCard, onBuyItem, onBuyGrattatore, onScratch, onScratchCard, onLeave,
 }) {
-  const pocket = player.scratchCards;
-  const usesOf = (def) => def.maxUses === 99 ? "senza limite" : `${def.maxUses} ${def.maxUses === 1 ? "uso" : "usi"}`;
-
+  const [service, setService] = useState(null);
+  const { tickets, tools, goods, toolSize, goodsSize } = displayStock({
+    cards, vipCards, grattatori, consumabili, vipItems,
+  });
   return (
-    <div className="k-felt sd-root">
-      <header className="k-paper sd-head">
-        <div className="sd-face"><Asset id="spr-tabaccaio-v3" emoji="🏪" size={150} style={{ position: "absolute", maxWidth: "none", width: 150, height: 225, left: -36, top: -4 }} /></div>
-        <div><h2>Il Tabaccaio</h2><p>{punchline}</p></div>
-        <div className="k-row" style={{ flexWrap: "nowrap", paddingBottom: 6 }}>
-          <KBtn onClick={onScratch} disabled={!pocket.length}>{pocket.length ? `Gratta (${pocket.length})` : "Tasca vuota"}</KBtn>
-          <KBtn kind="dark" onClick={onLeave}>Esci</KBtn>
-        </div>
-      </header>
+    <>
+      <div className="k-felt sd-root" inert={service ? "" : undefined}>
+        <div className="sd-counter">
+          <header className="k-paper sd-head">
+            <div className="sd-face"><Asset id="spr-tabaccaio-v3" size={150} style={{ position:"absolute", maxWidth:"none", width:150, height:225, left:-36, top:-4 }} /></div>
+            <div><h2>Il Tabaccaio</h2><p>{punchline}</p></div>
+            <KBtn kind="dark" onClick={onLeave}>Esci</KBtn>
+          </header>
 
-      <div className="sd-main">
-        <div className="sd-shelves">
-          <KRuling>Biglietti</KRuling>
-          <div className="sd-tickets">
-            {[...cards, ...vipCards].map((c, i) => <Ticket key={c.card.id} {...c} i={i} can={player.money >= c.price} onBuy={() => onBuyCard(c.card.id)} />)}
-          </div>
-          <KRuling>Grattatori</KRuling>
-          <div className="sd-items">
-            {grattatori.map(({ id, def, price }) => (
-              <Goods key={id} id={id} def={def} price={price} uses={usesOf(def)} can={player.money >= price} onBuy={() => onBuyGrattatore(id)} />
-            ))}
-          </div>
-          <KRuling>Oggetti</KRuling>
-          <div className="sd-items">
-            {[...consumabili, ...vipItems].map(({ id, def, price, isGrattatore }) => (
-              <Goods key={id} id={id} def={def} price={price} uses={isGrattatore ? usesOf(def) : null} can={player.money >= price}
-                onBuy={() => (isGrattatore ? onBuyGrattatore(id) : onBuyItem(id))} />
-            ))}
-          </div>
-        </div>
+          <Shelf title="Biglietti" stock={tickets} size={4} className="sd-tickets"
+            render={(c,i)=><Ticket key={c.card.id} {...c} i={i} can={player.money>=c.price} onBuy={()=>onBuyCard(c.card.id)} />} />
 
-        <div className="sd-side">
-          <SlotMachine {...slot} />
-          {broker.offer && (
-            <section className="k-sheet" style={{ fontSize: 18, lineHeight: 1.22, flexShrink: 0 }}>
-              <b style={{ fontWeight: 400, fontSize: 21, color: "#b32917" }}>Il Broker</b>
-              <p style={{ margin: "4px 0 12px" }}>«Sei al verde? Ti do €50 adesso. Dal boss me ne ridai 80.»</p>
-              <KBtn size="small" kind="red" onClick={broker.onAccept}>Prendi €50</KBtn>
-            </section>
-          )}
-          {broker.debt > 0 && <div className="st-note is-bad">Devi €{broker.debt} al Broker. Te li chiede dal prossimo boss.</div>}
-          <section className="k-plate sd-pocket">
-            <div className="k-spread"><span className="k-label">In tasca</span><span>{pocket.length || ""}</span></div>
-            <div>
-              {pocket.length === 0 ? <span className="k-note" style={{ fontSize: 17 }}>Vuota. Compra un biglietto e poi cliccalo qui per grattarlo.</span> : (
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0,1fr))", gap: 12, padding: "2px 4px 8px 2px" }}>
-                  {pocket.map((c, i) => (
-                    <Tooltip key={i} text={`${c.name}\nClicca per grattarlo.`}>
-                      <button type="button" className="mini k-pop" onClick={() => (onScratchCard ? onScratchCard(i) : onScratch())} aria-label={`Gratta ${c.name}`}>
-                        <TicketThumb card={c} width="100%" />
-                      </button>
-                    </Tooltip>
-                  ))}
-                </div>
-              )}
-            </div>
-          </section>
+          <div className="sd-rack" style={{gridTemplateColumns:`minmax(0,${toolSize}fr) minmax(0,${goodsSize}fr)`}}>
+            <Shelf title="Grattatori" stock={tools} size={toolSize} className="sd-items"
+              render={e=><Goods key={e.id} entry={e} player={player} tool onBuy={onBuyGrattatore} />} />
+            <Shelf title="Oggetti" stock={goods} size={goodsSize} className="sd-items"
+              render={e=><Goods key={e.id} entry={e} player={player} onBuy={onBuyItem} />} />
+          </div>
+
+          <footer className="sd-foot k-paper">
+            <button type="button" className="sd-service" aria-haspopup="dialog" onClick={()=>setService("slot")}>
+              <span className="sd-seven" aria-hidden="true">777</span>Slot
+            </button>
+            {(broker.offer || broker.debt > 0) && <button type="button" className="sd-service" aria-haspopup="dialog" onClick={()=>setService("broker")}>
+              <Asset id="spr-boss" size={38} />Il Broker
+              {broker.debt > 0 && <span className="sd-debt">−€{broker.debt}</span>}
+            </button>}
+            <Pocket pocket={player.scratchCards} onScratch={onScratch} onScratchCard={onScratchCard} />
+          </footer>
         </div>
       </div>
-    </div>
+      {service && <ShopService service={service} slot={slot} broker={broker} money={player.money} close={()=>setService(null)} />}
+    </>
   );
 }
