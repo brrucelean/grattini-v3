@@ -62,22 +62,24 @@
 .cab-dashboard b,.cab-dashboard strong { font:400 35px/1 'Tiny5',monospace; color:#a0f4bd; }
 .cab-dashboard strong { color:#ffcf38; }
 .cab .cab-status { border-color:#f3be4e; }
-.cab-lever { position:absolute; z-index:1; top:60px; left:879px; width:136px; height:408px; touch-action:none; }
-.cab-guide { position:absolute; left:56px; top:30px; height:300px; width:45px; background:#071e23; border:3px solid #47736a; border-radius:24px; }
-.cab-guide i { position:absolute; top:79%; height:5px; left:0; width:100%; background:#ffcc42; }
-.cab-guide::before { content:""; position:absolute; top:27%; left:7px; width:25px; height:90px; background:repeating-linear-gradient(0deg,#ffdb75 0 17px,transparent 17px 27px); clip-path:polygon(0 0,50% 10%,100% 0,100% 90%,50% 100%,0 90%); }
-.cab-axle { position:absolute; left:-12px; top:226px; height:110px; width:94px; background:var(--steel); border:5px solid #131426; border-radius:15px; }
-.cab-rod { position:absolute; bottom:calc(100% - 281px); left:62px; width:30px; height:var(--shaft); min-height:12px; background:var(--steel); border:3px solid #191729; transform-origin:50% 100%; transform:rotate(var(--tilt)); }
-.cab-hub { position:absolute; left:31px; top:237px; width:91px; height:91px; border:5px solid #141226; border-radius:50%; background:var(--gold); box-shadow:2px 6px #091725; }
+.cab-lever { --travel:228px; position:absolute; z-index:1; top:60px; left:879px; width:136px; height:408px; touch-action:none; }
+.cab-travel { position:absolute; left:54px; top:50px; height:var(--travel); width:45px; background:#071e23; border-inline:3px solid #47736a; }
+.cab-travel i { position:absolute; top:calc(var(--latch)*100% - 3px); height:6px; left:-31px; width:101px; background:#ffcc42; box-shadow:0 3px #50251a; }
+.cab-axle { position:absolute; left:-12px; top:293px; height:110px; width:94px; background:var(--steel); border:5px solid #131426; border-radius:15px; }
+.cab-arm { position:absolute; left:26px; width:101px; top:calc(50px + var(--pull)*var(--travel)); bottom:60px; }
+.cab-rod { position:absolute; inset:0 auto 0 35.5px; width:30px; background:var(--steel); border:3px solid #191729; }
+.cab-hub { position:absolute; pointer-events:none; left:31px; top:302.5px; width:91px; height:91px; border:5px solid #141226; border-radius:50%; background:var(--gold); box-shadow:2px 6px #091725; }
 .cab-hub::before { content:""; position:absolute; inset:14px; border-radius:50%; background:#542532; border:6px solid #16152a; }
-.cab .cab-ball { position:absolute; top:var(--fall); left:calc(26px + var(--reach)); width:101px; height:101px; padding:0; border-radius:50%; border:5px solid #220f22;
+.cab .cab-ball { position:absolute; top:-50.5px; left:0; width:101px; height:101px; padding:0; border-radius:50%; border:5px solid #220f22;
   background:radial-gradient(circle at 34% 27%,#fff3c9 0 8%,#ff9271 8% 15%,#f84727 15% 43%,#c21926 43% 63%,#811330 63% 77%,#42122b 77%); box-shadow:inset -4px -6px #5a122a,0 7px #140b2099;
-  transform:scale(var(--size)); cursor:grab!important; touch-action:none; user-select:none; }
+  cursor:grab!important; touch-action:none; user-select:none; -webkit-user-select:none; }
 .cab .cab-ball:focus-visible { outline:3px dashed #ffdd70; outline-offset:5px; }
 .cab .cab-ball:active { cursor:grabbing!important; }
 .cab .cab-ball:enabled:hover { filter:brightness(1.12); }
-.cab-lever:not(.held) .cab-ball,.cab-lever:not(.held) .cab-rod { transition:top .36s cubic-bezier(.15,1.35,.35,1),height .36s cubic-bezier(.15,1.35,.35,1),left .3s,transform .28s; }
-.cab-ball:disabled { filter:saturate(.6); }
+.cab-lever:not(.held) .cab-arm { transition:top .31s cubic-bezier(.15,1.22,.39,1); }
+
+.cab-lever.locked .cab-ball:disabled { filter:saturate(.34); cursor:default!important; }
+.cab.rolling .cab-arm { pointer-events:none; }
 .cab-help { display:flex; align-items:center; justify-content:center; gap:10px; color:#ffe295; background:#0b2326; border-top:3px solid #dcb151; font-size:21px; }
 .cab-help span { color:#bad5c4; }
 .cab-help kbd { font:18px/1 'Tiny5',monospace; text-transform:uppercase; padding:6px 12px; color:var(--k-ink); background:var(--k-cream); box-shadow:0 4px #9a916b; }
@@ -89,7 +91,6 @@
 
 .cab-chevron { position:absolute; right:-12px; top:130px; width:24px; height:41px; background:#ffdf75;
   clip-path:polygon(0 0,50% 24%,100% 0,100% 26%,50% 50%,0 26%,0 51%,50% 75%,100% 51%,100% 76%,50% 100%,0 76%); }
-.cab-lever.held .cab-chevron,.rolling .cab-chevron { opacity:0; }
-.cab-lever.missed .cab-chevron { background:white; }
+.cab-lever.held .cab-chevron,.cab-lever.locked .cab-chevron { opacity:0; }
 @media(prefers-reduced-motion:no-preference) { .cab-chevron { animation: cab-cue 1.5s ease-in-out infinite alternate; } }
 @keyframes cab-cue { to { translate:0 12px; } }

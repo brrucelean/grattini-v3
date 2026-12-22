@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { AudioEngine } from "../../audio.js";
 import { rng } from "../../utils/random.js";
 import { useReducedMotion } from "../../hooks/useReducedMotion.js";
-import { SYMBOLS, stops, spinResult } from "./slotMath.js";
+import { SYMBOLS, stops, spinResult, spinCost as cost } from "./slotMath.js";
 
 export function useSlot(money, onSlotResult) {
   const reduced = useReducedMotion();
@@ -13,7 +13,6 @@ export function useSlot(money, onSlotResult) {
   const timers = useRef([]);
   const notify = useRef(onSlotResult);
   notify.current = onSlotResult;
-  const cost = 4;
   const settle = () => {
     const spin = pending.current;
     pending.current = null;
