@@ -3,7 +3,7 @@ import { FONT } from "../../data/theme.js";
 import { CARD_TYPES } from "../../data/cards.js";
 import { RuleRail, RightRail, TableTopBar } from "../scratch/ScratchTable.jsx";
 import { TICKET_LAYOUT, TICKET_LAYOUT_FALLBACK, inset } from "../../data/ticketLayout.js";
-import { paintFoil } from "../scratch/foil.js";
+import { fitFoil, paintFoil } from "../scratch/foil.js";
 import { TicketHeader, ticketLight } from "../TicketHeader.jsx";
 import { WinPanel, NoWinPanel } from "../scratch/OutcomePanel.jsx";
 import { KBtn } from "../kit/Kit.jsx";
@@ -27,6 +27,7 @@ function ScratchCoat({ onReveal, hot = false }) {
   useEffect(() => {
     const cv = ref.current;
     if (!cv) return;
+    fitFoil(cv, 120 * 60);
     paintFoil(cv, 0, hot);
   }, [hot]);
   const scratch = (e) => {

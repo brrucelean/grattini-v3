@@ -1,3 +1,4 @@
+import { fitFoil } from "./scratch/foil.js";
 import { useState, useEffect, useRef } from "react";
 import { ENEMY_STATS, DEFAULT_ENEMY_STATS, EFFECT_DAMAGE } from "../data/combat.js";
 import { roll, pick } from "../utils/random.js";
@@ -53,6 +54,7 @@ export function CombatCardScratch({ cell, index = 0, onRevealed, disabled, nailS
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
+    fitFoil(canvas, 220 * 100);
     const ctx = canvas.getContext("2d");
     // Patina argento a retino, come i biglietti; il tipo di carta si legge sopra.
     for (let y = 0; y < canvas.height; y += 2) for (let x = 0; x < canvas.width; x += 2) {
