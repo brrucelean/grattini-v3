@@ -95,10 +95,10 @@ export function useShopHandlers({ player, gameStats, updatePlayer, addLog, setGa
     } else if (type === "win") {
       updatePlayer(p => ({...p, money: roundMoney(p.money + amount)}));
       if (prizeType === "superjackpot") {
-        addLog(`Tre sette: +€${amount}!`, C.gold);
+        addLog(`Tre sette: +€${fmtMoney(amount)}!`, C.gold);
         unlockAchievement("triple7");
-      } else if (prizeType === "jackpot") addLog(`Slot, tris: +€${amount}!`, C.gold);
-      else addLog(`Slot, coppia: +€${amount}.`, C.green);
+      } else if (prizeType === "jackpot") addLog(`Slot, tris: +€${fmtMoney(amount)}!`, C.gold);
+      else addLog(`Slot, coppia. Rimborso di €${fmtMoney(amount)}.`, C.green);
     }
   };
 

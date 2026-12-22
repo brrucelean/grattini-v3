@@ -1,7 +1,9 @@
 export const SYMBOLS = ["🍋","🍒","🔔","💎","7️⃣","⭐"];
 export const stops = [1190,1620,2110];
 export const latch = .82;
-export const prizes = { superjackpot:100, jackpot:50, small:5, lose:0 };
+// La coppia rimborsa il giro. I premi comprendono la puntata.
+export const spinCost = 1;
+export const prizes = { superjackpot:50, jackpot:12, small:spinCost, lose:0 };
 export function spinResult(reels) {
   const [a,b,c]=reels;
   const type = a===b && b===c ? (a==="7️⃣" ? "superjackpot" : "jackpot")
