@@ -1,3 +1,4 @@
+import { STOP_COUNT } from "./collectRisk.js";
 import { CARD_TYPES, CARD_BALANCE, CARD_SYMBOLS, CARD_SUITS, CARD_RANKS, CARD_VAL_MAP, SETTE_BANCO, SETTE_PRIZES, SYMBOLS } from "../data/cards.js";
 import { rng, roll, pick, shuffle } from "./random.js";
 
@@ -237,7 +238,7 @@ export function generateCard(typeId, fortune=0, relicBonus=0, forceWin=false) {
     // P-12: il rischio resta identico, ma i valori salgono. Il grattino deve
     // produrre denaro piu' in fretta del combattimento quando si osa incassare.
     const valuePool = [8, 15, 20, 35, 55, 110];
-    const stopCount = 5;
+    const stopCount = STOP_COUNT;
     const values = Array.from({length: totalCells - stopCount}, () => pick(valuePool));
     const valueCells = values.map(v => ({ symbol: `€${v}`, scratched: false, value: v, isStop: false }));
     const stopCells = Array.from({length: stopCount}, () => ({ symbol: "🛑", scratched: false, value: 0, isStop: true }));

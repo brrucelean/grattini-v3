@@ -24,7 +24,7 @@ function VipCard({ has }) {
 function Piece({ id, emoji, name, tip, foot, count, active, i, onClick, label }) {
   return (
     <Tooltip text={tip}>
-      <button type="button" className="st-tool bp-piece k-tilt k-foil k-deal" data-tilt="" data-audio="item" style={{ "--i": i }} aria-pressed={active} aria-label={label} onClick={onClick}>
+      <button type="button" className="st-tool bp-piece k-tilt k-foil k-deal" data-tilt="" data-audio="item" data-tool={GRATTATORE_DEFS[id] ? id : undefined} style={{ "--i": i }} aria-pressed={active} aria-label={label} onClick={onClick}>
         <Asset id={`item-${id}`} emoji={emoji} size={46} />
         <span className="nm">{name}</span>
         <span className="us">{foot}</span>

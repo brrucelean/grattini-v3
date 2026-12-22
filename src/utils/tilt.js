@@ -25,26 +25,29 @@ function springOf(el) {
 function tick(now) {
   const dt = Math.min(0.032, (now - last) / 1000 || 0.016);
   last = now;
+  let moving = false;
   for (const [el, s] of springs) {
-    if (!el.isConnected) { springs.delete(el); continue; }
+    if (!el.isConnected) { if (active === el) active = null; springs.delete(el); continue; }
     for (const [p, v, t] of [["x", "vx", "tx"], ["y", "vy", "ty"], ["l", "vl", "tl"]]) {
       s[v] += ((s[t] - s[p]) * STIFF - s[v] * DAMP) * dt;
       s[p] += s[v] * dt;
     }
-    const resting = el !== active && Math.abs(s.x) + Math.abs(s.y) + Math.abs(s.l) < 0.01
+    const resting = Math.abs(s.x-s.tx) + Math.abs(s.y-s.ty) + Math.abs(s.l-s.tl) < 0.003
       && Math.abs(s.vx) + Math.abs(s.vy) + Math.abs(s.vl) < 0.05;
-    if (resting) {
+    if (resting && el !== active) {
       ["--tx", "--ty", "--tl"].forEach(k => el.style.removeProperty(k));
       delete el.dataset.lit;
       springs.delete(el);
       continue;
     }
+    if (resting) Object.assign(s, { x: s.tx, y: s.ty, l: s.tl, vx: 0, vy: 0, vl: 0 });
+    else moving = true;
     el.style.setProperty("--tx", s.x.toFixed(3));
     el.style.setProperty("--ty", s.y.toFixed(3));
     el.style.setProperty("--tl", s.l.toFixed(3));
     el.dataset.lit = "1";
   }
-  raf = springs.size ? requestAnimationFrame(tick) : 0;
+  raf = moving ? requestAnimationFrame(tick) : 0;
 }
 function wake() {
   if (raf) return;
@@ -98,4 +101,6 @@ export function installTilt() {
   // Se la pagina scorre o cambia misura il rettangolo in memoria non vale più.
   document.addEventListener("scroll", release, { passive: true, capture: true });
   window.addEventListener("resize", release);
+  window.addEventListener("blur", release);
+  window.matchMedia("(prefers-reduced-motion: reduce)").addEventListener?.("change", release);
 }

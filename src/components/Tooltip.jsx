@@ -65,6 +65,7 @@ export function Tooltip({ text, children, color }) {
           // Movimento ridotto: il blocco @media in scratchlite.jsx azzera le
           // transition, quindi qui il tooltip compare istantaneo.
           transition:"opacity 0.13s ease-out, transform 0.13s ease-out",
+          transitionDelay:pos.tool ? "140ms" : undefined,
         }}>{text}</div>,
         document.body
       )
@@ -99,6 +100,10 @@ export function Tooltip({ text, children, color }) {
   //    di inseguirlo ad ogni mousemove. ──
   return (
     <span ref={wrapRef} style={{display:"block", flexShrink:0, cursor:"inherit"}}
+      onFocus={e => {
+        if (e.target.matches(":focus-visible")) setPos(anchorBelow(e.currentTarget.getBoundingClientRect()));
+      }}
+      onBlur={() => setPos(null)}
       onMouseMove={e => {
         e.stopPropagation();
         if (pos) return; // già ancorato: niente inseguimento
@@ -108,7 +113,8 @@ export function Tooltip({ text, children, color }) {
         const nearBottom = e.clientY > vh - 130;
         const x = nearRight ? e.clientX - TIP_W - 10 : e.clientX + 14;
         const y = nearBottom ? e.clientY - 120 : e.clientY + 18;
-        setPos({ x, y });
+        const tool = e.target.closest?.("[data-tool]");
+        setPos(tool ? {...anchorBelow(tool.getBoundingClientRect()), tool:true} : { x, y });
       }}
       onMouseLeave={() => setPos(null)}>
       {children}

@@ -75,7 +75,7 @@ function ToolTrayImpl({ player, onEquipGrattatore, bare = false }) {
         const uses = g.usesLeft || 0;
         return (
           <Tooltip key={idx} text={`${g.name}\n${g.desc || def?.desc || ""}\n${inHand ? "Clicca per posarlo" : "Clicca per usarlo al posto dell'unghia"}`}>
-            <button type="button" className="st-tool k-tilt k-foil" data-tilt="" data-audio="item" onClick={() => onEquipGrattatore?.(idx)}
+            <button type="button" className="st-tool k-tilt k-foil" data-tilt="" data-audio="item" data-tool={g.id} onClick={() => onEquipGrattatore?.(idx)}
               aria-pressed={inHand} aria-label={`${g.name}, ${uses} usi, ${inHand ? "in mano" : "nello zaino"}`}>
               <Asset id={`item-${g.id}`} emoji={g.emoji} size={40} />
               <span className="nm">{g.name}</span>
@@ -88,7 +88,7 @@ function ToolTrayImpl({ player, onEquipGrattatore, bare = false }) {
   );
   if (bare) return body;
   return (
-    <section aria-label="Grattatori" style={{ display: "flex", flexDirection: "column", gap: 10, flexShrink: 0, minHeight: 0 }}>
+    <section aria-label="Grattatori" className="st-tray">
       <span className="k-label">Grattatori</span>
       {body}
     </section>

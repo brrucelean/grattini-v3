@@ -12,7 +12,7 @@ function gridOf(card) {
 
 // Il contenitore riceve gli eventi su un piano fisso. Solo il figlio ruota:
 // il bordo della carta non può causare un ciclo pointerleave / pointerenter.
-export function TicketThumb({ card, width = 190, style }) {
+export function TicketThumb({ card, width = 190, style, children }) {
   if (!card) return null;
   const layout = ticketLayout(card.id);
   const [cols,rows] = gridOf(card);
@@ -26,6 +26,7 @@ export function TicketThumb({ card, width = 190, style }) {
           padding:cols === 1 ? "6% 20%" : 0}}>
           {Array.from({length:cols*rows},(_,i)=><span className="ticket97-silver" key={i}/>)}
         </span>
+        {children}
       </span>
     </span>
   );
