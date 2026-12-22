@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { fmtMoney } from "../../utils/money.js";
 import { Asset } from "../Asset.jsx";
+
 import { KBtn, KWindow } from "../kit/Kit.jsx";
 
 // Timbri a 16 punti. I rulli mantengono i simboli e le estrazioni di ShopView.
@@ -13,23 +14,20 @@ const marks = {
   "⭐": <path fill="#ffd137" stroke="#ba6317" strokeLinejoin="miter" d="M8 1L10 6H15L11 9L13 14L8 11L3 14L5 9L1 6H6Z"/>,
 };
 
-function SlotMachine({ reels, spinning, result, cost, prizes, canPay, onSpin }) {
-  const win = !spinning && result && result.type !== "lose";
-  return (
-    <section className={"sd-slot" + (spinning ? " is-spinning" : "")}>
-      <div className="sd-reels" aria-hidden="true">
-        {reels.map((symbol,i)=><div key={i} className={"sd-reel" + (win && reels.filter(s=>s===symbol).length>1 ? " is-win" : "")}>
-          <svg viewBox="0 0 16 16" shapeRendering="crispEdges">{marks[symbol] || marks["7️⃣"]}</svg>
-        </div>)}
-      </div>
-      <p className="sd-say" aria-live="polite">{spinning ? "Gira, gira, gira…" : result?.text || "Vinci con due o tre simboli uguali."}</p>
-      <div className="sd-pays"><span>Coppia €{prizes.small}</span><span>Tris €{prizes.jackpot}</span><span>777 €{prizes.superjackpot}</span></div>
-      <KBtn onClick={onSpin} disabled={spinning || !canPay}>{canPay ? `Tira la leva · €${cost}` : `Ti servono €${cost}`}</KBtn>
-    </section>
-  );
+export function ReelMark({ symbol }) {
+  return <svg viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden="true">{marks[symbol]}</svg>;
 }
 
-export function ShopService({ service, slot, broker, money, close }) {
+export function SlotMachine({ reels, cost, open }) {
+  return <button type="button" className="sd-slot" data-audio="coin" aria-haspopup="dialog" aria-label="Apri la slot" onClick={open}>
+    <span className="sd-reels" aria-hidden="true">{reels.map((symbol,i)=>
+      <span className="sd-reel" key={i}><ReelMark symbol={symbol}/></span>)}</span>
+    <span className="sd-result"><b>Slot</b>€{cost} a giro</span>
+    <span className="sd-open">Apri ▶</span>
+  </button>;
+}
+
+export function ShopService({ broker, money, close }) {
   const trigger = useRef(document.activeElement);
   const closeRef = useRef(null);
   useEffect(()=>{
@@ -45,16 +43,14 @@ export function ShopService({ service, slot, broker, money, close }) {
     modal.addEventListener("keydown",trap);
     return ()=>{modal.removeEventListener("keydown",trap); trigger.current?.focus({preventScroll:true});};
   },[]);
-  const isSlot = service==="slot";
-  return <KWindow width={520} title={isSlot ? "Slot" : "Il Broker"} label={"Saldo €" + fmtMoney(money)} onClose={close}
+  return <KWindow width={520} title="Il Broker" label={"Saldo €" + fmtMoney(money)} onClose={close}
     headRight={<button ref={closeRef} type="button" className="k-btn is-small is-plain" onClick={close}>Chiudi</button>}>
-    {isSlot ? <SlotMachine {...slot}/> :
       <section className="sd-loan">
         <div className="k-paper"><Asset id="spr-boss" size={88}/>
           <p>{broker.debt ? `Devi ancora €${broker.debt} al Broker.` : "«Ti do €50 adesso. Quando arrivi dal prossimo boss, me ne ridai 80.»"}</p>
         </div>
         <p>Se al prossimo boss non hai €{broker.debt || 80}, perdi tutti i soldi e un’unghia.</p>
         {broker.offer && <KBtn onClick={()=>{broker.onAccept(); close();}}>Prendi €50 in prestito</KBtn>}
-      </section>}
+      </section>
   </KWindow>;
 }

@@ -5,8 +5,9 @@ import { TicketThumb } from "../TicketThumb.jsx";
 import { Asset } from "../Asset.jsx";
 import { Tooltip } from "../Tooltip.jsx";
 import { KBtn } from "../kit/Kit.jsx";
-import { ShopService } from "./ShopService.jsx";
+import { ShopService, SlotMachine } from "./ShopService.jsx";
 import { displayStock, shelfPage } from "./shelves.js";
+import { SlotCabinet } from "./SlotCabinet.jsx";
 import "./shop.css";
 
 // Le pagine appartengono ai singoli ripiani. Una spesa può cambiare
@@ -62,7 +63,7 @@ function Goods({ entry, player, onBuy, tool = false }) {
 }
 
 function Pocket({ pocket, onScratch, onScratchCard }) {
-  const offset = Math.max(0, pocket.length - 4);
+  const offset = Math.max(0, pocket.length - 3);
   return (
     <div className="sd-pocket">
       {pocket.length === 0 ? <span className="sd-empty">
@@ -114,9 +115,7 @@ export function ShopDesk({
           </div>
 
           <footer className="sd-foot k-paper">
-            <button type="button" className="sd-service" aria-haspopup="dialog" onClick={()=>setService("slot")}>
-              <span className="sd-seven" aria-hidden="true">777</span>Slot
-            </button>
+            <SlotMachine {...slot} open={()=>setService("slot")}/>
             {(broker.offer || broker.debt > 0) && <button type="button" className="sd-service" aria-haspopup="dialog" onClick={()=>setService("broker")}>
               <Asset id="spr-boss" size={38} />Il Broker
               {broker.debt > 0 && <span className="sd-debt">−€{broker.debt}</span>}
@@ -125,7 +124,8 @@ export function ShopDesk({
           </footer>
         </div>
       </div>
-      {service && <ShopService service={service} slot={slot} broker={broker} money={player.money} close={()=>setService(null)} />}
+      {service==="slot" && <SlotCabinet slot={slot} money={player.money} close={()=>setService(null)}/>}
+      {service==="broker" && <ShopService broker={broker} money={player.money} close={()=>setService(null)} />}
     </>
   );
 }
