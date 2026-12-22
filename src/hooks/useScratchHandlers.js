@@ -2,7 +2,6 @@ import { useState } from "react";
 import { C, MAX_ITEMS } from "../data/theme.js";
 import { CARD_BALANCE } from "../data/cards.js";
 import { BIOME_MODIFIERS } from "../data/biomes.js";
-import { CHIRURGO_IMPLANT_IDS } from "../data/items.js";
 import { roundMoney } from "../utils/money.js";
 import { degradeNailObj, healNail } from "../utils/nail.js";
 import { rng, roll } from "../utils/random.js";
@@ -57,12 +56,12 @@ export function useScratchHandlers({
     // di rivelarsi una fregatura: premio azzerato + danno unghia.
     if (card?.bluffCard && result.win && result.prize > 0 && roll(0.40)) {
       result = { ...result, win: false, prize: 0, applyNailMalus: true, malusAmount: 1 };
-      addLog(`🤡 "VINCENTE GARANTITO"... ERA UNA FREGATURA! Premio annullato.`, C.red);
+      addLog("Il «vincente garantito» era taroccato: niente premio.", C.red);
       setItemFoundModal({
-        emoji: "🤡", name: "Bluff dello Spacciatore!",
-        desc: "Il biglietto 'garantito' era taroccato.\nI simboli si cancellano davanti ai tuoi occhi.\n\n€0 in tasca + unghia rotta.",
+        emoji: "🤡", name: "Era taroccato",
+        desc: "I simboli si cancellano sotto le dita.\nNiente premio, e l'unghia peggiora di 1 stato.",
         subtitle: "Truffato",
-        buttonLabel: "Bastardo... →",
+        buttonLabel: "Bastardo",
       });
     }
     const won = result.win && result.prize > 0;
@@ -91,10 +90,10 @@ export function useScratchHandlers({
         if (nail && nail.state !== "morta") {
           if (erba === 0 && (p.erbaTicks || 0) > 0) {
             nails[active] = {...nail, state: "polliceVerde", scratchCount: 0};
-            addLog(`🌿 L'erba fa effetto — l'unghia attiva diventa POLLICE VERDE! (×2.5 premi al prossimo danno)`, C.green);
+            addLog("L'erba fa effetto: l'unghia in uso diventa Pollice Verde, premi ×2,5.", C.green);
           } else if (sig === 0 && (p.sigarettaTicks || 0) > 0) {
             nails[active] = {...nail, state: "unghiaNera", scratchCount: 0};
-            addLog(`🖤 Troppo fumo — l'unghia attiva diventa UNGHIA NERA! (×0.4 premi, rischio annullo)`, C.red);
+            addLog("Troppo fumo: l'unghia in uso diventa Nera, premi al 40%.", C.red);
           }
         }
         return {...p, nails, sigarettaTicks: sig, erbaTicks: erba};
@@ -110,9 +109,8 @@ export function useScratchHandlers({
       const implant = usedNail.implant;
       if (usedNail.implantUses <= 1) {
         addLog(
-          implant === "sacra" ? `✨ L'Unghia Sacra si è consumata. L'unghia torna Sana.`
-            : CHIRURGO_IMPLANT_IDS.has(implant) ? `💥 L'unghia di ${implant} si è spezzata! Slot esauriti.`
-            : `💀 L'impianto "${implant}" è esaurito — l'unghia muore.`,
+          implant === "sacra" ? "L'Unghia Sacra si è consumata e torna Sana."
+            : "L'unghia finta ha finito gli usi: è morta.",
           implant === "sacra" ? C.gold : C.red
         );
       }
@@ -147,17 +145,17 @@ export function useScratchHandlers({
         return [...prev, { prize: prizeAmt, cardName: card?.name || "Biglietto", _cardRef: card }];
       });
       const nm = card?.name || "Il biglietto";
-      if (prizeAmt > 0) { addLog(`Biglietto: €${prizeAmt} — scegli quale intascare!`, C.gold); triggerNpcComment(prizeAmt >= 5 ? "win_big" : "win_small", `${nm}: €${prizeAmt}!`); }
-      else { addLog(`Nessuna vincita su questo biglietto.`, C.dim); triggerNpcComment("lose", `${nm}: niente.`); }
+      if (prizeAmt > 0) { addLog(`Biglietto da €${prizeAmt}. Alla fine ne tieni uno.`, C.gold); triggerNpcComment(prizeAmt >= 5 ? "win_big" : "win_small", `${nm}: €${prizeAmt}!`); }
+      else { addLog("Questo biglietto non ha vinto.", C.dim); triggerNpcComment("lose", `${nm}: niente.`); }
     } else if (card?.isContrabbando) {
       // Contrabbando: "vince" sempre ma il premio è... schiaffi!
       const schiaffi = Math.round(100 + rng() * 900); // 100-1000 schiaffi
       setItemFoundModal({
-        emoji: "👋", name: `HAI VINTO ${schiaffi} SCHIAFFI!`,
-        desc: `Complimenti! Il biglietto contrabbandato era una fregatura!\n\n${schiaffi} schiaffi virtuali.\n€0 reali.\n\nLo spacciatore sta ridendo da qualche parte.`,
-        subtitle: "TRUFFATO!"
+        emoji: "👋", name: `Hai vinto ${schiaffi} schiaffi`,
+        desc: "In euro fa €0. E l'unghia peggiora di 1 stato.\nDa qualche parte lo spacciatore sta ridendo.",
+        subtitle: "Truffato"
       });
-      addLog(`👋 Contrabbando: HAI VINTO ${schiaffi} SCHIAFFI! €0 in tasca.`, C.red);
+      addLog(`Contrabbando: hai vinto ${schiaffi} schiaffi e €0.`, C.red);
       // Danno unghia per lo shock
       updatePlayer(p => {
         const nails = [...p.nails];
@@ -181,13 +179,13 @@ export function useScratchHandlers({
       const biomePrizeBoost = BIOME_MODIFIERS[currentBiome]?.prizeBoost || 0;
       let basePrize = Math.round(preBiomePrize * (1 + biomePrizeBoost));
       if (basePrize > preBiomePrize) {
-        addLog(`🌋 Vento del Vesuvio: +€${basePrize - preBiomePrize} bonus bioma!`, "#ff8800");
+        addLog(`Vento del Vesuvio: +€${basePrize - preBiomePrize}.`, "#ff8800");
       }
       // Cedola Monopolio: biglietti tier-1 danno ×tier1PrizeBoostMeta
       const t1Boost = player.tier1PrizeBoostMeta || 1;
       if (t1Boost > 1 && CARD_BALANCE[card?.id]?.tier === 1) {
         const boosted = Math.round(basePrize * t1Boost);
-        addLog(`💸 MONOPOLIO: biglietto tier-1 ×${t1Boost}! +€${boosted - basePrize} bonus cedola`, C.gold);
+        addLog(`Monopolio: +€${boosted - basePrize}.`, C.gold);
         basePrize = boosted;
       }
       // Gettone (Madreperla +15%, Retino −10% sul premio massimo)
@@ -200,21 +198,21 @@ export function useScratchHandlers({
         }
       }
       if (isStreamerLive) {
-        addLog(`🔥 CLIP VIRALE! La chat impazzisce! €${result.prize} → €${streamerMultiplied} (x1.5 LIVE)!`, C.gold);
+        addLog(`In diretta vale di più: da €${result.prize} a €${streamerMultiplied}.`, C.gold);
         // Aggiungi clipVirale item (moltiplicatore x2 prossima vincita) se c'è spazio
         updatePlayer(p => p.items.length >= MAX_ITEMS ? p : ({...p, items: [...p.items, "clipVirale"]}));
         // Sprint 4: followers aumentano su vincita live → donazioni dinamiche in combat
         const newFollowers = result.prize >= 20 ? 2 : 1;
         updatePlayer(p => ({...p, streamerFollowers: (p.streamerFollowers || 0) + newFollowers}));
-        addLog(`📈 +${newFollowers} follower! La tua community cresce...`, C.cyan);
+        addLog(`${newFollowers === 1 ? "Un nuovo follower" : "2 nuovi follower"} per te.`, C.cyan);
         // Streamer: la chat ti regala un gettone VHS (una volta per quartiere)
-        if (giftFromNpc?.("streamer")) addLog("📼 La chat fa una colletta: ti arriva un Gettone VHS!", C.magenta);
-        setItemFoundModal({ emoji:"🎬", name:"Clip Virale!", desc:`La prossima vincita sarà x2!\n\n+${newFollowers} follower: ti invieranno donazioni in combat!`, subtitle:"Streamer Scratch" });
+        if (giftFromNpc?.("streamer")) addLog("La chat ti regala il Gettone VHS.", C.magenta);
+        setItemFoundModal({ emoji:"🎬", name:"Clip Virale", desc:"La trovi nello zaino, se c'è posto. Usala: la vincita dopo vale il doppio.", subtitle:"Sei virale" });
       }
       if (hasClipVirale) {
         updatePlayer(p => ({...p, clipViraleActive: false}));
-        addLog(`🎬 CLIP VIRALE! Vincita RIPRESA e x2! €${streamerMultiplied} → €${basePrize}!`, C.gold);
-        setItemFoundModal({ emoji:"🎬", name:`CLIP VIRALE! €${streamerMultiplied} → €${basePrize}!`, desc:`La tua vincita di €${streamerMultiplied} è stata RIPRESA e RADDOPPIATA!\n\n€${streamerMultiplied} × 2 = €${basePrize}`, subtitle:"Vincita x2!" });
+        addLog(`Clip Virale: da €${streamerMultiplied} a €${basePrize}.`, C.gold);
+        setItemFoundModal({ emoji:"🎬", name:`€${basePrize}!`, desc:`La clip raddoppia la vincita: era €${streamerMultiplied}.`, subtitle:"Clip Virale" });
       }
       updatePlayer(p => {
         const newConsec = p.consecutiveWins + 1;
@@ -228,18 +226,18 @@ export function useScratchHandlers({
           // Non attivare automaticamente — offri scelta al giocatore
           setTimeout(() => {
             setItemFoundModal({
-              emoji: "⚡", name: "GRATTAMANIA!",
-              desc: "3 vittorie di fila! Vuoi attivare GrattaMania?\n\n✅ x2 PREMI su tutto!\n❌ Ogni cella grattata danneggia 1 unghia random!",
-              subtitle: "Rischi o rinunci?",
+              emoji: "⚡", name: "GrattaMania",
+              desc: "Hai vinto 3 biglietti di fila.\nSe accetti, per 3 tappe i premi valgono il doppio.\nPerò ogni casella consuma un'unghia a caso, non solo quella in uso.",
+              subtitle: "Rischi?",
               choices: [
-                { label: "⚡ ACCETTA — x2 premi!", action: () => { updatePlayer(pp => ({...pp, grattaMania: true, grattaManiaTurns: 0, _grattaManiaOffered: false})); addLog("⚡ GRATTAMANIA ATTIVATA! Vincite x2!", C.red); }},
-                { label: "🚫 No grazie — reset streak", action: () => { updatePlayer(pp => ({...pp, consecutiveWins: 0, _grattaManiaOffered: false})); addLog("Hai rifiutato GrattaMania. Streak azzerata.", C.dim); }},
+                { label: "Accetto", action: () => { updatePlayer(pp => ({...pp, grattaMania: true, grattaManiaTurns: 0, _grattaManiaOffered: false})); addLog("GrattaMania: premi doppi per 3 tappe.", C.red); }},
+                { label: "No, grazie", action: () => { updatePlayer(pp => ({...pp, consecutiveWins: 0, _grattaManiaOffered: false})); addLog("Niente GrattaMania.", C.dim); }},
               ]
             });
           }, 300);
           return {...p, money: newMoney, consecutiveWins: newConsec, lastWonPrize: finalPrize, _grattaManiaOffered: true};
         }
-        if (streakBonus > 0) addLog(`🔥 Streak x${newConsec}! Bonus +${Math.round(streakBonus*100)}%`, C.gold);
+        if (streakBonus > 0) addLog(`${newConsec} vincite di fila: premio +${Math.round(streakBonus*100)}%.`, C.gold);
         // Rico / Paperone achievements
         if (newMoney >= 1000) unlockAchievement("paperone");
         else if (newMoney >= 500) unlockAchievement("rico");
@@ -247,7 +245,7 @@ export function useScratchHandlers({
         return {...p, money: newMoney, consecutiveWins: newConsec, lastWonPrize: finalPrize};
       });
       if (teleport) {
-        addLog(`🀄 MONETA CINESE! Vincita x5!`, C.gold);
+        addLog("Moneta Cinese: premio ×5.", C.gold);
         AudioEngine.china();
         setTimeout(() => {
           setMap(makeMap(3));
@@ -255,14 +253,14 @@ export function useScratchHandlers({
           setVisitedNodes([]);
           setCurrentNode(null);
           setCurrentBiome(3);
-          addLog(`🀄 TELETRASPORTO IN CINA! 🇨🇳 你好!`, "#ff3333");
-          setItemFoundModal({ emoji: "🀄", name: "Teletrasporto in Cina! 🇨🇳", desc: "La Moneta Cinese ti ha teletrasportato nel Quartiere Cinese!\n你好! Lanterne rosse e grattini con ideogrammi.", subtitle: "你好!", buttonLabel: "进入! (Entra!) →" });
+          addLog("Ti ritrovi nel Quartiere Cinese.", "#ff3333");
+          setItemFoundModal({ emoji: "🀄", name: "Quartiere Cinese", desc: "La Moneta Cinese ti ha portato fin qui.", subtitle: "Teletrasporto", buttonLabel: "Entra" });
           setScreen("map");
         }, 500);
       }
       // Use base prize for stats tracking
       setGameStats(s => ({...s, moneyEarned: s.moneyEarned + basePrize, bestPrize: Math.max(s.bestPrize || 0, basePrize)}));
-      addLog(`Hai vinto €${basePrize}! (${result.cellsScratched} celle grattate)`, C.green);
+      addLog(`Hai vinto €${basePrize}.`, C.green);
       triggerNpcComment(basePrize >= 10 ? "win_big" : "win_small");
     } else {
       // Penalità streamer: cringe in diretta → -€10 di donazioni perse dalla chat
@@ -276,10 +274,10 @@ export function useScratchHandlers({
       // ScratchCardView: prima veniva scritto e mai mostrato.
       if (result.message) addLog(result.message, C.red);
       if (isStreamerLive) {
-        addLog(`😬 Cringe totale... -€10 (donazioni perse dalla chat)`, C.red);
+        addLog("Figuraccia in diretta: −€10.", C.red);
         // Sprint 4: anche gli hater fanno follower → più donazioni-negative in combat
         updatePlayer(p => ({...p, streamerFollowers: (p.streamerFollowers || 0) + 1}));
-        addLog(`📉 +1 hater ti segue per ridere delle tue disgrazie...`, C.orange);
+        addLog("Un follower in più, ma ti segue per ridere.", C.orange);
       }
       triggerNpcComment("lose");
     }
@@ -293,7 +291,7 @@ export function useScratchHandlers({
         nails: p.nails.map(n => n.state === "morta" ? n : {...n, state: healNail(n.state, "sana"), scratchCount: 0}),
         grattaMania: false, grattaManiaTurns: 0, consecutiveWins: 0,
       }));
-      addLog("🪙 Gettone Autolavaggio! Tutte le unghie curate + GrattaMania rimossa!", C.cyan);
+      addLog("Autolavaggio: tutte le unghie vive sono Sane.", C.cyan);
     }
 
     // Apply card malus (nail damage type) — scaled by map row
@@ -306,17 +304,17 @@ export function useScratchHandlers({
         nails[p.activeNail] = degradeNailObj(nails[p.activeNail], scaledMalus);
         return {...p, nails};
       });
-      addLog("L'unghia si è danneggiata per il malus!", C.red);
+      addLog("Biglietto perso: l'unghia in uso peggiora.", C.red);
     }
 
     // Porta-Chiavi SCRATCH-LITE: si rompe dopo 3 perdite consecutive
     if (grattatore?.effect === "portaChiavi") {
       const losses = won ? 0 : (grattatore.consecutiveLosses || 0) + 1;
       if (losses >= 3) {
-        addLog("🔐💥 Il Porta-Chiavi SCRATCH-LITE si è ROTTO! 3 perdite di fila!", C.red);
-        setItemFoundModal({ emoji: "💥", name: "Porta-Chiavi ROTTO!", desc: "Troppi grattini perdenti di fila... il leggendario Porta-Chiavi si è spezzato!", subtitle: "Oggetto Distrutto", buttonLabel: "Merda... →" });
+        addLog("Il Porta-Chiavi si è rotto: 3 sconfitte di fila.", C.red);
+        setItemFoundModal({ emoji: "💥", name: "Porta-Chiavi rotto", desc: "Tre biglietti persi di fila: si è spezzato.", subtitle: "Addio", buttonLabel: "Merda" });
       } else if (losses > 0) {
-        addLog(`🔐 Porta-Chiavi: ${losses}/3 perdite consecutive...`, C.orange);
+        addLog(`Porta-Chiavi: ${losses} ${losses === 1 ? "sconfitta" : "sconfitte"} di fila. Alla terza si rompe.`, C.orange);
       }
       updatePlayer(p => {
         if (!p.equippedGrattatore) return p;
@@ -419,5 +417,5 @@ export function useScratchHandlers({
     goBack(returnTo);
   };
 
-  return { doppioONulla, handleScratchDone, handleDoppioDecline, handleDoppioResult };
+  return { doppioONulla, setDoppioONulla, handleScratchDone, handleDoppioDecline, handleDoppioResult };
 }

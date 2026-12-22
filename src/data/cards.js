@@ -1,18 +1,6 @@
 // ─── SCRATCH CARD DEFINITIONS ────────────────────────────────
 export const SYMBOLS = ["7","$","★","♦","♣","♠","#","!"];
 
-// Regole meccanica per tooltip intro
-export const MECH_RULES = {
-  match:       c => `Trova ${c.matchNeeded} simboli uguali tra le celle.`,
-  jolly:       c => `Trova ${c.matchNeeded} simboli uguali. Una cella nascosta è ✨ JOLLY — vale qualsiasi simbolo!`,
-  trap:        c => `Trova ${c.matchNeeded} simboli uguali. 2 celle nascondono 🔥 trappole che danneggiano l'unghia!`,
-  sum13:       () => `Gratta numeri — raggiungi ESATTAMENTE 13. Vai oltre → 💥 BUST + danno unghia.`,
-  collect:     () => `Gratta celle con valori €. Premi INCASSA ORA quando vuoi. 5 celle nascondono 🛑 STOP — se la tocchi perdi tutto.`,
-  setteemezzo: () => `Il Banco ha già le sue carte. Gratta le TUE e supera il Banco senza sballare (>7½ = bust). J/Q/K=½ · A=1 · 2-7=faccia.`,
-  ruota:       () => `🎰 SLOT MACHINE! Gratta per fermare i 3 rulli uno alla volta. 3 uguali = JACKPOT! 2 uguali = premio piccolo.`,
-  doppioOnulla: () => `🎲 DOPPIO O NULLA! Gratta l'unica cella. ✅ = raddoppi il tuo ultimo premio (fino al premio del biglietto). ❌ = niente.`,
-};
-
 // Valori carte per Sette e Mezzo
 export const CARD_VAL_MAP = {A:1,"2":2,"3":3,"4":4,"5":5,"6":6,"7":7,J:0.5,Q:0.5,K:0.5};
 export const CARD_SUITS   = ["♠","♥","♦","♣"];
@@ -44,10 +32,10 @@ export const CARD_SYMBOLS = {
 
 export const CARD_TYPES = [
   { id:"fortunaFlash",    name:"Il Poveraccio",       emoji:"🪙", cost:0.5, rows:2, cols:3, matchNeeded:2, maxPrize:2,
-    malus:null, desc:"Cosa pensi di vincere con €0,50? Trova 2 simboli uguali.", tier:1, mechanic:"match",
+    malus:null, desc:"Con 2 simboli uguali vinci.", tier:1, mechanic:"match",
     theme:{ border:"#44bb44", bg:"#0a130a" } },
-  { id:"setteEMezzo",     name:"Sette e Mezzo",        emoji:"🃏", cost:1,   rows:2, cols:4, matchNeeded:3, maxPrize:5,
-    malus:null, desc:"Batti il Banco senza sballare — figure valgono ½", tier:1, mechanic:"setteemezzo",
+  { id:"setteEMezzo",     name:"Sette e Mezzo",        emoji:"🃏", cost:1,   rows:2, cols:4, matchNeeded:3, maxPrize:4,
+    malus:null, desc:"Supera il Banco senza passare 7½.", tier:1, mechanic:"setteemezzo",
     theme:{ border:"#ccaa00", bg:"#131000" } },
   // matchNeeded 4, non 3: con 3 su una griglia 3×3 e il JOLLY che vale come
   // qualsiasi simbolo, una coppia esiste sempre → coppia + jolly = 3 = vincita,
@@ -55,52 +43,52 @@ export const CARD_TYPES = [
   // paga nel 30% dei casi, RTP 98%. Stessa meccanica di turistaPerSempre, che
   // infatti era già in bersaglio proprio perché ha matchNeeded 4.
   { id:"portaFortuna",    name:"Porta Sfortuna",       emoji:"🐈‍⬛", cost:2,   rows:3, cols:3, matchNeeded:4, maxPrize:10,
-    malus:null, desc:"Trova 4 simboli — c'è un JOLLY ✨ nascosto (se ti va bene, che raramente va)", tier:2, mechanic:"jolly",
+    malus:null, desc:"Trova 4 simboli uguali. C'è un jolly.", tier:2, mechanic:"jolly",
     theme:{ border:"#00bb55", bg:"#0a1510" } },
   { id:"fintoMilionario", name:"Il Finto Milionario",  emoji:"💵", cost:5,   rows:3, cols:3, matchNeeded:3, maxPrize:46,
-    malus:{ type:"payExtra", amount:5, desc:"Se perdi, paghi altri €5!" }, desc:"Trova 3 simboli uguali", tier:2, mechanic:"match",
+    malus:{ type:"payExtra", amount:5, desc:"Se perdi o abbandoni, paghi altri €5." }, desc:"Trova 3 simboli uguali.", tier:2, mechanic:"match",
     theme:{ border:"#00cccc", bg:"#001515" } },
   { id:"puzzle",          name:"Puzzle",               emoji:"🧩", cost:10,  rows:4, cols:3, matchNeeded:3, maxPrize:60,
-    malus:{ type:"nailDamage", amount:2, desc:"Danneggia l'unghia di 2 stati!" }, desc:"Trova 3 simboli uguali", tier:3, mechanic:"match",
+    malus:{ type:"nailDamage", amount:2, desc:"Se perdi o abbandoni, l'unghia scende di 1 o 2 stati." }, desc:"Trova 3 forme uguali.", tier:3, mechanic:"match",
     theme:{ border:"#3d8bff", bg:"#08101f" } },
   { id:"boccaDrago",      name:"Bocca del Drago",      emoji:"🐲", cost:20,  rows:4, cols:3, matchNeeded:4, maxPrize:155,
-    malus:{ type:"nailDamage", amount:1, desc:"Sanguini se non vinci!" }, desc:"Trova 4 — attento alle 🔥 trappole!", tier:3, mechanic:"trap",
+    malus:{ type:"nailDamage", amount:1, desc:"Ogni 🔥 toglie 1 stato all'unghia. Se perdi, un altro." }, desc:"Trova 4 simboli uguali. Attento ai fuochi.", tier:3, mechanic:"trap",
     theme:{ border:"#ff8800", bg:"#1a0800" } },
   { id:"miliardario",     name:"Il Miliardario",       emoji:"💰", cost:30,  rows:4, cols:4, matchNeeded:4, maxPrize:340,
-    malus:{ type:"payExtra", amount:10, desc:"Se perdi, paghi altri €10!" }, desc:"Gratta €, incassa prima dello 🛑 STOP. 5 mine — fidati del tuo istinto.", tier:3, mechanic:"collect",
+    malus:{ type:"payExtra", amount:10, desc:"STOP: perdi tutto. Se abbandoni, paghi altri €10." }, desc:"Accumula soldi e incassa prima dello STOP.", tier:3, mechanic:"collect",
     theme:{ border:"#ffdd00", bg:"#141100" } },
   { id:"tredici",         name:"Tredici",              emoji:"🎯", cost:50,  rows:4, cols:4, matchNeeded:4, maxPrize:560,
-    malus:{ type:"nailDamage", amount:2, desc:"Costa cara la sfortuna!" }, desc:"Raggiungi ESATTAMENTE 13 — bust se vai oltre!", tier:4, mechanic:"sum13",
+    malus:{ type:"nailDamage", amount:2, desc:"Oltre 13 l'unghia perde 1 stato. Se abbandoni, fino a 2." }, desc:"Somma i numeri: devi fare 13 esatto.", tier:4, mechanic:"sum13",
     theme:{ border:"#ff2222", bg:"#1a0000" } },
   { id:"maledetto",       name:"Il Maledetto",         emoji:"😈", cost:100, rows:4, cols:4, matchNeeded:3, maxPrize:1500,
-    malus:{ type:"nailBleed", desc:"La cedola del diavolo — apre la maledizione!" }, desc:"La cedola del diavolo — rischio totale", tier:4, mechanic:"match",
+    malus:{ type:"nailBleed", desc:"Appena lo apri, tutte le unghie diventano Sanguinanti." }, desc:"Trova 3 simboli uguali. Aprirlo fa male.", tier:4, mechanic:"match",
     theme:{ border:"#990000", bg:"#0a0000" } },
   { id:"ruota",           name:"La Ruota",             emoji:"🎡", cost:15,  rows:1, cols:3, matchNeeded:3, maxPrize:75,
-    malus:null, desc:"🎰 Ferma i 3 rulli! 3 uguali = JACKPOT!", tier:2, mechanic:"ruota",
+    malus:null, desc:"Ferma i 3 rulli. Vinci con 2 o 3 uguali.", tier:2, mechanic:"ruota",
     theme:{ border:"#ff2e88", bg:"#1a0012" } },
   { id:"labirinto", name:"Il Labirinto", emoji:"🌀", cost:15, rows:4, cols:4, matchNeeded:0, maxPrize:182,
-    desc:"Segui le direzioni, trova l'uscita. Fermati quando vuoi.", mechanic:"labirinto",
+    desc:"Segui le frecce e incassa quando vuoi.", mechanic:"labirinto",
     malus:null, tier:2, theme:{ border:"#00aa55", bg:"#001a0a" } },
   { id:"grattaCombina", name:"Gratta & Combina", emoji:"🔀", cost:25, rows:2, cols:3, matchNeeded:3, maxPrize:180,
-    desc:"Trova coppie sulle due griglie. 3 combo = MEGA COMBO!", mechanic:"combina",
+    desc:"Trova la stessa figura nelle due griglie.", mechanic:"combina",
     malus:null, tier:3, theme:{ border:"#ff2e93", bg:"#1a0014" } },
   { id:"mappaTesor0", name:"La Mappa del Tesoro", emoji:"🗺️", cost:35, rows:4, cols:4, matchNeeded:0, maxPrize:185,
-    desc:"Trova i 2 diamanti senza toccare le bombe. Minesweeper style.", mechanic:"tesoro",
+    desc:"Trova i 2 diamanti senza toccare le bombe.", mechanic:"tesoro",
     malus:null, tier:3, theme:{ border:"#cc8800", bg:"#1a0e00" } },
   { id:"doppioOnulla", name:"Doppio o Nulla", emoji:"🎲", cost:20, rows:1, cols:1, matchNeeded:1, maxPrize:58,
-    malus:null, desc:"🎲 Gratta 1 cella: ✅ raddoppi l'ultimo premio, ❌ niente!", tier:2, mechanic:"doppioOnulla",
+    malus:null, desc:"Una casella: raddoppi l'ultima vincita o niente.", tier:2, mechanic:"doppioOnulla",
     theme:{ border:"#ff4433", bg:"#1a0705" } },
   { id:"mahjong", name:"Il Mahjong", emoji:"🀄", cost:25, rows:3, cols:3, matchNeeded:3, maxPrize:135,
-    malus:null, desc:"🀄 Trova 3 tessere uguali — esclusiva Quartiere Cinese!", tier:3, mechanic:"match",
+    malus:null, desc:"Trova 3 tessere uguali.", tier:3, mechanic:"match",
     theme:{ border:"#ff3333", bg:"#1a0000" }, biome:3 },
   { id:"jackpotMix", name:"Jackpot Mix", emoji:"🎰", cost:20, rows:3, cols:3, matchNeeded:3, maxPrize:130,
-    malus:{ type:"nailDamage", amount:2, desc:"Senza grattatore le unghie si spezzano!" },
-    desc:"🔧 RICHIEDE GRATTATORE. Cartone premium: solo chi ha un attrezzo professionale può grattarlo.",
+    malus:{ type:"nailDamage", amount:2, desc:"Se perdi o abbandoni, l'unghia scende di 1 o 2 stati." },
+    desc:"Trova 3 simboli uguali. Ti serve un grattatore.",
     tier:3, mechanic:"match", requiresGrattatore:true,
     theme:{ border:"#ffaa00", bg:"#1a1100" } },
   { id:"turistaPerSempre", name:"Turista Per Sempre", emoji:"✈️", cost:40, rows:4, cols:4, matchNeeded:4, maxPrize:280,
     malus:null,
-    desc:"✈️ VIP Quartiere Cinese. Souvenir d'oriente — alti premi, basse chance.",
+    desc:"Trova 4 simboli uguali. C'è un jolly.",
     tier:3, mechanic:"jolly", biome:3,
     theme:{ border:"#ff66cc", bg:"#1a0015" } },
 ];
@@ -180,71 +168,81 @@ export function lossLine(card) {
 export const TICKET_GUIDE = {
   fortunaFlash: {
     tagline: "Il grattino degli spiccioli: costa poco, sogna poco.",
-    how: "Gratta le 6 caselle: trova 2 simboli uguali e vinci.",
+    how: "Gratta le 6 caselle. Con 2 simboli uguali vinci.",
   },
   setteEMezzo: {
     tagline: "Tu contro il Banco, con le carte in mano.",
-    how: "Scopri le tue carte una alla volta e supera il punteggio del Banco senza andare oltre 7½, poi incassa. L'asso vale 1, le figure ½.",
+    how: "Scopri le tue carte e somma. Vinci se superi il Banco senza passare 7½. A pari punti vince lui.",
+    risk: "Oltre 7½ perdi e l'unghia scende di 1 stato.",
   },
   portaFortuna: {
     tagline: "Gatti neri, quadrifogli e un pizzico di magia.",
-    how: "Trova 4 simboli uguali. Il ✨ jolly vale come qualsiasi simbolo.",
+    how: "Trova 4 simboli uguali tra 9 caselle. Il jolly ✨ vale come qualsiasi simbolo.",
   },
   fintoMilionario: {
     tagline: "Banconote finte, sogni veri.",
-    how: "Trova 3 simboli di valuta uguali.",
+    how: "Trova 3 simboli uguali tra 9 caselle.",
+    risk: "Se perdi o abbandoni, paghi altri €5.",
   },
   puzzle: {
     tagline: "Forme che cercano il loro posto.",
-    how: "Trova 3 forme uguali tra le 12 caselle.",
+    how: "Trova 3 forme uguali tra 12 caselle.",
+    risk: "Se perdi o abbandoni, l'unghia scende di 1 o 2 stati.",
   },
   boccaDrago: {
     tagline: "Il drago dorme sul tesoro. Non svegliarlo.",
-    how: "Trova 4 simboli uguali. Occhio alle 🔥: ogni fiammata rovina l'unghia.",
+    how: "Trova 4 simboli uguali tra 12 caselle. Due caselle nascondono un fuoco 🔥.",
+    risk: "Ogni 🔥 toglie 1 stato all'unghia. Se perdi, un altro.",
   },
   miliardario: {
     tagline: "Il caveau è aperto. Per ora.",
-    how: "Ogni casella aggiunge euro al bottino: incassa quando vuoi. Se scopri uno 🛑 STOP perdi tutto.",
+    how: "Ogni casella aggiunge soldi. Incassa quando vuoi, prima di trovare uno dei 5 STOP 🛑.",
+    risk: "STOP: perdi tutto. Se abbandoni, paghi altri €10.",
   },
   tredici: {
     tagline: "Il numero che porta sfortuna. O fortuna.",
-    how: "I numeri si sommano mentre gratti: arriva a 13 esatto per vincere. Se lo superi, sballi.",
+    how: "I numeri che scopri si sommano. Vinci se arrivi a 13 esatto.",
+    risk: "Oltre 13 l'unghia perde 1 stato. Se abbandoni, fino a 2.",
   },
   maledetto: {
     tagline: "La cedola del diavolo: tanto rischio, premi da brivido.",
-    how: "Trova 3 simboli uguali tra 16 caselle maledette.",
+    how: "Trova 3 simboli uguali tra 16 caselle.",
+    risk: "Appena lo apri, tutte le unghie diventano Sanguinanti.",
   },
   ruota: {
     tagline: "Una slot machine da tasca.",
-    how: "Ferma i 3 rulli uno alla volta: 3 uguali è jackpot, 2 uguali un premio di consolazione.",
+    how: "Ferma i 3 rulli. Con 3 simboli uguali vinci il premio grosso, con 2 vinci €20.",
   },
   labirinto: {
     tagline: "Una giungla di frecce e trappole.",
-    how: "Segui le frecce: ogni passo vale €6, l'uscita 🏆 €50 in più. Una 💀 ti fa perdere tutto: incassa quando vuoi.",
+    how: "Segui la freccia: €8 a casella, più €70 se trovi l'uscita 🏆. Incassa quando vuoi.",
+    risk: "Con 💀 perdi tutto e l'unghia scende di 1 stato.",
   },
   grattaCombina: {
     tagline: "Due griglie, un colpo di fortuna.",
-    how: "Scopri una casella per griglia: se sono uguali è combo (+€15). Tre combo fanno la MEGA COMBO ×3.",
+    how: "Gratta una casella in A e una in B. Se sono uguali vinci €20. Con 3 coppie prendi €180.",
   },
   mappaTesor0: {
     tagline: "Due diamanti sepolti. E qualche bomba.",
-    how: "Trova i 2 💎 evitando le 5 💣. I numeri dicono quanti passi mancano al diamante più vicino. Incassa quando vuoi.",
+    how: "Trova i 2 💎: €40 l'uno, €185 se li trovi entrambi. Il numero dice quanti passi mancano al più vicino.",
+    risk: "Con 💣 perdi tutto e l'unghia scende di 1 stato.",
   },
   doppioOnulla: {
     tagline: "Tutto o niente, in una sola grattata.",
-    how: "Gratta l'unica casella: ✅ vinci il premio in palio (il doppio della tua ultima vincita), ❌ niente.",
+    how: "Gratta l'unica casella. Con ✅ raddoppi l'ultima vincita, fino al premio del biglietto.",
   },
   mahjong: {
     tagline: "Tessere antiche dal Quartiere Cinese.",
-    how: "Trova 3 tessere uguali.",
+    how: "Trova 3 tessere uguali tra 9 caselle.",
   },
   jackpotMix: {
     tagline: "Cartone industriale: servono gli attrezzi giusti.",
-    how: "Grattalo con un grattatore, a unghia nuda si spezza. Trova 3 simboli uguali.",
+    how: "Ti serve un grattatore in mano. Trova 3 simboli uguali tra 9 caselle.",
+    risk: "Se perdi o abbandoni, l'unghia scende di 1 o 2 stati.",
   },
   turistaPerSempre: {
     tagline: "Un biglietto di sola andata per il paradiso.",
-    how: "Trova 4 simboli uguali tra 16 caselle. Il ✨ jolly vale come qualsiasi simbolo.",
+    how: "Trova 4 simboli uguali tra 16 caselle. Il jolly ✨ vale come qualsiasi simbolo.",
   },
 };
 export function ticketGuide(card) {

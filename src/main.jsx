@@ -1,11 +1,15 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import "@fontsource/tiny5/400.css";
+import "./components/kit/kit.css";
 import Grattini from "./scratchlite.jsx";
+import { installTilt } from "./utils/tilt.js";
 import { AudioEngine } from "./audio.js";
 
 // #root non deve mai scorrere (vedi overflow:clip in index.html): riserva per
 // i browser senza "clip", dove il focus di un pulsante lo spostava di lato.
+installTilt();
+
 const rootEl = document.getElementById("root");
 rootEl.addEventListener("scroll", () => { rootEl.scrollLeft = 0; rootEl.scrollTop = 0; }, { passive: true });
 

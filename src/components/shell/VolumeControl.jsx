@@ -1,12 +1,11 @@
 import { useEffect, useState } from "react";
 import { AudioEngine } from "../../audio.js";
-import { C } from "../../data/theme.js";
 import { Tooltip } from "../Tooltip.jsx";
-import { SH, edge } from "./shellTokens.js";
+import "./shell.css";
 
 const VOLUME_EVENT = "grattini:volume-change";
 
-export function VolumeControl({ compact = false, background = "transparent", borderColor = SH.line }) {
+export function VolumeControl({ compact = false }) {
   const [volume, setVolumeState] = useState(AudioEngine.getVolume());
 
   useEffect(() => {
@@ -24,19 +23,16 @@ export function VolumeControl({ compact = false, background = "transparent", bor
   const muted = volume === 0;
 
   return (
-    <Tooltip text="🔊 volume musicale — alzalo e GODITI l'8-bit bro">
-      <span style={{
-        display: "inline-flex", alignItems: "center", gap: compact ? "5px" : "8px", height: "32px",
-        padding: compact ? "0 6px" : "0 8px", border: edge(borderColor), background, flexShrink: 0,
-      }}>
+    <Tooltip text="Volume. Clicca l'icona per il muto.">
+      <span className="sh-pill" style={{ padding: "0 10px" }}>
         <button type="button" onClick={() => setVolume(muted ? 0.7 : 0)}
           aria-label={muted ? "Riattiva audio" : "Disattiva audio"}
-          style={{ background: "none", border: "none", padding: 0, color: SH.dim, fontSize: "15px", lineHeight: 1, cursor: "pointer" }}>
+          style={{ background: "none", border: "none", padding: 0, color: "inherit", fontSize: 18, lineHeight: 1, cursor: "pointer" }}>
           {muted ? "🔇" : volume < 0.4 ? "🔈" : "🔊"}
         </button>
         <input type="range" min="0" max="1" step="0.05" value={volume} aria-label="Volume"
           onChange={(event) => setVolume(parseFloat(event.target.value))}
-          style={{ width: compact ? "52px" : "64px", height: "4px", accentColor: C.gold, cursor: "pointer" }} />
+          style={{ width: compact ? 60 : 76, height: 6, accentColor: "#ffcf38", cursor: "pointer" }} />
       </span>
     </Tooltip>
   );

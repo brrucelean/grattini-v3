@@ -13,7 +13,7 @@
 .tm-rail {
   display:flex;align-items:center;justify-content:space-between;
   padding:0 3%; height:60px; background:#0b2326;
-  border-bottom:3px solid #e8bd57;font-size:15px;letter-spacing:2px;
+  border-bottom:3px solid #e8bd57;font-size:18px;letter-spacing:2px;
 }
 .tm-rail span {display:flex;align-items:center;gap:14px}
 .tm-rail span:nth-child(2) {position:absolute;left:50%;transform:translateX(-50%);color:#89b9a2}
@@ -26,23 +26,23 @@
 }
 .tm-hero {display:flex;flex-direction:column;align-items:flex-start;gap:1.75cqw;padding-bottom:1cqw}
 .tm-stamp {
-  font-size:1.4cqw;letter-spacing:.24em;line-height:1;
+  font-size:1.7cqw;letter-spacing:.18em;line-height:1;
   background:#d63322; padding:.5em .9em; box-shadow:3px 4px 0 #101525;
   transform:rotate(-4deg);margin-left:.5cqw;
 }
 .tm h1 {width:100%;font-weight:400;line-height:0;transform:rotate(-4deg) skewX(-9deg);margin:-1.6cqw 0 0 -1.2cqw}
 .tm h1 svg {width:100%}
-.tm-hero p {font-size:1.75cqw;line-height:1.3}
+.tm-hero p {font-size:2.1cqw;line-height:1.3}
 .tm .tm-play {
   display:flex; align-items:center; justify-content:space-between;
   color:var(--ink); background:var(--yellow); width:30cqw; padding:0 0 0 2cqw; margin-top:.7cqw;
-  border:3px solid #11182a; font-size:2.2cqw;letter-spacing:.09em;
+  border:3px solid #11182a; font-size:2.9cqw;letter-spacing:.09em;
   box-shadow:inset 0 3px #ffe989,0 5px #b17516,0 8px #11182a,5px 12px #092525;
 }
 .tm-play span {width:5.8cqw;line-height:5.2cqw;border-left:3px dashed #855520}
 .tm .tm-play:hover {background:#ffe488; transform:translateY(-2px)}
 .tm .tm-play:active {transform:translateY(4px); box-shadow:0 3px #11182a}
-.tm-coupon {width:92%;font-size:1.2cqw;line-height:1.35}
+.tm-coupon {width:92%;font-size:max(17px,1.5cqw);line-height:1.35}
 .tm-coupon strong {display:block;color:var(--yellow)}
 .tm-coupon button {text-decoration:underline;margin-left:10px}
 .tm-fan {min-width:0;display:grid;justify-items:center;gap:2.2cqw}
@@ -53,8 +53,8 @@
 .tm-card.pos-0 {transform:translate(-2%,3%) rotate(-3deg)}
 .tm-stack:hover .pos-2 {transform:translate(-21%,-13%) rotate(-18deg)}
 .tm-stack:hover .pos-1 {transform:translate(19%,-13%) rotate(17deg)}
-.tm-pager {display:flex;align-items:center;gap:.8cqw;color:var(--paper);font-size:1.45cqw;text-transform:uppercase;letter-spacing:.07em}
-.tm-pager span {width:24cqw;text-align:center}
+.tm-pager {display:flex;align-items:center;gap:.8cqw;color:var(--paper);font-size:1.8cqw;text-transform:uppercase;letter-spacing:.07em}
+.tm-pager span {width:30cqw;text-align:center}
 .tm-pager button {padding:.6cqw 1cqw;color:var(--yellow)}
 .tm-pager button:hover {background:var(--ink)}
 .tm-stubs {
@@ -62,14 +62,18 @@
   background:var(--paper);color:var(--ink);box-shadow:0 6px #0b2326;
   border-block:4px solid var(--ink);
 }
-.tm-stubs button {display:flex;align-items:center;gap:1cqw; padding:0 1.65cqw;height:clamp(62px,9cqh,98px);font-size:clamp(16px,1.42cqw,26px);letter-spacing:.06em}
+.tm-stubs button {display:flex;align-items:center;gap:1cqw; padding:0 1.65cqw;height:clamp(62px,9cqh,98px);font-size:clamp(21px,1.7cqw,32px);letter-spacing:.04em}
 .tm-stubs button + button {border-left:2px dashed #886847}
 .tm-stubs svg {color:#b5352c}
 .tm-stubs button:hover {background:var(--yellow)}
 .tm-stubs button span {margin-left:auto;font-size:.8em;letter-spacing:.03em}
-.tm footer {padding:2.6cqh 0;color:#a6cfc0;letter-spacing:2px;font-size:12px;text-align:center}
+.tm footer {padding:2.6cqh 0;color:#a6cfc0;letter-spacing:1px;font-size:16px;text-align:center}
 @media (prefers-reduced-motion:reduce) {
   .tm .tm-card {transition:none}
   .tm-stack:hover .pos-1 {transform:translate(13%,-10%) rotate(14deg)}
   .tm-stack:hover .pos-2 {transform:translate(-15%,-12%) rotate(-14deg)}
 }
+.tm-face {display:block;position:relative}
+.tm h1 svg {animation:tmBob 5s ease-in-out infinite}
+@keyframes tmBob {50% {translate:0 -.7cqw;rotate:.6deg}}
+@media (prefers-reduced-motion:reduce) {.tm h1 svg {animation:none}}

@@ -1,30 +1,21 @@
-import { FONT } from "../../data/theme.js";
 import { nailRank, isDamagedNail } from "../../utils/nail.js";
 import { fmtMoney } from "../../utils/money.js";
 import { Asset } from "../Asset.jsx";
-import { GOLD, bevel } from "../map/mapTheme.js";
-import { MK } from "../desk/mapKit.jsx";
+import { KBtn, KRuling } from "../kit/Kit.jsx";
+import { StagePortrait } from "../desk/StagePortrait.jsx";
 
-// ─── LOCANDA (desktop) — insegna + listino delle stanze ──────────
-// Stesso sistema della soglia e degli eventi: pannelli neri a filo sottile e
-// oro del kit della mappa (prima carta crema, scollegata dal resto:
-// proprietario, 2026-09-19). Sul fondo resta il dipinto della locanda
-// (scene-locanda, messo da scratchlite): richiesto dall'utente. In alto
-// l'insegna (oste, nome, frase, come stanno le tue unghie), sotto il listino:
-// cinque stanze affiancate, ognuna dice cosa cura A TE adesso, cosa rischi e
-// quanto costa. Stesse stanze, prezzi e callback della versione mobile.
+// ─── LOCANDA — l'oste e le chiavi delle stanze ───────────────────
+// Sul fondo resta il dipinto della locanda (scene-locanda, messo da
+// scratchlite). In alto l'oste, sotto cinque cartoncini: ognuno dice cosa
+// cura A TE adesso, cosa rischi e quanto costa.
 
-const INK = MK.txt, MUTED = MK.ink, RED = "#e0564a", GREEN = "#5fbf7e", ROSE = "#ff88cc", BRASS = GOLD.mid;
-const EDGE = MK.line;
-const frame = (edge = EDGE) => `inset 0 0 0 2px ${edge}, 5px 5px 0 #000`;
-
-// Cosa fa ciascuna stanza, in parole semplici (le regole sono in useNodeHandlers.handleRest).
+// Cosa fa ciascuna stanza (le regole sono in useNodeHandlers.handleRest).
 const ROOM_COPY = {
-  "Per Terra":       { effect: "Unghie a metà strada", detail: "Ogni unghia rovinata risale verso Sana. Le morte restano morte.", risk: "50%: un ladro ti sveglia e devi combattere" },
-  "Bettola":         { detail: "Prima le rovinate, poi resuscita una morta.", risk: "25%: ti rubano un oggetto dallo zaino" },
-  "Camera Media":    { detail: "Prima le rovinate, poi le morte. Si dorme tranquilli." },
-  "Suite":           { detail: "Lenzuola di seta: le unghie tornano Sane, anche le morte." },
-  "Manicure Kawaii": { effect: "Tutte KAWAII", detail: "Ogni unghia, anche morta, diventa Kawaii: premi ×2." },
+  "Per Terra":       { effect: "Migliora le rovinate", detail: "Ogni unghia rovinata recupera metà strada. Le morte restano morte.", risk: "1 su 2: ti sveglia un ladro e combatti" },
+  "Bettola":         { detail: "Prima le rovinate, poi una morta.", risk: "1 su 4: ti rubano un oggetto" },
+  "Camera Media":    { detail: "Prima le rovinate, poi le morte." },
+  "Suite":           { detail: "Tornano Sane, anche le morte." },
+  "Manicure Kawaii": { effect: "Tutte Kawaii", detail: "Anche le morte. Con un'unghia Kawaii i premi valgono doppio." },
 };
 
 // Quante delle TUE unghie cambierebbero dormendo in quella stanza.
@@ -37,46 +28,38 @@ function roomPreview(room, nails) {
   return fixed + Math.min(room.heals - fixed, dead);
 }
 
-function RoomCard({ room, player, onRest }) {
+function RoomCard({ room, player, onRest, index }) {
   const base = ROOM_COPY[room.name] || { effect: room.desc, detail: "" };
   // Unghie curate: dalla stanza vera (il Sassolino ne toglie una), non dal testo.
-  const copy = { ...base, effect: base.effect || `Cura ${room.heals} ${room.heals === 1 ? "unghia" : "unghie"}` };
+  const effect = base.effect || `Cura ${room.heals} ${room.heals === 1 ? "unghia" : "unghie"}`;
   const gap = room.cost - player.money;
   const canAfford = room.isFloor || gap <= 0;
   const changes = roomPreview(room, player.nails || []);
-  const edge = room.kawaii ? ROSE : room.name === "Suite" ? BRASS : EDGE;
-  const label = !canAfford ? `TI MANCANO €${fmtMoney(gap)}` : room.cost > 0 ? `DORMI · €${room.cost}` : "DORMI · GRATIS";
+  const rare = room.kawaii || room.name === "Suite";
 
   return (
-    <article aria-label={room.name} style={{
-      background: MK.panel, boxShadow: frame(edge), padding: "14px 14px 16px", minWidth: 0,
-      display: "grid", gridTemplateRows: "auto auto auto 1fr auto auto", gap: "8px", textAlign: "center",
-      opacity: canAfford ? 1 : 0.62,
-    }}>
-      {/* la stanza: sprite su un fondo incassato */}
-      <div style={{ height: 100, background: "#000", boxShadow: `inset 0 0 0 1px ${MK.lineHi}`,
-        display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
-        <Asset id={room.img} emoji={room.emoji} size={88} style={{ width: 88, height: 88, objectFit: "contain" }} />
-      </div>
-      <span style={{ fontSize: "17px", color: room.kawaii ? ROSE : INK, fontWeight: "bold", letterSpacing: "1px", lineHeight: 1.1 }}>{room.name}</span>
-      <span style={{ fontSize: "14px", color: INK }}>{copy.effect}</span>
-      <span style={{ fontSize: "12px", color: MUTED, lineHeight: 1.45 }}>{copy.detail}</span>
-      {/* riga rischio: sempre presente, così i bottoni restano allineati */}
-      <span style={{ fontSize: "12px", lineHeight: 1.4, minHeight: "2.8em", color: copy.risk ? RED : GREEN }}>
-        {copy.risk ? `⚠ ${copy.risk}` : "Nessun rischio"}
-      </span>
-      <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-        <span style={{ fontSize: "11px", letterSpacing: "1px", color: changes > 0 ? INK : MUTED }}>
-          {changes > 0 ? `Sistema ${changes} ${changes === 1 ? "tua unghia" : "tue unghie"}` : "Le tue unghie non ne hanno bisogno"}
+    <div className="k-deal" style={{ "--i": index, display: "grid" }}>
+      <article aria-label={room.name} className={`k-sheet k-tilt k-foil${rare ? " k-shine" : ""}`} data-tilt=""
+        style={{ display: "flex", flexDirection: "column", gap: 9, textAlign: "center", padding: "12px 12px 18px", "--i": index,
+          background: room.kawaii ? "#ffd3e4" : undefined, filter: canAfford ? undefined : "saturate(.45) brightness(.82)" }}>
+        <div className="k-figurine" style={{ padding: 0 }}>
+          <div className="k-pic" style={{ height: 104, "--ray": room.kawaii ? "#a34a78" : rare ? "#8a6414" : undefined }}>
+            <Asset id={room.img} emoji={room.emoji} size={92} style={{ width: 92, height: 92, objectFit: "contain" }} />
+          </div>
+        </div>
+        <strong style={{ fontSize: 23, lineHeight: 1, fontWeight: 400 }}>{room.name}</strong>
+        <span style={{ fontSize: 18, lineHeight: 1.1, color: "#12634e" }}>{effect}</span>
+        <span style={{ fontSize: 16, lineHeight: 1.2, textWrap: "pretty" }}>{base.detail}</span>
+        <span style={{ marginTop: "auto", paddingTop: 8, borderTop: "2px dashed #98865f", fontSize: 16, lineHeight: 1.15, minHeight: "3.4em", display: "grid", placeItems: "center",
+          color: base.risk ? "#b32917" : "#12634e" }}>{base.risk || "Nessun rischio"}</span>
+        <span style={{ fontSize: 16, lineHeight: 1.1, minHeight: "2.2em", display: "grid", placeItems: "center" }}>
+          {changes > 0 ? `Oggi ti sistema ${changes} ${changes === 1 ? "unghia" : "unghie"}` : "Oggi non ti serve"}
         </span>
-        <button type="button" onClick={canAfford ? () => onRest(room) : undefined} disabled={!canAfford} style={{
-          height: "40px", fontFamily: FONT, fontSize: "14px", letterSpacing: "2px", border: "none",
-          cursor: canAfford ? "pointer" : "default",
-          background: canAfford ? GOLD.mid : "#000", color: canAfford ? GOLD.dark : RED,
-          boxShadow: canAfford ? `inset 0 0 0 2px ${GOLD.dark}, 3px 3px 0 #000` : `inset 0 0 0 1px ${RED}`,
-        }}>{label}</button>
-      </div>
-    </article>
+        <KBtn disabled={!canAfford} onClick={() => onRest(room)} style={{ padding: "0 6px", fontSize: 18 }}>
+          {!canAfford ? `Mancano €${fmtMoney(gap)}` : room.cost > 0 ? `Dormi · €${room.cost}` : "Dormi gratis"}
+        </KBtn>
+      </article>
+    </div>
   );
 }
 
@@ -86,46 +69,27 @@ export function LocandaDesk({ rooms, player, onRest, onLeave }) {
   const dead = nails.filter(n => n.state === "morta").length;
   const status = damaged + dead === 0
     ? "Le tue unghie stanno bene."
-    : [damaged && `${damaged} ${damaged === 1 ? "rovinata" : "rovinate"}`, dead && `${dead} ${dead === 1 ? "morta" : "morte"}`].filter(Boolean).join(" · ");
+    : `Hai ${[damaged && `${damaged} ${damaged === 1 ? "unghia rovinata" : "unghie rovinate"}`, dead && `${dead} ${dead === 1 ? "morta" : "morte"}`].filter(Boolean).join(" e ")}.`;
 
   return (
-    <div style={{
-      width: "100%", height: "100%", boxSizing: "border-box", padding: "20px", overflowY: "auto",
-      display: "flex", flexDirection: "column", alignItems: "center", gap: "14px", fontFamily: FONT, color: INK, minHeight: 0,
-    }}>
-      {/* ══ L'insegna ══ */}
-      <header style={{
-        width: "min(100%, 1180px)", boxSizing: "border-box", background: MK.panel, boxShadow: frame(GREEN + "aa"),
-        padding: "16px 22px", display: "grid", gridTemplateColumns: "auto minmax(0,1fr)", gap: "20px", alignItems: "center",
-      }}>
-        <div style={{ width: 120, height: 120, padding: 5, boxSizing: "border-box", background: "#000",
-          boxShadow: `${bevel(GOLD, 2)}, 4px 4px 0 #000`, display: "grid", placeItems: "center", overflow: "hidden" }}>
-          <Asset id="spr-locanda" emoji="🏨" size={110} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-        </div>
-        <div style={{ display: "flex", flexDirection: "column", gap: "8px", minWidth: 0 }}>
-          <div style={{ display: "flex", alignItems: "baseline", gap: "12px", flexWrap: "wrap" }}>
-            <span style={{ fontSize: "11px", letterSpacing: "2px", padding: "3px 8px", color: GREEN, background: "#000", boxShadow: `inset 0 0 0 1px ${GREEN}` }}>✚ SICURO</span>
-            <span style={{ fontSize: "30px", color: INK, letterSpacing: "1px", lineHeight: 1 }}>Locanda</span>
+    <div className="k-felt" style={{ background: "transparent", padding: "18px 28px" }}>
+      <div className="k-column" style={{ "--w": "1180px", gap: 18 }}>
+        <header className="k-paper k-talk k-drop" style={{ padding: "8px 34px", gap: 22 }}>
+          <StagePortrait spriteId="spr-locanda" accent="#12634e" icon="🏨" size={112} />
+          <div style={{ display: "flex", flexDirection: "column", gap: 8, minWidth: 0 }}>
+            <div className="k-spread" style={{ borderBottom: "2px dashed #98865f", paddingBottom: 8 }}>
+              <h2>Locanda</h2>
+              <KBtn kind="plain" size="small" onClick={onLeave}>Esci senza dormire →</KBtn>
+            </div>
+            <p className="k-line" style={{ fontSize: 21 }}>Dormi e le unghie guariscono. Più paghi, meglio ti svegli.</p>
+            <span className="k-note" style={{ fontSize: 17 }}>{status} In tasca hai €{fmtMoney(player.money)}.</span>
           </div>
-          <span style={{ fontSize: "15px", lineHeight: 1.5, fontStyle: "italic", color: MUTED }}>«Riposati, viaggiatore. Le tue unghie ne hanno bisogno.»</span>
-          <span style={{ fontSize: "12px", letterSpacing: "1px", color: MUTED }}>
-            Hai <span style={{ color: GOLD.mid }}>€{fmtMoney(player.money)}</span> · unghie: <span style={{ color: damaged + dead ? RED : GREEN }}>{status}</span>
-          </span>
-        </div>
-      </header>
-
-      {/* ══ Il listino ══ */}
-      <div style={{ width: "min(100%, 1180px)", display: "flex", flexDirection: "column", gap: "10px" }}>
-        <span style={{ fontSize: "12px", letterSpacing: "3px", color: MK.accent, background: "#000c", padding: "3px 10px", alignSelf: "flex-start" }}>LISTINO DELLE STANZE</span>
-        <div style={{ display: "grid", gridTemplateColumns: `repeat(${rooms.length}, minmax(0,1fr))`, gap: "12px" }}>
-          {rooms.map(room => <RoomCard key={room.name} room={room} player={player} onRest={onRest} />)}
+        </header>
+        <KRuling>Scegli una stanza</KRuling>
+        <div style={{ display: "grid", gridTemplateColumns: `repeat(${rooms.length}, minmax(0,1fr))`, gap: 16 }}>
+          {rooms.map((room, i) => <RoomCard key={room.name} room={room} player={player} onRest={onRest} index={i} />)}
         </div>
       </div>
-
-      <button type="button" onClick={onLeave} style={{
-        width: "min(100%, 240px)", height: "42px", flexShrink: 0, cursor: "pointer", fontFamily: FONT, fontSize: "15px", letterSpacing: "2px",
-        background: "#000", color: MUTED, border: "none", boxShadow: `inset 0 0 0 2px ${MK.line}, 3px 3px 0 #000`,
-      }}>VAI VIA →</button>
     </div>
   );
 }

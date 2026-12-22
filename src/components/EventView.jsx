@@ -1,106 +1,40 @@
 import { useState, useEffect, useRef } from "react";
-import { C, FONT, W } from "../data/theme.js";
-import { SPR_BIG, NPC_PALETTE, VECCHIO_DIALOGHI } from "../data/art.js";
+import { SPR_BIG, VECCHIO_DIALOGHI } from "../data/art.js";
 import { MACELLAIO_IMPLANTS, CHIRURGO_OSCURO_IMPLANTS, GRATTATORE_DEFS } from "../data/items.js";
-import { normalizePortrait } from "../utils/nail.js";
 import { pickNewRelic } from "../utils/hasRelic.js";
 import { surgeonPrice } from "../utils/shop.js";
-import { Asset } from "./Asset.jsx";
-import { assetUrl, hasAsset } from "../assets/registry.js";
-import { Tooltip } from "./Tooltip.jsx";
 import { AudioEngine } from "../audio.js";
-import { useIsMobile } from "../hooks/useIsMobile.js";
 import { EventStage } from "./event/EventStage.jsx";
 
-// ─── NPC CATEGORIES ─────────────────────────────────────────────
-// Ogni tipo NPC ha categoria, icona e colore primario per UI
+// ─── PERSONAGGI ED EVENTI ───────────────────────────────────────
+// Ogni scelta ha quattro parti:
+//   label = cosa fai · hint = cosa succede (numeri veri, presi dai gestori in
+//   hooks/useEventHandlers.js) · cost = cosa paghi · tag = probabilità o rischio.
+// Se cambi un numero nel gestore, cambia anche il hint.
+
 const NPC_CAT = {
-  ladro:      { label:"NEMICO",     icon:"⚔️",  color:"#ff3355", danger:3 },
-  miniboss:   { label:"SFIDA",      icon:"💀",  color:"#ff4400", danger:3 },
-  poliziotto: { label:"AUTORITÀ",   icon:"🚔",  color:"#4488ff", danger:2 },
-  spacciatore:{ label:"SOTTOBANCO", icon:"🤫",  color:"#ffaa00", danger:1 },
-  bambino:    { label:"COLLEZIONISTA",icon:"🃏", color:"#ffcc00", danger:0 },
-  mendicante: { label:"MERCANTE",   icon:"🧿",  color:"#aa88ff", danger:0 },
-  chirurgo:   { label:"CHIRURGO",   icon:"💉",  color:"#00cccc", danger:1 },
-  macellaio:  { label:"CHIRURGO",   icon:"🔪",  color:"#ff6600", danger:2 },
-  anziana:    { label:"GUARITRICE", icon:"✨",  color:"#ff9ec4", danger:0 },
-  sacerdote:  { label:"SACERDOTE",  icon:"⛪",  color:"#ffdd66", danger:0 },
-  stregone:   { label:"STREGONE",   icon:"🧙",  color:"#4aa8ff", danger:1 },
-  maestroTe:  { label:"MAESTRO",    icon:"🍵",  color:"#66dd88", danger:0 },
-  streamer:   { label:"STREAMER",   icon:"📱",  color:"#ff44aa", danger:0 },
-  guantaio:   { label:"ARTIGIANO",  icon:"🧤",  color:"#88ccff", danger:0 },
-  evento:     { label:"EVENTO",     icon:"✦",   color:"#ff9ec4", danger:0 },
-  zaino:      { label:"OGGETTO",    icon:"🎒",  color:"#888899", danger:0 },
+  ladro:      { label: "Nemico",      icon: "⚔️", danger: 3 },
+  miniboss:   { label: "Sfida",       icon: "💀", danger: 3 },
+  poliziotto: { label: "Legge",       icon: "🚔", danger: 2 },
+  spacciatore:{ label: "Sottobanco",  icon: "🤫", danger: 1 },
+  bambino:    { label: "Collezionista", icon: "🃏", danger: 0 },
+  mendicante: { label: "Bancarella",  icon: "🧿", danger: 0 },
+  chirurgo:   { label: "Chirurgo",    icon: "💉", danger: 1 },
+  macellaio:  { label: "Chirurgo",    icon: "🔪", danger: 2 },
+  anziana:    { label: "Guaritrice",  icon: "✨", danger: 1 },
+  sacerdote:  { label: "Sacerdote",   icon: "⛪", danger: 0 },
+  stregone:   { label: "Stregone",    icon: "🧙", danger: 0 },
+  maestroTe:  { label: "Sala da tè",  icon: "🍵", danger: 0 },
+  streamer:   { label: "In diretta",  icon: "📱", danger: 1 },
+  guantaio:   { label: "Artigiano",   icon: "🧤", danger: 0 },
+  evento:     { label: "Evento",      icon: "✦",  danger: 0 },
+  zaino:      { label: "Oggetto",     icon: "🎒", danger: 0 },
 };
 
-// Tono base della "voce" a blip, per NPC (gli altri 220 Hz)
+// Tono base della "voce" a blip, per personaggio (gli altri 220 Hz)
 const TALK_PITCH = { mendicante: 140, spacciatore: 180, bambino: 320, anziana: 160, boss: 100 };
 
-// Grattatori del Mendicante (id → nome da bancarella)
-const MENDICANTE_WARES = { bottone: "Bottone Magico", bullone: "Bullone Sacro", discoRotto: "Disco Rotto" };
-
-// ─── ACTION META — icona + badge + colore per ogni tipo di scelta ─
-function actionMeta(action, label) {
-  const a = action || "";
-  const l = label  || "";
-  if (a.startsWith("segreto_"))                return { icon:"🔮",  badge:"SEGRETO",     col:"#ff9ec4" };
-  if (a === "fight" || a.includes("defy"))     return { icon:"⚔️",  badge:"COMBATTI",   col:"#ff3355" };
-  if (a.includes("bribe"))                     return { icon:"🕊️",  badge:"CALMA",       col:"#66dd88" };
-  if (a.includes("flee") || a.includes("fintotonto")) return { icon:"🏃",  badge:"SCAPPA",     col:"#ff8800" };
-  if (a === "leave")                           return { icon:"🚪",  badge:"ESCI",        col:"#555566" };
-  if (a.includes("Nail") || a.includes("nail")) return { icon:"🦴",  badge:"UNGHIA",      col:"#ff8800" };
-  if (a.includes("baratto"))                   return { icon:"🤝",  badge:"BARATTO",     col:"#ffaa00" };
-  if (a.includes("dona"))                      return { icon:"🙏",  badge:"DONA",        col:"#66dd88" };
-  if (a.includes("implant") || a.includes("macellaio")) return { icon:"🔧", badge:"IMPIANTO",  col:"#00cccc" };
-  if (a.includes("cappello") || a === "useCappello") return { icon:"🎩", badge:"OGGETTO",   col:"#ffcc00" };
-  if (a.includes("buy") || a.includes("Buy")
-    || a.includes("compra") || a.includes("pagaMulta")
-    || a.startsWith("te") || l.includes("€"))  return { icon:"💰",  badge:"ACQUISTO",    col:"#ffcc00" };
-  if (a.includes("accept") || a.includes("porgi") || a.includes("tocca")) return { icon:"🎲", badge:"RISCHIO", col:"#ff9ec4" };
-  if (a.includes("swap") || a.includes("Swap")) return { icon:"🔄", badge:"SCAMBIA",     col:"#88ccff" };
-  if (a.includes("vendi") || a.includes("Vendi")) return { icon:"💸", badge:"VENDI",      col:"#66dd88" };
-  if (a.includes("silentBypass"))              return { icon:"🎸",  badge:"SPECIALE",    col:"#ff44aa" };
-  if (a.includes("snitch"))                    return { icon:"🕵️",  badge:"TRADIMENTO",  col:"#ff8800" };
-  if (a.includes("lore") || a.includes("Lore")) return { icon:"📖", badge:"GRATIS",      col:"#888899" };
-  return                                              { icon:"✓",   badge:"SCEGLI",      col:C.bright  };
-}
-
-// ─── COST EXTRACTOR — estrae €N da label per mostrarlo come badge ─
-function extractCost(label) {
-  const m = (label || "").match(/€(\d+)/);
-  return m ? `€${m[1]}` : null;
-}
-
-// ─── CORNER BRACKETS ────────────────────────────────────────────
-function cornerBrackets(color, size = 12, inset = -2, borderW = 2) {
-  const base = { position:"absolute", width:`${size}px`, height:`${size}px`,
-    borderColor: color, pointerEvents:"none",
-    boxShadow: `0 0 5px ${color}55`,
-  };
-  return {
-    tl: {...base, top:inset, left:inset, borderTop:`${borderW}px solid ${color}`, borderLeft:`${borderW}px solid ${color}`},
-    tr: {...base, top:inset, right:inset, borderTop:`${borderW}px solid ${color}`, borderRight:`${borderW}px solid ${color}`},
-    bl: {...base, bottom:inset, left:inset, borderBottom:`${borderW}px solid ${color}`, borderLeft:`${borderW}px solid ${color}`},
-    br: {...base, bottom:inset, right:inset, borderBottom:`${borderW}px solid ${color}`, borderRight:`${borderW}px solid ${color}`},
-  };
-}
-
-// ─── DANGER METER ───────────────────────────────────────────────
-function DangerMeter({ level, color }) {
-  if (!level) return null;
-  return (
-    <div style={{ display:"flex", alignItems:"center", gap:"4px" }}>
-      {[1,2,3].map(i => (
-        <div key={i} style={{
-          width:"10px", height:"6px",
-          background: i <= level ? color : "#1a1a2a",
-          boxShadow: i <= level ? `0 0 5px ${color}` : "none",
-          transition: "all 0.2s",
-        }}/>
-      ))}
-    </div>
-  );
-}
+const euro = (n) => `€${n}`;
 
 export function EventView({ node, player, onChoice }) {
   const eventoVariant = useRef((() => {
@@ -110,408 +44,269 @@ export function EventView({ node, player, onChoice }) {
     return "voce";
   })());
 
+  const alive = player.nails.filter(n => n.state !== "morta").length;
+  // Costa n euro: prezzo sul talloncino, spenta se non bastano
+  const pay = (n) => ({ cost: euro(n), condition: player.money >= n, disabledNote: `Ti mancano €${Math.max(0, Math.ceil(n - player.money))}` });
+  // Costa un'unghia: serve averne almeno un'altra viva
+  const payNail = { cost: "1 unghia", risk: true, condition: alive > 1, disabledNote: "È l'ultima unghia viva: tienila" };
+  const leave = (label = "No, grazie") => ({ label, action: "leave", tag: "Esci" });
+  const hatWorks = { label: "Tieni il cappello e passa", hint: "Il Cappello Sbirro si consuma.", action: "cappelloVsLadro", tag: "Sicuro" };
+
   const events = {
     ladro: {
-      title: "Ladro di Dita",
-      text: player.cappelloSbirroWorn
-        ? "\"CAZZO UNO SBIRRO! Scusa capo, non ti avevo riconosciuto!\" 💨 Sparisce in un lampo."
-        : "\"Fermo lì, bello. Le tue cose o le tue unghie — scegli in fretta, che ho fretta pure io.\"",
-      choices: player.cappelloSbirroWorn
-        ? [{ label: "🎩 Il cappello funziona! (si consuma)", action: "cappelloVsLadro" }]
-        : [
-            ...(player.equippedGrattatore?.silent ? [{ label: "🎸 Passa inosservato (silenzioso)", action: "silentBypass" }] : []),
-            { label: "Combatti!", action: "fight" },
-            { label: "Cedi un oggetto", action: "giveItem", condition: player.items.length > 0,
-              disabledNote: "zaino vuoto" },
-            { label: "Scappa! (50%)", action: "flee" },
-          ],
+      title: "Ladro di dita",
+      text: player.cappelloSbirroWorn ? "Uno sbirro! Scusa capo, non ti avevo riconosciuto!" : "Fermo lì, bello. O mi dai qualcosa, o mi prendo le dita.",
+      choices: player.cappelloSbirroWorn ? [hatWorks] : [
+        ...(player.equippedGrattatore?.silent ? [{ label: "Passa in silenzio", hint: "Col Plettro in mano non ti sente.", action: "silentBypass", tag: "Sicuro" }] : []),
+        { label: "Combatti", hint: "Se vinci tieni il bottino.", action: "fight", tag: "Scontro", risk: true },
+        { label: "Dagli un oggetto", hint: "Ne perdi uno a caso dallo zaino e passi.", action: "giveItem", cost: "1 oggetto", condition: player.items.length > 0, disabledNote: "Hai lo zaino vuoto" },
+        { label: "Scappa", hint: player.items.length ? "Se ti prende, perdi un oggetto a caso." : "Se ti prende, non hai niente da farti rubare.", action: "flee", tag: "riesci 50%", risk: true },
+      ],
     },
     spacciatore: (() => {
-      if (player.snitchedOn) {
-        return {
-          title: "Lo Spacciatore — SA TUTTO",
-          text: "\"TU... TU SEI IL RATTO! Mi hai venduto ai gendarmi?! Ora ti strappo le unghie una a una.\"",
-          choices: [
-            { label: "⚔ Combatti! (ti ha scoperto)", action: "fight" },
-            { label: "🏃 Prova a scappare (50%)", action: "flee" },
-          ],
-        };
-      }
-      // NPC volatile: già nervoso quando lo incontri (deciso in mappa).
-      if (node.angry) {
-        return {
-          title: "Lo Spacciatore — NERVOSO",
-          text: "\"Chi sei?! Chi ti manda?! Stai zitto e allontanati, o qui finisce male...\" Ha una mano in tasca. Non sembra un bluff.",
-          choices: [
-            { label: `🕊️ Calmalo con €15`, action: "bribeSpacciatore",
-              condition: player.money >= 15, disabledNote: `ti mancano €${Math.max(0,15-player.money)}`,
-              tooltip: "Paghi, si tranquillizza, te ne vai senza problemi." },
-            { label: "⚔ Affrontalo", action: "fight" },
-            { label: "🏃 Scappa (60%)", action: "fleeAngry" },
-          ],
-        };
-      }
+      if (player.snitchedOn) return {
+        title: "Lo spacciatore sa tutto",
+        text: "Tu! Sei quello che ha cantato con le guardie! Adesso canto io.",
+        choices: [
+          { label: "Combatti", hint: "Se vinci tieni il bottino.", action: "fight", tag: "Scontro", risk: true },
+          { label: "Scappa", hint: "Se ti prende, perdi un oggetto a caso.", action: "flee", tag: "riesci 50%", risk: true },
+        ],
+      };
+      // Già nervoso quando lo incontri (deciso in mappa).
+      if (node.angry) return {
+        title: "Lo spacciatore è nervoso",
+        text: "Chi ti manda? Chi?! Non fare un altro passo.",
+        choices: [
+          { label: "Calmalo con dei soldi", hint: "Se li prende e te ne vai tranquillo.", action: "bribeSpacciatore", ...pay(15) },
+          { label: "Combatti", hint: "Se vinci tieni il bottino.", action: "fight", tag: "Scontro", risk: true },
+          { label: "Scappa", hint: "Se ti prende, si combatte.", action: "fleeAngry", tag: "riesci 60%", risk: true },
+        ],
+      };
+      if (player.cappelloSbirroWorn) return { title: "Lo spacciatore", text: "Psst, ho roba buo... UNO SBIRRO! Io non ti conosco!", choices: [hatWorks] };
       return {
-        title: "Lo Spacciatore",
-        text: player.cappelloSbirroWorn
-          ? "\"Psst... ho roba buo— CAZZO UNO SBIRRO!! AIUTOOOOO!\" 💨 Sparisce in tre secondi. Non lascia nemmeno la ricevuta."
-          : player.bluffsBought > 0
-            ? `"Rieccoti, fratello. L'ultima volta... vabbè, sfiga eh. Stavolta è ROBA VERA, parola. Fidati.${player.bluffsBought >= 2 ? " (Lo hai già sentito.)" : ""}"`
-            : "\"Psst. Aspetta. Ho roba buona. Sigarette particolari, grattini con la vincita già dentro... fidati.\"",
-        choices: player.cappelloSbirroWorn
-          ? [{ label: "🎩 Correre fa bene, amico. (cappello si consuma)", action: "cappelloVsLadro" }]
-          : [
-              { label: `Sigaretta con Erba (€8)`, action: "buyHerb", condition: player.money >= 8,
-                disabledNote: `ti mancano €${Math.max(0,8-player.money)}` },
-              { label: `Gratta Contrabbando (€25)`, action: "buyContra", condition: player.money >= 25,
-                disabledNote: `ti mancano €${Math.max(0,25-player.money)}` },
-              { label: `🎫 Gratta VINCENTE GARANTITO (€15) — "fidati"`, action: "buyFalsoVincente",
-                condition: player.money >= 15, disabledNote: `ti mancano €${Math.max(0,15-player.money)}`,
-                tooltip: "Lo Spacciatore giura che vince. Qualcosa ti dice di non fidarti al 100%." },
-              { label: "No grazie", action: "leave" },
-            ],
+        title: "Lo spacciatore",
+        text: player.bluffsBought > 1 ? "Rieccoti! Stavolta è roba vera, parola. Sì, lo dico sempre."
+          : player.bluffsBought > 0 ? "Rieccoti, fratello. L'altra volta è stata sfiga. Stavolta è roba vera."
+          : "Psst. Ho sigarette speciali e biglietti che vincono da soli. Fidati.",
+        choices: [
+          { label: "Sigaretta con erba", hint: "+2 Fortuna per 4 tappe e cura l'unghia in uso.", action: "buyHerb", ...pay(8) },
+          { label: "Biglietto di contrabbando", hint: "Lui dice che paga. La sua faccia dice altro.", action: "buyContra", ...pay(25) },
+          { label: "Biglietto «vincente garantito»", hint: "Se è vero, vince. Se è taroccato, niente premio e un'unghia rovinata.", action: "buyFalsoVincente", ...pay(15), risk: true },
+          leave(),
+        ],
       };
     })(),
     chirurgo: {
-      title: "Il Chirurgo Oscuro",
-      text: "\"Le unghie sono la finestra dell'anima... e le tue fanno schifo. Posso sistemarle. Intervento rapido, dolore relativo.\"",
-      // Prezzi e slot da CHIRURGO_OSCURO_IMPLANTS: qui erano scritti a mano e la
-      // Plastica era rimasta a €10 / 2 slot dopo il ribilanciamento (€6 / 3 slot).
+      title: "Il chirurgo oscuro",
+      text: "Che schifo di unghie. Tolgo la peggiore e te ne metto una finta. Fa male solo a me.",
       choices: [
-        ...CHIRURGO_OSCURO_IMPLANTS.map(i0 => ({ ...i0, cost: surgeonPrice(player, i0.cost) })).map(impl => ({
-          label: `${impl.name} (€${impl.cost})`, action: `implant_${impl.id}`,
-          condition: player.money >= impl.cost,
-          disabledNote: `ti mancano €${Math.max(0, impl.cost - player.money)}`,
-          tooltip: impl.desc,
-        })),
-        { label: "Vattene!", action: "leave" },
+        ...CHIRURGO_OSCURO_IMPLANTS.map(impl => ({ label: impl.name, hint: impl.desc, action: `implant_${impl.id}`, ...pay(surgeonPrice(player, impl.cost)) })),
+        leave("Tengo le mie"),
       ],
     },
     mendicante: {
-      title: "Mendicante Mistico",
-      text: player.money < 5
-        ? "\"I soldi non ti servono per avere ciò che ti serve. Le unghie parlano, figliolo... e le tue mi dicono molto.\""
-        : "\"Ho attraversato tre mercatini delle pulci e un sogno profetico per trovare questi grattatori. Ora sono tuoi — se li meriti.\"",
-      // Prezzi da GRATTATORE_DEFS (quelli che il gestore fa pagare): il Disco Rotto
-      // era scritto €18 ma costa €22, e con €18-21 si usciva dal nodo senza comprarlo.
+      title: "Il mendicante mistico",
+      text: player.money < 5 ? "Niente soldi? Le unghie valgono uguale, figliolo." : "Tre mercatini e un sogno profetico per trovare questi grattatori. Scegli.",
       choices: [
-        ...Object.entries(MENDICANTE_WARES).map(([id, title]) => {
-          const g = GRATTATORE_DEFS[id];
-          return {
-            label: `${g.emoji} ${title} (€${g.cost})`, action: `buyGrat_${id}`,
-            condition: player.money >= g.cost,
-            disabledNote: `ti mancano €${Math.max(0, g.cost - player.money)}`, tooltip: g.desc,
-          };
-        }),
-        ...(!player.hasVIP ? [{ label: `🪙 Fai l'elemosina (€5) → Tessera VIP`, action: "elemosinaVIP",
-          condition: player.money >= 5, disabledNote: `ti mancano €${Math.max(0, 5 - player.money)}`,
-          tooltip: "Apre la Zona VIP nel tabaccaio: Gratta & Combina, Mappa del Tesoro, Labirinto e oggetti rari." }] : []),
-        { label: `🦴 Offri 1 unghia → Bottone Magico gratis`, action: "barattoGrat_bottone",
-          condition: player.nails.filter(n => n.state !== "morta").length > 1,
-          disabledNote: "non hai unghie da offrire", tooltip: GRATTATORE_DEFS.bottone.desc },
-        { label: "Non mi interessa", action: "leave" },
+        ...["bottone", "bullone", "discoRotto"].map(id => ({ label: GRATTATORE_DEFS[id].name, hint: GRATTATORE_DEFS[id].desc, action: `buyGrat_${id}`, ...pay(GRATTATORE_DEFS[id].cost) })),
+        ...(!player.hasVIP ? [{ label: "Fagli l'elemosina", hint: "Ti dà la Tessera VIP: dal tabaccaio trovi tre biglietti speciali e oggetti rari.", action: "elemosinaVIP", ...pay(5) }] : []),
+        { label: "Paga il Bottone con un'unghia", hint: "La prima unghia viva muore.", action: "barattoGrat_bottone", ...payNail },
+        leave(),
       ],
     },
     zaino: {
-      title: "Zaino Abbandonato",
-      text: "\"...\" Lo zaino non parla. Ma qualcosa dentro si muove. Forse. Lo apri?",
+      title: "Uno zaino abbandonato",
+      text: "Nessuno in giro. Dentro, qualcosa si muove.",
       choices: [
-        { label: "Apri lo zaino!", action: "openBag" },
-        { label: "Lascialo stare", action: "leave" },
+        { label: "Aprilo", hint: "Un oggetto, un grattatore o una pedina. A volte dentro c'è un ladro.", action: "openBag", tag: "85% buono" },
+        leave("Lascialo lì"),
       ],
     },
     evento: (() => {
       const visits = player.vecchioVisits || 0;
-      if (visits < 3 && node._isVecchio) {
-        const d = VECCHIO_DIALOGHI[visits];
-        return { ...d, _isVecchio: true };
-      }
-      const v = eventoVariant.current;
-      const TESTI = {
-        lettore: "\"Le unghie non mentono, ragazzo. Le tue... vedo cose. Grandi o terribili, non so ancora.\"",
-        moneta:  "\"Ehi! Quella moneta è mia! ...no aspetta, è tua. Forse. Raccoglila e vedi cosa succede.\"",
-        voce:    "\"...mi senti? Sono qui. Non girarti — ascolta e basta.\"",
-      };
-      const SCELTE = {
-        lettore: [
-          { label: "⭐ Accetta la lettura (gratis) — rischio/ricompensa casuale", action: "acceptEvent" },
-          { label: `💰 Paga €10 per una lettura certa — +FORTUNA garantita`, action: "acceptEventPaid",
-            condition: player.money >= 10, disabledNote: `ti mancano €${Math.max(0,10-player.money)}` },
-          { label: `🦴 Offri un'unghia — il vecchio vuole qualcosa di vivo`, action: "acceptEventNail",
-            condition: player.nails.filter(n=>n.state!=="morta").length > 1, disabledNote: "non hai unghie da offrire" },
-          { label: "Ignoralo e vai", action: "leave" },
-        ],
-        moneta: [
-          { label: "🪙 Raccoglila e affidati al caso — portafortuna o maledizione?", action: "acceptEvent" },
-          { label: `💰 Paghi €10 a un passante per farla "leggere" — +FORTUNA garantita`, action: "acceptEventPaid",
-            condition: player.money >= 10, disabledNote: `ti mancano €${Math.max(0,10-player.money)}` },
-          { label: `🦴 Scambia la moneta con un'unghia — rituale misterioso`, action: "acceptEventNail",
-            condition: player.nails.filter(n=>n.state!=="morta").length > 1, disabledNote: "non hai unghie da offrire" },
-          { label: "Lasciala per terra", action: "leave" },
-        ],
-        voce: [
-          { label: "👂 Ascolta la voce — cosa vuole dirti?", action: "acceptEvent" },
-          { label: `💰 Offri €10 nell'aria — "accetta il mio dono" (fortuna garantita)`, action: "acceptEventPaid",
-            condition: player.money >= 10, disabledNote: `ti mancano €${Math.max(0,10-player.money)}` },
-          { label: `🦴 Sacrifica un'unghia — la voce chiede sangue`, action: "acceptEventNail",
-            condition: player.nails.filter(n=>n.state!=="morta").length > 1, disabledNote: "non hai unghie da offrire" },
-          { label: "Ignora e scappa", action: "leave" },
-        ],
-      };
-      return { title: "Evento Misterioso", text: TESTI[v], choices: SCELTE[v] };
+      if (visits < 3 && node._isVecchio) return VECCHIO_DIALOGHI[visits];
+      const risky = { hint: "Soldi, cure, Fortuna o un biglietto. A volte ci rimette un'unghia.", action: "acceptEvent", tag: "A caso", risk: true };
+      const sure = { hint: "+2 Fortuna per 4 tappe, sicuro.", action: "acceptEventPaid", ...pay(10) };
+      const blood = { hint: "+2 Fortuna per 5 tappe, ma un'unghia scende di 1 stato.", action: "acceptEventNail", ...payNail, cost: "−1 stato" };
+      return {
+        lettore: { title: "Il lettore di unghie", text: "Le unghie non mentono, ragazzo. Nelle tue vedo cose grandi. O terribili.", choices: [
+          { label: "Fatti leggere la mano", ...risky }, { label: "Paga per una lettura buona", ...sure }, { label: "Lasciagli un pezzo d'unghia", ...blood }, leave("Tira dritto")] },
+        moneta: { title: "Una moneta per terra", text: "Una moneta sul marciapiede. Ti sta guardando.", choices: [
+          { label: "Raccoglila", ...risky }, { label: "Falla benedire", ...sure }, { label: "Graffiala con l'unghia", ...blood }, leave("Lasciala lì")] },
+        voce: { title: "Una voce nel vicolo", text: "Mi senti? Non girarti. Ascolta e basta.", choices: [
+          { label: "Ascoltala", ...risky }, { label: "Lascia dei soldi a terra", ...sure }, { label: "Falle assaggiare un'unghia", ...blood }, leave("Scappa via")] },
+      }[eventoVariant.current];
     })(),
     miniboss: {
-      title: "Mini Boss del Tabacchino",
-      text: "\"Ehi tu! Pensavi di passare senza fermarti?! Sfidami a grattare — se sei così bravo. Chi vince si prende un'unghia dell'altro. Regole semplici.\"",
+      title: "Il campione del tabacchino",
+      text: "Dove vai? Qui prima si gratta contro di me. Se vinci ti ridò un dito. Se perdi, me li tengo tutti.",
       choices: [
-        { label: "⚔ Accetta la sfida!", action: "fight" },
-        { label: "Rifiuta e scappa", action: "leave" },
+        { label: "Accetta la sfida", hint: "Se vinci tieni il bottino e un'unghia morta torna Sana.", action: "fight", tag: "Scontro", risk: true },
+        leave("Vai via, non costa niente"),
       ],
     },
-    poliziotto: node.angry ? {
-      // NPC volatile: già sul piede di guerra quando lo incontri (deciso in mappa).
-      title: "🚔 Poliziotto — SOSPETTOSO",
-      text: "\"Fermo lì! Ho ricevuto una segnalazione su di lei. Ho tutto il diritto di procedere come mi pare, e oggi non sono dell'umore giusto.\"",
-      choices: [
-        { label: "🎩 Mostra il Cappello Sbirro", action: "useCappello",
-          condition: player.cappelloSbirroWorn, disabledNote: "non ce l'hai" },
-        { label: `🕊️ Offrigli €25 "per il disturbo"`, action: "bribePoliziotto",
-          condition: player.money >= 25, disabledNote: `ti mancano €${Math.max(0,25-player.money)}`,
-          tooltip: "Paghi, si calma e ti lascia andare." },
-        { label: "⚔ Sfidalo apertamente", action: "fight",
-          tooltip: "Rischioso: è la legge, ma oggi hai poca scelta." },
-        { label: "🏃 Prova a scappare (20%)", action: "fintotonto" },
-      ],
-    } : {
-      title: "🚔 Poliziotto della Lotteria",
-      text: player.giornalettoRead
-        ? "\"Ma che... COSA HA IN TASCA?! Un GIORNALETTO?! Atti osceni in luogo pubblico! Multa raddoppiata e che vergogna, a lei!\""
-        : player.snitchedOn
-        ? "\"Bravo, informatore. Ma non ti ho detto ancora basta. Documenti?\""
-        : "\"Alt! Documenti! Cosa ci fa con tutti questi grattini? Lei non mi sembra un pensionato... né un tipo onesto.\"",
-      choices: [
-        { label: "🎩 Mostra il Cappello Sbirro", action: "useCappello",
-          condition: player.cappelloSbirroWorn, disabledNote: "non ce l'hai" },
-        { label: player.giornalettoRead ? "Paga la multa DOPPIA (€40)" : "Paga la multa (€20)",
-          action: "pagaMulta",
-          condition: player.money >= (player.giornalettoRead ? 40 : 20),
-          disabledNote: `ti mancano €${Math.max(0,(player.giornalettoRead?40:20)-player.money)}` },
-        { label: "🦴 Offri un'unghia invece di €20", action: "multaNail",
-          condition: player.money < 20 && player.nails.filter(n=>n.state!=="morta").length > 1,
-          disabledNote: "hai abbastanza € oppure non hai unghie" },
-        { label: "🕵️ Fai la spia sullo spacciatore (+€30, addio sconti)", action: "snitchSpacciatore",
-          condition: !player.snitchedOn, disabledNote: "già denunciato",
-          tooltip: "Guadagni €30 + passi senza multa. Ma lo spacciatore ti vedrà come un ratto." },
-        { label: "🏃 Prova a scappare (20%)", action: "fintotonto" },
-        { label: "😤 Rifiuta e sfidalo apertamente", action: "defyPoliziotto",
-          tooltip: "Niente multa, niente scuse. Vediamo come reagisce." },
-        { label: "😰 Non ho i soldi... (manganellata)", action: "manganellata",
-          condition: player.money < 20 && !player.cappelloSbirroWorn,
-          disabledNote: "hai i soldi o il cappello" },
-      ],
-    },
+    poliziotto: (() => {
+      const hat = { label: "Mostra il Cappello Sbirro", hint: "Ti scambia per un collega. Il cappello si consuma.", action: "useCappello", tag: "Sicuro" };
+      const run = { label: "Scappa", hint: "Se ti prende finisci in cella.", action: "fintotonto", tag: "riesci 20%", risk: true };
+      if (node.angry) return {
+        title: "Un poliziotto di cattivo umore",
+        text: "Fermo! Ho avuto una segnalazione. E ho dormito male.",
+        choices: [
+          ...(player.cappelloSbirroWorn ? [hat] : []),
+          { label: "Offrigli un caffè molto caro", hint: "Si calma e ti lascia andare.", action: "bribePoliziotto", ...pay(25) },
+          { label: "Combatti", hint: "Se vinci tieni il bottino.", action: "fight", tag: "Scontro", risk: true },
+          run,
+        ],
+      };
+      const fine = player.giornalettoRead ? 40 : 20;
+      return {
+        title: "Il poliziotto della lotteria",
+        text: player.giornalettoRead ? "Documenti. E quel giornaletto? In luogo pubblico! Multa doppia!"
+          : player.snitchedOn ? "Il mio informatore preferito. Documenti lo stesso."
+          : "Alt! Tutti questi biglietti... lei non mi sembra un pensionato.",
+        choices: [
+          ...(player.cappelloSbirroWorn ? [hat] : []),
+          { label: fine === 40 ? "Paga la multa doppia" : "Paga la multa", hint: fine === 40 ? "Si tiene anche il giornaletto." : "Paghi e vai.", action: "pagaMulta", ...pay(fine) },
+          ...(player.money < 20 ? [
+            { label: "Paga con un'unghia", hint: "La prima unghia viva muore.", action: "multaNail", ...payNail },
+            ...(!player.cappelloSbirroWorn ? [{ label: "«Non ho un euro»", hint: "Due manganellate: le unghie perdono 2 stati in tutto.", action: "manganellata", cost: "−2 stati", risk: true }] : []),
+          ] : []),
+          ...(!player.snitchedOn ? [{ label: "Fai la spia sullo spacciatore", hint: "Prendi €30 e niente multa. Da oggi, se lo incontri, ti attacca.", action: "snitchSpacciatore", tag: "+€30", risk: true }] : []),
+          { label: "Rifiuta di pagare", hint: "O lascia perdere, o si combatte.", action: "defyPoliziotto", tag: "riesci 45%", risk: true },
+          run,
+        ],
+      };
+    })(),
     anziana: (() => {
       const visits = player.anzianaVisits || 0;
-      const alive = player.nails.filter(n => n.state !== "morta").length;
       const allMax = player.nails.every(n => n.state === "sana" || n.state === "kawaii" || n.state === "piede");
-      if (visits >= 3) {
-        return {
-          title: "👵 L'Anziana Maledetta",
-          text: "\"Ho dato. Ho guarito. Ho anche pianto un po'. Ora basta — le mie mani hanno un limite settimanale. Vattene!\"",
-          choices: [{ label: "Ok nonna, scusa...", action: "leave" }],
-        };
-      }
-      if (allMax) {
-        return {
-          title: "👵 L'Anziana Maledetta",
-          text: "\"Che belle mani... troppo belle. Fanno male solo a guardarle. NON È GIUSTO!\" *STRAPP* Ti strappa 2 unghie per gelosia morbosa!",
-          choices: [{ label: "NOOOO NONNA!", action: "anzianaStrappaGelosia" }],
-        };
-      }
-      if (alive <= 1) {
-        return {
-          title: "👵 L'Anziana Maledetta",
-          text: "\"Madonna santa... guarda in che stato. Vieni qui, figliolo.\" Ti mette in mano un'unghia tolta da chi sa dove. Non chiedi.",
-          choices: [{ label: "Grazie nonnina 🥺", action: "anzianaRegala" }],
-        };
-      }
+      const title = "L'anziana maledetta";
+      if (visits >= 3) return { title, text: "Tre volte ti ho toccato le mani. Basta così. Vai a lavorare!", choices: [leave("Scusi, nonna")] };
+      if (allMax) return { title, text: "Che belle mani. Troppo belle. Non è giusto!", choices: [
+        { label: "«Nonna, no!»", hint: "Per gelosia ti strappa 2 unghie. Non hai scelta.", action: "anzianaStrappaGelosia", cost: "2 unghie", risk: true }] };
+      if (alive <= 1) return { title, text: "Madonna santa, che mani. Vieni qui, figliolo. Questa era di mio marito.", choices: [
+        { label: "«Grazie, nonna»", hint: "Un'unghia morta torna Graffiata.", action: "anzianaRegala", tag: "Gratis" }] };
+      const sacra = !player.anzianaSacraGiven && player.nails.some(n => n.state !== "morta");
       return {
-        title: "👵 L'Anziana Maledetta",
-        text: `"Figliolo mio... avvicina quelle mani. Le unghie non mentono mai — e le tue hanno cose da raccontare." (Visita ${visits+1}/3)`,
+        title,
+        text: visits ? "Di nuovo tu. Dammi le mani, vediamo se oggi ho il tocco buono." : "Avvicina le mani, figliolo. A volte guarisco. A volte no.",
         choices: [
-          { label: "Porgi le mani", action: "anzianaTocca" },
-          { label: "🙏 Chiedi la benedizione dell'Unghia Sacra (€40)",
-            action: "anzianaSacra",
-            condition: !player.anzianaSacraGiven && player.money >= 40 && player.nails.some(n => n.state !== "morta"),
-            disabledNote: !player.anzianaSacraGiven ? `ti mancano €${Math.max(0,40-player.money)}` : "già ricevuta",
-            tooltip: "Una volta per run. Impianto sacro sull'unghia attiva: prossima grattata = vincita x3 GARANTITA." },
-          { label: "No grazie nonna", action: "leave" },
+          { label: "Dalle le mani", hint: "O tutte le unghie salgono di 1 stato, o quella in uso diventa Marcia.", action: "anzianaTocca", tag: "50 e 50", risk: true },
+          { label: "Chiedi l'Unghia Sacra", hint: "Il prossimo biglietto vince di sicuro e paga il triplo.", action: "anzianaSacra", ...pay(40),
+            ...(sacra ? {} : { condition: false, disabledNote: "Una sola volta per partita" }) },
+          leave("No, grazie, nonna"),
         ],
       };
     })(),
     sacerdote: {
-      title: "⛪ Il Sacerdote della Fortuna",
-      text: "\"Figliolo... la Provvidenza sorride a chi dona senza calcolo. Ogni centesimo che offri torna moltiplicato — in modi che la matematica non spiega.\"",
+      title: "Il sacerdote della Fortuna",
+      text: "Dona, figliolo. La Provvidenza rende più di un biglietto. Di solito.",
       choices: [
-        { label: "Dona €5 — Fortuna +1 per 3 turni", action: "dona5",
-          condition: player.money >= 5, disabledNote: `ti mancano €${Math.max(0,5-player.money)}` },
-        { label: "Dona €15 — Fortuna +2 per 5 turni", action: "dona15",
-          condition: player.money >= 15, disabledNote: `ti mancano €${Math.max(0,15-player.money)}` },
-        { label: "Dona €30 — Fortuna +3 per 8 turni", action: "dona30",
-          condition: player.money >= 30, disabledNote: `ti mancano €${Math.max(0,30-player.money)}` },
-        { label: "Non sono credente", action: "leave" },
+        { label: "Una moneta", hint: "+1 Fortuna per 3 tappe. L'unghia in uso ignora 3 danni.", action: "dona5", ...pay(5) },
+        { label: "Un'offerta vera", hint: "+2 Fortuna per 5 tappe. 2 unghie ignorano 3 danni.", action: "dona15", ...pay(15) },
+        { label: "Un'offerta che si vede", hint: "+3 Fortuna per 8 tappe. Tutte le unghie ignorano 3 danni.", action: "dona30", ...pay(30) },
+        leave("Non sono credente"),
       ],
     },
     bambino: (() => {
       const TIER_PRICE = { 1:3, 2:10, 3:25, 4:65 };
-      const grattedCards = player.grattedCards || [];
-      const hasGrattate = grattedCards.length > 0;
-      const totalValue = grattedCards.reduce((sum, c) => {
-        const base = TIER_PRICE[c.tier] || 3;
-        return sum + (c.isWinner ? base * 2 : base);
-      }, 0);
+      const used = player.grattedCards || [];
+      const worth = c => (TIER_PRICE[c.tier] || 3) * (c.isWinner ? 2 : 1);
+      const n = player.scratchCards.length;
       return {
-        title: "👦 Il Bambino Collezionista",
-        text: hasGrattate
-          ? `"OHHH! Quelli già grattati valgono ORO per me! ${grattedCards.length} pezzi — circa €${totalValue}. Hai idea di quanto siano rari questi?!"`
-          : player.scratchCards.length > 0
-            ? '"Psst! Ho grattini di SERIE LIMITATA — fuori produzione da anni. Scambiamo? Dai dai dai!"'
-            : '"Niente grattini? Niente affare. Torna quando hai qualcosa di interessante, uffa."',
+        title: "Il bambino collezionista",
+        text: used.length ? "Hai i biglietti già grattati? Per me valgono oro! Dammeli tutti!"
+          : n ? "Ho biglietti fuori produzione da anni. Scambiamo? Dai dai dai!"
+          : "Niente biglietti? Che noia. Però se vuoi te ne vendo uno raro.",
         choices: [
-          ...(hasGrattate ? [
-            { label: `💰 Vendi tutti i grattini usati (~€${totalValue})`, action: "bambinoVendiTutte" },
-            { label: `💰 Vendi "${grattedCards[0]?.name}" (1 carta)`, action: "bambinoVendiUna" },
+          ...(used.length ? [
+            { label: used.length === 1 ? "Vendigli il biglietto usato" : `Vendigli i ${used.length} biglietti usati`, hint: "Ogni biglietto ha 1 possibilità su 10 di valere il triplo.", action: "bambinoVendiTutte", tag: `+€${used.reduce((t, c) => t + worth(c), 0)}` },
+            ...(used.length > 1 ? [{ label: `Vendi solo «${used[0].name}»`, hint: "Gli altri li tieni.", action: "bambinoVendiUna", tag: `+€${worth(used[0])}` }] : []),
           ] : []),
-          ...(player.scratchCards.length > 0 ? [
-            { label: "🔄 Scambia 1 grattino → 1 grattino raro", action: "bambinoSwap1" },
-            { label: "🔄 Scambia 2 grattini → 1 LEGGENDARIO", action: "bambinoSwap2",
-              condition: player.scratchCards.length >= 2, disabledNote: "ti serve almeno un altro grattino" },
+          ...(n ? [
+            { label: "Scambia un biglietto", hint: "Ne prende uno a caso e te ne dà uno raro.", action: "bambinoSwap1", cost: "1 biglietto" },
+            { label: "Scambia due biglietti", hint: "Ti dà un Maledetto in edizione limitata: se vince, paga metà in più.", action: "bambinoSwap2", cost: "2 biglietti", condition: n >= 2, disabledNote: "Ne hai solo uno" },
           ] : []),
-          { label: "💰 Compra grattino raro (€30)", action: "bambinoBuy",
-            condition: player.money >= 30, disabledNote: `ti mancano €${Math.max(0,30-player.money)}` },
-          { label: !hasGrattate && player.scratchCards.length === 0 ? "Ciao piccolo, torno dopo" : "No grazie piccolo", action: "leave" },
+          { label: "Compra un biglietto raro", hint: "Bocca di Drago, Miliardario, Tredici o Ruota.", action: "bambinoBuy", ...pay(30) },
+          leave("Ciao, piccolo"),
         ],
       };
     })(),
     streamer: (() => {
       const cards = player.scratchCards || [];
       return {
-        title: "📱 Streamer Scratch",
-        text: cards.length > 0
-          ? "\"OHH GUYS!! Questo tizio sta per GRATTARE IN LIVE!! 🔴 Chat impazzisce! Scegli una carta — se vinci è x1.5 e diventiamo VIRALI!\""
-          : "\"Volevo fare un video ma non hai nemmeno UN grattino?! 😤 Content zero. Boring. Vattene prima che mi fai perdere follower.\"",
+        title: "Lo streamer",
+        text: cards.length ? "Raga, questo gratta in diretta! Scegli un biglietto, la chat sta impazzendo!" : "Volevo fare un video e non hai nemmeno un biglietto? Contenuto zero.",
         choices: [
-          ...(cards.length > 0 ? cards.map((c, i) => ({
-            label: `📱 Gratta "${c.name}" (€${c.cost}) in live`,
-            action: `streamerLive_${i}`,
-          })) : []),
-          { label: "❌ Rifiuta — preferisco la privacy", action: "streamerSkip" },
+          ...cards.map((c, i) => ({ label: `Gratta «${c.name}»`, hint: "Se vinci, premio +50% e una Clip Virale. Se perdi, −€10.", action: `streamerLive_${i}`, tag: "In diretta", risk: true })),
+          { label: "Niente telecamere", action: "streamerSkip", tag: "Esci" },
         ],
       };
     })(),
     macellaio: (() => {
-      const alive = player.nails.filter(n => n.state !== "morta");
-      const activeNailObj = player.nails[player.activeNail];
-      const hasImplant = activeNailObj?.implant && MACELLAIO_IMPLANTS.some(x => x.id === activeNailObj.implant);
+      const active = player.nails[player.activeNail];
+      const hasImplant = active?.implant && MACELLAIO_IMPLANTS.some(x => x.id === active.implant);
+      const title = "Il chirurgo macellaio";
+      if (alive === 0) return { title, text: "Qui non c'è niente da operare. Arrivederci.", choices: [leave("Capito")] };
+      if (hasImplant) return { title, text: "Quest'unghia l'ho già fatta io. Torna quando si consuma.", choices: [leave("A presto, forse")] };
       return {
-        title: "🔪 Il Chirurgo Macellaio",
-        text: alive.length === 0
-          ? '"Niente da operare. Anzi, non so neanche come sei ancora vivo. Vattene."'
-          : hasImplant
-          ? '"Mani già operative. Non tocco il lavoro altrui — codice deontologico. O almeno quello che ne rimane."'
-          : '"Impianti d\'ultima generazione. Non chiedere la laurea — chiediti se puoi permetterti di NON farlo. ⚠️ 25% chance di... complicazioni."',
-        choices: alive.length === 0 || hasImplant
-          ? [{ label: "Capito... arrivederci", action: "leave" }]
-          : [
-            ...MACELLAIO_IMPLANTS.map(i0 => ({ ...i0, cost: surgeonPrice(player, i0.cost) })).map(impl => ({
-              label: `${impl.emoji} ${impl.name} (€${impl.cost}) — ${impl.rarity}`,
-              action: `macellaio_${impl.id}`,
-              condition: player.money >= impl.cost,
-              disabledNote: `ti mancano €${Math.max(0,impl.cost-player.money)}`,
-              tooltip: impl.desc + " · ⚠️ 25% fallimento → unghia morta!",
-            })),
-            { label: "Troppo rischioso, scappo", action: "leave" },
-          ],
+        title,
+        text: "Lavoro sull'unghia che stai usando. Una volta su quattro sbaglio. Le altre tre, un capolavoro.",
+        choices: [
+          ...MACELLAIO_IMPLANTS.map(impl => ({ label: impl.name, hint: `${impl.desc} Se sbaglia, l'unghia muore subito.`, action: `macellaio_${impl.id}`, ...pay(surgeonPrice(player, impl.cost)), risk: true })),
+          leave("Troppo rischioso"),
+        ],
       };
     })(),
-    stregone: {
-      title: "🧙 Lo Stregone della Doppia Mano",
-      text: player.skills?.includes("ambidestri")
-        ? (player.nails?.some(n => n.state === "piede")
-          ? "\"Vedo che hai trovato IL PIEDE... 🦶 Non lavartelo MAI. Il suo potere è nel disgusto.\""
-          : "\"Già conosci il segreto delle mani... 🙌 Ma conosci quello dei PIEDI? Per €100 ti rivelo l'unghia più disgustosa — e più potente — che esista.\"")
-        : "\"Psst... ti vedo. Hai il dono grezzo. Posso risvegliarti la mano sinistra... 5 dita in più con cui grattare. Certo, partiranno graffiata — non sono allenate come la destra. Il mio prezzo è €200.\"",
-      choices: player.skills?.includes("ambidestri")
-        ? (player.nails?.some(n => n.state === "piede")
-          ? [{ label: "Grazie maestro 🙏", action: "leave" }]
-          : [
-            { label: "🦶 L'Unghia del Piede (€100)", action: "unghiaPiede",
-              condition: player.money >= 100, disabledNote: `ti mancano €${Math.max(0,100-player.money)}` },
-            { label: "No grazie, passo", action: "leave" },
-          ])
-        : [
-          { label: "🙌 Impara la Doppia Mano (€200)", action: "learnAmbidestri",
-            condition: player.money >= 200, disabledNote: `ti mancano €${Math.max(0,200-player.money)}` },
-          { label: "Troppo caro, addio", action: "leave" },
-        ],
-    },
+    stregone: (() => {
+      const title = "Lo stregone della doppia mano";
+      if (!player.skills?.includes("ambidestri")) return { title, text: "Tu gratti con una mano sola. Io posso svegliare l'altra.", choices: [
+        { label: "Impara la Doppia Mano", hint: "5 unghie in più, tutte Graffiate.", action: "learnAmbidestri", ...pay(200) }, leave("Troppo caro")] };
+      if (player.nails.some(n => n.state === "piede")) return { title, text: "Hai anche il Piede. Non ho altro da insegnarti. Non lavarlo mai.", choices: [leave("Grazie, maestro")] };
+      return { title, text: "Le mani le hai sveglie. Resta il segreto dei piedi. Tieniti il naso.", choices: [
+        { label: "Prendi l'Unghia del Piede", hint: "Un'unghia in più che paga ×3. Al primo danno diventa Graffiata.", action: "unghiaPiede", ...pay(100) }, leave("Passo")] };
+    })(),
     maestroTe: {
-      title: "🍵 Il Maestro del Tè",
-      art: `  ╭──╮\n  │茶│\n  │~ │\n  ╰┬─╯\n  /│\\\n   🍵`,
-      text: "\"欢迎, benvenuto. Il tè cura il corpo e l'anima. Scegli la tua miscela — ogni tazza ha un prezzo e un destino.\"",
+      title: "Il maestro del tè",
+      text: "Siediti. Una tazza cura le dita, due curano la testa.",
       choices: [
-        { label: "🍵 Tè Verde (€5) — Cura 1 unghia + Fortuna +1", action: "teVerde",
-          condition: player.money >= 5, disabledNote: `ti mancano €${Math.max(0,5-player.money)}` },
-        { label: "🍵 Tè del Drago (€15) — Cura 2 unghie + Fortuna +2 per 5 turni", action: "teDrago",
-          condition: player.money >= 15, disabledNote: `ti mancano €${Math.max(0,15-player.money)}` },
-        { label: "🍵 Tè d'Oro Imperiale (€40) — Cura TUTTE + smalto su unghia attiva", action: "teOro",
-          condition: player.money >= 40, disabledNote: `ti mancano €${Math.max(0,40-player.money)}` },
-        { label: "🐲 Parlami del Drago (gratis)", action: "dragoLore" },
-        { label: "Non ho sete, grazie", action: "leave" },
+        { label: "Tè verde", hint: "Cura l'unghia peggiore. +1 Fortuna per 3 tappe.", action: "teVerde", ...pay(5) },
+        { label: "Tè del drago", hint: "Cura 2 unghie. +2 Fortuna per 5 tappe.", action: "teDrago", ...pay(15) },
+        { label: "Tè imperiale", hint: "Cura tutte le unghie vive. Quella in uso ignora 3 danni.", action: "teOro", ...pay(40) },
+        { label: "Chiedi del Drago d'Oro", hint: "Un consiglio per battere il boss di questo quartiere.", action: "dragoLore", tag: "Gratis" },
+        leave("Non ho sete"),
       ],
     },
     guantaio: (() => {
-      const hasGuanto = (player.grattatori || []).some(g => g.id === "guantoBoss");
+      const has = (player.grattatori || []).some(g => g.id === "guantoBoss");
       return {
-        title: "🧤 Il Guantaio",
-        text: hasGuanto
-          ? "\"Hai già il mio pezzo migliore. Usalo bene contro il boss — non ne faccio altri fino al prossimo bioma.\""
-          : "\"Signore... le mani sono strumenti. E gli strumenti vanno protetti. Ho un pezzo raro — il GUANTO DA BOSS. Fatto con pelle di unghia marcia ingrassata. SOLO CONTRO IL BOSS: copre TUTTE le dita per l'intera fight. A fine battaglia si sgretola — e tu passi al bioma successivo.\"",
-        choices: hasGuanto
-          ? [{ label: "Grazie, torno dopo aver grattato", action: "leave" }]
-          : [
-              { label: "🧤 Compra il Guanto da BOSS (€60)", action: "buyGuantoBoss",
-                condition: player.money >= 60, disabledNote: `ti mancano €${Math.max(0,60-player.money)}`,
-                tooltip: GRATTATORE_DEFS.guantoBoss.desc },
-              { label: "🦴 Baratto: 1 unghia + €20 → Guanto da BOSS", action: "barattoGuantoBoss",
-                condition: player.money >= 20 && player.nails.filter(n => n.state !== "morta").length > 1,
-                disabledNote: "ti servono €20 e almeno 2 unghie vive" },
-              { label: "Troppo caro, passo", action: "leave" },
-            ],
+        title: "Il guantaio",
+        text: has ? "Il mio pezzo migliore ce l'hai già. Tienilo per il boss." : "Un guanto solo, per una sera sola. La sera del boss.",
+        choices: has ? [leave("Lo tengo da parte")] : [
+          { label: "Compra il Guanto da BOSS", hint: GRATTATORE_DEFS.guantoBoss.desc, action: "buyGuantoBoss", ...pay(60) },
+          { label: "Pagalo in parte con un'unghia", hint: "Paghi €20 e la prima unghia viva muore.", action: "barattoGuantoBoss", cost: "€20 + unghia", risk: true,
+            condition: player.money >= 20 && alive > 1, disabledNote: "Servono €20 e almeno 2 unghie vive" },
+          leave("Troppo caro"),
+        ],
       };
     })(),
   };
 
-  // Nodo segreto 🔮 (aperto con la Fortuna): una stanza con tre premi, se ne prende uno
+  // Tappa segreta (aperta con la Fortuna): tre premi, se ne prende uno
   const segreto = {
-    title: "🔮 Il Retrobottega",
-    text: "\"Pochi trovano questa porta. Sul bancone ci sono tre cose: prendine UNA, e non tornare.\"",
+    title: "Il retrobottega",
+    text: "Pochi trovano questa porta. Prendi una cosa sola e dimenticati la strada.",
     choices: [
-      { label: "🧿 La teca di vetro — una reliquia per tutta la run", action: "segreto_reliquia",
-        condition: !!pickNewRelic(player), disabledNote: "hai già tutte le reliquie" },
-      { label: "🎫 Il biglietto con l'angolo grattato — vincente sicuro", action: "segreto_biglietto" },
-      { label: "🥇 L'attrezzo sotto il bancone — un grattatore raro", action: "segreto_grattatore" },
-      { label: "Esci senza toccare niente", action: "leave" },
+      { label: "La teca di vetro", hint: "Una reliquia: il suo effetto dura tutta la partita.", action: "segreto_reliquia", tag: "Reliquia", condition: !!pickNewRelic(player), disabledNote: "Hai già tutte le reliquie" },
+      { label: "Il biglietto con l'angolo grattato", hint: "Vince di sicuro.", action: "segreto_biglietto", tag: "Biglietto" },
+      { label: "L'attrezzo sotto il bancone", hint: "Moneta d'Oro, Moneta d'Argento o Plettro.", action: "segreto_grattatore", tag: "Grattatore" },
+      leave("Esci senza toccare niente"),
     ],
   };
   const ev = node.secret ? segreto : events[node.type] || events.evento;
-  const bigArt = SPR_BIG[node.type];
-  const pal = NPC_PALETTE[node.type] || [C.text, C.dim, C.gold];
-  const cat = NPC_CAT[node.type] || NPC_CAT.evento;
-  // Colore principale: usa NPC_CAT se ben definito, altrimenti pal[0]
-  const accent = cat.color;
+  const cat = node.secret ? { label: "Segreto", icon: "🔮", danger: 0 } : NPC_CAT[node.type] || NPC_CAT.evento;
 
-  // Typing effect
+  // La battuta si scrive a macchina
   const [typedChars, setTypedChars] = useState(0);
   const fullText = ev.text;
   const typingDone = typedChars >= fullText.length;
@@ -522,7 +317,6 @@ export function EventView({ node, player, onChoice }) {
     return () => clearTimeout(t);
   }, [typedChars, fullText]);
 
-  // Blink animation for portrait
   const [blink, setBlink] = useState(false);
   useEffect(() => {
     const id = setInterval(() => {
@@ -532,8 +326,7 @@ export function EventView({ node, player, onChoice }) {
     return () => clearInterval(id);
   }, []);
 
-  // Voce a blip mentre il testo si scrive. Passa dall'AudioEngine: prima ogni
-  // evento apriva un AudioContext suo (mai chiuso) che ignorava volume e muto.
+  // Voce a blip mentre il testo si scrive (AudioEngine: rispetta volume e muto)
   useEffect(() => {
     if (typedChars >= fullText.length || typedChars % 2 !== 0) return;
     const ch = fullText[typedChars];
@@ -541,308 +334,11 @@ export function EventView({ node, player, onChoice }) {
     AudioEngine.talkBlip((TALK_PITCH[node.type] || 220) + (ch.charCodeAt(0) % 8) * 15);
   }, [typedChars]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Desktop (>=1024px): stesso palco della soglia (event/EventStage.jsx).
-  // Stessi testi, scelte, condizioni e callback; cambia solo la presentazione.
-  const { vw, vh } = useIsMobile();
-  if (vw >= 1024) {
-    return (
-      <EventStage
-        node={node} ev={ev} cat={cat} bigArt={bigArt} blink={blink} vw={vw} vh={vh}
-        typedText={fullText.slice(0, typedChars)} typingDone={typingDone}
-        onSkip={() => { if (!typingDone) setTypedChars(fullText.length); }}
-        choices={ev.choices.map(ch => ({
-          ...ch,
-          isDisabled: ch.condition === false,
-          badge: actionMeta(ch.action, ch.label).badge,
-          cost: extractCost(ch.label),
-        }))}
-        onChoice={onChoice}
-      />
-    );
-  }
-
-  const cb = cornerBrackets(accent, 13, -3, 2);
-  const cbInner = cornerBrackets(pal[1], 8, -2, 1);
-
   return (
-    <div style={{
-      // Prima 900px, un tetto diverso da quello usato da CombatView (W.content,
-      // 1280px) per uno schermo dello stesso tipo — sidebar+contenuto centrale
-      // narrativo. Stesso tetto ora: il duello e il dialogo NPC condividono lo
-      // stesso "formato di pannello", invece di uno stretto e uno largo senza motivo.
-      maxWidth: W.content, width:"100%", margin:"10px 0",
-      position:"relative",
-      background:"#04040e",
-      border:`2px solid ${accent}66`,
-      boxShadow:`0 0 24px ${accent}22, inset 0 0 30px ${accent}06`,
-    }}>
-      {/* Inline keyframes */}
-      <style>{`
-        @keyframes evChoiceFadeIn {
-          from { opacity:0; transform:translateY(6px); }
-          to   { opacity:1; transform:translateY(0); }
-        }
-        @keyframes evPulse {
-          0%,100% { opacity:1; } 50% { opacity:0.4; }
-        }
-      `}</style>
-
-      {/* Corner brackets outer */}
-      <span style={cb.tl}/><span style={cb.tr}/>
-      <span style={cb.bl}/><span style={cb.br}/>
-
-      {/* ── HEADER NPC ─────────────────────────────────────────── */}
-      <div style={{
-        display:"flex", alignItems:"center", gap:"10px",
-        padding:"10px 14px 8px",
-        borderBottom:`1px solid ${accent}33`,
-        background:`linear-gradient(180deg, ${accent}12 0%, transparent 100%)`,
-        flexWrap:"nowrap",
-      }}>
-        {/* Categoria badge */}
-        <div style={{
-          flexShrink:0,
-          background: accent, color:"#000",
-          fontSize:"10px", fontWeight:"bold", letterSpacing:"2px",
-          padding:"3px 8px", fontFamily:FONT,
-          boxShadow:`0 0 8px ${accent}88`,
-          whiteSpace:"nowrap",
-        }}>
-          {cat.icon} {cat.label}
-        </div>
-
-        {/* Titolo NPC */}
-        <div style={{
-          flex:1, minWidth:0,
-          color:accent, fontFamily:FONT, fontWeight:"bold",
-          fontSize:"13px", letterSpacing:"1px", lineHeight:"1.3",
-          textShadow:`0 0 10px ${accent}88`,
-          wordBreak:"break-word",
-        }}>
-          {ev.title}
-        </div>
-
-        {/* Danger meter */}
-        {cat.danger > 0 && (
-          <div style={{flexShrink:0, display:"flex", alignItems:"center", gap:"5px"}}>
-            <span style={{fontSize:"10px", color:"#ff4444", letterSpacing:"1px", fontFamily:FONT, opacity:0.7}}>
-              PERICOLO
-            </span>
-            <DangerMeter level={cat.danger} color="#ff3355"/>
-          </div>
-        )}
-      </div>
-
-      {node.secret && assetUrl("scene-retrobottega") && (
-        <img src={assetUrl("scene-retrobottega")} alt="Il retrobottega segreto della tabaccheria" style={{
-          width:"100%", aspectRatio:"16 / 9", objectFit:"cover", display:"block",
-          imageRendering:"pixelated", borderBottom:`2px solid ${accent}66`,
-        }} />
-      )}
-
-      {/* ── BODY — portrait + dialogue ─────────────────────────── */}
-      <div style={{
-        display:"flex", gap:"0",
-        alignItems:"stretch",
-      }}>
-
-        {/* ── PORTRAIT COLUMN ──────────────────────────────────── */}
-        {bigArt && (
-          <div style={{
-            flexShrink:0, width:"120px",
-            borderRight:`1px solid ${accent}22`,
-            background:`linear-gradient(180deg, ${accent}08 0%, transparent 100%)`,
-            display:"flex", flexDirection:"column",
-            alignItems:"center", justifyContent:"center",
-            padding:"12px 6px 10px",
-            gap:"6px",
-          }}>
-            <div style={{position:"relative", width:"100%"}}>
-              <span style={cornerBrackets(accent+"88", 7, -2, 1).tl}/>
-              <span style={cornerBrackets(accent+"88", 7, -2, 1).tr}/>
-              <span style={cornerBrackets(accent+"88", 7, -2, 1).bl}/>
-              <span style={cornerBrackets(accent+"88", 7, -2, 1).br}/>
-              {hasAsset(`spr-${node.type}`) ? (
-                <Asset id={`spr-${node.type}`} size={108}
-                  style={{width:"100%", height:"auto", display:"block",
-                    filter:`drop-shadow(0 0 6px ${accent}66)`}} />
-              ) : (
-                <pre style={{
-                  color: accent+"cc", fontSize:"10px", lineHeight:"1.2",
-                  margin:0, padding:"4px 2px",
-                  fontFamily:FONT,
-                  background:"#020208",
-                  border:`1px solid ${accent}22`,
-                  textShadow:`0 0 5px ${accent}44`,
-                  overflow:"hidden",
-                  maxHeight:"140px",
-                }}>
-                  {normalizePortrait(bigArt).map((line, i) => {
-                    const t = blink && (i === 4 || i === 5) ? line.replace(/[•◕⊕∞☠><=;.]/g, "─") : line;
-                    return <span key={i} style={{color:accent, textShadow:`0 0 4px ${accent}44`}}>{t}{"\n"}</span>;
-                  })}
-                </pre>
-              )}
-            </div>
-            {/* NPC name plate */}
-            <div style={{
-              width:"100%", textAlign:"center",
-              background: `${accent}22`,
-              border:`1px solid ${accent}44`,
-              padding:"2px 4px",
-              color:accent, fontSize:"10px", fontFamily:FONT,
-              letterSpacing:"1px", fontWeight:"bold",
-              overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap",
-            }}>
-              {ev.title.replace(/[👵🚔⛪📱🧙🔪🎩]/gu,"").trim()}
-            </div>
-          </div>
-        )}
-
-        {/* ── DIALOGUE + CHOICES ───────────────────────────────── */}
-        <div style={{flex:1, minWidth:0, display:"flex", flexDirection:"column", gap:"0"}}>
-
-          {/* Dialogue bubble */}
-          <div style={{
-            position:"relative",
-            padding:"14px 16px 12px",
-            borderBottom:`1px solid ${accent}22`,
-            cursor:"pointer",
-            minHeight:"80px",
-            background:`linear-gradient(180deg, ${pal[1]}06 0%, transparent 60%)`,
-          }}
-          onClick={() => { if (!typingDone) setTypedChars(fullText.length); }}
-          >
-            <span style={cbInner.tl}/><span style={cbInner.tr}/>
-
-            {/* Quote open */}
-            <div style={{color:pal[1], fontSize:"18px", lineHeight:"0.7", opacity:0.6, marginBottom:"4px"}}>❝</div>
-
-            {/* Typed text */}
-            <div style={{
-              color:"#e8e8e8", fontSize:"13px", lineHeight:"1.8",
-              fontStyle:"italic", minHeight:"32px",
-            }}>
-              {fullText.slice(0, typedChars)}
-              {!typingDone && (
-                <span style={{color:accent, animation:"evPulse 0.5s step-start infinite", marginLeft:"1px"}}>▌</span>
-              )}
-            </div>
-
-            {typingDone && (
-              <div style={{color:pal[1], fontSize:"18px", lineHeight:"0.7", opacity:0.6, textAlign:"right", marginTop:"4px"}}>❞</div>
-            )}
-
-            {!typingDone && (
-              <div style={{
-                position:"absolute", bottom:"6px", right:"10px",
-                color:C.dim, fontSize:"10px", letterSpacing:"1px", fontFamily:FONT,
-              }}>tocca per saltare →</div>
-            )}
-          </div>
-
-          {/* ── CHOICES ─────────────────────────────────────────── */}
-          {typingDone && (
-            <div style={{padding:"8px 10px 10px", display:"flex", flexDirection:"column", gap:"5px"}}>
-              {/* Section label */}
-              <div style={{
-                fontSize:"10px", color:accent+"99", letterSpacing:"2.5px",
-                fontFamily:FONT, marginBottom:"3px",
-                display:"flex", alignItems:"center", gap:"6px",
-              }}>
-                <div style={{flex:1, height:"1px", background:`${accent}33`}}/>
-                SCEGLI
-                <div style={{flex:1, height:"1px", background:`${accent}33`}}/>
-              </div>
-
-              {ev.choices.map((ch, i) => {
-                const isDisabled = ch.condition === false;
-                const meta = actionMeta(ch.action, ch.label);
-                const cost = extractCost(ch.label);
-                const badgeText = cost || meta.badge;
-                const badgeCol = isDisabled ? "#333344" : meta.col;
-
-                return (
-                  <Tooltip key={i} text={ch.tooltip || (isDisabled && ch.disabledNote ? `⛔ ${ch.disabledNote}` : "")}>
-                    <div
-                      onClick={() => !isDisabled && onChoice(ch.action)}
-                      style={{
-                        display:"flex", alignItems:"center", gap:"8px",
-                        padding:"10px 10px",
-                        background: isDisabled
-                          ? "#07070d"
-                          : `${meta.col}08`,
-                        border:`1px solid ${isDisabled ? "#1a1a28" : meta.col + "44"}`,
-                        cursor: isDisabled ? "not-allowed" : "pointer",
-                        opacity: isDisabled ? 0.55 : 1,
-                        transition:"transform 0.1s, background 0.15s, border-color 0.15s",
-                        userSelect:"none",
-                        animation:`evChoiceFadeIn 0.25s ${i * 0.06}s both ease-out`,
-                        minHeight:"44px", // Apple HIG tap target
-                      }}
-                      onMouseEnter={e => {
-                        if (!isDisabled) {
-                          e.currentTarget.style.background = `${meta.col}18`;
-                          e.currentTarget.style.borderColor = `${meta.col}88`;
-                          e.currentTarget.style.transform = "translateX(2px)";
-                        }
-                      }}
-                      onMouseLeave={e => {
-                        e.currentTarget.style.background = isDisabled ? "#07070d" : `${meta.col}08`;
-                        e.currentTarget.style.borderColor = isDisabled ? "#1a1a28" : `${meta.col}44`;
-                        e.currentTarget.style.transform = "translateX(0)";
-                      }}
-                      onTouchStart={e => { if (!isDisabled) e.currentTarget.style.transform = "scale(0.98)"; }}
-                      onTouchEnd={e => { e.currentTarget.style.transform = "scale(1)"; }}
-                    >
-                      {/* Indice */}
-                      <span style={{
-                        // 16px bastavano a 7px di corpo; a 10px "[1]" ne occupa 18.
-                        flexShrink:0, width:"22px",
-                        color: isDisabled ? "#333" : badgeCol,
-                        fontSize:"10px", fontFamily:FONT, fontWeight:"bold",
-                        textAlign:"center", opacity:0.8,
-                      }}>[{i+1}]</span>
-
-                      {/* Testo scelta */}
-                      <span style={{
-                        flex:1, minWidth:0,
-                        color: isDisabled ? "#444455" : "#d8d8e8",
-                        fontSize:"12px", lineHeight:"1.4",
-                      }}>
-                        {ch.label}
-                        {/* Disabled note inline */}
-                        {isDisabled && ch.disabledNote && (
-                          <span style={{
-                            display:"block", fontSize:"10px",
-                            color:"#555566", marginTop:"2px", fontStyle:"italic",
-                          }}>
-                            ⛔ {ch.disabledNote}
-                          </span>
-                        )}
-                      </span>
-
-                      {/* Badge costo/tipo */}
-                      <div style={{
-                        flexShrink:0,
-                        background: isDisabled ? "#0a0a14" : `${badgeCol}18`,
-                        border:`1px solid ${isDisabled ? "#222233" : badgeCol + "55"}`,
-                        color: isDisabled ? "#333344" : badgeCol,
-                        fontSize:"10px", fontWeight:"bold",
-                        padding:"3px 7px", letterSpacing:"0.5px",
-                        fontFamily:FONT, whiteSpace:"nowrap",
-                        minWidth:"40px", textAlign:"center",
-                      }}>
-                        {badgeText}
-                      </div>
-                    </div>
-                  </Tooltip>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
+    <EventStage node={node} ev={ev} cat={cat} bigArt={SPR_BIG[node.type]} blink={blink}
+      fullText={fullText} typedText={fullText.slice(0, typedChars)} typingDone={typingDone}
+      onSkip={() => { if (!typingDone) setTypedChars(fullText.length); }}
+      choices={ev.choices.map(ch => ({ ...ch, isDisabled: ch.condition === false }))}
+      onChoice={onChoice} />
   );
 }

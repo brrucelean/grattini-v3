@@ -1,9 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { C, FONT, W } from "../data/theme.js";
-import {
-  COMBAT_CARD_H, CAT_EMOJI_MAP, CAT_BG,
-  ENEMY_STATS, DEFAULT_ENEMY_STATS, EFFECT_DAMAGE,
-} from "../data/combat.js";
+import { ENEMY_STATS, DEFAULT_ENEMY_STATS, EFFECT_DAMAGE } from "../data/combat.js";
 import { roll, pick } from "../utils/random.js";
 import { nailCursor, isDamagedNail } from "../utils/nail.js";
 import { generateCombatHand, generateCombatCard } from "../utils/combat.js";
@@ -12,17 +8,22 @@ import { BOSS_SPRITE } from "../data/biomes.js";
 import { AudioEngine, ParticleSystem } from "../audio.js";
 import { hasRelic } from "../utils/hasRelic.js";
 import { rewardMultiplier } from "../utils/tokens.js";
-import { roundMoney } from "../utils/money.js";
-import { Btn } from "./Btn.jsx";
-import { NailDisplay } from "./NailDisplay.jsx";
+import { roundMoney, fmtMoney } from "../utils/money.js";
 import { Asset } from "./Asset.jsx";
 import { hasAsset } from "../assets/registry.js";
-import { ANIM } from "../styles/animations.js";
 import { PixelIcon, CATEGORY_ICON } from "./PixelIcon.jsx";
-import { ToolTray, Receipt, TABLE_BG, MAT_STYLE } from "./scratch/ScratchTable.jsx";
+import { KBtn } from "./kit/Kit.jsx";
+import { ToolTray, Receipt } from "./scratch/ScratchTable.jsx";
+import "./combat.css";
 
-// Nomi categoria abbreviati — COMBATTIMENTO è troppo lungo per le card strette
-const CAT_SHORT = { COMBATTIMENTO: "BOTTA", DIFESA: "PARATA", DENARO: "PREMIO" };
+// Tre categorie, tre nomi, tre colori: gli stessi sulle tue carte e sulle mosse del nemico.
+const KIND = {
+  COMBATTIMENTO: { word: "Botta", tone: "#b32917" },
+  DIFESA: { word: "Parata", tone: "#2b4d9c" },
+  DENARO: { word: "Premio", tone: "#8a5a12" },
+};
+// Colori delle scritte che volano sul panno scuro
+const FX = { good: "#7fe08f", bad: "#ff7a5f", gold: "#ffcf38", block: "#8fc4ff", white: "#fff9db" };
 
 // Sprite ASCII del nemico (schermo "mostro" sopra le barre — come da bozza)
 function enemySpriteKey(enemy) {
@@ -39,26 +40,8 @@ function enemySpriteKey(enemy) {
 }
 
 
-// ─── CORNICI TCG — BISCA CLANDESTINA ─────────────────────────
-// Carte nere e oro; la categoria è un filo sottile e una gemma, non una
-// cornice satura. Avorio spento per i testi. Dithering netto, niente sfumature.
-// Tavolo da bisca: legno quasi nero, panno verde bottiglia con filo d'oro.
-const DUEL_BG = "repeating-conic-gradient(#1a0f09 0% 25%, #1e120a 0% 50%) 0 0 / 4px 4px";
-const DUEL_MAT = {
-  background: "repeating-conic-gradient(#0c1f15 0% 25%, #0f2419 0% 50%) 0 0 / 4px 4px",
-  boxShadow: "inset 0 0 0 2px #06100a, inset 0 0 0 3px #7a6230, inset 0 0 0 6px #06100a, 6px 6px 0 #050304",
-};
-const TCG_PARCH = "repeating-conic-gradient(#cfc3a3 0% 25%, #c8bb99 0% 50%) 0 0 / 4px 4px";
-const TCG_BLACK = "repeating-conic-gradient(#121014 0% 25%, #17141a 0% 50%) 0 0 / 4px 4px";
-const TCG_GOLD = "#c9a24a";
-const TCG_FRAME = {
-  COMBATTIMENTO: { title: "BOTTA", sigil: "▲", type: "Colpo — Botta", gem: "#9e2626", edge: "#9e2626", dark: "#2a0a0a", frame: TCG_BLACK, art: "#0b090b" },
-  DIFESA:        { title: "PARATA", sigil: "◆", type: "Difesa — Parata", gem: "#2d4f9a", edge: "#2d4f9a", dark: "#0a1228", frame: TCG_BLACK, art: "#0b090b" },
-  DENARO:        { title: "PREMIO", sigil: "€", type: "Tesoro — Premio", gem: "#a8862a", edge: "#a8862a", dark: "#241a06", frame: TCG_BLACK, art: "#0b090b" },
-};
-
 // ─── COMBAT CARD SCRATCH ─────────────────────────────────────
-export function CombatCardScratch({ cell, onRevealed, catColors, disabled, nailState = "sana", onDeadAttempt, tcg = false }) {
+export function CombatCardScratch({ cell, index = 0, onRevealed, disabled, nailState = "sana", onDeadAttempt }) {
   const canvasRef = useRef(null);
   const drawing = useRef(false);
   const revealed = useRef(false);
@@ -71,47 +54,13 @@ export function CombatCardScratch({ cell, onRevealed, catColors, disabled, nailS
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
-    // Patina argentata opaca da gratta e vinci, coerente con i biglietti V3.
-    // Il colore di categoria resta nella gabbia stampata, non nella lamina.
-    const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
-    grad.addColorStop(0,   "#858982");
-    grad.addColorStop(0.3, "#c8c8bd");
-    grad.addColorStop(0.55,"#a5a9a2");
-    grad.addColorStop(0.8, "#d4d1c4");
-    grad.addColorStop(1,   "#8b8e88");
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    // Noise leggerissimo — quasi invisibile
-    ctx.fillStyle = "rgba(255,255,230,0.22)";
-    for (let i = 0; i < 55; i++) {
-      const x = Math.random() * canvas.width;
-      const y = Math.random() * canvas.height;
-      ctx.fillRect(x, y, 1, 1);
+    // Patina argento a retino, come i biglietti; il tipo di carta si legge sopra.
+    for (let y = 0; y < canvas.height; y += 2) for (let x = 0; x < canvas.width; x += 2) {
+      const band = ((x + y * 0.8) % 150) < 34;
+      ctx.fillStyle = (x + y) % 4 === 0 ? (band ? "#d5dcdc" : "#a9b4b6") : (band ? "#eef1ea" : "#bfc8c8");
+      ctx.fillRect(x, y, 2, 2);
     }
-    // Strisce diagonali sottilissime — appena percettibili
-    ctx.globalAlpha = 0.06;
-    ctx.strokeStyle = "#ffffff";
-    ctx.lineWidth = 3;
-    for (let x = -canvas.height; x < canvas.width + canvas.height; x += 26) {
-      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + canvas.height, canvas.height); ctx.stroke();
-    }
-    ctx.globalAlpha = 1;
-    // Marchio centrale della categoria, grande e leggibile anche senza colore.
-    ctx.globalAlpha = 0.55;
-    ctx.fillStyle = "#243331";
-    ctx.font = "bold 15px monospace";
-    ctx.textAlign = "center";
-    if (canvas.dataset.tcg !== "1") ctx.fillText(CAT_SHORT[cell.category] || "GRATTA", canvas.width / 2, canvas.height - 12);
-    ctx.globalAlpha = 1;
-    // Bordo interno: sulle carte TCG solo un filo scuro (la cornice è già sulla carta)
-    const isTcg = canvas.dataset.tcg === "1";
-    ctx.strokeStyle = isTcg ? "#2a2420" : (catColors[cell.category] || C.gold);
-    ctx.lineWidth = isTcg ? 2 : 5;
-    ctx.strokeRect(3, 3, canvas.width - 6, canvas.height - 6);
-    ctx.strokeStyle = "rgba(25,35,34,0.65)";
-    ctx.lineWidth = 2;
-    ctx.strokeRect(9, 9, canvas.width - 18, canvas.height - 18);
-  }, [cell.category, catColors]);
+  }, []);
 
   const doScratch = (e) => {
     if (revealed.current || disabled) return;
@@ -171,157 +120,28 @@ export function CombatCardScratch({ cell, onRevealed, catColors, disabled, nailS
     onTouchEnd:  () =>  { drawing.current = false; },
   };
 
-  // ── Resa "biglietto da bisca" (tavolo da duello): grattino orizzontale nero
-  // con filo d'oro, etichetta di categoria, patina argentata al centro e
-  // numero di serie. Grattato mostra icona, nome ed effetto, leggibili.
-  // Il contenitore esterno fa da container: le misure interne (cqw/cqh) sono
-  // relative al biglietto, non alla griglia.
-  if (tcg) {
-    const F = TCG_FRAME[cell.category] || TCG_FRAME.DENARO;
-    const serial = String(((cell.name || "").length * 97 + (cell.category || "").length * 13) % 9000 + 1000);
-    return (
-      <div {...evts} style={{
-        position: "relative", width: "100%", height: "100%", containerType: "size",
-        cursor: disabled ? "default" : "crosshair", touchAction: "none", fontFamily: FONT,
-        filter: disabled && !isRevealed ? "brightness(0.45) grayscale(0.6)" : "none",
-      }}>
-        <div style={{
-          position: "absolute", inset: 0, boxSizing: "border-box", padding: "4cqh 3.5cqw",
-          display: "grid", gridTemplateRows: "auto minmax(0,1fr) auto", gap: "3cqh",
-          background: TCG_BLACK,
-          boxShadow: `inset 0 0 0 2px #050304, inset 0 0 0 3px ${TCG_GOLD}, inset 0 0 0 5px #050304, 4px 4px 0 #050304`,
-        }}>
-          {/* intestazione: categoria + nome */}
-          <div style={{ display: "flex", alignItems: "center", gap: "2.5cqw", minWidth: 0 }}>
-            <span style={{ padding: "0.6cqh 1.6cqw", fontSize: "max(10px, 11cqh)", letterSpacing: "0.3cqw",
-              color: "#f0e6cc", background: F.gem, lineHeight: 1.1, whiteSpace: "nowrap", display: "inline-flex", alignItems: "center", gap: "1.2cqw" }}>
-              <PixelIcon kind={CATEGORY_ICON[cell.category]} size="max(12px, 11cqh)" color="#f0e6cc" />{F.title}</span>
-            <span style={{ flex: 1, minWidth: 0, fontSize: "max(10px, 11cqh)", color: TCG_GOLD, whiteSpace: "nowrap",
-              overflow: "hidden", textOverflow: "ellipsis" }}>{isRevealed ? cell.name : "GRATTA E VINCI"}</span>
-          </div>
-          {/* area centrale: patina da grattare, poi l'effetto */}
-          <div style={{ position: "relative", minHeight: 0, background: "#0b090b", boxShadow: `inset 0 0 0 1px ${F.edge}`,
-            display: "grid", gridTemplateColumns: "auto minmax(0,1fr)", alignItems: "center", gap: "3cqw", padding: "0 4cqw" }}>
-            {isRevealed && (<>
-              <Asset id={!cell.emoji && cell.category ? `combat-${cell.category.toLowerCase()}` : null}
-                emoji={cell.emoji || CAT_EMOJI_MAP[cell.category] || "?"} size="min(34cqh, 22cqw)" />
-              <span style={{ fontSize: "max(10px, 10cqh)", lineHeight: 1.3, color: "#e8dcc0" }}>{cell.desc || ""}</span>
-            </>)}
-            {!isRevealed && (
-              <canvas ref={canvasRef} data-tcg="1" width={220} height={100} style={{
-                position: "absolute", inset: 0, width: "100%", height: "100%", display: "block",
-                cursor: disabled ? "default" : combatNailCursor, touchAction: "none",
-              }} />
-            )}
-            {!isRevealed && (
-              <span aria-hidden style={{ position: "absolute", inset: 0, pointerEvents: "none", display: "flex", alignItems: "center",
-                justifyContent: "center", opacity: 0.6 }}><PixelIcon kind={CATEGORY_ICON[cell.category]} size="40cqh" color="#3a3430" /></span>
-            )}
-          </div>
-          {/* piede: serie + valore */}
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "max(9px, 8cqh)", color: "#7a6a4a" }}>
-            <span>N° {serial}</span>
-            {isRevealed && cell.value != null
-              ? <span style={{ color: TCG_GOLD, fontSize: "max(10px, 10cqh)" }}>{cell.category === "DENARO" ? `€${cell.value}` : cell.value}</span>
-              : <span>{F.type}</span>}
-          </div>
-        </div>
-      </div>
-    );
-  }
-
+  const kind = KIND[cell.category] || KIND.DENARO;
   return (
-    <div style={{
-      position:"relative", borderRadius:"0", overflow:"hidden",
-      border: disabled ? `3px solid #333` : `3px solid ${catColors[cell.category] || C.gold}`,
-      // Sfondo OPACO scuro — niente bleeding del contenuto
-      background: disabled ? "#111" : CAT_BG[cell.category] || "#0a0a12",
-      // La griglia usa righe 1fr: la carta riempie la cella disponibile invece
-      // di restare fissa a COMBAT_CARD_H lasciando mezzo schermo vuoto sotto.
-      height:"100%", minHeight:`${COMBAT_CARD_H}px`,
-      boxShadow: disabled ? "none" : `3px 3px 0 #000, inset 0 0 0 2px #f4df83`,
-      cursor: disabled ? "default" : "crosshair",
-      touchAction: "none",
-    }} {...evts}>
-
-      {/* Canvas oro — sempre montato finché non rivelata (mai smontato/rimontato:
-          l'effetto di pittura gira una sola volta al mount del componente, quindi
-          smontare e rimontare il <canvas> lo lascerebbe vuoto/trasparente).
-          Il blocco "disabled" è puramente visivo (overlay sotto) + il check
-          in doScratch, non tocca il DOM del canvas. */}
-      {!isRevealed && (
-        <canvas ref={canvasRef} width={220} height={160}
-          style={{
-            position:"absolute", inset:0, width:"100%", height:"100%",
-            display:"block", cursor: disabled ? "default" : combatNailCursor, touchAction:"none",
-            opacity: disabled ? 0.35 : 1,
-            filter: disabled ? "grayscale(60%)" : "none",
-          }}
-        />
-      )}
-
-      {/* Badge categoria — SOPRA il canvas, sempre visibile */}
-      <div style={{
-        position:"absolute", inset:0,
-        display:"flex", flexDirection:"column",
-        alignItems:"center", justifyContent:"center",
-        pointerEvents:"none", zIndex:3,
-        gap:"4px",
-      }}>
-        {disabled ? (
-          <div style={{fontSize:"24px", opacity:0.2, color:C.dim}}>✕</div>
-        ) : isRevealed ? (
-          <>
-            {/* Carta rivelata: mostra l'EFFETTO specifico (emoji + nome) */}
-            <div style={{ fontSize:"30px", lineHeight:1 }}>
-              <Asset
-                id={!cell.emoji && cell.category ? `combat-${cell.category.toLowerCase()}` : null}
-                emoji={cell.emoji || CAT_EMOJI_MAP[cell.category] || "?"}
-                size={34}
-              />
-            </div>
-            <div style={{
-              fontSize:"12px", fontWeight:"bold", letterSpacing:"0.5px",
-              color: catColors[cell.category] || C.text,
-              textShadow:`0 0 6px ${catColors[cell.category] || C.text}aa`,
-              textAlign:"center", padding:"0 6px", lineHeight:1.15,
-            }}>
-              {cell.name}
-            </div>
-          </>
-        ) : (
-          <>
-            {/* Icona stampata sull'oro — colore scuro, ombra incisa */}
-            <div style={{
-              fontSize:"44px", lineHeight:1,
-              filter:"drop-shadow(2px 2px 0px rgba(255,255,220,0.55))",
-              opacity:0.95,
-            }}>
-              <Asset
-                id={cell.category ? `combat-${cell.category.toLowerCase()}` : null}
-                emoji={CAT_EMOJI_MAP[cell.category] || "?"}
-                size={52}
-              />
-            </div>
-            {/* Label stampata — abbreviata per evitare overflow nelle card strette */}
-            <div style={{
-              fontSize:"15px", fontWeight:"900", letterSpacing:"2px",
-              color: "#173c3b",
-              textShadow:"1px 1px 0 rgba(255,255,220,0.65)",
-              textTransform:"uppercase",
-            }}>
-              {CAT_SHORT[cell.category] || cell.category}
-            </div>
-          </>
-        )}
+    <div {...evts} data-tilt={disabled || isRevealed ? undefined : ""} aria-label={isRevealed ? `${cell.name} ${cell.desc}` : `${kind.word}, da grattare`}
+      className={`cb-card k-tilt k-foil k-deal${isRevealed ? " is-open" : disabled ? " is-off" : ""}`}
+      style={{ "--tone": kind.tone, "--i": index, cursor: disabled ? "default" : combatNailCursor }}>
+      <span className="side" aria-hidden><PixelIcon kind={CATEGORY_ICON[cell.category]} size={32} color="#fff4d6" /></span>
+      <div className="body">
+        {isRevealed ? (
+          <div className="k-pop" style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <Asset id={!cell.emoji && cell.category ? `combat-${cell.category.toLowerCase()}` : null} emoji={cell.emoji || "?"} size={38} />
+            <span><b>{(cell.name || "").replace("!", "")}</b>{cell.desc || ""}</span>
+          </div>
+        ) : (<>
+          <canvas ref={canvasRef} width={220} height={100} />
+          <span className="word" aria-hidden>{kind.word}</span>
+        </>)}
       </div>
     </div>
   );
 }
 
-
 // ─── V2: helper effetti duello HP ────────────────────────────
-const CAT_COLORS = { COMBATTIMENTO: C.red, DIFESA: C.blue, DENARO: C.gold };
 const FURY_TURN = 3; // dal turno 3 il nemico va in FURIA (enrage): +danno, niente cura
 
 // Risolve UNA carta del player → produce delta {dmg, loot, heals, self, block, dodge, log}
@@ -329,40 +149,40 @@ function resolvePlayerCell(c) {
   const val = Math.round(c.value || 0);
   switch (c.effect) {
     case "lightDamage":
-      return { dmg: EFFECT_DAMAGE.lightDamage, log: `🗡️ ${c.name}: ${EFFECT_DAMAGE.lightDamage} danni!` };
+      return { dmg: EFFECT_DAMAGE.lightDamage, log: null };
     case "damageNail":
-      return { dmg: EFFECT_DAMAGE.damageNail, log: `🗡️ ${c.name}: colpo pesante ${EFFECT_DAMAGE.damageNail} danni!` };
+      return { dmg: EFFECT_DAMAGE.damageNail, log: null };
     case "berserk":
-      return { dmg: EFFECT_DAMAGE.berserk, self: 1, log: `💢 ${c.name}: ${EFFECT_DAMAGE.berserk} danni — ma degradi 1 unghia!` };
+      return { dmg: EFFECT_DAMAGE.berserk, self: 1, log: "Berserk: ti rovini un'unghia." };
     case "stealMoney": {
       const dmg = EFFECT_DAMAGE.stealMoney;
-      return { dmg, loot: val, log: `🗡️ ${c.name}: ${dmg} danni + rubi €${val}!` };
+      return { dmg, loot: val, log: `Gli rubi €${val}.` };
     }
     // All-in è una carta PREMIO (DENARO): niente danni, quindi niente tempismo né combo botte
     case "allIn":
-      return { loot: val, enemyShield: c.cost || 0, log: `🎰 ${c.name}: +€${val} (ma il nemico si copre +${c.cost||0} scudo)` };
+      return { loot: val, enemyShield: c.cost || 0, log: `All-in: +€${val}, ma lui alza lo scudo di ${c.cost || 0}.` };
     case "money":
-      return { loot: val, log: `💰 ${c.name}: +€${val}` };
+      return { loot: val, log: `Premio: +€${val}.` };
     case "gamble":
       return roll(0.5)
-        ? { loot: val, log: `🎟 ${c.name}: FORTUNA! +€${val}` }
-        : { loot: -(c.cost || 0), log: `🎟 ${c.name}: sfiga −€${c.cost || 0}` };
+        ? { loot: val, log: `Schedina vincente: +€${val}.` }
+        : { loot: -(c.cost || 0), log: `Schedina persa: −€${c.cost || 0}.` };
     case "freeCard": {
       const prize = pick([0, 0, 8, 12, 20]);
       return prize > 0
-        ? { loot: prize, log: `🎫 ${c.name}: grattino vinto +€${prize}!` }
-        : { log: `🎫 ${c.name}: grattino... niente.` };
+        ? { loot: prize, log: `Grattino: +€${prize}.` }
+        : { log: "Grattino: niente." };
     }
     case "heal":
-      return { heals: 1, log: `💉 ${c.name}: 1 unghia curata` };
+      return { heals: 1, log: "Curi un'unghia." };
     case "adrenaline":
-      return { heals: 1, altLoot: val, log: `💉 ${c.name}: cura 1 unghia (o +€${val} se sane)` };
+      return { heals: 1, altLoot: val, log: `Adrenalina: curi un'unghia, o prendi €${val} se sono sane.` };
     case "block":
-      return { block: true, log: `🛡 ${c.name}: PARATA pronta — para l'attacco in arrivo!` };
+      return { block: true, log: `${c.name.replace("!", "")}: sei in guardia.` };
     case "fortress":
-      return { guard: true, loot: -(c.cost || 0), log: `🏰 ${c.name}: FORTEZZA — blocco garantito (−€${c.cost || 0})` };
+      return { guard: true, loot: -(c.cost || 0), log: `Fortezza: sei al sicuro. −€${c.cost || 0}.` };
     case "dodge":
-      return { dodge: 1, log: `💨 ${c.name}: PARATA pronta — schiva l'attacco!` };
+      return { dodge: 1, log: `${c.name.replace("!", "")}: sei in guardia.` };
     default:
       return { log: `${c.name}` };
   }
@@ -374,7 +194,6 @@ function resolvePlayerCell(c) {
 // Premi (click/spazio/tap) per fermarlo. onResult riceve "perfect"|"good"|"miss".
 function TimingBar({ mode = "attack", speed = 1.5, onResult, perfectWiden = 0 }) {
   const isAttack = mode === "attack";
-  const accent = isAttack ? C.red : C.blue;
   // zone (0..1) — perfectWiden allarga la zona verde (Fascia da Polso)
   const PERFECT = [0.44 - perfectWiden, 0.56 + perfectWiden];
   const GOOD = [0.26, 0.74];
@@ -420,52 +239,24 @@ function TimingBar({ mode = "attack", speed = 1.5, onResult, perfectWiden = 0 })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const resultLabel = result === "perfect" ? (isAttack ? "COLPO PERFETTO!" : "PARATA PERFETTA!")
-    : result === "good" ? (isAttack ? "BUONO!" : "PARATA PARZIALE")
-    : result ? (isAttack ? "MANCATO..." : "COLPITO!") : null;
-  const resultColor = result === "perfect" ? C.green : result === "good" ? C.gold : C.red;
-
+  const said = { perfect: isAttack ? "Colpo perfetto!" : "Parata perfetta!", good: isAttack ? "Buon colpo" : "Parato a metà", miss: isAttack ? "Colpo debole" : "Preso in pieno" }[result];
+  const z = (n) => `${(n * 100).toFixed(1)}%`;
   return (
-    <div style={{
-      position: "absolute", inset: 0, zIndex: 40,
-      display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "14px",
-      background: "rgba(0,0,0,0.72)", backdropFilter: "blur(2px)",
-    }}
-      onClick={lock}
-    >
-      <div style={{ color: accent, fontSize: "18px", fontWeight: "bold", letterSpacing: "1px", textShadow: `0 0 12px ${accent}` }}>
-        {isAttack ? "⚔️ COLPISCI AL MOMENTO GIUSTO!" : "🛡 PARA L'ATTACCO!"}
-      </div>
-      {/* Barra */}
-      <div style={{
-        position: "relative", width: "min(80%, 460px)", height: "34px",
-        background: "#0a0a12", border: `2px solid ${accent}88`, borderRadius: "6px", overflow: "hidden",
-        boxShadow: `0 0 18px ${accent}44, inset 0 0 18px #000`,
-      }}>
-        {/* zona buono */}
-        <div style={{ position: "absolute", top: 0, bottom: 0, left: `${GOOD[0] * 100}%`, width: `${(GOOD[1] - GOOD[0]) * 100}%`, background: `${C.gold}33`, borderLeft: `1px solid ${C.gold}88`, borderRight: `1px solid ${C.gold}88` }} />
-        {/* zona perfetto */}
-        <div style={{ position: "absolute", top: 0, bottom: 0, left: `${PERFECT[0] * 100}%`, width: `${(PERFECT[1] - PERFECT[0]) * 100}%`, background: `${C.green}55`, boxShadow: `0 0 12px ${C.green}88 inset` }} />
-        {/* cursore */}
-        <div style={{ position: "absolute", top: "-3px", bottom: "-3px", left: `calc(${pos * 100}% - 3px)`, width: "6px", background: result ? resultColor : "#fff", boxShadow: `0 0 10px ${result ? resultColor : "#fff"}`, transition: doneRef.current ? "background 0.1s" : "none" }} />
-      </div>
-      {/* Zona allargata (Fascia da Polso / Maneki Neko): che si veda il perché */}
-      {perfectWiden > 0 && !result && (
-        <div style={{ color: C.green, fontSize: "11px", letterSpacing: "1px" }}>
-          ZONA PERFETTO ALLARGATA ({Math.round((PERFECT[1] - PERFECT[0]) * 100)}% della barra)
+    <div className="cb-timing" onPointerDown={lock} role="dialog" aria-label={isAttack ? "Colpisci" : "Para"}
+      style={{ "--tone": result ? (result === "miss" ? "#b32917" : "#12634e") : isAttack ? "#b32917" : "#2b4d9c" }}>
+      <div className="k-paper k-pop">
+        <h2 key={result || "go"} className={result ? "k-pop" : undefined}>{said || (isAttack ? "Colpisci!" : "Para il colpo!")}</h2>
+        <p>Ferma il cursore nel verde.</p>
+        <div className="cb-track" style={{ background: `linear-gradient(90deg, #c42f1f ${z(GOOD[0])}, #ffcf38 ${z(GOOD[0])} ${z(PERFECT[0])}, #3fae6a ${z(PERFECT[0])} ${z(PERFECT[1])}, #ffcf38 ${z(PERFECT[1])} ${z(GOOD[1])}, #c42f1f ${z(GOOD[1])})` }}>
+          <i style={{ left: z(pos) }} />
         </div>
-      )}
-      {resultLabel ? (
-        <div style={{ color: resultColor, fontSize: "22px", fontWeight: "bold", textShadow: `0 0 16px ${resultColor}` }}>{resultLabel}</div>
-      ) : (
-        <div style={{
-          padding: "10px 30px", background: accent, color: "#000", fontWeight: "bold", fontSize: "16px",
-          border: `2px solid ${accent}`, borderRadius: "6px", boxShadow: `0 0 18px ${accent}aa`, cursor: "pointer",
-          letterSpacing: "1px",
-        }}>
-          {isAttack ? "COLPISCI!" : "PARA!"} <span style={{ fontSize: "11px", opacity: 0.7 }}>(spazio / tap)</span>
+        <div className="cb-legend">
+          <span>Rosso: {isAttack ? "metà danno" : "prendi il colpo"}</span>
+          <span>Giallo: {isAttack ? "danno pieno" : "mezzo colpo"}</span>
+          <span>Verde: {isAttack ? "+40% danno" : "niente danni"}</span>
         </div>
-      )}
+        <span className="k-btn is-red" style={{ visibility: result ? "hidden" : "visible" }}>Fermalo <span className="k-tear">spazio</span></span>
+      </div>
     </div>
   );
 }
@@ -473,7 +264,7 @@ function TimingBar({ mode = "attack", speed = 1.5, onResult, perfectWiden = 0 })
 
 // ─── COMBAT COMPONENT — DUELLO HP ────────────────────────────
 // tokenCombat (G-01): { firstHitShield } Goccia di Mercurio · { stealMult } Sassolino
-export function CombatView({ enemy, player, onEnd, onNailDamage, onNailHeal, onCellScratch, onGrattatoreConsumed, onCombo, table = false, onEquipGrattatore, tokenCombat = {} }) {
+export function CombatView({ enemy, player, onEnd, onNailDamage, onNailHeal, onCellScratch, onGrattatoreConsumed, onCombo, onEquipGrattatore, tokenCombat = {} }) {
   // Nome mostrato all'utente: usa il flavor (displayName) se presente, altrimenti
   // la specie. Le lookup stats/pool/sprite restano su enemy.name (la specie).
   const enemyLabel = enemy.displayName || enemy.name;
@@ -497,7 +288,7 @@ export function CombatView({ enemy, player, onEnd, onNailDamage, onNailHeal, onC
     + (hasRelic(player, "globalWinBoost") ? 0.04 : 0);
   // Occhio di Tigre: primo colpo subito in QUESTO combattimento completamente assorbito.
   const tigerShieldLeftRef = useRef(hasRelic(player, "firstHitShield") || !!tokenCombat.firstHitShield);
-  const shieldLabel = hasRelic(player, "firstHitShield") ? "🐯 Occhio di Tigre" : "💧 Goccia di Mercurio";
+  const shieldLabel = hasRelic(player, "firstHitShield") ? "Occhio di Tigre" : "Goccia di Mercurio";
   // ELITE: nodi ★ — non solo loot ×2 (in handleCombatEnd) ma anche fight più
   // dura. Scala HP/scudo e aggiunge +1 step ai colpi nemici (isEliteFight sotto).
   const isEliteFight = !!enemy.isElite;
@@ -519,7 +310,7 @@ export function CombatView({ enemy, player, onEnd, onNailDamage, onNailHeal, onC
   const victoryBase = Math.max(0, loot);
   const victoryElite = roundMoney(victoryBase * (isEliteFight ? 2 : 1));
   const victoryTotal = roundMoney(victoryElite * victoryTokenMult);
-  const [log, setLog] = useState([]); // [{text, color}]
+  const [log, setLog] = useState([]); // righe dello scontrino
   const [enemyPlan, setEnemyPlan] = useState([]); // carte nemico del turno
   const [enemyHitFlash, setEnemyHitFlash] = useState(0);
   // Colpo PERFETTO: payoff visivo dedicato (flash bianco + scatto di scala sullo
@@ -536,7 +327,6 @@ export function CombatView({ enemy, player, onEnd, onNailDamage, onNailHeal, onC
   const [shake, setShake] = useState(null); // null | "light" | "heavy" — screen shake su danno subìto
   const coinId = useRef(0);
   const floaterId = useRef(0);
-  const logScrollRef = useRef(null);
   const dead = useRef(false);
 
   // Sconfitta = 0 unghie vive, coerente col parent (che va in gameOver).
@@ -623,24 +413,24 @@ export function CombatView({ enemy, player, onEnd, onNailDamage, onNailHeal, onC
     // Coltello Affilato: +50% sulla PROSSIMA carta ATTACCO grattata, poi si consuma.
     if (player.equippedGrattatore?.effect === "atkBoost") {
       const boosted = Math.round(dmg * (1 + (player.equippedGrattatore.value || 0.5)));
-      pushLog(`🔪 Coltello Affilato! ${dmg}→${boosted} danni`, C.magenta);
+      pushLog(`Coltello Affilato: da ${dmg} a ${boosted} danni.`);
       dmg = boosted;
       onGrattatoreConsumed?.();
     }
     atkDmgRef.current += dmg;
     const isPerfect = quality === "perfect";
     if (isPerfect) {
-      pushLog(`⚔️ ${cell.name}: COLPO PERFETTO! ${dmg} danni (×1.4)`, C.green);
+      pushLog(`Colpo perfetto: ${dmg} danni.`);
       AudioEngine.perfectHit?.();
-      spawnFloater("PERFETTO!", C.green, "enemy", true);
+      spawnFloater("PERFETTO!", FX.good, "enemy", true);
       // Payoff dedicato: flash bianco + scatto di scala sullo sprite nemico.
       // (Il vecchio setEnemyHitFlash(1.4) veniva comunque sovrascritto da
       // dealDamage con 1, quindi a schermo il perfetto era indistinguibile.)
       perfectId.current += 1;
       setPerfectHit(perfectId.current);
       setTimeout(() => setPerfectHit(0), 620);
-    } else if (quality === "good") pushLog(`⚔️ ${cell.name}: ${dmg} danni`, C.gold);
-    else pushLog(`⚔️ ${cell.name}: colpo maldestro, solo ${dmg} danni`, C.dim);
+    } else if (quality === "good") pushLog(`Buon colpo: ${dmg} danni.`);
+    else pushLog(`Colpo debole: ${dmg} danni.`);
     flyCoins(2);
     dealDamage(dmg, isPerfect);
   };
@@ -652,7 +442,7 @@ export function CombatView({ enemy, player, onEnd, onNailDamage, onNailHeal, onC
       const played = playedRef.current.map(i => hand[i]).filter(Boolean);
       if (played.length === 3 && played.every(c => c.category === "COMBATTIMENTO") && atkDmgRef.current > 0) {
         const bonus = Math.round(atkDmgRef.current * 0.25);
-        pushLog(`🔥 COMBO ATTACCO! +${bonus} danni!`, C.magenta);
+        pushLog(`Tre botte di fila: +${bonus} danni.`);
         onCombo?.();
         dealDamage(bonus, true);
       }
@@ -664,7 +454,7 @@ export function CombatView({ enemy, player, onEnd, onNailDamage, onNailHeal, onC
     if (isEnemyAttack) {
       // FORTEZZA: blocco garantito, a prescindere dal tempismo (nessun minigioco).
       if (pendingGuardRef.current) {
-        pushLog(`${enemyLabel} 🗡 ${ec.name}: 🏰 FORTEZZA blocca tutto — nessun danno!`, C.blue);
+        pushLog("La Fortezza ferma il colpo.");
         setTimeout(() => finishExchange(exchangeIdx, isLast), 450);
         return;
       }
@@ -672,7 +462,7 @@ export function CombatView({ enemy, player, onEnd, onNailDamage, onNailHeal, onC
       // (richiede comunque una carta Scudo/Schiva per attivare la parata).
       if (pendingParryRef.current && guaranteedParryLeftRef.current) {
         guaranteedParryLeftRef.current = false;
-        pushLog(`🧤 Guanto di Ferro! ${ec.name}: PARATA PERFETTA garantita`, C.magenta);
+        pushLog("Guanto di Ferro: parata perfetta.");
         onGrattatoreConsumed?.();
         applyEnemyAttack(ec, "perfect");
         setTimeout(() => finishExchange(exchangeIdx, isLast), 550);
@@ -704,19 +494,19 @@ export function CombatView({ enemy, player, onEnd, onNailDamage, onNailHeal, onC
   const applyEnemyNonAttack = (c) => {
     if (c.category === "DIFESA") {
       shieldRef.current += stats.shieldPerDef; setEnemyShield(shieldRef.current);
-      pushLog(`${enemyLabel} 🛡 ${c.name}: +${stats.shieldPerDef} scudo`, C.blue);
+      pushLog(`${enemyLabel} alza lo scudo di ${stats.shieldPerDef}.`);
     } else if (c.category === "DENARO") {
       if (turn >= FURY_TURN) {
         // FURIA: troppo agitato per curarsi — colpo a vuoto, puoi bruciarlo
-        pushLog(`${enemyLabel} 🔥 ${c.name}: troppo furioso per curarsi!`, C.red);
+        pushLog(`${enemyLabel} è in furia: non si cura.`);
       } else {
         const healAmt = Math.round((c.value || 20) * 0.35);
         hpRef.current = Math.min(enemyMaxHp, hpRef.current + healAmt); setEnemyHp(hpRef.current);
-        pushLog(`${enemyLabel} 💰 ${c.name}: si cura +${healAmt} HP`, C.orange);
+        pushLog(`${enemyLabel} recupera ${healAmt} di vita.`);
       }
     } else {
       // attacco bloccato da carta scudo del player
-      pushLog(`${enemyLabel} 🗡 ${c.name}: 🛡 BLOCCATO dallo scudo!`, C.blue);
+      pushLog("Colpo fermato.");
     }
   };
 
@@ -731,11 +521,11 @@ export function CombatView({ enemy, player, onEnd, onNailDamage, onNailHeal, onC
 
     if (quality === "perfect") {
       // Annulla il danno + contrattacco
-      pushLog(`${enemyLabel} 🗡 ${c.name}: 🛡 PARATA PERFETTA! Nessun danno`, C.green);
+      pushLog("Parata perfetta: nessun danno.");
       AudioEngine.parry?.();
-      spawnFloater("PARATA!", C.blue, "player", true);
+      spawnFloater("PARATA!", FX.block, "player", true);
       const counter = 14;
-      pushLog(`↩️ Contrattacco! ${counter} danni a ${enemyLabel}`, C.cyan);
+      pushLog(`Contrattacco: ${counter} danni.`);
       dealDamage(counter);
       if (hpRef.current <= 0) { winNow(); return; }
       return;
@@ -744,33 +534,33 @@ export function CombatView({ enemy, player, onEnd, onNailDamage, onNailHeal, onC
       if (stealsMoney) {
         const v = Math.round(stealVal * 0.5);
         lootRef.current = Math.max(0, lootRef.current - v); setLoot(lootRef.current);
-        pushLog(`${enemyLabel} 🗡 ${c.name}: parata parziale — ti ruba solo €${v}`, C.gold);
-        spawnFloater(`−€${v}`, C.orange, "loot");
+        pushLog(`Parata a metà: ti ruba solo €${v}.`);
+        spawnFloater(`−€${v}`, FX.bad, "loot");
       } else if (tigerShieldLeftRef.current) {
         // Occhio di Tigre: primo colpo del combattimento assorbito gratis.
         tigerShieldLeftRef.current = false;
-        pushLog(`${shieldLabel}! ${c.name} assorbito — nessun danno`, C.orange);
-        spawnFloater("ASSORBITO!", C.orange, "player", true);
+        pushLog(`${shieldLabel} ferma il colpo.`);
+        spawnFloater("SALVO!", FX.gold, "player", true);
       } else {
         onNailDamage?.(1);
         AudioEngine.nailCrack?.();
         setPainFlash(0.3); setTimeout(() => setPainFlash(0), 350);
         triggerShake("light"); // anche il colpo attutito si sente addosso
-        spawnFloater("−1", C.orange, "player");
-        pushLog(`${enemyLabel} 🗡 ${c.name}: parata parziale — 1 danno`, C.gold);
+        spawnFloater("Unghia −1", FX.bad, "player");
+        pushLog("Parata a metà: un'unghia perde 1 stato.");
       }
       return;
     }
     // miss → danno pieno
     if (stealsMoney) {
       lootRef.current = Math.max(0, lootRef.current - stealVal); setLoot(lootRef.current);
-      pushLog(`${enemyLabel} 🗡 ${c.name}: ti ruba €${stealVal}!`, C.red);
-      spawnFloater(`−€${stealVal}`, C.red, "loot");
+      pushLog(`${enemyLabel} ti ruba €${stealVal} dal bottino.`);
+      spawnFloater(`−€${stealVal}`, FX.bad, "loot");
     } else if (tigerShieldLeftRef.current) {
       // Occhio di Tigre: primo colpo del combattimento assorbito gratis.
       tigerShieldLeftRef.current = false;
-      pushLog(`${shieldLabel}! ${c.name}: colpo assorbito — nessun danno`, C.orange);
-      spawnFloater("ASSORBITO!", C.orange, "player", true);
+      pushLog(`${shieldLabel} ferma il colpo.`);
+      spawnFloater("SALVO!", FX.gold, "player", true);
     } else {
       onNailDamage?.(baseSteps);
       setPainFlash(0.5); setTimeout(() => setPainFlash(0.2), 150); setTimeout(() => setPainFlash(0), 500);
@@ -778,8 +568,8 @@ export function CombatView({ enemy, player, onEnd, onNailDamage, onNailHeal, onC
       // Scossa proporzionata: piena solo per i colpi pesanti (2+ unghie),
       // leggera per il colpo secco da 1 — prima era tutto o niente.
       triggerShake(baseSteps >= 2 ? "heavy" : "light");
-      spawnFloater(`−${baseSteps}💢`, C.red, "player", true);
-      pushLog(`${enemyLabel} 🗡 ${c.name}: COLPITO! ${baseSteps} danno alle unghie`, C.red);
+      spawnFloater(`Unghia −${baseSteps}`, FX.bad, "player", true);
+      pushLog(`${enemyLabel} ti colpisce: un'unghia perde ${baseSteps === 1 ? "1 stato" : `${baseSteps} stati`}.`);
     }
   };
 
@@ -841,8 +631,8 @@ export function CombatView({ enemy, player, onEnd, onNailDamage, onNailHeal, onC
   };
 
   // Aggiunge una riga al log del turno (mostrato live in turnEnd)
-  const pushLog = (text, color = C.dim) => {
-    turnLogRef.current = [...turnLogRef.current, { text, color }];
+  const pushLog = (text) => {
+    turnLogRef.current = [...turnLogRef.current, text];
     setLog(turnLogRef.current);
   };
 
@@ -855,10 +645,10 @@ export function CombatView({ enemy, player, onEnd, onNailDamage, onNailHeal, onC
       shieldRef.current -= absorbed; remaining -= absorbed;
       setEnemyShield(shieldRef.current);
       if (absorbed > 0) {
-        pushLog(`🛡 Scudo nemico assorbe ${absorbed}`, C.blue);
+        pushLog(`Il suo scudo assorbe ${absorbed}.`);
         // Anche il danno mangiato dallo scudo ha un suo numero: senza, il colpo
         // sembrava semplicemente non essere avvenuto.
-        spawnFloater(`🛡 ${absorbed}`, C.blue, "enemy");
+        spawnFloater(`Scudo ${absorbed}`, FX.block, "enemy");
       }
     }
     if (remaining > 0) {
@@ -868,7 +658,7 @@ export function CombatView({ enemy, player, onEnd, onNailDamage, onNailHeal, onC
       setEnemyHitFlash(1); setTimeout(() => setEnemyHitFlash(0), 350);
       // Numero di danno rosso che sale e sfuma sul nemico — stesso pattern dei
       // floater di oro/cura; la barra HP da sola (transition 0.4s) non bastava.
-      spawnFloater(`−${remaining}`, big ? "#ffffff" : C.red, "enemy", big);
+      spawnFloater(`−${remaining}`, big ? FX.white : FX.bad, "enemy", big);
     }
   };
 
@@ -879,16 +669,16 @@ export function CombatView({ enemy, player, onEnd, onNailDamage, onNailHeal, onC
     if (r.loot) {
       lootRef.current = Math.max(0, lootRef.current + r.loot);
       setLoot(lootRef.current);
-      if (r.loot > 0) { flyCoins(Math.ceil(r.loot / 6)); AudioEngine.cash?.(); spawnFloater(`+€${r.loot}`, C.gold, "loot"); }
-      else { spawnFloater(`−€${Math.abs(r.loot)}`, C.red, "loot"); }
+      if (r.loot > 0) { flyCoins(Math.ceil(r.loot / 6)); AudioEngine.cash?.(); spawnFloater(`+€${r.loot}`, FX.gold, "loot"); }
+      else { spawnFloater(`−€${Math.abs(r.loot)}`, FX.bad, "loot"); }
     }
     if (r.heals) {
       if (c.effect === "adrenaline" && !damaged) {
         lootRef.current += (r.altLoot || 0); setLoot(lootRef.current);
-        if (r.altLoot) { flyCoins(Math.ceil(r.altLoot / 6)); AudioEngine.cash?.(); spawnFloater(`+€${r.altLoot}`, C.gold, "loot"); }
+        if (r.altLoot) { flyCoins(Math.ceil(r.altLoot / 6)); AudioEngine.cash?.(); spawnFloater(`+€${r.altLoot}`, FX.gold, "loot"); }
       } else {
         onNailHeal?.(r.heals);
-        AudioEngine.heal?.(); spawnFloater(`+${r.heals}💚`, C.green, "player");
+        AudioEngine.heal?.(); spawnFloater(`Unghia +${r.heals}`, FX.good, "player");
       }
     }
     // Scudo/Schivata → parata a tempo; Fortezza → blocco garantito (no minigioco)
@@ -896,12 +686,12 @@ export function CombatView({ enemy, player, onEnd, onNailDamage, onNailHeal, onC
     if (r.guard) pendingGuardRef.current = true;
     if (r.enemyShield) { shieldRef.current += r.enemyShield; setEnemyShield(shieldRef.current); }
     if (r.self) { onNailDamage?.(r.self); setPainFlash(0.35); setTimeout(() => setPainFlash(0), 400); triggerShake("light"); }
-    pushLog(r.log, CAT_COLORS[c.category] || C.dim);
+    if (r.log) pushLog(r.log);
   };
 
   const winNow = () => {
     setActiveTiming(null);
-    pushLog(`💥 ${enemyLabel} è al tappeto!`, C.green);
+    pushLog(`${enemyLabel} è al tappeto!`);
     AudioEngine.win?.();
     setTimeout(() => setPhase("win"), 600);
   };
@@ -921,10 +711,6 @@ export function CombatView({ enemy, player, onEnd, onNailDamage, onNailHeal, onC
       winNail: true,
     });
   };
-
-  useEffect(() => {
-    if (logScrollRef.current) logScrollRef.current.scrollTop = logScrollRef.current.scrollHeight;
-  }, [log, phase]);
 
   // FURIA: suono drammatico quando il nemico entra in enrage
   useEffect(() => {
@@ -950,549 +736,133 @@ export function CombatView({ enemy, player, onEnd, onNailDamage, onNailHeal, onC
 
   // Floater per zona (ancoraggi in % nel container combat)
   const FLOATER_ANCHOR = {
-    enemy: { left: "50%", top: "20%" },
-    loot: { left: "88%", top: "24%" },
-    player: { left: "16%", top: "24%" },
+    enemy: { left: "42%", top: "6%" },
+    loot: { left: "88%", top: "82%" },
+    player: { left: "24%", top: "38%" },
   };
 
-  // ─── RENDER: TAVOLO DA DUELLO (desktop) ────────────────────
-  // Stessa logica, altra messa in scena: locandina del nemico, mosse in
-  // arrivo, 9 carte grandi e ferme, riga fissa con turno/bottino/azione,
-  // vassoio dei grattatori e scontrino del duello a destra. Nessuno scroll.
-  if (table) {
-    const PAPER = "#fff3c4", INK = "#153f42", WOOD = "#1b100a", GOLDL = "#e9c46a";
-    const segBar = (pct, fill, back) => ({
-      position: "relative", height: "16px", background: back, overflow: "hidden",
-      boxShadow: "inset 0 0 0 2px #0c0704",
-    });
-    const intent = (ec) => ec.category === "COMBATTIMENTO" ? { ic: "▲", lb: "BOTTA", col: "#c0433a" }
-      : ec.category === "DIFESA" ? { ic: "◆", lb: "PARATA", col: "#5b82d6" }
-      : { ic: "€", lb: "PREMIO", col: "#c9a24a" };
-    const activeEx = currentExchange >= 0 ? currentExchange : revealedIdxs.length;
-    const showGrid = phase !== "intro" && hand.length > 0;
-    const receiptLog = log.map((l, i) => ({ id: i + 1, text: l.text }));
-    return (
-      <div style={{
-        position: "relative", flex: 1, minHeight: 0, width: "100%", height: "100%",
-        display: "grid", gridTemplateColumns: "minmax(0,1fr) 248px", gap: "12px", padding: "8px",
-        background: DUEL_BG, fontFamily: FONT, color: C.text, overflow: "hidden",
-        animation: shake === "heavy" ? "screenShake 0.38s" : shake === "light" ? "screenShakeLight 0.24s" : "none",
-      }}>
-        {painFlash > 0 && (
-          <div style={{ position: "absolute", inset: 0, background: `rgba(255,0,0,${painFlash})`, pointerEvents: "none", zIndex: 50 }} />
-        )}
+  const moveOf = (ec) => {
+    if (ec.category === "DIFESA") return ["Scudo", `Assorbe ${stats.shieldPerDef} danni`];
+    if (ec.category === "DENARO") return inFury ? ["Niente", "In furia non si cura"] : ["Si cura", `+${Math.round((ec.value || 20) * 0.35)} vita`];
+    return ec.effect === "stealMoney" || ec.effect === "steal" ? ["Furto", "Ruba dal bottino"] : ["Attacco", "Rovina un'unghia"];
+  };
+  const activeEx = currentExchange >= 0 ? currentExchange : revealedIdxs.length;
+  const nextMove = phase === "player" ? enemyPlan[activeEx] : null;
+  const advice = nextMove?.category === "COMBATTIMENTO" ? "Sta per attaccare: gratta una Parata." : "Non attacca: gratta una Botta o un Premio.";
+  const sprite = `spr-${enemySpriteKey(enemy)}`;
 
-        {/* ══ CENTRO: tappetino del duello ══ */}
-        <div style={{ ...DUEL_MAT, position: "relative", minHeight: 0, padding: "16px", display: "flex", flexDirection: "column", gap: "10px" }}>
-          {floaters.map(f => {
-            const a = FLOATER_ANCHOR[f.zone] || FLOATER_ANCHOR.enemy;
-            return (
-              <div key={f.id} style={{
-                position: "absolute", left: `calc(${a.left} + ${f.dx || 0}px)`, top: `calc(${a.top} + ${f.dy || 0}px)`,
-                zIndex: 55, pointerEvents: "none", whiteSpace: "nowrap", color: f.color, fontWeight: "bold",
-                fontSize: f.big ? "28px" : "19px", textShadow: "2px 2px 0 #000",
-                animation: "combatFloat 1.1s ease-out forwards",
-              }}>{f.text}</div>
-            );
-          })}
-
-          {/* Nemico in alto: striscia nera e oro — ritratto, nome, vita, scudo, mosse */}
-          <div style={{
-            flexShrink: 0, display: "grid", gridTemplateColumns: "88px minmax(0,1fr) auto", gap: "16px", alignItems: "center",
-            padding: "10px 14px", background: TCG_BLACK,
-            boxShadow: `inset 0 0 0 2px #050304, inset 0 0 0 3px ${perfectHit ? "#fff" : TCG_GOLD}, inset 0 0 0 5px #050304, inset 0 0 0 6px ${enemy.isBoss ? TCG_GOLD : "#6e1d1d"}, 5px 5px 0 #050304`,
-            transform: enemyHitFlash ? "translateX(4px)" : "none", transition: "transform 0.1s", fontFamily: FONT,
-          }}>
-            <div style={{ width: 88, height: 88, background: "#0a0604", boxShadow: `inset 0 0 0 1px ${TCG_GOLD}`, overflow: "hidden",
-              display: "flex", alignItems: "center", justifyContent: "center" }}>
-              {hasAsset(`spr-${enemySpriteKey(enemy)}`) ? (
-                <Asset id={`spr-${enemySpriteKey(enemy)}`} size={88}
-                  style={{ width: "100%", height: "100%", objectFit: "cover", animation: perfectHit ? "perfectHitFlash 0.6s ease-out" : "none" }} />
-              ) : (
-                <pre style={{ margin: 0, color: "#ff6a6a", fontFamily: FONT, fontSize: "6px", lineHeight: 1.05 }}>
-                  {(SPR_BIG[enemySpriteKey(enemy)] || SPR_BIG.miniboss).join("\n")}
-                </pre>
-              )}
-            </div>
-            <div style={{ minWidth: 0, display: "flex", flexDirection: "column", gap: "8px" }}>
-              <div style={{ display: "flex", alignItems: "baseline", gap: "12px", minWidth: 0 }}>
-                <span style={{ fontSize: "20px", color: TCG_GOLD, letterSpacing: "1px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                  {enemy.isBoss ? "♛ " : ""}{enemyLabel}
-                </span>
-                <span style={{ fontSize: "11px", color: "#8a7a5a", whiteSpace: "nowrap" }}>
-                  {enemy.isBoss ? "Boss del quartiere" : "Teppista di quartiere"}
-                </span>
-                {inFury && <span style={{ fontSize: "11px", color: C.orange, boxShadow: `inset 0 0 0 1px ${C.orange}`, padding: "2px 8px", letterSpacing: "2px" }}>FURIA</span>}
-              </div>
-              {/* Vita e, sotto, scudo: due barre a blocchi come nella versione classica */}
-              <div style={{ display: "grid", gridTemplateColumns: "20px minmax(0,1fr) 64px", gap: "6px 10px", alignItems: "center" }}>
-                <span aria-hidden style={{ color: "#c0433a", fontSize: "14px", textAlign: "center" }}>♥</span>
-                <div aria-label={`Vita ${enemyHp} su ${enemyMaxHp}`} style={{ position: "relative", height: "14px", background: "#2a0a0a", boxShadow: "inset 0 0 0 1px #050304" }}>
-                  <div style={{ width: `${hpPct}%`, height: "100%", background: "#9e2626", transition: "width 0.4s steps(8)" }} />
-                  <div aria-hidden style={{ position: "absolute", inset: 0, background: "repeating-linear-gradient(90deg, transparent 0 18px, #050304 18px 20px)" }} />
-                </div>
-                <span style={{ fontSize: "14px", color: "#e0b0a0", fontVariantNumeric: "tabular-nums", textAlign: "right" }}>{enemyHp}/{enemyMaxHp}</span>
-                <PixelIcon kind="shield" size={18} dim={enemyShield <= 0} color="#9cb4e8" style={{ justifySelf: "center" }} />
-                <div aria-label={`Scudo ${enemyShield}`} title="Scudo: assorbe i tuoi colpi prima della vita"
-                  style={{ position: "relative", height: "10px", background: "#0b1428", boxShadow: "inset 0 0 0 1px #050304" }}>
-                  <div style={{ width: `${Math.min(100, enemyShield)}%`, height: "100%", background: "#3d6bc9", transition: "width 0.4s steps(8)" }} />
-                  <div aria-hidden style={{ position: "absolute", inset: 0, background: "repeating-linear-gradient(90deg, transparent 0 18px, #050304 18px 20px)" }} />
-                </div>
-                <span style={{ fontSize: "14px", color: enemyShield > 0 ? "#9cc2ff" : "#4a5570", fontVariantNumeric: "tabular-nums", textAlign: "right" }}>{enemyShield}</span>
-              </div>
-            </div>
-            <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: "6px" }}>
-              <span style={{ fontSize: "11px", letterSpacing: "2px", color: "#8a7a5a" }}>TURNO {turn} · {inFury ? "in furia" : `furia al ${FURY_TURN}`}</span>
-            </div>
-          </div>
-
-          {/* Mosse del nemico: una per ogni tua carta, spiegata; la prossima brilla */}
-          {phase !== "intro" && enemyPlan.length > 0 && (
-            <div style={{ flexShrink: 0, display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 300px))", justifyContent: "center", gap: "12px", alignItems: "stretch" }}>
-              <style>{`@keyframes nextMove { 0%,49% { box-shadow: inset 0 0 0 2px var(--mc), 0 0 0 2px ${TCG_GOLD}; } 50%,100% { box-shadow: inset 0 0 0 2px var(--mc), 0 0 0 2px #050304; } }
-                @media (prefers-reduced-motion: reduce) { .next-move { animation: none !important; } }`}</style>
-              {enemyPlan.slice(0, 3).map((ec, i) => {
-                const t = intent(ec);
-                const done = phase === "player" ? i < activeEx : phase !== "player";
-                const active = phase === "player" && i === activeEx;
-                const heal = Math.round((ec.value || 20) * 0.35);
-                const what = ec.category === "COMBATTIMENTO"
-                  ? "Ti colpisce le unghie. Difenditi grattando una PARATA."
-                  : ec.category === "DIFESA"
-                    ? `Alza lo scudo di ${stats.shieldPerDef}: i tuoi colpi valgono meno.`
-                    : inFury ? "In furia: prova a curarsi ma non ci riesce." : `Si cura di ${heal} vita.`;
-                return (
-                  <div key={i} className={active ? "next-move" : undefined} style={{
-                    "--mc": t.col,
-                    display: "grid", gridTemplateColumns: "auto minmax(0,1fr)", gap: "8px", alignItems: "center",
-                    padding: "6px 10px", background: active ? "#1d1810" : "#0b090b",
-                    boxShadow: `inset 0 0 0 ${active ? 2 : 1}px ${done ? "#2a2420" : t.col}`,
-                    opacity: done && !active ? 0.45 : 1,
-                    animation: active ? "nextMove 0.9s steps(1) infinite" : "none",
-                  }}>
-                    <span style={{ width: 34, height: 34, display: "flex", alignItems: "center", justifyContent: "center",
-                      background: done && !active ? "#1a1614" : "#0b090b", boxShadow: `inset 0 0 0 1px ${t.col}` }}>
-                      <PixelIcon kind={CATEGORY_ICON[ec.category] || "coin"} size={24} dim={done && !active} color={active ? TCG_GOLD : "#d8ccb0"} />
-                    </span>
-                    <span style={{ minWidth: 0, display: "flex", flexDirection: "column", gap: "2px" }}>
-                      <span style={{ fontSize: "11px", letterSpacing: "1px", color: active ? TCG_GOLD : t.col, whiteSpace: "nowrap" }}>
-                        {active ? "▸ PROSSIMA · " : `${i + 1}ª CARTA · `}{t.lb}{ec.name ? ` — ${ec.name}` : ""}
-                      </span>
-                      <span style={{ fontSize: "10px", lineHeight: 1.35, color: "#d8ccb0", textDecoration: done && !active ? "line-through" : "none" }}>{what}</span>
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-
-          {/* Carte del turno — misura fissa, calcolata sullo spazio disponibile */}
-          <div style={{ flex: 1, minHeight: 0, containerType: "size", display: "flex", alignItems: "center", justifyContent: "center", position: "relative" }}>
-            {phase === "intro" && (
-              <div style={{ background: PAPER, color: INK, padding: "20px 24px", maxWidth: "560px", textAlign: "center",
-                boxShadow: `inset 0 0 0 2px #d9c27a, 5px 5px 0 #0c0704`, display: "flex", flexDirection: "column", gap: "12px" }}>
-                <div style={{ fontSize: "20px" }}>{enemyLabel} ti sfida!</div>
-                <div style={{ fontSize: "13px", lineHeight: 1.6 }}>
-                  Ogni turno gratti <b>3 delle 9 carte</b>: <span style={{ color: C.red }}>▲ BOTTA</span> fa danno, <span style={{ color: C.blue }}>◆ PARATA</span> ti protegge, <span style={{ color: "#8a5a00" }}>€ PREMIO</span> va nel bottino.
-                  Ferma il cursore nel <b>verde</b> per colpire o parare al meglio. Porta la sua vita a zero prima che finiscano le tue unghie.
-                </div>
-                <div style={{ fontSize: "12px", color: "#a3161d" }}>Dal turno {FURY_TURN} va in FURIA: niente cure, più danno.</div>
-              </div>
-            )}
-            {showGrid && (
-              <div style={{
-                // biglietti orizzontali (8:5) grandi quanto lo spazio permette
-                "--cw": "min(calc((100cqw - 24px) / 3), calc((100cqh - 24px) / 3 * 1.6))",
-                display: "grid", gap: "12px",
-                gridTemplateColumns: "repeat(3, var(--cw))", gridTemplateRows: "repeat(3, calc(var(--cw) / 1.6))",
-              }}>
-                {hand.map((cell, i) => {
-                  const isRevealed = revealedIdxs.includes(i);
-                  const locked = (phase !== "player" || revealedIdxs.length >= 3 || busy) && !isRevealed;
-                  return (
-                    <CombatCardScratch key={`${turn}-${i}`} cell={cell} catColors={CAT_COLORS}
-                      onRevealed={() => onCellRevealed(i)} disabled={locked} tcg
-                      nailState={activeNailState} onDeadAttempt={warnDeadNail} />
-                  );
-                })}
-              </div>
-            )}
-            {deadNailWarn && (
-              <div style={{ position: "absolute", top: 0, left: "50%", transform: "translateX(-50%)", zIndex: 20,
-                padding: "8px 14px", background: "#1a0005", color: C.red, boxShadow: `inset 0 0 0 2px ${C.red}`, whiteSpace: "nowrap" }}>
-                ✝ UNGHIA MORTA — scegline una sana dalla colonna UNGHIE
-              </div>
-            )}
-            {phase === "win" && (
-              <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", zIndex: 30 }}>
-                <div style={{ background: PAPER, color: INK, padding: "20px 28px", textAlign: "center", boxShadow: `inset 0 0 0 3px #1c7a3a, 6px 6px 0 #0c0704`,
-                  display: "flex", flexDirection: "column", gap: "10px", alignItems: "center" }}>
-                  <span style={{ fontSize: "26px", color: "#1c7a3a" }}>HAI VINTO!</span>
-                  <span style={{ fontSize: "15px" }}>Bottino: €{loot}</span>
-                  <Btn variant="success" onClick={finishWin} style={{ fontSize: "15px", padding: "10px 28px" }}>INCASSA →</Btn>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Riga fissa: turno · bottino · azione */}
-          <div style={{ flexShrink: 0, height: "48px", display: "grid", gridTemplateColumns: "1fr auto 1fr", alignItems: "center", gap: "12px" }}>
-            <span style={{ fontSize: "13px", color: PAPER, letterSpacing: "1px" }}>
-              {phase === "player" ? <>GRATTA 3 CARTE <b style={{ color: GOLDL }}>{revealedIdxs.length}/3</b></> : phase === "turnEnd" ? "FINE TURNO" : phase === "intro" ? "PRONTO?" : ""}
-            </span>
-            <span style={{ position: "relative", display: "inline-flex", alignItems: "center", gap: "8px", height: "36px", padding: "0 14px",
-              background: WOOD, color: C.gold, boxShadow: `inset 0 0 0 2px ${C.gold}`, fontSize: "18px", fontVariantNumeric: "tabular-nums" }}>
-              BOTTINO €{loot}
-              {coins.map(c => (
-                <span key={c.id} style={{ position: "absolute", left: "50%", top: 0, animation: "coinFly 1s ease-out forwards",
-                  "--dx": `${c.dx}px`, "--dy": `${c.dy}px`, "--rot": `${c.rot}deg`, fontSize: "16px", pointerEvents: "none" }}>🪙</span>
-              ))}
-            </span>
-            <span style={{ justifySelf: "end" }}>
-              {phase === "intro" && <Btn variant="danger" onClick={startCombat} style={{ fontSize: "15px", padding: "10px 24px" }}>COMBATTI!</Btn>}
-              {phase === "turnEnd" && <Btn onClick={nextTurn} style={{ fontSize: "15px", padding: "10px 24px" }}>PROSSIMO TURNO →</Btn>}
-            </span>
-          </div>
-        </div>
-
-        {/* ══ DESTRA: grattatori + scontrino del duello ══ */}
-        <div style={{ display: "flex", flexDirection: "column", gap: "12px", minHeight: 0 }}>
-          <ToolTray player={player} onEquipGrattatore={onEquipGrattatore} />
-          <Receipt log={receiptLog} />
-        </div>
-
-        {activeTiming && (
-          <TimingBar mode={activeTiming.mode} speed={enemy.isBoss ? 1.75 : 1.45}
-            onResult={activeTiming.onResult} perfectWiden={activeTiming.perfectWiden || 0} />
-        )}
-      </div>
-    );
-  }
-
-  // ─── RENDER ───────────────────────────────────────────────
   return (
-    <div style={{
-      position: "relative", flex: 1, minHeight: 0, width: "100%",
-      // Il cabinet si porta dietro il proprio tetto W.content invece di dipendere
-      // da chi lo monta: così il combattimento usa la larghezza desktop anche se
-      // in futuro viene montato altrove (tutorial, galleria, test).
-      maxWidth: W.content, marginLeft: "auto", marginRight: "auto",
-      display: "flex", flexDirection: "column", gap: "8px",
-      fontFamily: FONT, color: C.text, padding: "14px 16px", overflow: "hidden",
-      /* Cabinet ottone-oro — cornice CRT che racchiude tutto il duello */
-      border: `2px solid ${C.gold}77`, borderRadius: "6px",
-      background: "linear-gradient(180deg, rgba(12,10,20,0.68) 0%, rgba(4,3,8,0.82) 100%)",
-      boxShadow: `0 0 0 1px #000, 0 0 26px ${C.gold}22, inset 0 0 40px rgba(0,0,0,0.55)`,
-      animation: shake === "heavy" ? "screenShake 0.38s"
-        : shake === "light" ? "screenShakeLight 0.24s"
-        : "none",
-    }}>
-      {/* Angoli ottone del cabinet */}
-      {[["top","left"],["top","right"],["bottom","left"],["bottom","right"]].map(([v,h],i)=>(
-        <div key={i} aria-hidden style={{
-          position:"absolute", [v]:6, [h]:6, width:"16px", height:"16px", zIndex:6, pointerEvents:"none",
-          [`border${v[0].toUpperCase()+v.slice(1)}`]:`2px solid ${C.gold}`,
-          [`border${h[0].toUpperCase()+h.slice(1)}`]:`2px solid ${C.gold}`,
-          filter:`drop-shadow(0 0 4px ${C.gold}88)`,
-        }} />
-      ))}
-      {/* Pain flash overlay */}
-      {painFlash > 0 && (
-        <div style={{ position: "absolute", inset: 0, background: `rgba(255,0,0,${painFlash})`, pointerEvents: "none", zIndex: 50, transition: "background 0.1s" }} />
-      )}
+    <div className="st-table cb" style={{ animation: shake === "heavy" ? "screenShake 0.38s" : shake === "light" ? "screenShakeLight 0.24s" : "none" }}>
+      {painFlash > 0 && <div style={{ position: "absolute", inset: 0, background: `rgba(232,57,39,${painFlash})`, pointerEvents: "none", zIndex: 50 }} />}
 
-      {/* Numeri/testi fluttuanti (danno, soldi, cura, parata) */}
-      {floaters.map(f => {
-        const a = FLOATER_ANCHOR[f.zone] || FLOATER_ANCHOR.enemy;
-        return (
-          <div key={f.id} style={{
-            position: "absolute",
-            left: `calc(${a.left} + ${f.dx || 0}px)`, top: `calc(${a.top} + ${f.dy || 0}px)`,
-            zIndex: 55,
-            pointerEvents: "none", whiteSpace: "nowrap",
-            color: f.color, fontWeight: "bold",
-            fontSize: f.big ? "26px" : "17px",
-            textShadow: `0 0 8px ${f.color}, 0 1px 2px #000`,
-            animation: "combatFloat 1.1s ease-out forwards",
-          }}>{f.text}</div>
-        );
-      })}
+      <div className="cb-main">
+        {floaters.map(f => {
+          const a = FLOATER_ANCHOR[f.zone] || FLOATER_ANCHOR.enemy;
+          return <div key={f.id} className={`cb-float${f.big ? " is-big" : ""}`} style={{ color: f.color, left: `calc(${a.left} + ${f.dx || 0}px)`, top: `calc(${a.top} + ${f.dy || 0}px)` }}>{f.text}</div>;
+        })}
 
-      {/* ── SCHEDA NEMICO — readout CRT compatto orizzontale ── */}
-      <div style={{
-        display: "flex", alignItems: "stretch", gap: "12px",
-        border: `2px solid ${perfectHit ? "#ffffff" : C.red}`, borderRadius: "4px", padding: "9px 12px",
-        background: "#160308",
-        boxShadow: perfectHit
-          ? `0 0 34px #ffffffcc, 0 0 60px ${C.red}88, inset 0 0 24px rgba(255,255,255,0.18)`
-          : `0 0 18px ${C.red}44, inset 0 0 24px rgba(0,0,0,0.6)`,
-        transform: enemyHitFlash ? "translateX(4px)" : "none",
-        transition: "transform 0.1s, box-shadow 0.12s, border-color 0.12s",
-      }}>
-        {/* Schermo "mostro" CRT — ritratto sprite del nemico, riquadro compatto a sinistra */}
-        <div style={{
-          flexShrink: 0, width: "150px", minHeight: "150px", alignSelf: "stretch",
-          background: "#0a0400", border: `2px solid ${C.red}88`, borderRadius: "4px",
-          padding: "5px", boxShadow: `inset 0 0 22px #000, 0 0 12px ${C.red}33`,
-          overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center",
-          position: "relative",
-        }}>
-          {/* scanline CRT interno */}
-          <div aria-hidden style={{
-            position: "absolute", inset: 0, pointerEvents: "none", zIndex: 2, opacity: 0.5,
-            backgroundImage: "repeating-linear-gradient(0deg, rgba(0,0,0,0.25) 0px, rgba(0,0,0,0.25) 1px, transparent 1px, transparent 3px)",
-          }} />
-          {/* Onda d'urto del colpo perfetto — anello bianco che si espande */}
-          {perfectHit > 0 && (
-            <div key={`ring-${perfectHit}`} aria-hidden style={{
-              position: "absolute", inset: "6px", zIndex: 3, pointerEvents: "none",
-              border: "3px solid #ffffff", borderRadius: "3px",
-              boxShadow: "0 0 20px #ffffffcc, inset 0 0 20px #ffffff66",
-              animation: "perfectRing 0.6s ease-out forwards",
-            }} />
-          )}
-          {hasAsset(`spr-${enemySpriteKey(enemy)}`) ? (
-            <Asset id={`spr-${enemySpriteKey(enemy)}`} size={140}
-              style={{width:"100%", height:"auto", display:"block",
-                filter:`drop-shadow(0 0 6px ${C.red}aa)`,
-                animation: perfectHit ? "perfectHitFlash 0.6s ease-out"
-                  : enemyHitFlash ? "none" : "neonText 2.4s infinite"}} />
-          ) : (
-            <pre style={{
-              margin: 0, textAlign: "center", color: "#ff6a6a", fontFamily: FONT,
-              fontSize: "10px", lineHeight: "1.05", whiteSpace: "pre",
-              textShadow: `0 0 6px ${C.red}aa`,
-              animation: perfectHit ? "perfectHitFlash 0.6s ease-out"
-                : enemyHitFlash ? "none" : "neonText 2.4s infinite",
-            }}>
-              {(SPR_BIG[enemySpriteKey(enemy)] || SPR_BIG.miniboss).join("\n")}
-            </pre>
-          )}
-        </div>
-        {/* Colonna stat — nome + barre HP/scudo */}
-        <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", justifyContent: "center", gap: "7px" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px" }}>
-            <div style={{ fontWeight: "bold", fontSize: "15px", color: C.red, letterSpacing: "1px",
-              textShadow: `0 0 8px ${C.red}66`, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-              {enemy.isBoss ? "👑 " : ""}{enemyLabel}
+        <section className={`cb-foe${enemyHitFlash ? " is-hit" : ""}`} aria-label={enemyLabel}>
+          {perfectHit > 0 && <span key={perfectHit} aria-hidden className="cb-ring" />}
+          <div className="cb-face k-tilt k-foil" data-tilt="">
+            {hasAsset(sprite) ? <Asset id={sprite} size={108} />
+              : <pre style={{ margin: 0, fontSize: 7, lineHeight: 1.05 }}>{(SPR_BIG[enemySpriteKey(enemy)] || SPR_BIG.miniboss).join("\n")}</pre>}
+          </div>
+          <div style={{ minWidth: 0 }}>
+            <div className="k-spread">
+              <h2>{enemyLabel}</h2>
+              <span className="k-row" style={{ flexWrap: "nowrap", gap: 10 }}>
+                {isEliteFight && <span className="k-chip" style={{ "--tone": "#ffcf38" }}>Élite</span>}
+                <span className="k-chip">Turno {turn}</span>
+                {inFury ? <span className="k-stamp">Furia</span> : <span className="k-chip" style={{ "--tone": "#ffb08a" }}>Furia al turno {FURY_TURN}</span>}
+              </span>
             </div>
-            {inFury && (
-              <div style={{
-                flexShrink: 0,
-                fontSize: "12px", fontWeight: "bold", padding: "2px 10px", borderRadius: "3px",
-                color: "#000", background: C.orange, letterSpacing: "1px",
-                boxShadow: `0 0 14px ${C.orange}, 0 0 4px ${C.red} inset`,
-                animation: "telePulse 0.7s ease-in-out infinite",
-              }}>
-                🔥 FURIA
+            <div className="cb-bars">
+              <span>Vita</span>
+              <div className="cb-bar" style={{ "--tone": "#ff5743" }}><i style={{ width: `${hpPct}%` }} /></div>
+              <b>{enemyHp}/{enemyMaxHp}</b>
+              <span>Scudo</span>
+              <div className="cb-bar is-thin" style={{ "--tone": "#8fc4ff" }}><i style={{ width: `${Math.min(100, enemyShield)}%` }} /></div>
+              <b>{enemyShield}</b>
+            </div>
+          </div>
+        </section>
+
+        {phase === "intro" ? (
+          <div style={{ flex: 1, display: "grid", placeItems: "center" }}>
+            <section className="k-paper k-drop" style={{ width: "min(100%, 640px)", padding: "22px 44px 28px" }}>
+              <h2 className="k-title" style={{ fontSize: 34, marginBottom: 14 }}>Come si combatte</h2>
+              <div style={{ display: "grid", gridTemplateColumns: "auto 1fr", gap: "10px 16px", alignItems: "center", fontSize: 21, lineHeight: 1.2 }}>
+                {[["COMBATTIMENTO", "Botta: gli togli vita."], ["DIFESA", "Parata: fermi il colpo di quel momento."], ["DENARO", "Premio: soldi che prendi se vinci."]].map(([cat, text]) => (
+                  <div key={cat} style={{ display: "contents" }}>
+                    <span style={{ width: 46, height: 46, display: "grid", placeItems: "center", background: KIND[cat].tone, boxShadow: "0 4px 0 #0004" }}><PixelIcon kind={CATEGORY_ICON[cat]} size={30} color="#fff4d6" /></span>
+                    <span>{text}</span>
+                  </div>
+                ))}
               </div>
-            )}
+              <p style={{ margin: "16px 0 0", paddingTop: 14, borderTop: "2px dashed #98865f", fontSize: 19, lineHeight: 1.25 }}>
+                Gratti 3 carte a turno. Dopo ognuna lui fa la sua mossa, che vedi in anticipo. Dal turno {FURY_TURN} va in furia e picchia più forte.
+              </p>
+            </section>
           </div>
-          {/* Barra HP rossa */}
-          <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-            <span style={{ fontSize: "12px" }}>❤️</span>
-            <div style={{ flex: 1, height: "14px", background: "#3a0000", borderRadius: "3px", overflow: "hidden", border: "1px solid #550000" }}>
-              <div style={{ width: `${hpPct}%`, height: "100%", background: `linear-gradient(90deg, ${C.red}, #ff5555)`, transition: "width 0.4s ease", boxShadow: `0 0 8px ${C.red}` }} />
-            </div>
-            <span style={{ fontSize: "11px", color: C.red, minWidth: "54px", textAlign: "right" }}>{enemyHp}/{enemyMaxHp}</span>
+        ) : (<>
+          <div className="cb-plan" aria-label="Le prossime mosse del nemico">
+            {enemyPlan.slice(0, 3).map((ec, i) => {
+              const [word, what] = moveOf(ec);
+              const next = phase === "player" && i === activeEx;
+              return (
+                <div key={`${turn}-${i}`} className={`cb-move${next ? " is-next" : phase !== "player" || i < activeEx ? " is-done" : ""}`} style={{ "--tone": (KIND[ec.category] || KIND.DENARO).tone }}>
+                  <span aria-hidden><PixelIcon kind={CATEGORY_ICON[ec.category] || "coin"} size={28} color="#fff4d6" /></span>
+                  <span><b>{i + 1}. {word}</b>{what}</span>
+                </div>
+              );
+            })}
           </div>
-          {/* Barra scudo blu */}
-          <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-            <span style={{ fontSize: "12px" }}>🛡</span>
-            <div style={{ flex: 1, height: "10px", background: "#001428", borderRadius: "3px", overflow: "hidden", border: "1px solid #003355" }}>
-              <div style={{ width: `${Math.min(100, enemyShield)}%`, height: "100%", background: `linear-gradient(90deg, ${C.blue}, #55aaff)`, transition: "width 0.4s ease" }} />
-            </div>
-            <span style={{ fontSize: "11px", color: C.blue, minWidth: "54px", textAlign: "right" }}>{enemyShield}</span>
-          </div>
-        </div>
-      </div>
-
-      {/* ── HUD player: unghie (vita) + bottino — striscia ottone ── */}
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "10px",
-        padding: "5px 12px", border: `1px solid ${C.gold}44`, borderRadius: "4px",
-        background: "linear-gradient(180deg, rgba(40,30,4,0.5), rgba(10,8,2,0.5))",
-        boxShadow: `inset 0 0 14px rgba(0,0,0,0.5)` }}>
-        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-          <span style={{ fontSize: "10px", color: C.gold, letterSpacing: "1.5px", fontWeight: "bold" }}>UNGHIE</span>
-          <NailDisplay nails={player.nails} activeNail={-1} />
-        </div>
-        <div style={{ position: "relative", fontSize: "15px", fontWeight: "bold", color: C.gold, letterSpacing: "0.5px" }}>
-          💰 €{loot}
-          {/* Monete che volano */}
-          {coins.map(c => (
-            <span key={c.id} style={{
-              position: "absolute", left: "50%", top: "0",
-              animation: "coinFly 1s ease-out forwards",
-              "--dx": `${c.dx}px`, "--dy": `${c.dy}px`, "--rot": `${c.rot}deg`,
-              fontSize: "16px", pointerEvents: "none",
-            }}>🪙</span>
-          ))}
-        </div>
-      </div>
-
-      {/* ── AREA CENTRALE per fase ── */}
-      <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", gap: "8px", overflow: "hidden" }}>
-
-        {phase === "intro" && (
-          <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "16px", textAlign: "center" }}>
-            <div style={{ fontSize: "40px" }}>{enemy.isBoss ? "👑" : "🗡️"}</div>
-            <div style={{ color: C.red, fontSize: "20px", fontWeight: "bold" }}>{enemyLabel} ti sfida!</div>
-            {/* Regole del duello: erano incolonnate a 360px anche su un monitor
-                1440px. Il tetto è W.readable, ulteriormente stretto a 640px perché
-                a 900px di monospace 13px la riga supererebbe i 110 caratteri. */}
-            {/* Gerarchia tonale (Fase 1 dell'audit): 5 colori a piena saturazione
-                nello stesso paragrafo (rosso/blu/oro/verde/arancio) non hanno un
-                punto d'ingresso naturale per l'occhio. La legenda ATTACCO/DIFESA/
-                DENARO e i richiami VERDE/HP sono informativi, non urgenti: vanno
-                sulle varianti Mid. L'unico elemento che descrive un pericolo attivo
-                — l'avviso FURIA — resta a piena saturazione. */}
-            <div style={{ color: C.dim, fontSize: "13px", maxWidth: `min(${W.readable}, 640px)`, lineHeight: 1.6 }}>
-              Ogni turno gratti <strong style={{ color: C.text }}>3 delle 9 carte</strong>:
-              <br /><span style={{ color: C.redMid }}>🗡️ ATTACCO</span> (danno) · <span style={{ color: C.blueMid }}>🛡 DIFESA</span> (parata) · <span style={{ color: C.goldMid }}>💰 DENARO</span> (bottino).
-              <br />Ferma il cursore nel <strong style={{ color: C.greenMid }}>VERDE</strong> per colpire/parare al meglio. Porta i suoi <strong style={{ color: C.redMid }}>HP a 0</strong> prima che le tue unghie finiscano.
-              <br /><span style={{ color: C.orange }}>⚠ Dal turno {FURY_TURN} va in 🔥 FURIA: niente cure, più danno. Chiudi in fretta!</span>
-            </div>
-            <Btn variant="danger" onClick={startCombat} style={{ fontSize: "16px", padding: "12px 32px" }}>⚔️ COMBATTI!</Btn>
-          </div>
-        )}
-
-        {phase === "player" && (
-          <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", gap: "6px", overflowY: "auto" }}>
-            <div style={{ textAlign: "center", fontSize: "12px", color: C.gold, letterSpacing: "1px" }}>
-              TURNO {turn} — GRATTA 3 DELLE 9 CARTE <span style={{ color: C.dim }}>({revealedIdxs.length}/3)</span>
-            </div>
-            {/* Telegrafo: cosa farà il nemico ad ogni scambio (attacca / difende / cura) */}
-            <div style={{
-              display: "flex", justifyContent: "center", alignItems: "center", gap: "8px", fontSize: "11px",
-              padding: "6px 8px", borderRadius: "6px",
-              background: "#0c0c14", border: `1px solid ${C.dim}44`,
-            }}>
-              <span style={{ color: C.dim, letterSpacing: "1px", fontWeight: "bold" }}>IN ARRIVO ▸</span>
-              {enemyPlan.slice(0, 3).map((ec, i) => {
-                const tel = ec.category === "COMBATTIMENTO" ? { ic: "🗡️", lb: "ATTACCO", col: C.red }
-                  : ec.category === "DIFESA" ? { ic: "🛡", lb: "DIFESA", col: C.blue }
-                  : { ic: "💰", lb: "DENARO", col: C.orange };
-                const activeEx = currentExchange >= 0 ? currentExchange : revealedIdxs.length;
-                const done = i < activeEx;      // scambi già passati
-                const active = i === activeEx;  // PROSSIMA mossa del nemico (evidenziata + pulsa)
-                return (
-                  <span key={i} style={{
-                    padding: active ? "4px 12px" : "4px 9px", borderRadius: "4px",
-                    border: `2px solid ${active ? tel.col : done ? "#333" : tel.col + "55"}`,
-                    background: active ? tel.col + "33" : "transparent",
-                    color: done ? C.dim : tel.col,
-                    opacity: done ? 0.4 : 1,
-                    boxShadow: active ? `0 0 14px ${tel.col}aa, 0 0 4px ${tel.col} inset` : "none",
-                    fontWeight: active ? "bold" : "normal",
-                    textShadow: active ? `0 0 8px ${tel.col}` : "none",
-                    textDecoration: done ? "line-through" : "none",
-                    animation: active ? "telePulse 1s ease-in-out infinite" : "none",
-                  }}>
-                    {done ? "✓ " : active ? "▸ " : ""}{tel.ic} {tel.lb}
-                  </span>
-                );
-              })}
-            </div>
-            {deadNailWarn && (
-              <div style={{
-                margin: "0 0 8px", padding: "8px 14px", textAlign: "center",
-                border: `2px solid ${C.red}`, background: "#1a0005",
-                color: C.red, fontWeight: "bold", letterSpacing: "0.5px",
-                boxShadow: `0 0 14px ${C.red}88, inset 0 0 10px ${C.red}22`,
-                animation: ANIM.pulseUrgent,
-              }}>
-                ✝ UNGHIA MORTA — seleziona un'unghia sana dalla colonna UNGHIE per grattare
-              </div>
-            )}
-            <div style={{
-              display: "grid",
-              // minmax(0,160px): sotto quella soglia le colonne si comportano
-              // come 1fr (si dividono lo spazio disponibile, comportamento
-              // identico a prima su mobile). Sopra, il tetto di 160px impedisce
-              // alle carte di diventare lastre sproporzionate su desktop largo
-              // (il canvas nativo è 220×160, ~1.4:1 — 160px di colonna resta
-              // vicino a quella proporzione data l'altezza riga ~94-110px).
-              // justifyContent centra la griglia invece di stirarla sull'intero
-              // cabinet (fino a 1280px via W.content).
-              gridTemplateColumns: "repeat(3, minmax(0, 160px))", gridTemplateRows: "repeat(3, 1fr)",
-              justifyContent: "center",
-              gap: "10px", flex: "1 1 auto", minHeight: `${COMBAT_CARD_H * 3 + 20}px`,
-            }}>
-              {hand.map((cell, i) => {
-                const isRevealed = revealedIdxs.includes(i);
-                // Bloccate se: hai già giocato 3 carte, OPPURE uno scambio è in
-                // risoluzione (evita di grattare la carta successiva "a raffica"
-                // mentre quella precedente non è ancora stata conteggiata).
-                const locked = (revealedIdxs.length >= 3 || busy) && !isRevealed;
-                return (
-                  <CombatCardScratch
-                    key={`${turn}-${i}`}
-                    cell={cell}
-                    catColors={CAT_COLORS}
-                    onRevealed={() => onCellRevealed(i)}
-                    disabled={locked}
-                    nailState={activeNailState}
-                    onDeadAttempt={warnDeadNail}
-                  />
-                );
-              })}
-            </div>
-            {/* Log live dello scambio (cresce man mano) */}
-            <div ref={logScrollRef} style={{ display: "flex", flexDirection: "column", gap: "2px", fontSize: "11px", maxHeight: "160px", overflowY: "auto" }}>
-              {log.map((l, i) => (
-                <div key={i} style={{ color: l.color }}>{l.text}</div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {(phase === "turnEnd" || phase === "win") && (
-          <div ref={logScrollRef} style={{
-            flex: 1, minHeight: 0, overflowY: "auto", display: "flex", flexDirection: "column", gap: "4px",
-            background: "#0a0a12", border: `1px solid ${C.dim}44`, borderRadius: "3px", padding: "8px", fontSize: "12px",
-          }}>
-            {log.map((l, i) => (
-              <div key={i} style={{ color: l.color }}>{l.text}</div>
+          <div className="cb-grid">
+            {hand.map((cell, i) => (
+              <CombatCardScratch key={`${turn}-${i}`} index={i} cell={cell} onRevealed={() => onCellRevealed(i)}
+                disabled={(phase !== "player" || revealedIdxs.length >= 3 || busy) && !revealedIdxs.includes(i)}
+                nailState={activeNailState} onDeadAttempt={warnDeadNail} />
             ))}
+            {deadNailWarn && <div className="cb-center" style={{ pointerEvents: "none" }}><div className="st-block k-pop" style={{ position: "static" }}>Quest'unghia è morta. Scegline un'altra a sinistra.</div></div>}
+            {phase === "win" && (
+              <div className="cb-center">
+                <section className="k-paper k-pop k-shine" style={{ position: "relative", padding: "24px 54px 30px", textAlign: "center", minWidth: 420 }}>
+                  <h2 className="k-title">Hai vinto!</h2>
+                  <div style={{ fontSize: 64, lineHeight: 1, color: "#12634e", margin: "10px 0 6px" }}>€{fmtMoney(victoryTotal)}</div>
+                  <div style={{ fontSize: 18, lineHeight: 1.3, marginBottom: 18 }}>
+                    {victoryTotal !== victoryBase && <div>Bottino €{fmtMoney(victoryBase)}{isEliteFight ? ", doppio perché era élite" : ""}{victoryTokenMult !== 1 ? `, pedina ${victoryTokenMult > 1 ? "+" : "−"}${Math.round(Math.abs(victoryTokenMult - 1) * 100)}%` : ""}</div>}
+                    {victoryTotal === 0 && <div>Niente bottino: i soldi arrivano<br />solo dalle carte Premio.</div>}
+                    {player.nails.some(n => n.state === "morta") && <div>Un'unghia morta torna sana.</div>}
+                  </div>
+                  <KBtn size="big" onClick={finishWin}>{victoryTotal > 0 ? "Incassa" : "Continua"}</KBtn>
+                </section>
+              </div>
+            )}
           </div>
-        )}
+        </>)}
+
+        <footer className="cb-dock">
+          <span style={{ flex: 1 }}>
+            {phase === "intro" ? `${enemyLabel} ti blocca la strada.`
+              : phase === "player" ? <>Carta {Math.min(3, revealedIdxs.length + 1)} di 3. {advice}</>
+              : phase === "turnEnd" ? `Turno finito. Gli restano ${enemyHp} di vita.` : ""}
+          </span>
+          <span className="cb-loot">Bottino <b>€{loot}</b>
+            {coins.map(c => <span key={c.id} style={{ position: "absolute", left: "50%", top: 0, animation: "coinFly 1s ease-out forwards", "--dx": `${c.dx}px`, "--dy": `${c.dy}px`, "--rot": `${c.rot}deg`, fontSize: 18, pointerEvents: "none" }}>🪙</span>)}
+          </span>
+          {phase === "intro" && <KBtn kind="red" size="big" onClick={startCombat}>Combatti</KBtn>}
+          {phase === "turnEnd" && <KBtn onClick={nextTurn}>Prossimo turno</KBtn>}
+        </footer>
       </div>
 
-      {/* ── BARRA AZIONE INFERIORE ── */}
-      {phase === "turnEnd" && (
-        <Btn onClick={nextTurn} style={{ fontSize: "15px", padding: "10px 28px", alignSelf: "center" }}>
-          PROSSIMO TURNO →
-        </Btn>
-      )}
-      {phase === "win" && (
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "8px" }}>
-          <div style={{ color: C.green, fontSize: "22px", fontWeight: "bold", textShadow: `0 0 14px ${C.green}99` }}>🏆 HAI VINTO!</div>
-          {isEliteFight ? (
-            <div role="status" style={{
-              color: C.orange, fontSize: "13px", textAlign: "center", lineHeight: 1.55,
-              background: "#1b0d02", border: `2px solid ${C.orange}`, padding: "7px 14px",
-              boxShadow: `0 0 14px ${C.orange}55`, letterSpacing: "0.4px",
-            }}>
-              <strong>★ MOLTIPLICATORE ÉLITE ATTIVO ★</strong><br/>
-              Bottino €{victoryBase} × 2 → <strong>€{victoryElite}</strong>
-              {victoryTokenMult !== 1 && <><br/>Pedina {victoryTokenMult > 1 ? "+" : "−"}{Math.round(Math.abs(victoryTokenMult - 1) * 100)}% → <strong>€{victoryTotal}</strong></>}
-              <br/><span style={{ color: C.gold }}>Hai vinto €{roundMoney(victoryElite - victoryBase)} in più perché eri in un nodo Élite.</span>
-            </div>
-          ) : (
-            <div style={{ color: C.gold, fontSize: "14px" }}>Bottino: €{victoryTotal}</div>
-          )}
-          <Btn variant="success" onClick={finishWin} style={{ fontSize: "15px", padding: "10px 28px" }}>INCASSA →</Btn>
-        </div>
-      )}
+      <aside className="st-rail" aria-label="Attrezzi e registro">
+        <ToolTray player={player} onEquipGrattatore={onEquipGrattatore} />
+        <Receipt log={log.map((text, i) => ({ id: i + 1, text }))} />
+      </aside>
 
-      {/* ── OVERLAY MINIGIOCO TEMPISMO (attacco / parata) ── */}
       {activeTiming && (
-        <TimingBar
-          mode={activeTiming.mode}
-          speed={enemy.isBoss ? 1.75 : 1.45}
-          onResult={activeTiming.onResult}
-          perfectWiden={activeTiming.perfectWiden || 0}
-        />
+        <TimingBar key={activeTiming.mode + activeEx} mode={activeTiming.mode} speed={enemy.isBoss ? 1.75 : 1.45}
+          onResult={activeTiming.onResult} perfectWiden={activeTiming.perfectWiden || 0} />
       )}
     </div>
   );

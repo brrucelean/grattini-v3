@@ -84,29 +84,29 @@ export const ASCII_TITLE = `
 
 // ─── IL VECCHIO: dialoghi ricorrenti (3 visite per run) ─────
 export const VECCHIO_DIALOGHI = [
-  { // Visita 1: criptico
-    title: "🧓 Un Vecchio Sconosciuto",
-    text: "Un uomo anziano ti blocca il passo. Ha occhi che hanno visto troppo. \"Ti conosco, ragazzo. Le tue unghie... le ho già viste. In un sogno, forse. O in un'altra vita.\"",
+  { // Visita 1
+    title: "Un vecchio sconosciuto",
+    text: "Io le tue unghie le ho già viste. In un sogno, forse. O allo specchio.",
     choices: [
-      { label: "Insisti: chi sei davvero?", action: "vecchio_ascolta" },
-      { label: "Non ho tempo per i pazzi", action: "leave" },
+      { label: "Chiedigli chi è", hint: "+1 Fortuna per 3 tappe.", action: "vecchio_ascolta", tag: "Gratis" },
+      { label: "Tira dritto", action: "leave", tag: "Esci" },
     ],
   },
-  { // Visita 2: offre qualcosa
-    title: "🧓 Il Vecchio (di nuovo)",
-    text: "\"Ci rincontriamo. Non è un caso — niente lo è quando le unghie parlano. Ho qualcosa per te. Un dono... o una maledizione. Dipende da come la vedi.\"",
+  { // Visita 2
+    title: "Il vecchio, di nuovo",
+    text: "Ci rincontriamo. Non è un caso, ragazzo. Dammi un dito.",
     choices: [
-      { label: "Accetta il dono misterioso", action: "vecchio_dono" },
-      { label: "Racconta di più sulle unghie", action: "vecchio_lore" },
-      { label: "Vattene, vecchio", action: "leave" },
+      { label: "Dagli un dito", hint: "Cura 1 unghia rovinata.", action: "vecchio_dono", tag: "Gratis" },
+      { label: "Chiedigli delle unghie", hint: "Ti racconta una cosa. Nessun effetto.", action: "vecchio_lore", tag: "Storia" },
+      { label: "Tira dritto", action: "leave", tag: "Esci" },
     ],
   },
-  { // Visita 3: scelta finale irreversibile
-    title: "🧓 Il Vecchio — Ultima Visita",
-    text: "\"È l'ultima volta che ci vediamo, ragazzo. Ho portato due cose. Una ti salverà. L'altra ti condannerà. Scegli.\" Allunga le mani: nella sinistra un bagliore dorato. Nella destra, un'ombra.",
+  { // Visita 3: scelta finale
+    title: "Il vecchio, l'ultima volta",
+    text: "Dopo oggi non mi vedi più. In una mano ho la luce, nell'altra l'ombra. Scegline una.",
     choices: [
-      { label: "🌟 Mano sinistra (Luce)", action: "vecchio_luce" },
-      { label: "🌑 Mano destra (Ombra)", action: "vecchio_ombra" },
+      { label: "La luce", hint: "Tutte le unghie vive tornano Sane. +3 Fortuna per 5 tappe.", action: "vecchio_luce", tag: "Sicuro" },
+      { label: "L'ombra", hint: "Un'unghia muore, le altre vive diventano Kawaii. Prendi €200.", action: "vecchio_ombra", cost: "1 unghia", risk: true },
     ],
   },
 ];
@@ -496,7 +496,7 @@ export const NPC_CARMELO_COMMENTS = {
   win_big: [
     "Mamma mia! Neanche io speravo tanto!",
     "Hai vinto bene figliolo. Hai vinto come si deve.",
-    "Settant'anni di grattini e non ho mai preso tanto. Bravo.",
+    "Settant'anni di biglietti e non ho mai preso tanto. Bravo.",
     "Eh! Il destino ogni tanto ci vede chiaramente.",
   ],
   lose: [
@@ -527,31 +527,17 @@ export const NPC_CARMELO_COMMENTS = {
     "Bene bene... adesso sai come si fa. In bocca al lupo figliolo.",
     "Ci vediamo al ritorno. Se torni.",
   ],
-  first_warning: [
-    [
-      {t:"Gratta piano, figliolo. Il vecchio ti guarda.\n\n", c:"#e0e0e0"},
-      {t:"Ogni tre celle grattate", c:"#ffcc00"},
-      {t:" l'unghia si consuma di un livello. Se la fai ", c:"#ccc"},
-      {t:"marcire", c:"#ff8800"},
-      {t:", sporcherai il grattino — e la vincita sarà ridotta al ", c:"#ccc"},
-      {t:"25%", c:"#ff8800"},
-      {t:". Se muore del tutto, il biglietto si ", c:"#ccc"},
-      {t:"annulla", c:"#ff5555"},
-      {t:" e perdi tutto.\n\n", c:"#ccc"},
-      {t:"Vai con calma. Non fare come ho fatto io.", c:"#ffcc0088"},
-    ],
-  ],
 };
 
 export const TABACCAIO_LINES = [
   "\"Le sigarette? Fanno male sì, ma i gratta e vinci fanno peggio — e almeno questi non puzzano.\"",
   "\"Ho smesso di fumare nel '94. Da allora vendo sigarette agli altri. È il mio modo di restare in contatto.\"",
-  "\"Un pacchetto da dieci o un grattino da €2? Eh, il grattino dura di più — almeno finché non lo gratti.\"",
+  "\"Un pacchetto da dieci o un biglietto da €2? Eh, il biglietto dura di più — almeno finché non lo gratti.\"",
   "\"Sai cosa hanno in comune le sigarette e i gratta e vinci? Li butti via entrambi deluso.\"",
   "\"Mio nonno fumava due pacchetti al giorno e campò fino a 90 anni. Ma aveva anche vinto €500 al gratta e vinci. Coincidenza?\"",
-  "\"La nicotina è una droga, dicono. E il brivido del grattino? Quello è una vocazione.\"",
+  "\"La nicotina è una droga, dicono. E il brivido del biglietto? Quello è una vocazione.\"",
   "\"Oggigiorno la gente smette di fumare con le sigarette elettroniche. Ma con i gratta e vinci... non c'è cerotto che tenga.\"",
   "\"Ho messo il cartello: 'Vietato fumare'. I gratta e vinci però bruciano lo stesso — il portafoglio.\"",
   "\"Benvenuto amico. Gratta pure, tanto ho già vinto io — al lordo di tutto ciò che mi compri.\"",
-  "\"Le Marlboro? Finita l'ultima stecca ieri. I grattini invece non finiscono mai... la speranza li stampa di notte.\"",
+  "\"Le Marlboro? Finita l'ultima stecca ieri. I biglietti invece non finiscono mai... la speranza li stampa di notte.\"",
 ];

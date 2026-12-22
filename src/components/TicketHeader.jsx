@@ -10,27 +10,10 @@ const bars = "101011100101101000101100110110101011101011001010100101101";
 const barcode = [...bars].map((bit,i) => bit === "1" ? 'M'+i+' 0v12' : '').join('');
 const euro = n => '€' + fmtMoney(n).replace(".", ",");
 
-// La cornice rimane rettangolare durante la grattata. Muoviamo il timbro
-// e la luce, senza ricalcolare i canvas né alterare le coordinate dell'input.
-function light(e) {
-  const el = e.currentTarget;
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const r = el.getBoundingClientRect();
-  const axis = n => Math.min(1, Math.max(-1, n * 2 - 1)).toFixed(3);
-  el.style.setProperty("--tx", axis((e.clientX - r.left) / r.width));
-  el.style.setProperty("--ty", axis((e.clientY - r.top) / r.height));
-  el.dataset.lit = "1";
-}
-function settle(e) {
-  const el = e.currentTarget;
-  el.style.removeProperty("--tx");
-  el.style.removeProperty("--ty");
-  delete el.dataset.lit;
-}
-export const ticketLight = {
-  onPointerMove: light, onPointerDown: light, onPointerLeave: settle,
-  onPointerCancel: settle, onPointerUp: e => { if(e.pointerType !== "mouse") settle(e); },
-};
+// Il puntatore muove luce e inclinazione (utils/tilt.js). Sul biglietto che si
+// gratta la cornice resta ferma: si muovono solo il timbro e il riflesso, così
+// i canvas e la mira non cambiano.
+export const ticketLight = { "data-tilt": "" };
 
 function Lettering({ title, accent }) {
   const lines = title.split("|");

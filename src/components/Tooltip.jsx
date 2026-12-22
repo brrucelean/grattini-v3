@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
-import { C, FONT } from "../data/theme.js";
+import { FONT } from "../data/theme.js";
 
 // Il tooltip è l'unico posto dove vivono le spiegazioni delle regole (statistiche
 // unghie, nodi mappa, effetti reliquie): su touch NON può essere disattivato,
@@ -11,8 +11,8 @@ const isTouchDevice =
   window.matchMedia("(hover: none)").matches ||
   window.matchMedia("(pointer: coarse)").matches;
 
-const TIP_W = 220;   // stessa maxWidth del riquadro, serve per il clamp orizzontale
-const TIP_H = 72;    // altezza stimata, solo per decidere sopra/sotto
+const TIP_W = 300;   // stessa maxWidth del riquadro, serve per il clamp orizzontale
+const TIP_H = 110;   // altezza stimata, solo per decidere sopra/sotto
 
 // Ancora il tooltip SOTTO (o sopra, se non c'è posto) il box dell'elemento —
 // non vicino al cursore: su una tessera alta (es. le card del tabaccaio),
@@ -30,7 +30,7 @@ export function Tooltip({ text, children, color }) {
   const [pos, setPos] = useState(null);
   const [shown, setShown] = useState(false); // dissolvenza in entrata
   const wrapRef = useRef(null);
-  const borderCol = color || C.magenta;
+  const borderCol = color || "#ffcf38";
 
   // Fade-in: montiamo a opacità 0 e passiamo a 1 al frame successivo, così la
   // transizione CSS ha un valore di partenza da cui animare.
@@ -56,9 +56,9 @@ export function Tooltip({ text, children, color }) {
         <div style={{
           position:"fixed", left: pos.x, top: pos.y,
           zIndex:99999,
-          background:"#0a000a", border:`2px solid ${borderCol}`,
-          padding:"5px 9px", fontSize:"11px", color:C.text, fontFamily:FONT,
-          maxWidth:`${TIP_W}px`, pointerEvents:"none", lineHeight:"1.5",
+          background:"#161d38", boxShadow:`inset 0 0 0 2px ${borderCol}, 4px 6px 0 #061719`,
+          padding:"10px 14px", fontSize:"17px", color:"#fff1ca", fontFamily:FONT,
+          maxWidth:`${TIP_W}px`, pointerEvents:"none", lineHeight:"1.25",
           whiteSpace:"pre-wrap", width:"max-content",
           opacity: shown ? 1 : 0,
           transform: shown ? "translateY(0)" : "translateY(-3px)",
@@ -104,10 +104,10 @@ export function Tooltip({ text, children, color }) {
         if (pos) return; // già ancorato: niente inseguimento
         const vw = window.innerWidth;
         const vh = window.innerHeight;
-        const nearRight = e.clientX > vw - 240;
-        const nearBottom = e.clientY > vh - 80;
-        const x = nearRight ? e.clientX - 230 : e.clientX + 14;
-        const y = nearBottom ? e.clientY - 60 : e.clientY + 18;
+        const nearRight = e.clientX > vw - TIP_W - 20;
+        const nearBottom = e.clientY > vh - 130;
+        const x = nearRight ? e.clientX - TIP_W - 10 : e.clientX + 14;
+        const y = nearBottom ? e.clientY - 120 : e.clientY + 18;
         setPos({ x, y });
       }}
       onMouseLeave={() => setPos(null)}>

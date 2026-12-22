@@ -25,10 +25,10 @@ function Fan() {
       <div className="tm-stack">
         {[2,1,0].map(offset => {
           const card = CARD_TYPES[(index + offset) % n];
-          return <button key={card.id} className={`tm-card pos-${offset}`}
+          return <button key={card.id} className={`tm-card pos-${offset}`} data-tilt={offset ? undefined : ""}
             tabIndex={offset ? -1 : 0} aria-hidden={!!offset} aria-label={card.name + ". Sfoglia il prossimo biglietto"}
             type="button" onClick={()=>step(offset || 1)} data-audio="card">
-            <TicketThumb card={card} width="100%" />
+            <span className="tm-face k-tilt k-foil" style={{ "--deg": 12 }}><TicketThumb card={card} width="100%" /></span>
           </button>;
         })}
       </div>
@@ -88,7 +88,7 @@ export function TitleScreen({
             </svg>
           </h1>
           <p>Cinque unghie, quattro quartieri e nemmeno un euro.</p>
-          <button type="button" className="tm-play" onClick={onStart}>INIZIA LA RUN <span>▶</span></button>
+          <button type="button" className="tm-play" onClick={onStart}>INIZIA <span>▶</span></button>
           {cedola && <div className="tm-coupon">
             <strong>CEDOLA ATTIVA · {cedola.name}</strong> + {cedola.pro} / − {cedola.contro}
             <button type="button" onClick={onRemoveCedola}>RIMUOVI</button>
@@ -106,7 +106,7 @@ export function TitleScreen({
           </button>
         })}
       </nav>
-      <footer>SPAZIO PER COMINCIARE &nbsp; · &nbsp; PROGRESSI SALVATI IN LOCALE</footer>
+      <footer>SPAZIO PER COMINCIARE &nbsp; · &nbsp; I PROGRESSI RESTANO SU QUESTO DISPOSITIVO</footer>
     </main>
   );
 }

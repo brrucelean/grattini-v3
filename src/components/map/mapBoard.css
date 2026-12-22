@@ -10,7 +10,7 @@
   flex: 1;
   width: 100%;
   color: var(--ink);
-  font: 14px/1 'Tiny5', monospace;
+  font: 16px/1 'Tiny5', monospace;
   background: var(--paper);
   padding: 0 13px;
   isolation: isolate;
@@ -38,7 +38,7 @@
   border-bottom: 5px solid var(--district);
   overflow: hidden;
 }
-.mb-header small { font-size: 13px; letter-spacing: 1.6px; white-space: nowrap; }
+.mb-header small { font-size: 16px; letter-spacing: 1px; white-space: nowrap; }
 .mb-header strong, .mb-series b {
   font: italic 1000 3.35cqw/1 Arial, sans-serif;
   letter-spacing: -.055em;
@@ -80,8 +80,8 @@
 .mb-bust img, .mb-node.boss img { mix-blend-mode: multiply; }
 .mb-boss span { display: grid; gap: 3px; }
 .mb-boss small { color: var(--yellow); letter-spacing: 1px; }
-.mb-boss strong { font-size: 18px; letter-spacing: -.025em; }
-.mb-boss em { font-size: 13px; font-style: normal; }
+.mb-boss strong { font-size: 21px; letter-spacing: -.025em; }
+.mb-boss em { font-size: 16px; font-style: normal; }
 
 .mb-board {
   flex: 1;
@@ -147,23 +147,22 @@
 .mb-face img { filter: saturate(.8); }
 .mb-label {
   background: var(--paper);
-  font-size: clamp(11px, 1.48cqw, 15px);
-  text-transform: uppercase;
+  font-size: clamp(15px, 1.9cqw, 19px);
   white-space: nowrap;
   line-height: 1.15;
-  margin-top: 2px;
-  padding: 0 2px;
+  margin-top: 1px;
+  padding: 0 3px;
 }
 .mb-mark, .mb-star {
   color: white;
-  font: bold 12px/1 Arial, sans-serif;
+  font: bold 15px/1 Arial, sans-serif;
   display: grid;
   place-items: center;
-  width: 16px;
-  height: 16px;
+  width: 19px;
+  height: 19px;
   background: var(--mark);
 }
-.mb-mark { font-size: 10px; }
+.mb-mark { font-size: 14px; }
 .safe .mb-mark { font-size: 17px; }
 .event .mb-mark { font-size: 13px; }
 .mb-star { background: var(--ink); color: var(--yellow); }
@@ -185,10 +184,11 @@
 .mb-node.visited .mb-face { background: var(--paper); border-style: dashed; }
 .mb-node.visited img { opacity: .35; filter: grayscale(1); }
 .mb-stamp {
+  font-weight: 400;
   position: absolute;
   transform: rotate(-15deg);
   color: #bc2318;
-  font-size: 14px;
+  font-size: 15px;
   border: 2px solid;
   background: #f2e4bbc9;
   padding: 1px 4px;
@@ -207,9 +207,15 @@
   margin-top: 4px;
 }
 .mb-node.dado .mb-face { outline: 4px solid #952d92; }
-.mb-node.is-active .mb-tile { cursor: pointer; transition: transform 110ms ease-out; }
-.mb-node.is-active .mb-tile:hover, .mb-node.is-active .mb-tile:focus-visible { transform: translateY(-4px); }
-.mb-node.is-active .mb-tile:active { transform: translateY(2px); }
+.mb-node.is-active .mb-tile { cursor: pointer; }
+.mb-node.is-active .mb-face { animation: mbCall 1.9s ease-in-out infinite; }
+@keyframes mbCall { 0%, 100% { translate: 0 0; box-shadow: 0 3px var(--ink); } 50% { translate: 0 -4px; box-shadow: 0 7px #161d38; } }
+.mb-node.is-active .mb-tile[data-lit] .mb-face, .mb-node.is-active .mb-tile:focus-visible .mb-face {
+  animation: none; background: #ffeb87;
+  transform: perspective(300px) translateY(calc(var(--tl, 1) * -7px)) rotateX(calc(var(--ty, 0) * -18deg)) rotateY(calc(var(--tx, 0) * 18deg)) scale(calc(1 + var(--tl, 1) * .09));
+  box-shadow: calc(var(--tx, 0) * -5px) calc(3px + var(--tl, 1) * 8px) #161d38cc;
+}
+.mb-node.is-active .mb-tile:active { translate: 0 3px; }
 .mb-tile:focus-visible, .mb-pawn button:focus-visible { outline: 3px solid var(--red); }
 .mb-pawn {
   position: absolute;
@@ -222,7 +228,7 @@
 @keyframes mb-hop { 50% { transform: translateY(-30px) rotate(25deg); } }
 @media (prefers-reduced-motion: reduce) {
   .mb .mb-hop { animation: none; }
-  .mb-node.is-active .mb-tile { transition: none; }
+  .mb-node.is-active .mb-face { animation: none; }
 }
 .mb-board > [role=dialog] { bottom: 8px !important; max-height: calc(100% - 16px); overflow-y: auto; }
 .mb-dado, .mb-drop {
@@ -245,7 +251,7 @@
 }
 .mb-foot { flex-shrink: 0; border-top: 2px solid var(--ink); justify-content: space-between; }
 .mb-key { gap: 1.55cqw; padding: 0 10px; }
-.mb-key span { gap: 4px; font-size: 13px; }
+.mb-key span { gap: 6px; font-size: 16px; }
 .mb-foot strong { background: var(--yellow); padding: 7px 16px; border-left: 2px solid var(--ink); }
-.mb-note { gap: 10px; padding: 5px 10px; background: var(--ink); color: var(--paper); height: 25px; flex-shrink: 0; overflow: hidden; }
+.mb-note { gap: 10px; padding: 5px 10px; background: var(--ink); color: var(--paper); height: 30px; flex-shrink: 0; overflow: hidden; }
 .mb-note b { color: var(--yellow); letter-spacing: 1px; }

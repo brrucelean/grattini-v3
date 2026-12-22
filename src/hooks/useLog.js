@@ -15,7 +15,8 @@ export function useLog() {
   // tenevano solo le ultime 21 voci. LOG_MAX è solo un tetto di sicurezza
   // (una run intera sta molto sotto), si azzera a ogni nuova run (setLog([])).
   const nextId = useRef(0);
-  const addLog = useCallback((text, color) => {
+  const addLog = useCallback((raw, color) => {
+    const text = raw.replace(/^[\p{Extended_Pictographic}\uFE0F\u200D★\s]+/u, ""); // lo scontrino è di carta: niente emoji davanti
     const id = ++nextId.current;
     setLog(l => [...(l.length >= LOG_MAX ? l.slice(-(LOG_MAX - 1)) : l), { id, text, color: color || C.dim }]);
   }, []);

@@ -1,30 +1,26 @@
 import { createPortal } from "react-dom";
-import { useState, useEffect, useRef, Fragment } from "react";
-import { C, FONT } from "../data/theme.js";
+import { useState, useEffect, useRef } from "react";
 import { NAIL_INFO } from "../data/nails.js";
-import { ITEM_DEFS, GRATTATORE_DEFS } from "../data/items.js";
+import { ITEM_DEFS } from "../data/items.js";
 import { CARD_SYMBOLS, lossLine, ticketGuide } from "../data/cards.js";
 import { AudioEngine } from "../audio.js";
 import { roll, pick, shuffle } from "../utils/random.js";
-import { S } from "../utils/styles.js";
-import { Btn } from "./Btn.jsx";
-import { NoWinPanel } from "./scratch/OutcomePanel.jsx";
-import { PlayingCardFace } from "./PlayingCardFace.jsx";
+import { KBtn, KWindow } from "./kit/Kit.jsx";
+import { WinPanel, NoWinPanel } from "./scratch/OutcomePanel.jsx";
+import { BancoTable } from "./scratch/BancoTable.jsx";
 import { ScratchCell } from "./ScratchCell.jsx";
 
-import { ticketLayout, inset, SERIES } from "../data/ticketLayout.js";
+import { ticketLayout, inset } from "../data/ticketLayout.js";
 import { applyTrapToJolly, matchWinSymbol, matchWinPrize } from "../utils/card.js";
 import { combatOnlyScratchBlock } from "../utils/grattatore.js";
 import { TicketHeader, ticketLight } from "./TicketHeader.jsx";
-import { ANIM } from "../styles/animations.js";
 
 const RUOTA_SYMS = CARD_SYMBOLS.ruota;
-const CANCELLED_MSG = "💀 VINCITA ANNULLATA! L'unghia ha rovinato il biglietto.";
+const CANCELLED_MSG = "L'unghia ha rovinato il biglietto: vincita annullata.";
 // Meccaniche che non si vincono accoppiando simboli (niente checkWin né "Gratta tutto").
 // Labirinto, Gratta & Combina e Mappa del Tesoro hanno una schermata loro: se
 // questa vista le mostra comunque (galleria dev), con matchNeeded 0 la prima
 // cella sarebbe già una "vincita".
-const DOCK_H = 108; // spazio fisso sotto il biglietto nella modalità tavolo
 const MINIGAME_MECHANICS = new Set(["labirinto", "combina", "tesoro"]);
 const NO_MATCH_MECHANICS = new Set(["sum13", "collect", "setteemezzo", "ruota", "doppioOnulla", "labirinto", "combina", "tesoro"]);
 // Solo qui la Chiave d'Ottone rivela celle: altrove (somme, accumulo) una cella
@@ -39,7 +35,7 @@ const IMPLANT_PRIZE_MULT = {
 };
 
 // ─── SCRATCH CARD COMPONENT (per-cell nail damage + early stop) ───
-export function ScratchCardView({ card, onDone, nailState, nailImplant=null, grattaMania, equippedGrattatore, onCellScratch, onNailDamage=null, onItemFound=null, showFirstWarning, ambidestri=false, onCardActivate=null, lastWonPrize=0, extraTiles=[], onExtraTileUsed=null, relicEffects=[], onAdviceShown=null, layoutOverride=null, fit=false, gameHost=null, finalIntroTicket=false }) {
+export function ScratchCardView({ card, onDone, nailState, nailImplant=null, grattaMania, equippedGrattatore, onCellScratch, onNailDamage=null, onItemFound=null, showFirstWarning, ambidestri=false, onCardActivate=null, lastWonPrize=0, extraTiles=[], onExtraTileUsed=null, relicEffects=[], onAdviceShown=null, layoutOverride=null, gameHost=null, finalIntroTicket=false }) {
   // null, non l'id della carta montata: la vista si monta a ogni grattino, e con
   // l'id già impostato l'effetto di preparazione qui sotto non partiva mai
   // (Malocchio, Chiave d'Ottone e maledizione del Maledetto non si attivavano).
@@ -60,7 +56,7 @@ export function ScratchCardView({ card, onDone, nailState, nailImplant=null, gra
   // Avviso "non puoi grattare": testo del motivo, o false
   const [deadNailWarn, setDeadNailWarn] = useState(false);
   const deadNailTimer = useRef(null);
-  const warnDeadNail = (text = "✝ UNGHIA MORTA — seleziona un'unghia sana per grattare") => {
+  const warnDeadNail = (text = "Unghia morta: scegline un'altra per grattare") => {
     setDeadNailWarn(text);
     clearTimeout(deadNailTimer.current);
     deadNailTimer.current = setTimeout(() => setDeadNailWarn(false), 2000);
@@ -69,7 +65,7 @@ export function ScratchCardView({ card, onDone, nailState, nailImplant=null, gra
   // sul grattino non gratta, come l'unghia morta. Niente cella, niente uso speso.
   const toolBlock = combatOnlyScratchBlock(equippedGrattatore);
   const scratchBlocked = !!toolBlock || nailState === "morta";
-  const warnBlocked = () => (toolBlock ? warnDeadNail(`🚫 ${toolBlock}`) : warnDeadNail());
+  const warnBlocked = () => (toolBlock ? warnDeadNail(toolBlock) : warnDeadNail());
   const scratchedWhileMarcia = useRef(false);
   // Celle "sporcate di sangue" — set di indici grattati con unghia marcia/sanguinante.
   // Usato per renderizzare macchie rosse persistenti sulla schedina.
@@ -176,7 +172,7 @@ export function ScratchCardView({ card, onDone, nailState, nailImplant=null, gra
         const toReveal = shuffle(hidden).slice(0, 2);
         toReveal.forEach(x => { newCells[x.i] = {...newCells[x.i], scratched: true}; });
         if (toReveal.length > 0) {
-          setRevealMsg(`🔑 Chiave d'Ottone: ${toReveal.length} celle rivelate!`);
+          setRevealMsg(`Chiave d'Ottone: ${toReveal.length} caselle già scoperte.`);
           setTimeout(() => setRevealMsg(null), 2500);
         }
       }
@@ -286,11 +282,11 @@ export function ScratchCardView({ card, onDone, nailState, nailImplant=null, gra
   };
 
   const lossReason = () => {
-    if (card.mechanic === "doppioOnulla") return "🎲 DOPPIO O NULLA: ❌ niente raddoppio.";
-    if (busted) return card.mechanic === "setteemezzo" ? "💥 SBALLATO! Hai superato 7½." : "💥 BUST! Sei andato oltre 13.";
-    if (hitStop) return "🛑 STOP! Hai perso l'accumulato.";
+    if (card.mechanic === "doppioOnulla") return "Doppio o Nulla: è uscito nulla.";
+    if (busted) return card.mechanic === "setteemezzo" ? "Hai superato 7 e mezzo: sballato." : "Hai superato 13: sballato.";
+    if (hitStop) return "STOP: il bottino è perso.";
     if (scratched >= totalCells) return lossLine(card);
-    return "Hai abbandonato il gratta.";
+    return "Hai lasciato il biglietto a metà.";
   };
 
   // La Ruota a rulli fermi: tris = premio, coppia = consolazione, altrimenti niente
@@ -309,7 +305,7 @@ export function ScratchCardView({ card, onDone, nailState, nailImplant=null, gra
   const shieldTraps = (count) => {
     if (count === 0 || firstHitUsed.current || !relicEffects.includes("firstHitShield")) return count;
     firstHitUsed.current = true;
-    setRevealMsg("🐯 Occhio di Tigre: danno assorbito!");
+    setRevealMsg("Occhio di Tigre: fuoco ignorato.");
     setTimeout(() => setRevealMsg(null), 1500);
     return count - 1;
   };
@@ -510,8 +506,8 @@ export function ScratchCardView({ card, onDone, nailState, nailImplant=null, gra
     const ignoreMalus = winFound || bulloneSuccess || hitStop || busted;
     if (hasBullone && !hitStop && !busted && card.malus) {
       msg += bulloneSuccess
-        ? " 🔩 Il Bullone ha protetto dal malus!"
-        : " 🔩💥 Hai perso persino con un bullone! (20% sfortuna)";
+        ? " Il Bullone ti salva dalla penalità."
+        : " Stavolta il Bullone non è bastato.";
     }
     const malusType = ignoreMalus ? null : card.malus?.type;
     if (malusType === "payExtra" || malusType === "nailDamage") msg += ` ${card.malus.desc}`;
@@ -524,22 +520,7 @@ export function ScratchCardView({ card, onDone, nailState, nailImplant=null, gra
     });
   };
 
-  // ── Tier / accent resolution ──────────────────────────────────
-  // Preserves `card.theme?.border` (used by special mechanic cards: labirinto, combina, tesoro).
-  const TIER_META = {
-    // COMUNE grigio-blu neutro, non verde: allineato al colore usato per la
-    // stessa rarità in ShopView.jsx (rarityAccent → "#7a8aaa"). Prima erano
-    // due sistemi scollegati — la stessa rarità "comune" cambiava colore a
-    // seconda che la si vedesse nel negozio o sulla carta grattino — e il
-    // verde qui collideva col significato di "vincita/salute" usato altrove.
-    1: { label: "COMUNE",      color: "#7a8aaa", emoji: "🎫" },
-    2: { label: "MEDIA",       color: C.cyan,    emoji: "🎟️" },
-    3: { label: "RARA",        color: C.magenta, emoji: "💎" },
-    4: { label: "LEGGENDARIA", color: C.gold,    emoji: "👑" },
-  };
   const tier = Math.min(4, Math.max(1, card.tier || 1));
-  const tierMeta = TIER_META[tier];
-  const accent = card.theme?.border || tierMeta.color;
 
   // Count matching symbols for highlighting
   const revealedCounts = {};
@@ -547,949 +528,200 @@ export function ScratchCardView({ card, onDone, nailState, nailImplant=null, gra
     revealedCounts[c.symbol] = (revealedCounts[c.symbol] || 0) + 1;
   });
 
-  // Corner brackets helper (JSX fragment, not component — keeps the rest simple)
-  const cornerBrackets = (color, size = 12, inset = 6, glow = true) =>
-    ["tl","tr","bl","br"].map(pos => {
-      const [v, h] = pos.split("");
-      return (
-        <div key={pos} style={{
-          position: "absolute",
-          [v === "t" ? "top" : "bottom"]: `${inset}px`,
-          [h === "l" ? "left" : "right"]: `${inset}px`,
-          width: `${size}px`, height: `${size}px`,
-          borderTop: v === "t" ? `2px solid ${color}` : "none",
-          borderBottom: v === "b" ? `2px solid ${color}` : "none",
-          borderLeft: h === "l" ? `2px solid ${color}` : "none",
-          borderRight: h === "r" ? `2px solid ${color}` : "none",
-          boxShadow: glow ? `0 0 8px ${color}88` : "none",
-          pointerEvents: "none",
-        }}/>
-      );
-    });
-
-  const panelBorder = winFound ? C.green : accent;
-
   // Le carte della serie hanno una matrice comune, con override per l'editor.
-  const hasTicket = !!SERIES[card.id];
   const layout = layoutOverride || ticketLayout(card.id);
-  const playLayout = layout.play;
-  // Modalità tavolo (fit): gli esiti che compaiono durante la grattata vengono
-  // disegnati come cartellino sopra il fondo del biglietto, non sotto: il
-  // biglietto non cambia misura e non si deve mai scorrere.
+  // Gli esiti si posano sopra il biglietto, gli avvisi nella colonna di destra:
+  // il biglietto non cambia mai misura e non si scorre.
   const [overlayHost, setOverlayHost] = useState(null);
-  const toOverlay = (node) => (fit && overlayHost && node) ? createPortal(node, overlayHost) : node;
-  // Pannelli della meccanica (Banco, punteggio, contatori, avvisi) sul tavolo,
-  // nella colonna di destra: sotto il biglietto resta solo uno spazio fisso.
-  const toSide = (node) => (fit && gameHost && node) ? createPortal(node, gameHost) : node;
-  // Griglia che RIEMPIE il pannello scuro di stampa: righe e colonne in frazioni
-  // uguali, le celle si stirano per occuparlo tutto. Niente fasce vuote, e ogni
-  // biglietto detta la forma delle sue celle. Solo le griglie minuscole (1 cella)
-  // vengono limitate, altrimenti diventerebbero enormi.
-  const GRID_COLS = card.cols || 1;
-  const gridRows = Math.max(1, Math.ceil(cells.length / GRID_COLS));
-  const gridSize = cells.length <= 1 ? "52%" : "100%";
+  const toOverlay = (node) => (overlayHost && node) ? createPortal(node, overlayHost) : null;
+  const toSide = (node) => (gameHost && node) ? createPortal(node, gameHost) : null;
 
-  // ── Contenuto "zona-gioco" (griglia celle-argento o display meccanica) ──
-  // Estratto in una const così viene renderizzato UNA sola volta: in overlay
-  // sul biglietto stampato (hasTicket) oppure nel flusso classico (fallback).
-  // Labirinto, Gratta & Combina e Mappa del Tesoro nel gioco aprono un
-  // minigioco dedicato e non passano mai da qui: solo la galleria dev li mostra.
-  // Al posto di celle finte (grattabili ma senza vincita) si spiega il gioco.
   const guide = ticketGuide(card);
   // Avviso "non puoi grattare" (unghia morta, grattatore da combattimento)
-  const blockBanner = deadNailWarn && (
-    <div style={{
-      margin:"0 auto 8px", maxWidth:"min(340px, 94vw)", padding:"8px 12px", textAlign:"center",
-      border:`2px solid ${C.red}`, background:"#1a0005", color:C.red, fontWeight:"bold",
-      fontSize:"12px", letterSpacing:"0.5px", boxShadow:`0 0 14px ${C.red}88, inset 0 0 10px ${C.red}22`,
-      animation:ANIM.pulseUrgent,
-    }}>
-      {deadNailWarn}
-    </div>
-  );
-  const DockTag = fit && hasTicket ? "div" : Fragment;
+  const blockBanner = deadNailWarn && <div role="alert" className="st-block k-pop">{deadNailWarn}</div>;
   const isMinigame = MINIGAME_MECHANICS.has(card.mechanic);
+  const isRuota = card.mechanic === "ruota";
+  const isSette = card.mechanic === "setteemezzo";
+  const bancoTotal = card.bancoTotal || 0;
+  const ahead = isSette && !busted && runningSum > bancoTotal;
+  const unbeatable = isSette && bancoTotal >= 7.5;
+
+  // Griglia che riempie il pannello di stampa; solo la cella unica resta piccola.
+  const gridRows = Math.max(1, Math.ceil(cells.length / (card.cols || 1)));
+  const gridSize = cells.length <= 1 ? "52%" : "100%";
+
+  // Labirinto, Gratta & Combina e Mappa del Tesoro nel gioco aprono un
+  // minigioco dedicato: qui li mostra solo la galleria dev.
   const playContent = isMinigame ? (
-    <div style={{
-      margin:"auto", padding:"6% 8%", textAlign:"center", maxWidth:"86%",
-      background:"#fff3c4", color:"#153f42", border:"2px solid #ead56b",
-      outline:"1px solid #6f1d24", outlineOffset:"-5px", fontFamily:FONT,
-    }}>
-      <div style={{fontSize:"clamp(11px, 5cqw, 18px)", fontWeight:"bold", letterSpacing:"1px", marginBottom:"6px"}}>
-        SI GIOCA COME MINIGIOCO
-      </div>
-      <div style={{fontSize:"clamp(10px, 3.4cqw, 14px)", lineHeight:1.45}}>{guide.how}</div>
-      <div style={{fontSize:"clamp(9px, 2.8cqw, 12px)", marginTop:"8px", opacity:0.75}}>
-        Compralo al tabaccaio per giocarlo.
-      </div>
-    </div>
-  ) : card.mechanic === "ruota" ? (
-    <div style={{display:"flex", flexDirection:"column", alignItems:"center", gap:"8px", margin:"10px auto 12px"}}>
-      {blockBanner}
-      <div style={{color:C.gold, fontSize:"11px", letterSpacing:"3px", fontFamily:FONT}}>
-        ★ FERMA I RULLI ★
-      </div>
-      <div style={{
-        display:"flex", justifyContent:"center", gap:"8px",
-        border:`2px solid ${C.dim}`, padding:"8px 12px", background:"#000000",
-      }}>
-        {cells.map((cell, idx) => {
-          const allScratched = cells.every(c => c.scratched);
-          const isMatch = allScratched && winFound;
-          const spinning = !cell.scratched && !finished;
-          const displaySym = cell.scratched ? cell.symbol : (reelSpinSyms[idx] || "?");
-          return (
-            <div key={idx}
-              onClick={() => !cell.scratched && !finished && doScratch(idx)}
-              style={{
-                // sul biglietto stampato i rulli crescono col pannello (container query)
-                width: hasTicket ? "clamp(72px, 24cqw, 150px)" : "80px",
-                height: hasTicket ? "clamp(82px, 42cqh, 175px)" : "90px",
-                border:`2px solid ${cell.scratched ? (isMatch ? C.gold : C.cyan) : C.text}`,
-                background: cell.scratched ? (isMatch ? "#555500" : "#080808") : "#111",
-                display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center",
-                cursor: spinning ? "pointer" : "default",
-                userSelect:"none", gap:"4px",
-                animation: isMatch ? "winFlash 0.6s infinite" : "none",
-              }}>
-              <div style={{fontSize: hasTicket ? "clamp(30px, 16cqh, 60px)" : "32px", lineHeight:1}}>{displaySym}</div>
-              <div style={{
-                fontSize:"10px", letterSpacing:"1px",
-                color: cell.scratched ? (isMatch ? C.gold : C.dim) : C.text,
-              }}>
-                {cell.scratched ? (isMatch ? "JACKPOT" : "FERMO") : "▶ FERMA"}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-      <div style={{fontSize:"10px", color:C.dim, letterSpacing:"1px"}}>
-        {cells.filter(c=>c.scratched).length === 0 && "Ferma i rulli uno alla volta"}
-        {cells.filter(c=>c.scratched).length === 1 && "2 rulli ancora in giro..."}
-        {cells.filter(c=>c.scratched).length === 2 && (nearWin ? `⚡ QUASI! Ferma l'ultimo!` : "Ultimo rullo — dai!")}
-        {cells.every(c=>c.scratched) && (winFound ? "🎰 JACKPOT!" : "Niente...")}
-      </div>
+    <div className="k-sheet" style={{ margin: "auto", maxWidth: "86%", fontSize: 18 }}>{guide.how}</div>
+  ) : isRuota ? (
+    <div className="st-reels">
+      {cells.map((cell, idx) => {
+        const match = winFound && cells.every(c => c.scratched) && cells.filter(c => c.symbol === cell.symbol).length > 1;
+        return (
+          <button key={idx} type="button" className={`st-reel${cell.scratched ? " is-still" : ""}${match ? " is-win" : ""}`}
+            disabled={cell.scratched || locked} onClick={() => doScratch(idx)}
+            aria-label={cell.scratched ? `Rullo ${idx + 1}: ${cell.symbol}` : `Ferma il rullo ${idx + 1}`}>
+            <span className="st-reel-sym">{cell.scratched ? cell.symbol : (reelSpinSyms[idx] || "?")}</span>
+            <span className="st-reel-key">{cell.scratched ? (match ? "UGUALE" : "FERMO") : "FERMA"}</span>
+          </button>
+        );
+      })}
     </div>
   ) : (
-    <>
-      {blockBanner}
-      <div style={{
-        display:"grid", gridTemplateColumns:`repeat(${card.cols}, 1fr)`,
-        ...(hasTicket ? {
-          // Overlay sul biglietto stampato: la griglia riempie il pannello scuro di stampa.
-          gridTemplateRows: `repeat(${gridRows}, 1fr)`,
-          gap: "2%",
-          width: gridSize, height: gridSize, margin: "auto",
-        } : {
-          gap: "4px", maxWidth: "min(340px, 94vw)", width: "100%", margin: "6px auto 8px",
-        }),
-        padding: (bloodyCells.size > 0 || scratchedWhileMarcia.current) ? "4px" : 0,
-        background: (bloodyCells.size > 0 || scratchedWhileMarcia.current)
-          ? "radial-gradient(circle at 30% 40%, rgba(170,0,15,0.18), transparent 60%), radial-gradient(circle at 70% 70%, rgba(120,0,10,0.14), transparent 55%)"
-          : "transparent",
-        transition: "background 0.4s",
-      }}>
-        {cells.map((cell, idx) => {
-          const matchCount = revealedCounts[cell.symbol] || 0;
-          const isWinSymbol = cell.scratched && winFound && cell.symbol === winSymbol;
-          const isPartialMatch = cell.scratched && !winFound && matchCount >= 2 && matchCount < card.matchNeeded;
-          return (
-            <ScratchCell key={idx} cell={cell} idx={idx}
-              onScratch={doScratch} finished={locked} onFirstTouch={onFirstTouch}
-              isWinSymbol={isWinSymbol} isPartialMatch={isPartialMatch}
-              bloodMode={nailState === "marcia"}
-              isBloody={bloodyCells.has(idx)}
-              blocked={scratchBlocked} onBlockedAttempt={warnBlocked}
-              ambidestri={ambidestri} themeColor={card.theme?.border} fill={hasTicket}
-              printSkin={hasTicket}
-              /* Scala la festa dei coriandoli col valore del biglietto:
-                 la LEGGENDARIA merita più della COMUNE. */
-              winTier={tier} />
-          );
-        })}
-      </div>
-    </>
+    <div style={{
+      display: "grid", gridTemplateColumns: `repeat(${card.cols}, 1fr)`, gridTemplateRows: `repeat(${gridRows}, 1fr)`,
+      gap: "2%", width: gridSize, height: gridSize, margin: "auto",
+      background: bloodyCells.size > 0 || scratchedWhileMarcia.current
+        ? "repeating-conic-gradient(#b3291a66 0 25%, transparent 0 50%) 0 0 / 6px 6px" : "transparent",
+    }}>
+      {cells.map((cell, idx) => {
+        const matchCount = revealedCounts[cell.symbol] || 0;
+        return (
+          <ScratchCell key={idx} cell={cell} idx={idx}
+            onScratch={doScratch} finished={locked} onFirstTouch={onFirstTouch}
+            isWinSymbol={cell.scratched && winFound && cell.symbol === winSymbol}
+            isPartialMatch={cell.scratched && !winFound && matchCount >= 2 && matchCount < card.matchNeeded}
+            bloodMode={nailState === "marcia"} isBloody={bloodyCells.has(idx)}
+            blocked={scratchBlocked} onBlockedAttempt={warnBlocked}
+            ambidestri={ambidestri} themeColor={card.theme?.border} fill printSkin
+            /* La festa cresce col valore del biglietto. */
+            winTier={tier} />
+        );
+      })}
+    </div>
   );
 
-  return (
-    <div className={tier >= 3 && !hasTicket ? "holo" : undefined} style={{
-      ...S.panel, textAlign:"center",
-      maxWidth: hasTicket ? "760px" : "440px", margin:"8px auto",
-      position: "relative",
-      // Con biglietto stampato: nessuna cornice CSS (la fornisce l'immagine); solo contenitore trasparente.
-      border: hasTicket ? "none" : `2px solid ${panelBorder}`,
-      background: hasTicket ? "transparent" : `linear-gradient(180deg, ${panelBorder}08 0%, #05050b 18%)`,
-      boxShadow: hasTicket ? "none" : `0 0 28px ${panelBorder}33, inset 0 0 32px ${panelBorder}0a, 4px 4px 0 #000`,
-      padding: hasTicket ? "0" : undefined,
-      // fit = schermata di grattata desktop: il pannello riempie la colonna
-      // centrale in altezza e il biglietto prende lo spazio che resta, così
-      // niente scorrimento (docs/STATUS.md D-01).
-      ...(fit && hasTicket ? {
-        maxWidth: "none", width: "100%", height: "100%", margin: 0,
-        display: "flex", flexDirection: "column", overflow: "hidden",
-      } : {}),
-      animation: winFound && !hasTicket ? "winFlash 1.5s ease-out" : "screenIn 0.25s ease-out",
-      transition: "border-color 0.3s, box-shadow 0.3s",
-    }}>
-      <style>{`
-        @keyframes printWin { 0% { filter: brightness(1.35); } 50% { filter: none; } }
-        @keyframes crtWinFlicker { 0% { filter: brightness(1); } 8% { filter: brightness(1.45); } 12% { filter: brightness(0.9); } 16% { filter: brightness(1.2); } 22%, 100% { filter: brightness(1); } }
-        @media (prefers-reduced-motion: reduce) { @keyframes crtWinFlicker { from {} to {} } }
-        @media (prefers-reduced-motion: reduce) { @keyframes printWin { from {} to {} } }
-      `}</style>
-      {!hasTicket && cornerBrackets(panelBorder, 12, 6, true)}
+  // Consiglio con l'unghia marcia: ferma il gioco finché non scegli.
+  const askAboutRot = !finished && !winFound && !nailAdviceDismissed && !showFirstWarning
+    && (nailState === "marcia" || scratchedWhileMarcia.current)
+    && Object.values(revealedCounts).some(v => v >= 2);
+  const reducedByRot = !finished && (nailState === "marcia" || scratchedWhileMarcia.current);
+  const canScratchAll = !locked && !winFound && scratched < totalCells && !NO_MATCH_MECHANICS.has(card.mechanic);
+  const missing = 13 - runningSum;
 
-      {/* ═══ BIGLIETTO STAMPATO — faccia 4:3 con header + griglia in overlay ═══ */}
-      {hasTicket && (
-        <div style={fit
-          ? { flex: "1 1 0", minHeight: 0, containerType: "size", display: "flex", alignItems: "center", justifyContent: "center", marginBottom: "8px", position: "relative" }
-          : { display: "contents" }}>
-        {fit && (
-          <div ref={setOverlayHost} style={{
-            position: "absolute", left: "50%", bottom: "4%", transform: "translateX(-50%)",
-            width: "min(92%, 640px)", zIndex: 30, display: "flex", flexDirection: "column", gap: "6px",
-          }} />
-        )}
-        <div className="ticket97" {...ticketLight} data-ticket-face={card.id} style={{
-          // Larghezza legata all'altezza disponibile: il biglietto resta 4:3
-          // e non si deforma quando lo schermo è basso.
-          position: "relative",
-          width: fit ? "min(100cqw, calc(100cqh * 4 / 3))" : "min(100%, calc(66vh * 4 / 3))",
-          aspectRatio: "4 / 3",
-          isolation: "isolate",
-          margin: fit ? "0 auto" : "0 auto 8px",
-        }}>
+  return (
+    <div className="st-play">
+      {/* ═══ IL BANCO — Sette e Mezzo: l'avversario sta di fronte, sopra le tue carte ═══ */}
+      {isSette && (
+        <BancoTable cards={card.bancoCards || []} total={bancoTotal} mine={runningSum} played={scratched}
+          busted={busted} ahead={ahead} unbeatable={unbeatable} closed={locked} />
+      )}
+      {/* ═══ CONTATORI — quello che devi guardare mentre gratti ═══ */}
+      {card.mechanic === "sum13" && (
+        <div className="st-strip" data-state={busted || runningSum >= 10 ? "hot" : undefined}>
+          <span>SOMMA</span><b key={runningSum} className="k-pop">{runningSum}</b>
+          <span className="st-say">{busted ? "Hai superato 13" : runningSum === 13 ? "Tredici esatto!"
+            : `Ti ${missing === 1 ? "manca" : "mancano"} ${missing} per fare 13`}</span>
+        </div>
+      )}
+      {card.mechanic === "collect" && (
+        <div className="st-strip" data-state={hitStop ? "hot" : undefined}>
+          <span>BOTTINO</span><b key={collected} className="k-pop">€{collected}</b>
+          <span className="st-say">{hitStop ? "STOP: hai perso tutto" : collected > 0 ? "Incassa adesso o rischia ancora" : "5 caselle su 16 sono STOP"}</span>
+          {!hitStop && !winFound && !finished && collected > 0 && <KBtn onClick={() => handleFinish(true)}>Incassa €{collected}</KBtn>}
+        </div>
+      )}
+      {card.mechanic === "doppioOnulla" && !finished && (
+        <div className="st-strip">
+          <span>IN PALIO</span><b>€{doppioPrize}</b>
+          <span className="st-say">{lastWonPrize > 0 ? `Il doppio dell'ultima vincita (€${lastWonPrize}), al massimo €${doppioStake}` : "Non hai ancora vinto niente: vale il premio del biglietto"}</span>
+        </div>
+      )}
+
+      <div className="st-stage">
+        <div ref={setOverlayHost} className="st-outcome" />
+        <div className="ticket97 st-ticket" {...ticketLight} data-ticket-face={card.id}>
           <TicketHeader card={card} layout={layout} />
-          <div style={{
-            position: "absolute", inset: inset(playLayout), zIndex: 2,
-            containerType: "size",
-            display: "flex", alignItems: "center", justifyContent: "center",
-          }}>
+          <div style={{ position: "absolute", inset: inset(layout.play), zIndex: 2, containerType: "size",
+            display: "flex", alignItems: "center", justifyContent: "center" }}>
             {playContent}
           </div>
         </div>
-        </div>
-      )}
-
-      {/* ═══ DOCK — in modalità tavolo altezza fissa: il biglietto non cambia misura ═══ */}
-      <DockTag {...(fit && hasTicket ? { className: "scratch-dock", style: {
-        height: `${DOCK_H}px`, flexShrink: 0, overflow: "hidden",
-        // "Come si vince" a tutta larghezza, sotto: avanzamento + pulsanti
-        // sulla stessa riga.
-        display: "grid", gridTemplateColumns: "minmax(0,1fr) auto auto",
-        alignContent: "start", alignItems: "center", columnGap: "10px", rowGap: "8px",
-      } } : {})}>
-      {fit && hasTicket && (
-        <style>{`.scratch-dock > * { margin: 0 !important; }
-          .scratch-dock > :nth-child(2) { grid-column: 1 / -1; }`}</style>
-      )}
-      {/* ═══ COME SI VINCE — il retro del biglietto, in breve ═══ */}
-      {hasTicket && guide.how && !isMinigame && (
-        <div style={{
-          width: fit ? "min(100%, 900px)" : "min(100%, calc(66vh * 4 / 3))", margin:"0 auto 8px", boxSizing:"border-box", flexShrink: 0,
-          display:"grid", gridTemplateColumns:"auto minmax(0,1fr)", gap:"4px 12px", alignItems:"baseline",
-          padding:"8px 12px", textAlign:"left",
-          background:"#fff3c4", color:"#153f42", border:"2px solid #ead56b",
-          outline:"1px solid #6f1d24", outlineOffset:"-5px", fontFamily:FONT,
-        }}>
-          <span style={{gridRow:"span 2", alignSelf:"center", fontSize:"11px", fontWeight:"bold", letterSpacing:"1.5px",
-            background:"#153f42", color:"#fff3c4", padding:"4px 6px", lineHeight:1.2, textAlign:"center"}}>
-            COME<br/>SI VINCE
-          </span>
-          {guide.tagline && <span style={{fontSize:"11px", fontStyle:"italic", opacity:0.8}}>{guide.tagline}</span>}
-          <span style={{fontSize:"13px", lineHeight:1.4}}>{guide.how}</span>
-        </div>
-      )}
-
-      {<>
-      {/* ═══ CARD HEADER — Vintage neon title + tier badge + meta pills ═══ */}
-      {/* Nascosto col biglietto stampato: il nome/costo/max sono in overlay sul ticket. */}
-      {!hasTicket && (
-      <div style={{
-        position: "relative",
-        paddingBottom: "8px", marginBottom: "8px",
-        borderBottom: `1px solid ${accent}33`,
-        background: `linear-gradient(180deg, ${accent}10 0%, transparent 100%)`,
-      }}>
-        {/* Sparkle for legendary */}
-        {tier >= 4 && (
-          <>
-            <div style={{
-              position: "absolute", top: "-4px", left: "8px",
-              fontSize: "11px", color: accent,
-              animation: "variantSparkle 2.4s ease-in-out infinite",
-            }}>✦</div>
-            <div style={{
-              position: "absolute", top: "-4px", right: "8px",
-              fontSize: "11px", color: accent,
-              animation: "variantSparkle 2.4s ease-in-out infinite",
-              animationDelay: "1.2s",
-            }}>✦</div>
-          </>
-        )}
-
-        {/* Tier badge */}
-        <div style={{
-          display: "inline-block",
-          background: accent, color: "#000",
-          padding: "2px 7px", fontSize: "10px", fontWeight: "bold",
-          letterSpacing: "2px", marginBottom: "4px",
-          boxShadow: `0 0 8px ${accent}aa`,
-        }}>
-          ★ {card.emoji || tierMeta.emoji} {tierMeta.label} ★
-        </div>
-
-        {/* Name */}
-        <div style={{
-          color: accent, fontWeight: "bold", fontSize: "17px",
-          letterSpacing: "2px", marginBottom: "4px",
-          textShadow: `0 0 10px ${accent}aa, 0 0 22px ${accent}44`,
-          fontFamily: FONT,
-        }}>
-          {card.name}
-        </div>
-
-        {/* Description */}
-        {card.desc && (
-          <div style={{
-            color: C.text, fontSize: "10px",
-            lineHeight: 1.4, marginBottom: "6px",
-            fontStyle: "italic",
-            padding: "0 8px",
-          }}>
-            {card.desc}
-          </div>
-        )}
-
-        {/* Cost / Max pills */}
-        <div style={{
-          display: "flex", justifyContent: "center", gap: "5px",
-          flexWrap: "wrap",
-        }}>
-          <span style={{
-            fontSize: "10px", color: C.gold, fontWeight: "bold",
-            background: `${C.gold}14`,
-            border: `1px solid ${C.gold}66`,
-            padding: "2px 7px", letterSpacing: "1px",
-          }}>COSTO €{card.cost}</span>
-          <span style={{
-            fontSize: "10px", color: C.green, fontWeight: "bold",
-            background: `${C.green}14`,
-            border: `1px solid ${C.green}66`,
-            padding: "2px 7px", letterSpacing: "1px",
-          }}>MAX €{card.maxPrize}</span>
-        </div>
+        {blockBanner}
       </div>
-      )}
 
-      {/* 🎲 DoppioOnulla banner — Vintage */}
-      {toSide(card.mechanic === "doppioOnulla" && (
-        <div style={{
-          position: "relative",
-          background: "#1a0018", border: `2px solid ${C.magenta}`,
-          padding: "10px 14px", marginBottom: "8px",
-          boxShadow: `0 0 14px ${C.magenta}55, inset 0 0 16px ${C.magenta}14`,
-          animation: ANIM.pulseAmbient,
-        }}>
-          {cornerBrackets(C.magenta, 10, 4, false)}
-          <div style={{
-            display: "inline-block",
-            background: C.magenta, color: "#000",
-            padding: "2px 8px", fontSize: "10px", fontWeight: "bold",
-            letterSpacing: "2px", marginBottom: "5px",
-            boxShadow: `0 0 8px ${C.magenta}aa`,
-          }}>
-            ★ 🎲 DOPPIO O NULLA ★
-          </div>
-          <div style={{color: C.text, fontSize: "10px", lineHeight: 1.5, marginBottom: lastWonPrize > 0 ? "4px" : 0}}>
-            {lastWonPrize > 0
-              ? `Gratta e raddoppia il tuo ultimo premio — fino a €${doppioStake}!`
-              : `Nessun premio da raddoppiare: in palio €${doppioStake}.`}
-          </div>
-          {lastWonPrize > 0 && (
-            <div style={{
-              display: "flex", justifyContent: "center", gap: "6px", flexWrap: "wrap",
-              fontSize: "10px", marginTop: "4px",
-            }}>
-              <span style={{color: C.dim, padding: "1px 6px"}}>€{lastWonPrize}</span>
-              <span style={{color: C.magenta}}>→</span>
-              <span style={{color: C.green, background: `${C.green}14`, border: `1px solid ${C.green}66`, padding: "1px 6px"}}>VINCI €{doppioPrize}</span>
-              <span style={{color: C.dim}}>/</span>
-              <span style={{color: C.red, background: `${C.red}14`, border: `1px solid ${C.red}66`, padding: "1px 6px"}}>PERDI €0</span>
-            </div>
-          )}
+      {/* ═══ SOTTO IL BIGLIETTO — a che punto sei e cosa puoi fare ═══ */}
+      <div className="st-dock">
+        <div className="st-progress">
+          <span className="k-spread"><span>{isRuota ? "Rulli fermati" : "Caselle grattate"} {scratched} / {totalCells}</span>
+            <span style={{ color: equippedGrattatore ? "#6fdccb" : "#ffcf38" }}>
+              {isRuota ? "Clicca un rullo per fermarlo" : equippedGrattatore ? "Gratti col grattatore: l'unghia è salva" : "Trascina per grattare"}</span></span>
+          <div className="k-meter"><span style={{ width: `${totalCells ? scratched / totalCells * 100 : 0}%` }} /></div>
         </div>
+        {!finished && !showNoWin && !askAboutRot && !winFound && <>
+          {canScratchAll && <KBtn kind="plain" size="small" onClick={scratchAll}>Gratta tutto</KBtn>}
+          {ahead && scratched < totalCells
+            ? <KBtn className="k-pop" onClick={() => { AudioEngine.click(); handleFinish(true); }}>Fermati e incassa</KBtn>
+            : (scratched > 0 || unbeatable) && <KBtn kind="dark" size="small" onClick={() => handleFinish(false)}>Lascia il biglietto</KBtn>}
+        </>}
+      </div>
+
+      {/* ═══ AVVISI NELLA COLONNA DI DESTRA ═══ */}
+      {toSide(reducedByRot && !equippedGrattatore && (
+        <div className="st-note is-bad"><b>Unghia marcia</b>Qualunque premio vale solo il 25%. Per vincere tutto usa un'altra unghia o un grattatore.</div>
       ))}
-
-      {toSide(card.malus && card.malus.type !== "nailBleed" && (
-        <div style={{
-          color: C.red, fontSize: "10px", marginBottom: "6px",
-          background: "#0a0004", border: `1px dashed ${C.red}66`,
-          padding: "3px 8px", display: "inline-block",
-          letterSpacing: "0.5px",
-        }}>
-          ⚠ {card.malus.desc}
-        </div>
-      ))}
-
-      {/* ⚠ Avviso unghia danneggiata — Vintage.
-          Solo "marcia" riduce il premio (25%): sanguinante fa male ma il
-          premio resta intero, quindi non genera più questo avviso. */}
-      {toSide(nailState === "marcia" && !finished && scratched === 0 && (() => {
-        const warnCol = C.red;
-        return (
-          <div style={{
-            position: "relative",
-            background: "#1a0000",
-            border: `2px solid ${warnCol}`,
-            padding: "10px 14px", marginBottom: "8px",
-            boxShadow: `0 0 16px ${warnCol}55, inset 0 0 16px ${warnCol}18`,
-            animation: ANIM.pulseActive,
-          }}>
-            {cornerBrackets(warnCol, 10, 4, false)}
-            <div style={{
-              display: "inline-block",
-              background: warnCol, color: "#000",
-              padding: "2px 8px", fontSize: "10px", fontWeight: "bold",
-              letterSpacing: "2px", marginBottom: "5px",
-              boxShadow: `0 0 8px ${warnCol}aa`,
-            }}>
-              ★ 🩸 UNGHIA MARCIA ★
-            </div>
-            <div style={{color: C.text, fontSize: "10px", lineHeight: 1.5}}>
-              Premi ridotti al <strong style={{color: C.gold}}>25%</strong> del valore nominale. Cambia unghia o curati prima.
-            </div>
-          </div>
-        );
-      })())}
-
-      {/* ⚡ Avviso GrattaMania — Vintage */}
       {toSide(grattaMania && !finished && (
-        <div style={{
-          position: "relative",
-          background: "#1a0011", border: `2px solid ${C.red}`,
-          padding: "10px 14px", marginBottom: "8px",
-          boxShadow: `0 0 16px ${C.red}55, inset 0 0 16px ${C.red}18`,
-        }}>
-          {cornerBrackets(C.red, 10, 4, false)}
-          <div style={{
-            display: "flex", alignItems: "center", gap: "8px",
-            justifyContent: "center", marginBottom: "4px",
-          }}>
-            <span style={{fontSize: "18px", animation: ANIM.pulseUrgent, filter: `drop-shadow(0 0 6px ${C.red})`}}>⚡</span>
-            <div style={{
-              display: "inline-block",
-              background: C.red, color: "#000",
-              padding: "2px 8px", fontSize: "10px", fontWeight: "bold",
-              letterSpacing: "2px",
-              boxShadow: `0 0 8px ${C.red}aa`,
-            }}>
-              ★ GRATTAMANIA ATTIVA ★
-            </div>
-          </div>
-          <div style={{color: C.text, fontSize: "10px", textAlign: "center"}}>
-            Premio <strong style={{color: C.gold}}>x2</strong> · ogni cella grattata logora <strong style={{color: C.red}}>un'unghia a caso</strong>
-          </div>
-        </div>
+        <div className="st-note is-bad"><b>GrattaMania</b>Premio doppio. Ma ogni casella consuma un'unghia a caso.</div>
       ))}
-
-      {/* ── Meccanica: Sette e Mezzo — pannello BANCO ── */}
-      {toSide(card.mechanic === "setteemezzo" && (
-        <div style={{
-          background:"#1a1400", border:`2px solid #ccaa00`,
-          borderRadius:"0", padding:"8px 12px", marginBottom:"8px",
-        }}>
-          <div style={{color:"#ccaa00", fontSize:"10px", letterSpacing:"2px", marginBottom:"6px"}}>🏦 IL BANCO</div>
-          <div style={{display:"flex", gap:"6px", justifyContent:"center", marginBottom:"6px"}}>
-            {card.bancoCards?.map((c,i) => (
-              <div key={i} style={{
-                position:"relative", width:"48px", height:"68px",
-                boxShadow:"2px 2px 0 #000",
-              }}>
-                {c.rank
-                  ? <PlayingCardFace rank={c.rank} suit={c.suit} isRed={c.isRed} />
-                  : <span style={{fontFamily:FONT, fontWeight:"bold", fontSize:"18px", color: c.isRed ? "#cc1111" : "#111", background:"#f5f0e0", display:"block", height:"100%", textAlign:"center", lineHeight:"68px"}}>{c.symbol}</span>}
-              </div>
-            ))}
-          </div>
-          <div style={{color:"#ccaa00", fontSize:"12px"}}>
-            Punteggio: <strong>{card.bancoTotal?.toFixed(1)}</strong>
-            <span style={{color:"#666", fontSize:"10px", marginLeft:"6px"}}>
-              (J/Q/K=½ · A=1 · 2-7=faccia)
-            </span>
-          </div>
-        </div>
+      {toSide(card.malus && card.malus.type !== "nailBleed" && !finished && (
+        <div className="st-note is-bad"><b>Se perdi</b>{ticketGuide(card).risk || card.malus.desc}</div>
       ))}
-      {/* ── Sette e Mezzo — punteggio live ── */}
-      {toSide(card.mechanic === "setteemezzo" && !finished && scratched > 0 && (
-        <div style={{
-          background:"#0d0a00", border:`2px solid ${busted ? C.red : runningSum > (card.bancoTotal||0) ? C.green : "#555"}`,
-          borderRadius:"0", padding:"6px 14px", marginBottom:"8px",
-          display:"flex", alignItems:"center", justifyContent:"center", gap:"12px",
-        }}>
-          <span style={{color:"#888", fontSize:"10px"}}>TUO PUNTEGGIO</span>
-          <span style={{
-            fontSize:"26px", fontWeight:"bold",
-            color: busted ? C.red : runningSum > 7 ? C.orange : runningSum > (card.bancoTotal||0) ? C.green : C.bright,
-            textShadow: runningSum > (card.bancoTotal||0) && !busted ? `0 0 10px ${C.green}` : "none",
-          }}>
-            {runningSum.toFixed(1)}
-          </span>
-          {busted && <span style={{color:C.red, fontWeight:"bold"}}>💥 SBALLATO!</span>}
-          {!busted && runningSum > (card.bancoTotal||0) && <span style={{color:C.green, fontSize:"11px"}}>✓ stai vincendo</span>}
-        </div>
-      ))}
-
-      {/* ── Trap hint ── */}
-      {toSide(card.mechanic === "trap" && !finished && (
-        <div style={{color:"#ff8800", fontSize:"10px", marginBottom:"4px", letterSpacing:"0.5px"}}>
-          🔥 Alcune celle nascondono trappole — ogni 🔥 grattata danneggia l'unghia!
-        </div>
-      ))}
-      {/* ── Jolly hint ── */}
-      {toSide(card.mechanic === "jolly" && !finished && (
-        <div style={{color:"#ccaa00", fontSize:"10px", marginBottom:"4px"}}>
-          ✨ C'è un JOLLY nascosto — vale qualsiasi simbolo!
-        </div>
-      ))}
-      {/* ── sum13 counter ── */}
-      {toSide(card.mechanic === "sum13" && !finished && (
-        <div style={{
-          display:"flex", alignItems:"center", justifyContent:"center", gap:"10px",
-          background:"#1a0000", border:`2px solid ${runningSum >= 12 ? "#ff4444" : runningSum >= 8 ? C.orange : "#444"}`,
-          borderRadius:"0", padding:"6px 16px", marginBottom:"8px",
-        }}>
-          <span style={{color:C.dim, fontSize:"10px", letterSpacing:"1px"}}>SOMMA</span>
-          <span style={{
-            fontSize:"30px", fontWeight:"bold", lineHeight:1,
-            color: busted ? C.red : runningSum >= 12 ? "#ff4444" : runningSum >= 9 ? C.orange : runningSum >= 5 ? C.gold : C.green,
-            textShadow: runningSum >= 10 ? `0 0 12px currentColor` : "none",
-            transition:"color 0.3s",
-          }}>{runningSum}</span>
-          <span style={{color:C.dim, fontSize:"16px"}}>/13</span>
-          {busted && <span style={{color:C.red, fontWeight:"bold", fontSize:"13px"}}>💥 BUST!</span>}
-          {runningSum === 13 && !busted && <span style={{color:C.green, fontSize:"13px"}}>🎯 TREDICI!</span>}
-        </div>
-      ))}
-      {/* ── collect accumulator ── */}
-      {toSide(card.mechanic === "collect" && !finished && (
-        <div style={{
-          background:"#141100", border:`2px solid ${hitStop ? C.red : collected >= 200 ? C.green : "#ccaa00"}`,
-          borderRadius:"0", padding:"8px 16px", marginBottom:"8px",
-          display:"flex", flexDirection:"column", alignItems:"center", gap:"6px",
-        }}>
-          <div style={{display:"flex", alignItems:"baseline", gap:"6px"}}>
-            <span style={{color:C.dim, fontSize:"10px"}}>ACCUMULATO</span>
-            <span style={{
-              fontSize:"26px", fontWeight:"bold",
-              color: hitStop ? C.red : collected >= 200 ? C.green : collected >= 100 ? C.gold : C.bright,
-              transition:"color 0.3s",
-            }}>€{collected}</span>
-            {collected >= 200 && !hitStop && <span style={{color:C.green, fontSize:"11px"}}>✓ obiettivo!</span>}
-          </div>
-          {hitStop && <div style={{color:C.red, fontWeight:"bold"}}>🛑 STOP! Perdi tutto!</div>}
-          {!hitStop && !winFound && collected > 0 && (
-            <Btn variant="gold" onClick={() => handleFinish(true)} style={{fontSize:"12px", padding:"5px 18px"}}>
-              💰 INCASSA ORA €{collected}
-            </Btn>
-          )}
-        </div>
-      ))}
-
-      {/* Grattatore indicator — Vintage tile */}
-      {!fit && toSide(equippedGrattatore && (
-        <div style={{
-          display: "inline-flex", alignItems: "center", gap: "8px",
-          background: "#001a22",
-          border: `2px solid ${C.cyan}88`,
-          boxShadow: `0 0 10px ${C.cyan}44, inset 0 0 12px ${C.cyan}14`,
-          padding: "4px 10px", marginBottom: "6px",
-        }}>
-          <span style={{
-            fontSize: "18px",
-            textShadow: `0 0 8px ${C.cyan}`,
-            filter: `drop-shadow(0 0 4px ${C.cyan}aa)`,
-          }}>
-            {GRATTATORE_DEFS[equippedGrattatore.id]?.emoji || "🔧"}
-          </span>
-          <span style={{
-            display: "inline-block",
-            background: C.cyan, color: "#000",
-            padding: "1px 6px", fontSize: "10px", fontWeight: "bold",
-            letterSpacing: "2px",
-            boxShadow: `0 0 6px ${C.cyan}88`,
-          }}>
-            ★ GRATTATORE ★
-          </span>
-          <span style={{color: C.bright, fontSize: "10px", fontWeight: "bold"}}>
-            {equippedGrattatore.name}
-          </span>
-          <span style={{
-            color: C.cyan, fontSize: "10px",
-            background: `${C.cyan}14`,
-            border: `1px solid ${C.cyan}66`,
-            padding: "1px 5px",
-          }}>
-            {equippedGrattatore.usesLeft} usi
-          </span>
-        </div>
-      ))}
-
-      {/* Grid — celle-argento (nel flusso classico; col biglietto stampato è in overlay) */}
-      {!hasTicket && playContent}
-
-      {/* Extra tiles */}
       {toSide(extraTiles.length > 0 && (
-        <div style={{display:"flex", gap:"6px", justifyContent:"center", margin:"4px 0 8px", flexWrap:"wrap"}}>
-          {extraTiles.map((tileItemId, ti) => {
-            const tileDef = ITEM_DEFS[tileItemId];
-            return (
-              <div key={ti}
-                onClick={() => onExtraTileUsed?.(tileItemId, ti)}
-                style={{
-                  // 52px stavano stretti al nome a 10px (prima era 7px): la
-                  // tessera cresce, l'etichetta resta leggibile.
-                  width:"64px", height:"64px",
-                  background:"#111",
-                  border:"2px solid #888",
-                  borderRadius:"0",
-                  display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center",
-                  cursor:"pointer", fontSize:"22px",
-                  transition:"border-color 0.15s",
-                }}
-                onMouseEnter={e => { e.currentTarget.style.borderColor = C.gold; }}
-                onMouseLeave={e => { e.currentTarget.style.borderColor = "#888"; }}
-                title={tileDef?.name || tileItemId}
-              >
-                {tileDef?.emoji || "❓"}
-                <span style={{fontSize:"10px", color:C.dim, marginTop:"2px"}}>{tileDef?.name?.slice(0,8)}</span>
-              </div>
-            );
-          })}
+        <div className="st-note"><b>Tessere extra</b>
+          <div className="k-row" style={{ gap: 8, marginTop: 6 }}>
+            {extraTiles.map((id, i) => {
+              const def = ITEM_DEFS[id];
+              return <KBtn key={i} size="small" onClick={() => onExtraTileUsed?.(id, i)}>{def?.emoji || "?"} {def?.name || id}</KBtn>;
+            })}
+          </div>
         </div>
       ))}
 
-      {/* Status — progress bar + hint */}
-      <div style={{margin: "6px auto 10px", maxWidth: "300px"}}>
-        <div style={{
-          display: "flex", justifyContent: "space-between", alignItems: "center",
-          fontSize: "10px", marginBottom: "3px", letterSpacing: "1px",
-        }}>
-          <span style={{color: C.dim}}>
-            GRATTATE <strong style={{color: C.bright}}>{scratched}</strong>/{totalCells}
-          </span>
-          {!equippedGrattatore
-            ? <span style={{color: C.orange}}>🖐 TRASCINA PER GRATTARE</span>
-            : <span style={{color: C.cyan}}>🛡️ UNGHIA PROTETTA</span>
-          }
-        </div>
-        <div style={{
-          height: "7px", background: "#0a0a14",
-          border: `1px solid ${accent}55`,
-          position: "relative", overflow: "hidden",
-          boxShadow: `inset 0 0 6px #00000088`,
-        }}>
-          <div style={{
-            width: `${totalCells > 0 ? (scratched / totalCells) * 100 : 0}%`,
-            height: "100%",
-            background: `linear-gradient(90deg, ${accent}77, ${accent}ee, ${accent}aa)`,
-            boxShadow: `0 0 10px ${accent}99, 0 0 4px ${accent}`,
-            transition: "width 0.25s cubic-bezier(0.4, 0, 0.2, 1)",
-            position: "relative", overflow: "hidden",
-          }}>
-            {scratched > 0 && scratched < totalCells && (
-              <div style={{
-                position:"absolute", inset:0,
-                background:"linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.32) 50%, transparent 100%)",
-                backgroundSize:"200% 100%",
-                animation:"goldSheen 1.4s linear infinite",
-              }}/>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {toOverlay(revealMsg && (
-        <div style={{color:C.cyan, fontSize:"12px", textAlign:"center", margin:"4px 0", fontWeight:"bold",
-          animation:ANIM.pulseOnce}}>{revealMsg}</div>
-      ))}
-
-      {/* Consiglio unghia sanguinante — MODAL centrato che blocca interazione */}
-      {!finished && !winFound && !nailAdviceDismissed && !showFirstWarning &&
-        (nailState === "marcia" || scratchedWhileMarcia.current) &&
-        Object.values(revealedCounts).some(v => v >= 2) && (
-        <div style={{
-          position:"fixed", inset:0, zIndex:9500,
-          background:"rgba(0,0,0,0.82)",
-          display:"flex", alignItems:"center", justifyContent:"center",
-          padding:"20px",
-          backdropFilter:"blur(2px)",
-        }}>
-          <div style={{
-            background:"#120000",
-            border:`2px solid ${C.red}`,
-            boxShadow:`0 0 40px ${C.red}66, inset 0 0 30px ${C.red}0a`,
-            padding:"24px 20px",
-            maxWidth:"360px", width:"100%",
-            animation:"dialogueIn 0.2s ease-out",
-          }}>
-            {/* Header */}
-            <div style={{
-              color:C.red, fontWeight:"bold", fontSize:"15px",
-              letterSpacing:"1px", marginBottom:"14px", textAlign:"center",
-              textShadow:`0 0 12px ${C.red}88`,
-              fontFamily:FONT,
-            }}>
-              🩸 Consiglio: abbandona ora!
-            </div>
-            {/* Corpo */}
-            <div style={{
-              color:C.text, fontSize:"12px", lineHeight:"1.7",
-              marginBottom:"18px", textAlign:"center",
-            }}>
-              L'unghia <span style={{color:C.red, fontWeight:"bold"}}>marcia</span> sporca la schedina:<br/>
-              vinci solo il <strong style={{color:C.red}}>25%</strong> del premio.<br/>
-              <br/>
-              Abbandona, curati con disinfettante o cambia unghia.<br/>
-              <span style={{color:C.dim, fontSize:"11px"}}>Continua solo se vuoi rischiare.</span>
-            </div>
-            {/* Bottoni */}
-            <div style={{display:"flex", flexDirection:"column", gap:"10px"}}>
-              <Btn variant="danger" onClick={() => handleFinish(false)}
-                style={{fontSize:"13px", padding:"12px", width:"100%", letterSpacing:"0.5px"}}>
-                ✗ Abbandona e cambia unghia
-              </Btn>
-              <Btn onClick={() => { onAdviceShown?.(); setNailAdviceDismissed(true); }}
-                style={{fontSize:"12px", padding:"10px", width:"100%", opacity:0.75, borderColor:"#333"}}>
-                ⚠️ Rischio lo stesso — continua
-              </Btn>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Gratta tutto */}
-      {!locked && !winFound && scratched < totalCells && !NO_MATCH_MECHANICS.has(card.mechanic) && (
-        <div style={{marginBottom:"6px"}}>
-          <Btn onClick={scratchAll} style={{fontSize:"11px", background:"#1a1a00", color:C.gold, borderColor:C.dim}}>
-            ⚡ Gratta Tutto in Una Volta
-          </Btn>
-        </div>
-      )}
-      </>}
-
-      {/* WIN FOUND - CLAIM BUTTON — Vintage */}
-      {toOverlay(winFound && !finished && (() => {
-        // Prima guardava solo "marcia": una vincita scontata per unghia
-        // sanguinante (-50%) veniva mostrata come una vincita pulita, senza
-        // il badge "VINCITA SPORCA" né lo strikethrough del prezzo pieno.
-        // winPrize < winPrizeFull è la condizione reale (vale per qualsiasi
-        // stato che scala il moltiplicatore: marcia, sanguinante, unghiaNera).
-        const nailCalc = nailPrizeBreakdown(winPrize, winPrizeFull);
-        const isDirty = !!nailCalc && !nailCalc.positive;
-        const isBoosted = !!nailCalc?.positive;
-        const borderCol = cancelled ? C.red : isDirty ? C.red : isBoosted ? C.pink : C.green;
-        const prizeCol  = cancelled ? C.red : isDirty ? C.orange : isBoosted ? C.pink : C.green;
-        const badgeLabel = cancelled ? "VINCITA ANNULLATA"
-          : isDirty ? "VINCITA SPORCA"
-          : isBoosted ? "VINCITA POTENZIATA"
-          : "VINCITA!";
-        return (
-          <div ref={winBoxRef} style={{
-            position: "relative",
-            background: isDirty ? "#1a0000" : cancelled ? "#1a0000" : "#001a0a",
-            border: `2px solid ${borderCol}`,
-            padding: "12px 14px", marginBottom: "8px",
-            boxShadow: `0 0 18px ${borderCol}66, inset 0 0 16px ${borderCol}18`,
-            // Sopra il biglietto (modalità tavolo) niente pulse di opacità (lo
-            // rendeva quasi trasparente): sfarfallio CRT, solo luminosità a scatti.
-            animation: fit ? "crtWinFlicker 1.6s steps(1) infinite" : ANIM.pulseActive,
-            textAlign: "center",
-          }}>
-            {cornerBrackets(borderCol, 10, 4, false)}
-            <div style={{
-              display: "inline-block",
-              background: borderCol, color: "#000",
-              padding: "3px 10px", fontSize: "10px", fontWeight: "bold",
-              letterSpacing: "3px", marginBottom: "8px",
-              boxShadow: `0 0 10px ${borderCol}aa`,
-            }}>
-              ★ {cancelled ? "💀" : isDirty ? "🩸" : "💰"} {badgeLabel} ★
-            </div>
-            {nailCalc && (
-              <div style={{color: nailCalc.color, fontSize: "11px", marginBottom: "7px", letterSpacing: "0.4px"}}>
-                {nailCalc.positive ? "✨ Grazie" : "🩸 Per colpa"} all'unghia <strong>{nailCalc.label}</strong>: premio €{nailCalc.fullPrize} × {nailCalc.percent}% → <strong>€{nailCalc.prize}</strong>
-              </div>
-            )}
-            <div style={{color: prizeCol, fontSize:"20px", fontWeight:"bold", marginBottom:"6px",
-              textShadow: cancelled ? "none" : `0 0 15px ${prizeCol}`,
-              letterSpacing: "1px",
-              fontFamily: FONT,
-            }}>
-              {(() => {
-                if (cancelled) return "€0";
-                if (nailCalc) return <span><span style={{textDecoration:"line-through", color:C.dim, fontSize:"15px"}}>€{winPrizeFull}</span>{" → "}{nailCalc.positive ? "✨" : "🩸"} €{winPrize}</span>;
-                const eff = equippedGrattatore?.effect;
-                const base = eff === "doublePrize" ? Math.round(winPrize / 2)
-                  : eff === "quadPrize" ? Math.round(winPrize / 4)
-                  : eff === "x5teleport" ? Math.round(winPrize / 5)
-                  : eff === "bonusChance" ? Math.round(winPrize / (1 + (equippedGrattatore.value || 0.1)))
-                  : winPrize;
-                const showBase = equippedGrattatore && base !== winPrize;
-                const displayP = showBase ? base : winPrize;
-                if (card.mechanic === "sum13") return `🎯 TREDICI ESATTO! €${displayP}`;
-                if (card.mechanic === "collect") return `💰 TUTTO ACCUMULATO: €${displayP}!`;
-                if (card.mechanic === "setteemezzo") return `🃏 BANCO BATTUTO! €${displayP}`;
-                return `€${displayP}`;
-              })()}
-            </div>
-            {equippedGrattatore && !cancelled && winPrize > 0 && (() => {
-              const eff = equippedGrattatore.effect;
-              const basePrize = eff === "doublePrize" ? Math.round(winPrize / 2)
-                : eff === "quadPrize" ? Math.round(winPrize / 4)
-                : eff === "x5teleport" ? Math.round(winPrize / 5)
-                : eff === "bonusChance" ? Math.round(winPrize / (1 + (equippedGrattatore.value || 0.1)))
-                : null;
-              if (basePrize === null || basePrize === winPrize) return null;
-              return (
-                <div style={{color:C.cyan, fontSize:"11px", marginBottom:"6px"}}>
-                  {equippedGrattatore.emoji} {equippedGrattatore.name}: €{basePrize} → €{winPrize}
-                  {eff === "doublePrize" && " (x2!)"}
-                  {eff === "quadPrize" && " (x4!)"}
-                  {eff === "bonusChance" && ` (+${Math.round((equippedGrattatore.value || 0.1) * 100)}%)`}
-                  {eff === "x5teleport" && " (x5!)"}
-                </div>
-              );
-            })()}
-            <div style={{display:"flex", justifyContent:"center", gap:"8px"}}>
-              <Btn variant={isDirty ? "danger" : "gold"} onClick={() => handleFinish(true)} style={{fontSize:"14px"}}>
-                {finalIntroTicket ? `CONTINUA AI PREMI →` : cancelled ? "Chiudi" : nailCalc ? `${nailCalc.positive ? "✨" : "🩸"} RITIRA €${winPrize} (${nailCalc.percent}% di €${winPrizeFull})` : card.mechanic === "collect" ? `✓ CONFERMA €${winPrize}` : `✓ RITIRA €${winPrize}`}
-              </Btn>
-              {!cancelled && scratched < totalCells && !locked && (
-                <span style={{color:C.dim, fontSize:"11px", alignSelf:"center"}}>o continua a grattare →</span>
-              )}
-            </div>
-          </div>
-        );
-      })())}
-
-      {/* 🩸 Promemoria persistente unghia danneggiata — resta visibile anche dopo
-          la prima grattata, proprio quando compaiono i bottoni di decisione
-          (prima spariva subito dopo scratched===0, nascondendo lo sconto nel
-          momento in cui l'unico dato mostrato era il RITIRA/INCASSA).
-          Solo "marcia" riduce il premio: sanguinante non lo tocca più. */}
-      {!finished && scratched > 0
-        && (nailState === "marcia" || scratchedWhileMarcia.current) && (() => {
-        const warnCol = C.red;
-        return (
-          <div style={{
-            display: "flex", alignItems: "center", justifyContent: "center", gap: "6px",
-            color: warnCol, fontSize: "10px", fontWeight: "bold",
-            background: `${warnCol}14`, border: `1px solid ${warnCol}66`,
-            padding: "3px 10px", marginBottom: "8px", letterSpacing: "0.3px",
-          }}>
-            🩸 Premio ridotto al 25%
-          </div>
-        );
-      })()}
-
-      {/* NOT YET WON - abandon (o INCASSA per setteemezzo quando stai vincendo) */}
-      {!winFound && !finished && !showNoWin && scratched > 0
-        && !(
-          !nailAdviceDismissed && !showFirstWarning
-          && (nailState === "marcia" || scratchedWhileMarcia.current)
-          && Object.values(revealedCounts).some(v => v >= 2)
-        ) && (
-        <div style={{display:"flex", justifyContent:"center", gap:"8px"}}>
-          {card.mechanic === "setteemezzo" && !busted
-            && scratched < totalCells
-            && runningSum > (card.bancoTotal||0) && runningSum <= 7.5 ? (
-            <button
-              onClick={() => { AudioEngine.click(); handleFinish(true); }}
-              style={{
-                background: C.green,
-                color: "#000",
-                border: `2px solid ${C.green}`,
-                padding: "10px 22px",
-                fontFamily: "inherit",
-                fontSize: "14px",
-                fontWeight: "bold",
-                letterSpacing: "1.5px",
-                textTransform: "uppercase",
-                cursor: "pointer",
-                boxShadow: `0 0 18px ${C.green}99, 0 0 36px ${C.green}44`,
-                animation: ANIM.pulseActive,
-              }}
-              onMouseEnter={e => {
-                e.currentTarget.style.boxShadow = `0 0 24px ${C.green}, 0 0 48px ${C.green}77`;
-                e.currentTarget.style.transform = "scale(1.03)";
-              }}
-              onMouseLeave={e => {
-                e.currentTarget.style.boxShadow = `0 0 18px ${C.green}99, 0 0 36px ${C.green}44`;
-                e.currentTarget.style.transform = "scale(1)";
-              }}
-            >
-              ✓ INCASSA LA VINCITA — {runningSum.toFixed(1)} vs {card.bancoTotal?.toFixed(1)}
-            </button>
-          ) : (
-            <Btn variant="danger" onClick={() => handleFinish(false)} style={{fontSize:"11px"}}>
-              ✗ Abbandona
-            </Btn>
-          )}
-        </div>
-      )}
-
-      {/* QUASI-VINCITA */}
+      {/* ═══ ESITI, POSATI SUL BIGLIETTO ═══ */}
+      {toOverlay(revealMsg && <div className="st-toast k-pop">{revealMsg}</div>)}
       {toOverlay(nearWin && !winFound && !finished && !showNoWin && (
-        <div style={{
-          marginTop:"8px", padding:"8px 12px", borderRadius:"0",
-          border:`1px solid ${C.gold}88`, background:"#1a1200",
-          textAlign:"center",
-          animation:ANIM.pulseUrgent,
-          boxShadow:`0 0 18px ${C.gold}aa, 0 0 44px ${C.gold}44, inset 0 0 12px ${C.gold}22`,
-        }}>
-          <span style={{color:C.gold, fontSize:"13px", fontWeight:"bold", textShadow:`0 0 6px ${C.gold}88`}}>
-            ✨ QUASI VINCITA! Manca solo 1 simbolo! ✨
-          </span>
-        </div>
+        <div className="st-toast k-pop">Ne manca uno solo!</div>
       ))}
-
-      {/* NO WIN — Vintage */}
-      {toOverlay(showNoWin && !finished && (
-        <NoWinPanel
-          reason={finalIntroTicket
-            ? `${lossReason()} Hai completato i tre biglietti: continua per scegliere quale premio intascare.`
-            : lossReason()}
-          onOk={() => handleFinish(false)}
-          okLabel={finalIntroTicket ? "CONTINUA AI PREMI →" : "OK →"}
-          prominent={finalIntroTicket}
-        />
-      ))}
-
-      {/* FINISHED RESULT — Vintage hero */}
-      {toOverlay(finished && (() => {
-        const didWin = winFound && !cancelled;
-        const resultCol = didWin ? C.green : C.red;
-        const label = didWin ? `HAI VINTO €${winPrize}!`
-          : winFound && cancelled ? "VINCITA ANNULLATA DALL'UNGHIA"
-          : scratched >= totalCells ? "NIENTE… PROSSIMA VOLTA!"
-          : "BIGLIETTO ABBANDONATO";
+      {toOverlay(winFound && !finished && (() => {
+        // winPrize < winPrizeFull è la condizione vera: vale per ogni unghia che
+        // taglia il premio, non solo per la marcia.
+        const nailCalc = nailPrizeBreakdown(winPrize, winPrizeFull);
+        const eff = equippedGrattatore?.effect;
+        const toolMult = { doublePrize: 2, quadPrize: 4, x5teleport: 5, bonusChance: 1 + (equippedGrattatore?.value || 0.1) }[eff];
+        const lines = [
+          card.mechanic === "sum13" && "Tredici esatto.",
+          isSette && "Banco battuto.",
+          nailCalc && `Unghia ${nailCalc.label}: ${nailCalc.positive ? "premio aumentato" : "premio tagliato"}, €${nailCalc.fullPrize} × ${nailCalc.percent}%.`,
+          toolMult && !cancelled && `${equippedGrattatore.name}: premio × ${eff === "bonusChance" ? toolMult.toFixed(1) : toolMult}.`,
+        ].filter(Boolean);
         return (
-          <div style={{marginTop: "8px", textAlign: "center"}}>
-            <div style={{
-              display: "inline-block",
-              background: resultCol, color: "#000",
-              padding: "4px 14px", fontSize: "11px", fontWeight: "bold",
-              letterSpacing: "3px",
-              boxShadow: `0 0 14px ${resultCol}aa`,
-              textShadow: "none",
-            }}>
-              ★ {didWin ? "🎉" : "💀"} {label} ★
-            </div>
+          <div ref={winBoxRef}>
+            <WinPanel cancelled={cancelled} amountLabel={cancelled ? "€0" : `€${winPrize}`}
+              detail={cancelled ? "L'unghia ha rovinato il biglietto: vincita annullata." : lines.join(" ")}
+              onOk={() => handleFinish(true)}
+              okLabel={finalIntroTicket ? "Vai ai premi" : cancelled ? "Chiudi" : `Ritira €${winPrize}`}
+              aside={!cancelled && scratched < totalCells && !locked ? "o continua a grattare" : null} />
           </div>
         );
       })())}
-      </DockTag>
+      {toOverlay(showNoWin && !finished && (
+        <NoWinPanel onOk={() => handleFinish(false)} okLabel={finalIntroTicket ? "Vai ai premi" : "Avanti"}
+          reason={finalIntroTicket ? `${lossReason()} Hai finito i tre biglietti: ora scegli quale premio tenere.` : lossReason()} />
+      ))}
+      {toOverlay(finished && (
+        <div className="st-toast k-pop">{winFound && !cancelled ? `Hai vinto €${winPrize}!` : winFound ? "Vincita annullata" : scratched >= totalCells ? "Niente, prossima volta" : "Biglietto lasciato"}</div>
+      ))}
+
+      {askAboutRot && (
+        <KWindow label="Occhio" title="Stai grattando con un'unghia marcia" width={600} z={9500}
+          footer={<>
+            <KBtn kind="plain" onClick={() => { onAdviceShown?.(); setNailAdviceDismissed(true); }}>Continua lo stesso</KBtn>
+            <KBtn kind="red" onClick={() => handleFinish(false)}>Lascia il biglietto</KBtn>
+          </>}>
+          <p style={{ margin: 0, fontSize: 20, lineHeight: 1.35 }}>Se vinci, prendi solo il 25% del premio. Puoi lasciare questo biglietto e grattare il prossimo con un'unghia messa meglio.</p>
+        </KWindow>
+      )}
     </div>
   );
 }

@@ -1,22 +1,21 @@
 import { useEffect, useRef } from "react";
 import { FONT } from "../../data/theme.js";
-import { CARD_TYPES, ticketGuide } from "../../data/cards.js";
-import { TABLE_BG, MAT_STYLE, Dossier, RightRail, TableTopBar } from "../scratch/ScratchTable.jsx";
-import { TICKET_LAYOUT, TICKET_LAYOUT_FALLBACK } from "../../data/ticketLayout.js";
+import { CARD_TYPES } from "../../data/cards.js";
+import { RuleRail, RightRail, TableTopBar } from "../scratch/ScratchTable.jsx";
+import { TICKET_LAYOUT, TICKET_LAYOUT_FALLBACK, inset } from "../../data/ticketLayout.js";
 import { paintFoil } from "../scratch/foil.js";
 import { TicketHeader, ticketLight } from "../TicketHeader.jsx";
 import { WinPanel, NoWinPanel } from "../scratch/OutcomePanel.jsx";
+import { KBtn } from "../kit/Kit.jsx";
 import { AudioEngine, ParticleSystem } from "../../audio.js";
 
-// ─── MINIGIOCHI SUL TAVOLO DELLA GRATTATA (desktop) ─────────────
-// Labirinto, Gratta & Combina e Mappa del Tesoro stanno sullo STESSO tavolo
-// dei grattini: barra in alto (biglietto, unghie, soldi), dossier a sinistra,
-// grattatori e scontrino a destra, il biglietto illustrato sul tappetino con
-// nome/costo/max nel cartiglio e la striscia "Come si vince" sotto. Le
-// caselle si grattano davvero (strato argentato su canvas), non basta un clic.
+// ─── MINIGIOCHI SUL TAVOLO DELLA GRATTATA ───────────────────────
+// Labirinto, Gratta & Combina e Mappa del Tesoro: stesso tavolo dei grattini.
+// Regole a sinistra, contatori sopra il biglietto, azioni sotto. Le caselle si
+// grattano davvero (strato argentato su canvas).
 // Solo presentazione: stato e regole restano in scratchlite.
 
-const INK = "#153f42", CREAM = "#fff3c4", EDGE = "#d9c27a", SHADOW = "#3a1f0f", RED = "#a3161d";
+const INK = "#161d38", EDGE = "#c9b27c";
 
 // Strato argentato da grattare. Quando è scoperto il 35% la casella si apre
 // (come ScratchCell): onReveal decide cosa succede.
@@ -65,7 +64,7 @@ export function CoverCell({ revealed, onClick, children, mark = null, disabled =
   return (
     <div role={scratchable ? "button" : undefined} aria-label={label} style={{
       position: "relative", width: "100%", height: "100%", minWidth: 0, minHeight: 0, fontFamily: FONT,
-      background: "#fffbe6", boxShadow: mark ? `inset 0 0 0 3px ${mark}` : `inset 0 0 0 1px ${EDGE}`,
+      background: "#fffbe6", boxShadow: mark ? `inset 0 0 0 5px ${mark}` : `inset 0 0 0 1px ${EDGE}`,
       display: "flex", alignItems: "center", justifyContent: "center", fontSize: "15cqh", color: INK, overflow: "hidden",
     }}>
       {revealed && children}
@@ -92,88 +91,46 @@ export function MazeGlyph({ ch, color }) {
   );
 }
 
-function ActionButton({ label, onClick, kind = "secondary", disabled = false }) {
-  const primary = kind === "primary", danger = kind === "danger";
-  return (
-    <button type="button" onClick={disabled ? undefined : onClick} disabled={disabled} style={{
-      height: "40px", padding: "0 16px", border: "none", fontFamily: FONT, fontSize: "13px", letterSpacing: "2px",
-      cursor: disabled ? "default" : "pointer", opacity: disabled ? 0.45 : 1,
-      color: primary ? CREAM : danger ? RED : INK,
-      background: primary ? INK : CREAM,
-      boxShadow: primary ? `3px 3px 0 ${SHADOW}` : `inset 0 0 0 2px ${danger ? RED : INK}, 3px 3px 0 ${SHADOW}`,
-    }}>{label}</button>
-  );
-}
-
-// frame = { player, gameStats, biome, log, onEquipGrattatore } per il contorno del tavolo.
-export function MinigameTable({ ticketId, accent, status, hint, children, actions = [], result = null, onContinue, frame }) {
+// frame = { player, log, onEquipGrattatore } per il contorno del tavolo.
+export function MinigameTable({ ticketId, status, hint, children, actions = [], result = null, onContinue, frame }) {
   const card = CARD_TYPES.find(t => t.id === ticketId) || { id: ticketId, name: ticketId, cost: 0, maxPrize: 0 };
-  const guide = ticketGuide(card);
   const lay = TICKET_LAYOUT[ticketId] || TICKET_LAYOUT_FALLBACK;
-  const box = (z) => ({ position: "absolute", top: `${z.top}%`, left: `${z.left}%`, right: `${z.right}%`, bottom: `${z.bottom}%` });
-  const { player, gameStats, biome, log, onEquipGrattatore } = frame;
+  const { player, log, onEquipGrattatore } = frame;
 
   return (
-    <div style={{ position: "fixed", inset: 0, zIndex: 9000, background: "#2a170c", display: "flex", flexDirection: "column", overflow: "hidden", fontFamily: FONT }}>
-      {/* ── barra in alto, come la grattata ── */}
-      <div style={{ flexShrink: 0, padding: "10px 14px", background: "#2a170c", borderBottom: "2px solid #e9c46a", display: "flex", alignItems: "center" }}>
-        <TableTopBar card={card} nails={player.nails} activeNail={player.activeNail} money={player.money} />
-      </div>
-
-      <div style={{ flex: 1, minHeight: 0, padding: "8px", background: TABLE_BG, display: "flex", gap: "14px" }}>
-        <Dossier biome={biome} player={player} gameStats={gameStats} />
-
-        {/* ── il tappetino ── */}
-        <div style={{ flex: "1 1 auto", minWidth: 0, minHeight: 0, padding: "16px", ...MAT_STYLE, display: "flex", flexDirection: "column", gap: "8px" }}>
-          <div style={{ flex: 1, minHeight: 0, width: "100%", containerType: "size", display: "flex", alignItems: "center", justifyContent: "center" }}>
-            <article className="ticket97" {...ticketLight} aria-label={card.name} style={{
-              position: "relative", width: "min(100cqw, 100cqh * 4 / 3)", aspectRatio: "4 / 3",
-            }}>
+    <div style={{ position: "fixed", inset: 0, zIndex: 9000, display: "flex", flexDirection: "column", overflow: "hidden", fontFamily: FONT }}>
+      <TableTopBar title={card.name} nails={player.nails} activeNail={player.activeNail} money={player.money} />
+      <div className="st-table">
+        <RuleRail card={card} player={player} />
+        <div className="st-center"><div className="st-play">
+          <div className="st-strip">
+            {status.map(([k, v]) => <span key={k} style={{ display: "inline-flex", alignItems: "center", gap: 10, marginRight: 14 }}>
+              {k}<b key={v} className="k-pop" style={{ fontSize: 34 }}>{v}</b></span>)}
+            <span className="st-say" style={{ textAlign: "right", paddingRight: 12 }}>{result ? "" : hint}</span>
+          </div>
+          <div className="st-stage">
+            {result && (
+              <div className="st-outcome">
+                {result.kind === "win"
+                  ? <WinPanel amountLabel={result.amount ? `€${result.amount}` : "€0"} detail={result.detail} onOk={onContinue} okLabel={result.amount ? `Ritira €${result.amount}` : "Avanti"} />
+                  : <NoWinPanel reason={result.detail} onOk={onContinue} />}
+              </div>
+            )}
+            <article className="ticket97 st-ticket" {...ticketLight} aria-label={card.name}>
               <TicketHeader card={card} layout={lay} />
-              <div style={{ ...box(lay.play), containerType: "size" }}>
+              <div style={{ position: "absolute", inset: inset(lay.play), containerType: "size" }}>
                 <div style={{ width: "100%", height: "100%", boxSizing: "border-box", padding: "2.5cqh 1.5cqw", display: "flex", alignItems: "stretch", justifyContent: "center" }}>
                   {children}
                 </div>
               </div>
-              {/* esito: la stessa fascia dei grattini normali */}
-              {result && (
-                <div style={{ position: "absolute", left: "50%", bottom: "4%", transform: "translateX(-50%)", width: "min(92%, 640px)", zIndex: 30 }}>
-                  {result.kind === "win"
-                    ? <WinPanel amountLabel={result.title} detail={result.detail} onOk={onContinue} okLabel={result.amount ? `✓ RITIRA €${result.amount}` : "✓ OK"} />
-                    : <NoWinPanel reason={`${result.title} ${result.detail}`} onOk={onContinue} />}
-                </div>
-              )}
             </article>
           </div>
-
-          {/* ── come si vince: la stessa striscia dei grattini ── */}
-          <div style={{
-            width: "min(100%, 900px)", margin: "0 auto", boxSizing: "border-box", flexShrink: 0,
-            display: "grid", gridTemplateColumns: "auto minmax(0,1fr)", gap: "4px 12px", alignItems: "baseline",
-            padding: "8px 12px", background: CREAM, color: INK, border: "2px solid #ead56b", outline: "1px solid #6f1d24", outlineOffset: "-5px",
-          }}>
-            <span style={{ gridRow: "span 2", alignSelf: "center", fontSize: "11px", fontWeight: "bold", letterSpacing: "1.5px",
-              background: INK, color: CREAM, padding: "4px 6px", lineHeight: 1.2, textAlign: "center" }}>COME<br />SI VINCE</span>
-            {guide.tagline && <span style={{ fontSize: "11px", fontStyle: "italic", opacity: 0.8 }}>{guide.tagline}</span>}
-            <span style={{ fontSize: "13px", lineHeight: 1.4 }}>{guide.how}</span>
+          <div className="st-dock" style={{ justifyContent: "center" }}>
+            {!result && actions.filter(Boolean).map(({ label, kind, ...a }) => (
+              <KBtn key={label} kind={kind === "primary" ? "" : kind === "danger" ? "red" : "dark"} {...a}>{label}</KBtn>
+            ))}
           </div>
-
-          {/* ── stato + azioni (a gioco finito parla la fascia di esito) ── */}
-          <div style={{ width: "min(100%, 900px)", margin: "0 auto", minHeight: "40px", flexShrink: 0, display: "flex", gap: "8px", alignItems: "center", flexWrap: "wrap" }}>
-            {!result && <>
-              {status.map(([k, v, strong]) => (
-                <span key={k} style={{ fontSize: "12px", padding: "6px 10px", background: strong ? accent : CREAM,
-                  color: strong ? CREAM : INK, boxShadow: `3px 3px 0 ${SHADOW}` }}>
-                  {k} <b style={{ fontWeight: "normal", fontSize: "14px" }}>{v}</b>
-                </span>
-              ))}
-              {hint && <span style={{ fontSize: "12px", color: CREAM, marginLeft: "6px" }}>✋ {hint}</span>}
-              <span style={{ flex: 1 }} />
-              {actions.filter(Boolean).map(a => <ActionButton key={a.label} {...a} />)}
-            </>}
-          </div>
-        </div>
-
+        </div></div>
         <RightRail player={player} onEquipGrattatore={onEquipGrattatore} log={log} setGameHost={null} />
       </div>
     </div>

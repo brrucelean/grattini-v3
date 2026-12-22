@@ -15,45 +15,45 @@ const HEAL_ONE_STEP = { marcia: "sanguinante", sanguinante: "graffiata", graffia
 // copia uguale nello zaino, se c'era).
 const NAIL_ITEMS = {
   cerotto: {
-    modalDesc: "Cura un'unghia di 1 stato",
-    none: "Nessuna unghia da curare col cerotto.",
+    modalDesc: "L'unghia sale di 1 stato, fino a Sana.",
+    none: "Nessuna unghia da curare.",
     canUse: n => !!HEAL_ONE_STEP[n.state],
     apply: n => ({...n, state: HEAL_ONE_STEP[n.state], scratchCount: 0}),
-    result: (i, before, after) => `Unghia ${i+1}: ${stateLabel(before.state)} → ${stateLabel(after.state)}`,
-    log: i => [`🩹 Cerotto applicato su unghia ${i+1}!`, C.green],
+    result: (i, before, after) => `Da ${stateLabel(before.state)} a ${stateLabel(after.state)}.`,
+    log: i => [`Cerotto sull'unghia ${i+1}.`, C.green],
   },
   disinfettante: {
-    modalDesc: "Cura un'unghia di 2 stati",
-    none: "Nessuna unghia da curare col disinfettante.",
+    modalDesc: "L'unghia sale di 2 stati, fino a Sana.",
+    none: "Nessuna unghia da curare.",
     canUse: n => !!HEAL_ONE_STEP[n.state],
     apply: n => ({...n, state: NAIL_ORDER[Math.min(NAIL_ORDER.indexOf(n.state) + 2, NAIL_ORDER.indexOf("sana"))], scratchCount: 0}),
-    result: (i, before, after) => `Unghia ${i+1}: ${stateLabel(before.state)} → ${stateLabel(after.state)}!`,
-    log: i => [`💧 Disinfettante su unghia ${i+1}! Curata di 2 stati!`, C.green],
+    result: (i, before, after) => `Da ${stateLabel(before.state)} a ${stateLabel(after.state)}.`,
+    log: i => [`Disinfettante sull'unghia ${i+1}.`, C.green],
   },
   sieroRicrescita: {
-    modalDesc: "Ricresce un'unghia morta → Sana",
-    none: "Nessuna unghia morta da ricrescere.",
+    modalDesc: "Un'unghia Morta torna Sana.",
+    none: "Non hai unghie morte.",
     canUse: n => n.state === "morta",
     apply: n => ({...n, state: "sana", scratchCount: 0}),
-    result: i => `Unghia ${i+1}: MORTA → Sana! Rinata!`,
-    log: i => [`💉 Siero Ricrescita su unghia ${i+1}! Rinasce!`, C.magenta],
+    result: i => "È ricresciuta: di nuovo Sana.",
+    log: i => [`Siero sull'unghia ${i+1}: è di nuovo Sana.`, C.magenta],
   },
   cremaRinforzante: {
-    modalDesc: "+3 HP bianco: assorbe 3 danni",
-    none: "Nessuna unghia viva su cui applicare la crema.",
+    modalDesc: "L'unghia ignora i prossimi 3 danni.",
+    none: "Non hai unghie vive.",
     canUse: n => n.state !== "morta",
     apply: n => ({...n, cremaHP: (n.cremaHP || 0) + 3}),
-    result: i => `Unghia ${i+1}: +3 HP bianco!`,
-    log: i => [`🧴 Crema Rinforzante su unghia ${i+1}! +3 HP bianco!`, C.green],
+    result: i => "Ignora i prossimi 3 danni.",
+    log: i => [`Crema sull'unghia ${i+1}: ignora 3 danni.`, C.green],
   },
   smalto: {
-    modalDesc: "Protegge per 3 danni + rende KAWAII ✨",
-    none: "Nessuna unghia disponibile per lo smalto!",
+    modalDesc: "L'unghia diventa Kawaii, premi doppi, e ignora i prossimi 3 danni.",
+    none: "Le unghie vive hanno già lo smalto.",
     canUse: n => n.state !== "morta" && !(n.smalto > 0),
     // Piede e Pollice Verde valgono più di Kawaii: prendono lo smalto e basta
     apply: n => ({...n, smalto: 3, state: healNail(n.state, "kawaii"), scratchCount: 0}),
-    result: i => `Unghia ${i+1}: ✨ KAWAII ✨ + protetta 3 danni!`,
-    log: i => [`💅 Smalto su unghia ${i+1}! ✨KAWAII✨ + protetta 3 danni!`, C.pink],
+    result: i => "È Kawaii e ignora i prossimi 3 danni.",
+    log: i => [`Smalto sull'unghia ${i+1}: ignora 3 danni.`, C.pink],
   },
 };
 
@@ -107,14 +107,14 @@ export function useItemHandlers({ player, updatePlayer, addLog }) {
     if (grDef) {
       // Grattatori → inventario grattatori
       updatePlayer(p => ({...p, grattatori: [...(p.grattatori||[]), makeGrattatore(itemId)]}));
-      setItemFoundModal({ emoji: grDef.emoji, name: grDef.name, desc: grDef.desc, subtitle: "TROVATO NEL GRATTINO!" });
+      setItemFoundModal({ emoji: grDef.emoji, name: grDef.name, desc: grDef.desc, subtitle: "Dentro al biglietto" });
     } else if (NAIL_ITEMS[itemId]) {
       // Oggetti per-unghia → scelta dell'unghia (o zaino)
       openNailPicker(itemId, false);
     } else if (itemDef) {
       // Oggetti globali (cappello, sigarette, etc.) → zaino
       updatePlayer(p => p.items.length >= MAX_ITEMS ? p : ({...p, items: [...p.items, itemId]}));
-      setItemFoundModal({ emoji: itemDef.emoji, name: itemDef.name, desc: itemDef.desc, subtitle: "TROVATO NEL GRATTINO!" });
+      setItemFoundModal({ emoji: itemDef.emoji, name: itemDef.name, desc: itemDef.desc, subtitle: "Dentro al biglietto" });
     }
   };
 
@@ -146,15 +146,15 @@ export function useItemHandlers({ player, updatePlayer, addLog }) {
       };
     });
     addLog(isCanna
-      ? `🌿 Tiri una canna... +${fortBonus} Fortuna per ${fortTurns} turni. Tra ${tickCount} grattate: 🌿 POLLICE VERDE.`
-      : `🚬 Una fumata veloce. +${fortBonus} Fortuna per ${fortTurns} turni. Tra ${tickCount} grattate: 🖤 UNGHIA NERA.`,
+      ? `Fumi: +${fortBonus} Fortuna per ${fortTurns} tappe. Tra ${tickCount} biglietti: Pollice Verde.`
+      : `Fumi: +${fortBonus} Fortuna per ${fortTurns} tappe. Tra ${tickCount} biglietti: unghia Nera.`,
       C.green);
   }, [updatePlayer, addLog]);
 
   const handleSaveSmoke = useCallback((itemType) => {
     setSmokeChoiceModal(null);
     updatePlayer(p => p.items.length >= MAX_ITEMS ? p : ({...p, items: [...p.items, itemType]}));
-    addLog(itemType === "sigarettaErba" ? "🌿 Canna conservata nello zaino." : "🚬 Sigaretta conservata nello zaino.", C.dim);
+    addLog(itemType === "sigarettaErba" ? "Sigaretta con erba: nello zaino." : "Sigaretta: nello zaino.", C.dim);
   }, [updatePlayer, addLog]);
 
   const handleUseItem = (itemIdx) => {
@@ -181,27 +181,27 @@ export function useItemHandlers({ player, updatePlayer, addLog }) {
         updatePlayer(p => ({...p, cappelloSbirroWorn: nowWorn}));
         addLog(
           nowWorn
-            ? "🎩 Cappello Sbirro INDOSSATO! Funziona 1 volta col poliziotto, poi si consuma!"
-            : "🎩 Cappello Sbirro TOLTO. Sei di nuovo un civile qualunque.",
+            ? "Cappello Sbirro in testa: ti salva una volta, ma attira guai."
+            : "Cappello Sbirro tolto.",
           nowWorn ? C.gold : C.dim
         );
         break;
       }
       case "clipVirale": {
         if (player.clipViraleActive) {
-          addLog("🎬 Clip Virale già attiva!", C.dim);
+          addLog("La Clip Virale è già attiva.", C.dim);
         } else {
           updatePlayer(p => ({...p, clipViraleActive: true}));
           used = true;
-          addLog("🎬 CLIP VIRALE ATTIVATA! La prossima vincita sarà RIPRESA e x2!", C.gold);
-          setStampOverlay({ text:"● R E C", color:C.red });
+          addLog("Clip Virale: la prossima vincita vale il doppio.", C.gold);
+          setStampOverlay({ text:"● REC", color:C.red });
           setTimeout(() => setStampOverlay(null), 1500);
         }
         break;
       }
       case "timbroVincente": {
         if (player.scratchCards.length === 0) {
-          addLog("🏆 Non hai grattini da timbrare!", C.dim);
+          addLog("Non hai biglietti da timbrare.", C.dim);
         } else {
           // Rigenerate come vincenti: cambiare solo isWinner/prize lasciava le
           // celle perdenti, e la vista paga solo le combinazioni che si vedono.
@@ -217,8 +217,8 @@ export function useItemHandlers({ player, updatePlayer, addLog }) {
             }),
           }));
           used = true;
-          addLog(`🏆 TIMBRO VINCENTE! Tutti i ${player.scratchCards.length} grattini sono ora VINCENTI!`, C.gold);
-          setStampOverlay({ text:"🏆 W I N 🏆", color:C.gold });
+          addLog("Timbro: tutti i biglietti in tasca ora vincono.", C.gold);
+          setStampOverlay({ text:"VINCENTE", color:C.gold });
           setTimeout(() => setStampOverlay(null), 2500);
         }
         break;
@@ -227,13 +227,13 @@ export function useItemHandlers({ player, updatePlayer, addLog }) {
         // Tutte le vive almeno Sane (Kawaii/Piede/Pollice Verde restano)
         updatePlayer(p => ({...p, nails: healAliveNails(p.nails)}));
         used = true;
-        addLog("🦾 Mano Protesica applicata! TUTTE le unghie vive tornano Sane!", C.green);
+        addLog("Mano Protesica: tutte le unghie vive sono Sane.", C.green);
         break;
       }
       case "tesseraVIP": {
         updatePlayer(p => ({...p, hasVIP: true}));
         used = true;
-        addLog("🎫 Tessera VIP attivata! Nuove zone segrete disponibili nei tabacchini!", C.gold);
+        addLog("Tessera VIP: dal tabaccaio trovi biglietti e oggetti nuovi.", C.gold);
         break;
       }
       // Sprint 5: Giornaletto porno — fortune boost + tracking per Poliziotto
@@ -247,18 +247,18 @@ export function useItemHandlers({ player, updatePlayer, addLog }) {
         }));
         used = true;
         const quotes = [
-          "📖 Sfogli il giornaletto. +3 Fortuna — e qualche palpitazione.",
-          "📖 Pagina centrale pieghevole... +3 Fortuna per 6 grattate!",
-          "📖 \"Lettere dai lettori\" — roba forte. Fortuna sale.",
-          "📖 Ti nascondi dietro un chiosco... +3 Fortuna.",
+          "Sfogli il giornaletto: +3 Fortuna per 6 tappe.",
+          "Pagina centrale pieghevole: +3 Fortuna per 6 tappe.",
+          "Le lettere dei lettori sono roba forte: +3 Fortuna per 6 tappe.",
+          "Ti nascondi dietro un'edicola: +3 Fortuna per 6 tappe.",
         ];
         addLog(quotes[Math.floor(Math.random() * quotes.length)], C.magenta);
-        setStampOverlay({ text:"📖 ... 💭 ...", color: C.magenta });
+        setStampOverlay({ text:"AMMAZZA", color: C.magenta });
         setTimeout(() => setStampOverlay(null), 1800);
         break;
       }
       default:
-        addLog(`${item.name} non può essere usato ora.`, C.dim);
+        addLog(`${item.name}: ora non serve.`, C.dim);
     }
 
     if (used) {

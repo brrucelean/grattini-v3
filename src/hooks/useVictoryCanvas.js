@@ -19,12 +19,19 @@ export function useVictoryCanvas({ screen }) {
     }
     ctx.fillStyle = "#fff1a8"; ctx.fillRect(0, 0, canvas.width, 3); ctx.fillRect(0, 0, 3, canvas.height);
     ctx.fillStyle = "#b3801f"; ctx.fillRect(0, canvas.height - 3, canvas.width, 3); ctx.fillRect(canvas.width - 3, 0, 3, canvas.height);
-    ctx.fillStyle = "#5c3a0c";
-    ctx.font = `bold 15px "Courier New"`;
-    ctx.textAlign = "center";
-    ctx.fillText("✦ GRATTA PER SCOPRIRE IL TUO DESTINO ✦", canvas.width/2, canvas.height/2 - 8);
-    ctx.font = `12px "Courier New"`;
-    ctx.fillText("[ usa il dito o il cursore ]", canvas.width/2, canvas.height/2 + 30);
+    // Il canvas non aspetta i font: la scritta si stampa quando Tiny5 è pronto
+    const text = "GRATTA IL TUO DESTINO", font = "30px Tiny5, monospace";
+    let live = true;
+    document.fonts.load(font, text).catch(() => {}).then(() => {
+      if (!live) return;
+      // "source-atop": se si è già cominciato a grattare, i buchi restano buchi
+      ctx.save();
+      ctx.globalCompositeOperation = "source-atop";
+      ctx.fillStyle = "#5c3a0c"; ctx.font = font; ctx.textAlign = "center";
+      ctx.fillText(text, canvas.width / 2, canvas.height / 2 + 10);
+      ctx.restore();
+    });
+    return () => { live = false; };
   }, [screen, victoryRevealed]);
 
   const handleVictoryScratch = useCallback((clientX, clientY) => {

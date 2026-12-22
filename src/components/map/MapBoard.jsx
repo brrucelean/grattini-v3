@@ -16,7 +16,8 @@ import { FAMILY, nodeFamily } from "./mapTheme.js";
 import { Skyline } from "./Skyline.jsx";
 
 const ACCENTS = ["#18757b", "#9d3462", "#ac4524", "#ae202f"];
-const LABELS = { start: "Via", maestroTe: "Maestro Tè", spacciatore: "Spaccio" };
+const LABELS = { start: "Via", maestroTe: "Maestro Tè", spacciatore: "Spaccio", miniboss: "Mini boss" };
+const capital = (w) => w[0].toUpperCase() + w.slice(1);
 const MARKS = { danger: "▲", safe: "+", event: "?", secret: "◆", neutral: "●" };
 const ROW_H = 28;
 const serial = n => String(n).padStart(2, "0");
@@ -126,14 +127,14 @@ export function MapBoard({ map, currentRow, visitedNodes, onSelectNode, reachabl
       <header className="mb-header">
         <div className="mb-series" aria-label="Serie 97"><small>SERIE</small><b>97</b></div>
         <div className="mb-title">
-          <small>QUARTIERE {serial(currentBiome + 1)} / {serial(BIOMES.length)} &nbsp; • &nbsp; TAPPA {serial(step)} / {cols}</small>
+          <small>QUARTIERE {currentBiome + 1} DI {BIOMES.length} &nbsp; • &nbsp; TAPPA {step} DI {cols}</small>
           <strong>{biome.name.replace(/^🇨🇳 /, "")}</strong>
         </div>
         <Skyline district={currentBiome} />
         <div className="mb-boss">
-          <span><small>BOSS · INGRESSO €{minMoney}</small>
+          <span><small>BOSS: SERVONO €{minMoney}</small>
             <strong>{biome.boss}</strong>
-            <em>{shortfall ? `Mancano €${fmtMoney(shortfall)}` : "Soglia raggiunta"}</em>
+            <em>{shortfall ? `Te ne mancano ${fmtMoney(shortfall)}` : "Puoi entrare"}</em>
           </span>
           <div className="mb-bust"><Asset id={`spr-${BOSS_SPRITE[biome.boss]}`} size={54} /></div>
         </div>
@@ -153,7 +154,7 @@ export function MapBoard({ map, currentRow, visitedNodes, onSelectNode, reachabl
           const id = e.dataTransfer.getData("text/token");
           if (id && id !== pedinaId) onEquipToken?.(id);
         }}>
-        {tokenDropActive && <div className="mb-drop">RILASCIA QUI LA PEDINA</div>}
+        {tokenDropActive && <div className="mb-drop">Lasciala qui</div>}
         {bw > 0 && <>
           <div className="mb-strip" aria-hidden style={{ width: colW, left: colW * activeColumn }} />
           <div aria-hidden className="mb-steps" style={{ flexDirection: mirror ? "row-reverse" : "row" }}>
@@ -191,11 +192,11 @@ export function MapBoard({ map, currentRow, visitedNodes, onSelectNode, reachabl
             const family = nodeFamily(node);
             const dadoTarget = dadoPicking && tokenPowers?.dado?.targets.includes(node.id);
             const clickable = dadoPicking ? !!dadoTarget : reachableNodes.includes(node.id) && !visited && !hidden;
-            const label = isBoss ? "Boss" : hidden ? `Fortuna ≥ ${secretThreshold}` : node.secret ? "Segreto" : LABELS[node.type] || node.type;
+            const label = isBoss ? "Boss" : hidden ? `Fortuna ${secretThreshold}` : node.secret ? "Segreto" : LABELS[node.type] || capital(node.type);
             const title = isBoss ? node.bossName : node.secret ? label : node.type === "spacciatore" ? "Spacciatore" : label;
-            const tooltip = hidden ? `Nodo segreto · Richiede Fortuna ≥ ${secretThreshold}`
-              : node.secret ? "Nodo segreto · Evento raro con ricompense uniche"
-              : (elite ? "Élite · Rischio e premi raddoppiati. " : "") + (NODE_TOOLTIPS[node.type] || node.type).replace(/^\S+\s+/, "");
+            const tooltip = hidden ? `Tappa segreta. Per entrare ti serve Fortuna ${secretThreshold}.`
+              : node.secret ? "Tappa segreta. Dentro scegli un regalo raro."
+              : (elite && node.type !== "tabaccaio" ? "Élite: bottino doppio, nemico più duro. " : "") + (NODE_TOOLTIPS[node.type] || node.type).replace(/^\S+\s+/, "");
             const sprite = isBoss ? BOSS_SPRITE[node.bossName] : node.type;
             const size = isBoss ? Math.min(tile + 14, Math.floor(colW - 8)) : clickable ? tile + 4 : tile - 4;
             const cls = ["mb-node", family, clickable && "is-active", visited && "visited", hidden && "locked",
@@ -205,7 +206,7 @@ export function MapBoard({ map, currentRow, visitedNodes, onSelectNode, reachabl
                 style={{ left: p.x, top: p.y, "--diam": size + "px", "--width": Math.floor(colW - 3) + "px" }}
                 onMouseEnter={() => setDetail(tooltip)} onMouseLeave={() => setDetail("")}
                 onTouchStart={() => setDetail(tooltip)}>
-                <button type="button" className="mb-tile" disabled={!clickable}
+                <button type="button" className="mb-tile" disabled={!clickable} data-tilt={clickable ? "" : undefined}
                   onClick={() => {
                     if (dadoTarget) { tokenPowers.dado.onPick(node.id); setDadoPicking(false); }
                     else if (clickable) choose(node);
@@ -234,7 +235,7 @@ export function MapBoard({ map, currentRow, visitedNodes, onSelectNode, reachabl
           }}>
             <div key={pedinaNode?.id || "start"} className={moving ? "mb-hop" : ""}>
               {tokens ? (
-                <Tooltip text={`${TOKENS[pedinaId]?.name || "Pedina"} · Clicca per cambiare gettone`}>
+                <Tooltip text={`${TOKENS[pedinaId]?.name || "Pedina"} \nClicca per la scheda.`}>
                   <button type="button" onClick={() => setPanelOpen(o => !o)}
                     aria-label={`Pedina: ${TOKENS[pedinaId]?.name}. Apri la scheda`} aria-expanded={panelOpen}>
                     <Pedina id={pedinaId} size={Math.min(42, tile - 2)} />
@@ -247,7 +248,7 @@ export function MapBoard({ map, currentRow, visitedNodes, onSelectNode, reachabl
         {dadoPicking && (
           <div className="mb-dado">
             Scegli una tappa bordata in viola. Diventerà élite.
-            <button type="button" onClick={() => setDadoPicking(false)}>ANNULLA</button>
+            <button type="button" onClick={() => setDadoPicking(false)}>Annulla</button>
           </div>
         )}
         {panelOpen && tokens && (
@@ -262,9 +263,9 @@ export function MapBoard({ map, currentRow, visitedNodes, onSelectNode, reachabl
           {Object.keys(MARKS).map(key => (
             <span key={key} className={key}><i className="mb-mark">{MARKS[key]}</i>{FAMILY[key].label}</span>
           ))}
-          <span><i className="mb-star">★</i>ÉLITE</span>
+          <span><i className="mb-star">★</i>Élite</span>
         </div>
-        <strong>{currentRow === 0 ? "PARTI DAL VIA" : step === cols ? "VAI AL BOSS" : "SCEGLI LA TAPPA"} {mirror ? "◀" : "▶"}</strong>
+        <strong>{step === cols ? "Vai dal boss" : "Scegli la tappa"}</strong>
       </footer>
       <div className="mb-note">
         {detail || (mod && <><b>{mod.label}</b> {mod.desc.replace("🔮 ", "")}</>)}

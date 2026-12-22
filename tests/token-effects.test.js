@@ -309,8 +309,8 @@ for (const [id, c] of Object.entries(CHECKS)) {
 const src = (f) => readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8");
 const WIRES = {
   fortuneModifier: ["hooks/useNailHandlers.js"],
-  isSecretOpen: ["components/map/MapBoard.jsx", "components/MapView.jsx"],
-  secretThreshold: ["components/map/MapBoard.jsx", "components/MapView.jsx"],
+  isSecretOpen: ["components/map/MapBoard.jsx"],
+  secretThreshold: ["components/map/MapBoard.jsx"],
   priceMultiplier: ["utils/shop.js"],
   surgeonPrice: ["hooks/useEventHandlers.js", "components/EventView.jsx"],
   rewardMultiplier: ["hooks/useNodeHandlers.js"],
