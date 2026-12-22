@@ -11,7 +11,7 @@ controller/hook di dominio
   useEventHandlers, useNailHandlers, useItemHandlers
         ↓
 view
-  CombatView, ScratchCardView, MapView, ShopView, EventView
+  CombatView, ScratchCardView, MapBoard, ShopView, EventView
         ↓
 primitive
   Btn, HUD, NailSidebar, TicketHeader, TicketThumb,
@@ -26,12 +26,12 @@ token, animazioni e asset
 
 | Modulo | Righe | Stili inline osservati | Rischio |
 |---|---:|---:|---|
-| `scratchlite.jsx` | 4.284 | 532 | routing, stato, shell e numerose schermate inline |
-| `ScratchCardView.jsx` | 1.404 | 122 | scratch, regole, canvas, feedback e rendering |
-| `CombatView.jsx` | 1.175 | 76 | controller combat, timing, audio, particelle e view |
-| `ShopView.jsx` | 939 | 72 | generazione offerta e catalogo accoppiati |
-| `MapView.jsx` | 829 | 46 | geometria responsive e rendering nodi accoppiati |
-| `EventView.jsx` | 815 | 41 | contenuti, stato locale e composizione NPC |
+| `scratchlite.jsx` | ~1.800 | pochi | stato e percorso tra le schermate |
+| `components/kit/` | — | — | pezzi comuni: bottoni, finestre, carta, foil, inclinazione |
+| `ScratchCardView.jsx` | ~730 | pochi | regole, canvas e feedback della grattata |
+| `CombatView.jsx` | ~870 | pochi | controller combat, timing, audio e view |
+| `EventView.jsx` | ~330 | — | testi e scelte dei personaggi (la scena è `event/EventStage.jsx`) |
+| `ShopView.jsx` | ~200 | — | cosa vende il tabaccaio (la scena è `shop/ShopDesk.jsx`) |
 
 ## Confine proposto per il pilot
 

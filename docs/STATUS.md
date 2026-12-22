@@ -3,7 +3,7 @@
 **Fonte di verità unica del redesign.** Se un altro documento contraddice
 questo file, vale questo file e l'altro va corretto.
 
-Ultimo aggiornamento: 2026-09-18 · riferimento codice: `4235144`
+Ultimo aggiornamento: 2026-12-22 · Serie 97 completa su tutte le schermate desktop
 
 ## 1. Come è fatto il progetto oggi
 
@@ -12,7 +12,8 @@ Ultimo aggiornamento: 2026-09-18 · riferimento codice: `4235144`
   stata abbandonata: si ridisegna **una schermata completa alla volta** sopra
   il codice esistente.
 - Il router e buona parte delle schermate vivono ancora in
-  `src/scratchlite.jsx` (≈4.000 righe, stili inline).
+  `src/scratchlite.jsx` (≈1.800 righe: stato e percorso tra le schermate; la
+  grafica sta nei componenti).
 - Il tag `combat-pilot-approved` è una **reference** di energia e durezza, non
   un layout da incollare. Il tentativo di reintrodurlo (`ffa7c9f`) è stato
   revertito (`90c9e0b`).
@@ -43,6 +44,32 @@ Ultimo aggiornamento: 2026-09-18 · riferimento codice: `4235144`
    Money, Paper. I pigmenti possono cambiare, i ruoli no.
 10. **Asset:** i file V3 nascono come sibling `*-v3.png`; il V2 resta come
     fallback finché la sostituzione non è verificata nel gioco.
+
+### Decisioni del 2026-12-22 (proprietario)
+
+Prevalgono sulle regole sopra dove le contraddicono.
+
+- **Serie 97 ovunque.** Panno verde, carta perforata, inchiostro blu, talloncini
+  gialli, rosso per il pericolo. I pezzi comuni stanno in
+  `src/components/kit/` (`KBtn`, `KScreen`, `KWindow`, classi `k-*`): una
+  schermata nuova usa quelli, non stili propri.
+- **2.5D alla Balatro.** Biglietti e carte si inclinano verso il puntatore
+  (`data-tilt`, `src/utils/tilt.js`), con ombra staccata, riflesso foil e
+  animazioni a molla. Il foil è una banda netta, non una sfumatura. L'area che
+  si gratta resta quasi ferma. Rispettare `prefers-reduced-motion`.
+- **Testi semplici.** I dialoghi non sono più intoccabili: una o due frasi, poi
+  la scelta dice cosa fai, cosa succede e quanto costa. Se cambia un numero in
+  `useEventHandlers.js` va cambiato anche il `hint` in `EventView.jsx`.
+  Parole ufficiali in [REGOLE.md](REGOLE.md).
+- **Misure.** Etichette da 14 px in su, testo 16–18 px, dialoghi 26 px. Sugli
+  schermi grandi la scena intera si ingrandisce (`STAGE_MAX_SCALE`): qui
+  `transform: scale()` è ammesso.
+- **Animazioni infinite a tutto schermo:** solo a scatti e su proprietà che
+  ridisegnano quando cambiano (`background-position`, `--spin`), mai un
+  `transform` continuo: senza scheda video dimezzava i fotogrammi.
+- **Verifica:** `node scripts/shots.mjs <cartella> [filtro] [larghezza] [altezza]`
+  fotografa ogni schermata; `node scripts/single-file.mjs` crea il gioco in un
+  solo file HTML.
 
 ## 3. Decisioni di layout
 
@@ -120,18 +147,18 @@ Legenda: ✅ fatto e verificato · 🟡 parziale · ⬜ non iniziato.
 
 | # | Schermata | Stato | Note |
 |---|---|:---:|---|
-| 01 | Shell e HUD | 🟡 | desktop fatto (barra, rail unghie modulare, scontrino, ticker); aperti combat, zaino shop, finali, tablet/telefono — vedi 01-SHELL-HUD |
-| 02 | Titolo | ✅ | `TitleScreen.jsx`, verificato desktop, 390×844, 375×667 |
-| 02 | Tutorial unghie (3 pagine) | ⬜ | ancora nella UI legacy |
-| 03 | Mappa | 🟡 | mappa-slot orizzontale su desktop con pedina; aperti sprite nodi, altri biomi in partita, mascotte — vedi 03-MAP |
-| 04 | Combat | ⬜ | pilot revertito; piano valido in [04-COMBAT.md](redesign/04-COMBAT.md) |
-| 05 | Overlay grattata e ticket | 🟡 | artwork V3 per le 17 famiglie integrato, ma non conforme alla bible (vedi §5) |
-| 06 | Dita, unghie, strumenti | 🟡 | 5 stati su 9 |
-| 07 | Shop e inventario | ⬜ | |
-| 08 | Eventi e dialoghi | ⬜ | |
-| 09 | Locanda, cella, minigiochi | ⬜ | |
-| 10 | Finali e meta | ⬜ | |
-| — | Regressione di una run completa e audit finale | ⬜ | |
+| 01 | Shell e HUD | ✅ | barra, unghie, scontrino, zaino |
+| 02 | Titolo e tutorial | ✅ | quattro pagine di tutorial, regole nuove |
+| 03 | Mappa e soglia della tappa | ✅ | |
+| 04 | Combat | ✅ | mosse del nemico in vista, cursore spiegato |
+| 05 | Biglietti e minigiochi | ✅ | artwork non ancora conforme alla bible (vedi §5); tavolo comune, "Come si vince" sempre visibile; Banco del Sette e Mezzo in vista |
+| 06 | Dita, unghie, strumenti | 🟡 | 5 stati su 9 disegnati |
+| 07 | Tabaccaio | ✅ | |
+| 08 | Eventi e personaggi | ✅ | dialoghi riscritti |
+| 09 | Locanda, Pedinaro, cella | ✅ | |
+| 10 | Finali, trofei, reliquie, statistiche, impostazioni | ✅ | |
+| — | Partita intera giocata a mano, dal titolo alla vittoria | ⬜ | provate le singole schermate, non una partita completa |
+| — | Telefono in verticale | ⬜ | non si rompe, ma la scena intera rimpicciolita è troppo piccola da leggere |
 
 ## 5. Stato degli asset
 
