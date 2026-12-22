@@ -87,10 +87,15 @@ entrambe le X nel 31% dei casi: RTP 119% contro l'obiettivo 90%.
 
 ---
 
-Trovati scrivendo [REGOLE.md](REGOLE.md) (2026-12-22). Tutti **aperti**: il
+Trovati scrivendo [REGOLE.md](REGOLE.md) (2026-12-22). Corretto MECH-002, gli altri sono **aperti**: il
 redesign non tocca meccaniche né bilanciamento, decide il proprietario.
 
 ## MECH-002 — Sette e Mezzo: superato il Banco il rischio non esiste
+
+Stato: **corretto** (2026-12-22, deciso dal proprietario). Le carte sono pescate
+a caso, il Banco sta tra 4 e 7, battere il Banco paga €1 e il 7½ esatto €6. Il
+controllo descritto in MECH-001 non esiste più: ogni mano sopra il Banco paga.
+Regole e numeri in REGOLE.md §3 bis. Com'era prima:
 
 Una mano vincente non può sballare in nessun ordine, quindi continuare dopo aver
 battuto il Banco è sempre sicuro. Inoltre J, Q e K escono solo nelle mani

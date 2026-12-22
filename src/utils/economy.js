@@ -1,13 +1,49 @@
-import { CARD_BALANCE, CARD_TYPES } from "../data/cards.js";
+import { CARD_BALANCE, CARD_RANKS, CARD_TYPES, CARD_VAL_MAP, SETTE_BANCO, SETTE_PRIZES } from "../data/cards.js";
 import { PLAYER_COMBAT_CELLS } from "../data/combat.js";
 
 const TARGET_DRIVEN = new Set(["collect", "labirinto", "combina", "tesoro"]);
+
+// Sette e Mezzo, conto esatto su tutte le mani possibili (niente simulazione).
+// `strategy`: "best" = rischia solo quando conviene, "stop" = si ferma appena
+// supera il Banco, "all" = gratta sempre tutto. `nailCost` = quanto vale in
+// euro lo stato d'unghia che si perde sballando.
+export function setteEMezzoOdds(strategy = "best", nailCost = 0.3) {
+  const values = CARD_RANKS.map(r => CARD_VAL_MAP[r]);
+  const bancos = values.flatMap(a => values.map(b => a + b)).filter(t => t >= SETTE_BANCO.min && t <= SETTE_BANCO.max);
+  const total = { payout: 0, win: 0, bust: 0, worth: 0, choices: 0, risks: 0 };
+  const cache = new Map();
+  const play = (banco, sum, left) => {
+    const key = `${banco}|${sum}|${left}`;
+    if (cache.has(key)) return cache.get(key);
+    const ahead = sum > banco;
+    const prize = !ahead ? 0 : sum === 7.5 ? SETTE_PRIZES.exact : SETTE_PRIZES.beat;
+    let result = { payout: prize, win: ahead ? 1 : 0, bust: 0, worth: prize, choices: 0, risks: 0 };
+    if (left > 0 && sum < 7.5) {
+      const next = { payout: 0, win: 0, bust: 0, worth: 0, choices: 0, risks: 0 };
+      for (const v of values) {
+        const r = sum + v > 7.5 ? { bust: 1, worth: -nailCost } : play(banco, sum + v, left - 1);
+        for (const k in r) next[k] += r[k] / values.length;
+      }
+      const goOn = !ahead || strategy === "all" || (strategy === "best" && next.worth > result.worth + 1e-9);
+      if (goOn) result = next;
+      if (ahead) result = { ...result, choices: result.choices + 1, risks: result.risks + (goOn ? 1 : 0) };
+    }
+    cache.set(key, result);
+    return result;
+  };
+  for (const banco of bancos) {
+    const r = play(banco, 0, 4);
+    for (const k in total) total[k] += r[k] / bancos.length;
+  }
+  return total;
+}
 
 // Ritorno economico conservativo: i jolly di consolazione non sono contati,
 // mentre i malus in denaro vengono sottratti. I minigiochi, che dipendono
 // dalla strategia umana, usano il target verificato dalle loro simulazioni.
 export function configuredTicketRtp(type, balance = CARD_BALANCE[type.id]) {
   if (!type || !balance || !type.cost) return 0;
+  if (type.mechanic === "setteemezzo") return setteEMezzoOdds().payout / type.cost;
   if (TARGET_DRIVEN.has(type.mechanic)) return 1 + balance.evTarget;
   const meanPrize = (balance.prizeMin + balance.prizeMax) / 2;
   let payout = balance.winChance * meanPrize;

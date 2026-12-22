@@ -1,6 +1,6 @@
 import { memo, useCallback } from "react";
 import { GRATTATORE_DEFS } from "../../data/items.js";
-import { ticketGuide } from "../../data/cards.js";
+import { SETTE_PRIZES, ticketGuide } from "../../data/cards.js";
 import { fmtMoney } from "../../utils/money.js";
 import { Asset } from "../Asset.jsx";
 import { Tooltip } from "../Tooltip.jsx";
@@ -52,6 +52,8 @@ function RuleRailImpl({ card, player }) {
             <b>A</b><span>vale 1</span>
             <b>2-7</b><span>il loro numero</span>
             <b>J Q K</b><span>valgono ½</span>
+            <b>€{SETTE_PRIZES.beat}</b><span>se batti il Banco</span>
+            <b>€{SETTE_PRIZES.exact}</b><span>se fai 7½ esatto</span>
           </div>
         )}
       </section>

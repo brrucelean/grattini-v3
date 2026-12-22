@@ -1,4 +1,5 @@
 import { PlayingCardFace } from "../PlayingCardFace.jsx";
+import { SETTE_PRIZES } from "../../data/cards.js";
 import "./table.css";
 
 // ─── IL BANCO — Sette e Mezzo ────────────────────────────────────
@@ -11,13 +12,22 @@ export const half = (n) => {
   return rest >= 0.5 ? `${whole || ""}½` : String(whole);
 };
 
-function verdict({ total, mine, played, busted, ahead, unbeatable, closed }) {
+// Quali carte farebbero sballare adesso.
+export function bustHint(mine) {
+  const room = 7.5 - mine;
+  if (room >= 7) return "Ora non puoi sballare.";
+  if (room < 1) return "Ti salvano solo J, Q e K.";
+  const from = Math.floor(room) + 1;
+  return from === 7 ? "Sballi solo col 7." : `Sballi dal ${from} in su.`;
+}
+
+function verdict({ total, mine, played, busted, ahead, sure, closed }) {
   if (busted) return ["Hai sballato", "Oltre 7½ vince il Banco."];
   if (closed) return ahead ? ["Hai battuto il Banco", null] : ["Vince il Banco", "Non l'hai superato."];
-  if (unbeatable) return ["Ha 7½: non si batte", "Lascia il biglietto, salvi l'unghia."];
-  if (ahead) return ["Stai vincendo!", mine === 7.5 ? "Hai il massimo: incassa." : "Fermati e incassa."];
+  if (sure) return ["Vittoria sicura", "Grattale tutte: fai 7½ esatto."];
+  if (ahead) return ["Fermati o rischia?", bustHint(mine)];
   if (played === 0) return [`Fai più di ${half(total)}`, "ma non andare oltre 7½."];
-  return [mine === total ? "Pari: vince lui" : "Vince lui, per ora", `Ti serve più di ${half(total)}: gratta ancora.`];
+  return [mine === total ? "Pari: vince lui" : "Vince lui, per ora", bustHint(mine)];
 }
 
 export function BancoTable({ cards, ...state }) {
@@ -27,7 +37,7 @@ export function BancoTable({ cards, ...state }) {
     <section className="st-banco k-drop" aria-label="Il Banco">
       <div>
         <h3>IL BANCO</h3>
-        <div className="who">Ha già giocato: queste sono le sue carte.</div>
+        <div className="who">Lo batti: €{SETTE_PRIZES.beat}<br />7½ esatto: €{SETTE_PRIZES.exact}</div>
       </div>
       <div className="st-hand">
         {cards.map((c, i) => (

@@ -57,6 +57,9 @@ Prevalgono sulle regole sopra dove le contraddicono.
   (`data-tilt`, `src/utils/tilt.js`), con ombra staccata, riflesso foil e
   animazioni a molla. Il foil è una banda netta, non una sfumatura. L'area che
   si gratta resta quasi ferma. Rispettare `prefers-reduced-motion`.
+- **Sette e Mezzo: rischio vero.** Si gratta come prima, ma le carte sono pescate
+  a caso: da avanti si può sballare. €1 se batti il Banco, €6 col 7½ esatto.
+  Unica modifica di bilanciamento di questo redesign.
 - **Testi semplici.** I dialoghi non sono più intoccabili: una o due frasi, poi
   la scelta dice cosa fai, cosa succede e quanto costa. Se cambia un numero in
   `useEventHandlers.js` va cambiato anche il `hint` in `EventView.jsx`.

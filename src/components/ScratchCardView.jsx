@@ -11,7 +11,7 @@ import { BancoTable } from "./scratch/BancoTable.jsx";
 import { ScratchCell } from "./ScratchCell.jsx";
 
 import { ticketLayout, inset } from "../data/ticketLayout.js";
-import { applyTrapToJolly, matchWinSymbol, matchWinPrize } from "../utils/card.js";
+import { applyTrapToJolly, matchWinSymbol, matchWinPrize, setteEMezzoPrize } from "../utils/card.js";
 import { combatOnlyScratchBlock } from "../utils/grattatore.js";
 import { TicketHeader, ticketLight } from "./TicketHeader.jsx";
 
@@ -393,11 +393,11 @@ export function ScratchCardView({ card, onDone, nailState, nailImplant=null, gra
       const newSum = Math.round((runningSumRef.current + gained) * 10) / 10;
       runningSumRef.current = newSum;
       setRunningSum(newSum);
+      const beats = newSum > (card.bancoTotal || 0);
       if (newSum > 7.5) { setBusted(true); onNailDamage?.(); stopWithLoss(); }
-      else if (newScratched >= totalCells) {
-        if (newSum > (card.bancoTotal || 0)) { declareWin(card.prize); AudioEngine.win(); }
-        else stopWithLoss();
-      }
+      // 7½ esatto è il massimo: si incassa subito, un'altra carta farebbe solo danni.
+      else if (newSum === 7.5 || (newScratched >= totalCells && beats)) { declareWin(setteEMezzoPrize(newSum)); AudioEngine.win(); }
+      else if (newScratched >= totalCells) stopWithLoss();
       return;
     }
 
@@ -468,11 +468,10 @@ export function ScratchCardView({ card, onDone, nailState, nailImplant=null, gra
   const handleFinish = (claiming) => {
     if (finished || finishedRef.current) return;
 
-    // Sette e Mezzo, "INCASSA LA VINCITA": il pulsante compare solo quando la
-    // somma batte il banco, e una mano perdente non può mai batterlo (card.js),
-    // quindi card.prize è sempre il premio vero.
+    // Sette e Mezzo, "Fermati e incassa": il pulsante compare solo quando la
+    // somma batte il Banco. Il premio dipende dal punteggio raggiunto.
     if (card.mechanic === "setteemezzo" && claiming && !winFound) {
-      declareWin(card.prize);
+      declareWin(setteEMezzoPrize(runningSumRef.current));
       AudioEngine.win();
       return;
     }
@@ -544,7 +543,6 @@ export function ScratchCardView({ card, onDone, nailState, nailImplant=null, gra
   const isSette = card.mechanic === "setteemezzo";
   const bancoTotal = card.bancoTotal || 0;
   const ahead = isSette && !busted && runningSum > bancoTotal;
-  const unbeatable = isSette && bancoTotal >= 7.5;
 
   // Griglia che riempie il pannello di stampa; solo la cella unica resta piccola.
   const gridRows = Math.max(1, Math.ceil(cells.length / (card.cols || 1)));
@@ -605,7 +603,7 @@ export function ScratchCardView({ card, onDone, nailState, nailImplant=null, gra
       {/* ═══ IL BANCO — Sette e Mezzo: l'avversario sta di fronte, sopra le tue carte ═══ */}
       {isSette && (
         <BancoTable cards={card.bancoCards || []} total={bancoTotal} mine={runningSum} played={scratched}
-          busted={busted} ahead={ahead} unbeatable={unbeatable} closed={locked} />
+          busted={busted} ahead={ahead} sure={!!card.sureWin} closed={locked} />
       )}
       {/* ═══ CONTATORI — quello che devi guardare mentre gratti ═══ */}
       {card.mechanic === "sum13" && (
@@ -653,7 +651,7 @@ export function ScratchCardView({ card, onDone, nailState, nailImplant=null, gra
           {canScratchAll && <KBtn kind="plain" size="small" onClick={scratchAll}>Gratta tutto</KBtn>}
           {ahead && scratched < totalCells
             ? <KBtn className="k-pop" onClick={() => { AudioEngine.click(); handleFinish(true); }}>Fermati e incassa</KBtn>
-            : (scratched > 0 || unbeatable) && <KBtn kind="dark" size="small" onClick={() => handleFinish(false)}>Lascia il biglietto</KBtn>}
+            : scratched > 0 && <KBtn kind="dark" size="small" onClick={() => handleFinish(false)}>Lascia il biglietto</KBtn>}
         </>}
       </div>
 
@@ -691,7 +689,7 @@ export function ScratchCardView({ card, onDone, nailState, nailImplant=null, gra
         const toolMult = { doublePrize: 2, quadPrize: 4, x5teleport: 5, bonusChance: 1 + (equippedGrattatore?.value || 0.1) }[eff];
         const lines = [
           card.mechanic === "sum13" && "Tredici esatto.",
-          isSette && "Banco battuto.",
+          isSette && (runningSum === 7.5 ? "Sette e mezzo esatto: premio pieno." : "Banco battuto."),
           nailCalc && `Unghia ${nailCalc.label}: ${nailCalc.positive ? "premio aumentato" : "premio tagliato"}, €${nailCalc.fullPrize} × ${nailCalc.percent}%.`,
           toolMult && !cancelled && `${equippedGrattatore.name}: premio × ${eff === "bonusChance" ? toolMult.toFixed(1) : toolMult}.`,
         ].filter(Boolean);

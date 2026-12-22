@@ -86,7 +86,7 @@ Per rivederli: `git show 2a3d9a8:src/percorso/del/file`.
 | Biglietto | Costa | Premio | Vince |
 |---|---|---|---|
 | Il Poveraccio | €0,50 | €1–2 | 32% |
-| Sette e Mezzo | €1 | €2–4 | 34% |
+| Sette e Mezzo | €1 | €1, oppure €6 col 7½ esatto | 37% giocando bene |
 | Porta Sfortuna | €2 | €5–10 | 30% |
 | Il Finto Milionario | €5 | €18–46 | 30% |
 | Puzzle | €10 | €24–60 | 30% |
@@ -119,27 +119,27 @@ Per rivederli: `git show 2a3d9a8:src/percorso/del/file`.
 **Valore delle carte:** Asso = 1. Dal 2 al 7 = il loro numero. Fante, Donna e Re (J, Q, K) = mezzo punto.
 
 1. **Paghi €1.** Nel primo quartiere costa il 10% in meno.
-2. **Il Banco gioca per primo e ha già finito.** Ha 2 carte scoperte e un totale fisso, da 2 a 7½. Non pesca mai e non ha una soglia a cui fermarsi.
-3. **Tu hai 4 carte coperte.** Grattane una alla volta, nell'ordine che vuoi. Il totale si somma da solo.
+2. **Il Banco gioca per primo e ha già finito.** Ha 2 carte scoperte e un totale fisso, da 4 a 7. Non pesca mai.
+3. **Tu hai 4 carte coperte.** Grattane una alla volta, nell'ordine che vuoi. Sono pescate a caso: ogni valore dall'Asso al Re ha la stessa probabilità.
 4. **Devi superare il Banco, senza passare 7½.** Se il Banco ha 5, ti serve almeno 5½.
-5. **Pareggio: vince il Banco.** A pari punti non incassi. Se hai ancora carte puoi continuare; se le hai finite, perdi.
-6. **Appena lo superi compare "INCASSA LA VINCITA".** Puoi fermarti subito. Se le scopri tutte e 4 e sei sopra, vinci da solo.
-7. **Se passi 7½ hai sballato.** Perdi, e l'unghia in uso scende di 1 stato, anche se usi un grattatore.
-8. **Se il Banco ha 7½ non puoi vincere.** Succede solo su biglietti già perdenti.
-9. **Il premio va da €2 a €4.** È già deciso: non cambia se ti fermi prima. Poi contano unghia, grattatore e altri bonus.
+5. **Pareggio: vince il Banco.** Se hai ancora carte puoi continuare; se le hai finite, perdi.
+6. **Appena lo superi scegli.** "Fermati e incassa" ti dà **€1**. Se gratti ancora puoi arrivare a **7½ esatto, che paga €6**, ma puoi anche sballare e perdere tutto.
+7. **A 7½ esatto incassi da solo.** Lo stesso se hai scoperto tutte e 4 le carte e sei sopra il Banco.
+8. **Se passi 7½ hai sballato.** Perdi, e l'unghia in uso scende di 1 stato, anche se usi un grattatore.
+9. **Poi contano** unghia, grattatore e altri bonus.
 10. **Se abbandoni** perdi solo il prezzo del biglietto.
 
-Verificato in: `utils/card.js:77-128, 246-271`; `components/ScratchCardView.jsx:394-406, 475-482, 1404-1433`; `data/cards.js:17, 127`.
+**Vittoria sicura.** Con le unghie che garantiscono la vincita la mano fa 7½ esatto in qualunque ordine, e il Banco lo dice. La Fortuna invece aggiunge circa 6 punti di vincita per livello, senza annunciarlo.
 
-**Testo consigliato a schermo**
-- Sopra le carte del Banco: `BANCO: 5. Ha già finito.`
-- Sopra le tue: `TU: 3½. Ti serve più di 5, massimo 7½.`
-- In pareggio: `PARI: vince il Banco. Gratta ancora.`
-- Con il Banco a 7½: `IL BANCO HA 7½. Nessuno lo batte.`
+**I numeri** (conto esatto, `setteEMezzoOdds` in `utils/economy.js`)
 
-**Due cose che il proprietario deve sapere**
-- Nel commit il Banco è un riquadro laterale con carte da 48×68 px (`ScratchCardView.jsx:996-1022`). Il nuovo `components/scratch/BancoTable.jsx`, in lavorazione, lo mette di fronte alle tue carte. Però la frase "Un'altra carta può farti sballare" è falsa: se sei sopra il Banco non sballi più (vedi sotto).
-- Il rischio è finto. Una mano vincente non sballa mai, quindi dopo aver superato il Banco continuare è sicuro. In più, J, Q e K compaiono **solo** nelle mani vincenti (`card.js:90` contro `card.js:116, 123`): chi ne scopre una sa già di aver vinto. È una scelta di gioco da rivedere, non un testo.
+| Come giochi | Vinci | Sballi | Torna in tasca |
+|---|---|---|---|
+| Bene: rischi solo quando conviene | 37% | 53% | 99% |
+| Ti fermi appena superi il Banco | 47% | 43% | 87% |
+| Gratti sempre tutto | 21% | 69% | 92% |
+
+Codice: `utils/card.js` (sezione SETTE E MEZZO), `data/cards.js` (`SETTE_PRIZES`, `SETTE_BANCO`), `components/scratch/BancoTable.jsx`.
 
 ---
 

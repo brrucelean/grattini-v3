@@ -30,12 +30,17 @@ export const CARD_SYMBOLS = {
   mappaTesor0:      ["💰","🧭","🗝️","⚓","🦜","💎","🏴‍☠️","🗺️"],
 };
 
+// Sette e Mezzo: €1 se batti il Banco, €6 se fai 7½ esatto. Con questi numeri
+// chi è avanti ha convenienza a rischiare circa 4 volte su 10.
+export const SETTE_PRIZES = { beat: 1, exact: 6 };
+export const SETTE_BANCO = { min: 4, max: 7 };
+
 export const CARD_TYPES = [
   { id:"fortunaFlash",    name:"Il Poveraccio",       emoji:"🪙", cost:0.5, rows:2, cols:3, matchNeeded:2, maxPrize:2,
     malus:null, desc:"Con 2 simboli uguali vinci.", tier:1, mechanic:"match",
     theme:{ border:"#44bb44", bg:"#0a130a" } },
-  { id:"setteEMezzo",     name:"Sette e Mezzo",        emoji:"🃏", cost:1,   rows:2, cols:4, matchNeeded:3, maxPrize:4,
-    malus:null, desc:"Supera il Banco senza passare 7½.", tier:1, mechanic:"setteemezzo",
+  { id:"setteEMezzo",     name:"Sette e Mezzo",        emoji:"🃏", cost:1,   rows:2, cols:4, matchNeeded:3, maxPrize:6,
+    malus:null, desc:"Supera il Banco senza passare 7½. Il 7½ esatto paga di più.", tier:1, mechanic:"setteemezzo",
     theme:{ border:"#ccaa00", bg:"#131000" } },
   // matchNeeded 4, non 3: con 3 su una griglia 3×3 e il JOLLY che vale come
   // qualsiasi simbolo, una coppia esiste sempre → coppia + jolly = 3 = vincita,
@@ -112,7 +117,9 @@ export const CARD_BALANCE = {
   // lento ma illimitato sulla carta più economica. Con 1-2 la media scende a
   // €1,50 → RTP 96%, senza toccare la winChance (il 32% di hit rate è voluto).
   fortunaFlash:    { winChance: 0.32, evTarget: -0.04, prizeMin: 1,   prizeMax: 2,    tier: 1 },
-  setteEMezzo:     { winChance: 0.34, evTarget:  0.02, prizeMin: 2,   prizeMax: 4,    tier: 1 },
+  // Qui l'esito dipende da quando ti fermi: 37% e -1% sono i valori di chi gioca
+  // bene (setteEMezzoOdds in economy.js), non un tiro fatto alla stampa.
+  setteEMezzo:     { winChance: 0.37, evTarget: -0.01, prizeMin: 1,   prizeMax: 6,    tier: 1 },
   portaFortuna:    { winChance: 0.30, evTarget:  0.14, prizeMin: 5,   prizeMax: 10,   tier: 2 },
   // Il premio copre anche il malus medio di €3,50 (70% sconfitte × €5).
   fintoMilionario: { winChance: 0.30, evTarget:  0.22, prizeMin: 18,  prizeMax: 46,   tier: 2 },
@@ -172,7 +179,7 @@ export const TICKET_GUIDE = {
   },
   setteEMezzo: {
     tagline: "Tu contro il Banco, con le carte in mano.",
-    how: "Scopri le tue carte e somma. Vinci se superi il Banco senza passare 7½. A pari punti vince lui.",
+    how: "Gratta le tue carte e somma. Vinci se superi il Banco senza passare 7½. A pari punti vince lui.",
     risk: "Oltre 7½ perdi e l'unghia scende di 1 stato.",
   },
   portaFortuna: {
