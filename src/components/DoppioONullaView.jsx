@@ -1,18 +1,12 @@
 import { useState, useEffect, useRef, useCallback } from "react";
-import { MK, mkPanel, MkButton, MkScreen, MkTitle } from "./desk/mapKit.jsx";
-import { C, FONT, W } from "../data/theme.js";
-import { S } from "../utils/styles.js";
-import { Btn } from "./Btn.jsx";
-import { CornerBrackets } from "./Vintage.jsx";
-import { ANIM } from "../styles/animations.js";
+import { KBtn, KScreen } from "./kit/Kit.jsx";
 
 // ─── DOPPIO O NULLA COMPONENT ──────────────────────────────────
 // winChance: 50% di base, 65% con la reliquia Dado Truccato.
-export function DoppioONullaView({ prize, winChance = 0.5, onDecline, onResult, desk = false }) {
+export function DoppioONullaView({ prize, winChance = 0.5, onDecline, onResult }) {
   const [revealed, setRevealed] = useState(false);
   const [won, setWon] = useState(null);
   const [scratching, setScratching] = useState(false);
-  const [scratchProgress, setScratchProgress] = useState(0);
   const canvasRef = useRef(null);
   const ctxRef = useRef(null);
   const isDrawing = useRef(false);
@@ -35,7 +29,7 @@ export function DoppioONullaView({ prize, winChance = 0.5, onDecline, onResult, 
     }
     // Add "GRATTA QUI" text
     ctx.fillStyle = "#6c7278";
-    ctx.font = "bold 16px 'Courier New'";
+    ctx.font = "16px Tiny5";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText("GRATTA QUI", canvas.width / 2, canvas.height / 2);
@@ -52,7 +46,6 @@ export function DoppioONullaView({ prize, winChance = 0.5, onDecline, onResult, 
       if (pixels[i] < 128) transparent++;
     }
     const pct = transparent / (pixels.length / 4);
-    setScratchProgress(Math.round(pct * 100));
     if (pct > 0.45) {
       setRevealed(true);
       const w = outcomeRef.current;
@@ -93,320 +86,35 @@ export function DoppioONullaView({ prize, winChance = 0.5, onDecline, onResult, 
     ctx.globalCompositeOperation = "source-over";
   };
 
-  const resultSymbol = outcomeRef.current ? "💰" : "💀";
-  const resultText = outcomeRef.current ? `€${prize * 2}` : "€0";
-  const resultColor = outcomeRef.current ? C.gold : C.red;
-  const accent = C.gold; // gambling → gold theme
-
-  // Desktop: minimal nei colori della mappa (desk/mapKit.jsx), stessa logica.
-  if (desk) {
-    const canvasEl = (
-      <canvas ref={canvasRef} width={200} height={140}
-        style={{ position: "absolute", inset: 0, width: "100%", height: "100%", zIndex: 2, cursor: revealed ? "default" : "crosshair", touchAction: "none" }}
-        onMouseDown={handlePointerDown} onMouseMove={handlePointerMove} onMouseUp={handlePointerUp} onMouseLeave={handlePointerUp}
-        onTouchStart={handlePointerDown} onTouchMove={handlePointerMove} onTouchEnd={handlePointerUp} />
-    );
-    return (
-      <MkScreen width={640} center>
-        <MkTitle label={`PROBABILITÀ ${oddsPct}/${100 - oddsPct}`} title="Doppio o nulla"
-          sub="Hai appena vinto. Te lo tieni, o lo giochi tutto su una sola casella?" />
-        <div style={{ ...mkPanel(), padding: "18px 22px", display: "flex", flexDirection: "column", alignItems: "center", gap: "16px" }}>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr auto 1fr", alignItems: "center", gap: "16px", width: "100%", textAlign: "center" }}>
-            <div><div style={{ fontSize: "11px", letterSpacing: "2px", color: MK.dim }}>HAI IN MANO</div><div style={{ fontSize: "26px", color: MK.green }}>€{prize}</div></div>
-            <div style={{ fontSize: "20px", color: MK.ink }}>→</div>
-            <div><div style={{ fontSize: "11px", letterSpacing: "2px", color: MK.dim }}>RISCHI PER</div>
-              <div style={{ fontSize: "26px" }}><span style={{ color: MK.gold.mid }}>€{prize * 2}</span> <span style={{ fontSize: "14px", color: MK.dim }}>o</span> <span style={{ fontSize: "18px", color: MK.red }}>€0</span></div></div>
-          </div>
-          <div style={{ position: "relative", width: "min(320px, 80%)", aspectRatio: "200 / 140", overflow: "hidden", background: "#000",
-            boxShadow: `inset 0 0 0 2px ${revealed ? (won ? MK.gold.mid : MK.red) : MK.lineHi}` }}>
-            <div style={{ position: "absolute", inset: 0, zIndex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "6px", opacity: revealed ? 1 : 0 }}>
-              <span style={{ fontSize: "44px" }}>{resultSymbol}</span>
-              <span style={{ fontSize: "24px", color: outcomeRef.current ? MK.gold.mid : MK.red }}>{resultText}</span>
-            </div>
-            {canvasEl}
-          </div>
-          {!revealed && scratchProgress > 0 && (
-            <div style={{ width: "min(320px, 80%)", height: "6px", background: "#000", boxShadow: `inset 0 0 0 1px ${MK.line}` }}>
-              <div style={{ width: `${Math.min(100, scratchProgress / 0.45)}%`, height: "100%", background: MK.gold.mid }} />
-            </div>
-          )}
-          {revealed && (
-            <span role="status" style={{ fontSize: "16px", letterSpacing: "2px", color: won ? MK.gold.mid : MK.red }}>
-              {won ? `RADDOPPIATO: €${prize * 2}` : "PERSO TUTTO"}
-            </span>
-          )}
-          {!scratching && !revealed && (
-            <div style={{ display: "flex", gap: "12px", alignItems: "center" }}>
-              <MkButton onClick={onDecline}>INTASCA €{prize}</MkButton>
-              <span style={{ fontSize: "12px", color: MK.dim }}>oppure gratta la casella ↑</span>
-            </div>
-          )}
-        </div>
-      </MkScreen>
-    );
-  }
-
   return (
-    <div style={{
-      ...S.panel,
-      position: "relative",
-      background: "#05050b",
-      border: `2px solid ${accent}66`,
-      boxShadow: `0 0 28px ${accent}33, inset 0 0 32px ${accent}0a`,
-      // Era 480px fisso: su desktop il minigioco restava una colonna da telefono.
-      // Tetto W.readable (è un pannello di testo + una sola zona da grattare),
-      // stretto a 640px perché oltre il riquadro si svuota attorno alla patina.
-      maxWidth: `min(${W.readable}, 640px)`, width: "100%", margin: "10px auto",
-      textAlign: "center",
-      paddingTop: "18px", paddingBottom: "14px",
-    }}>
-      <CornerBrackets color={accent} size={14} inset={10} thickness={2} glow />
-
-      {/* ═══ HEADER ═══ */}
-      <div style={{
-        position: "relative",
-        borderBottom: `1px solid ${accent}33`,
-        paddingBottom: "10px", marginBottom: "14px",
-        background: `linear-gradient(180deg, ${accent}10 0%, transparent 100%)`,
-      }}>
-        {/* Sparkle decor */}
-        <div style={{
-          position: "absolute", top: "-4px", left: "10px",
-          fontSize: "12px", color: accent,
-          animation: "variantSparkle 2.4s ease-in-out infinite",
-        }}>✦</div>
-        <div style={{
-          position: "absolute", top: "-4px", right: "10px",
-          fontSize: "12px", color: accent,
-          animation: "variantSparkle 2.4s ease-in-out infinite",
-          animationDelay: "1.2s",
-        }}>✦</div>
-
-        <div style={{
-          fontSize: "22px", fontWeight: "bold", color: accent,
-          letterSpacing: "5px", marginBottom: "4px",
-          textShadow: `0 0 14px ${accent}aa, 0 0 30px ${accent}55`,
-          fontFamily: FONT,
-          animation: ANIM.pulseAmbient,
-        }}>
-          🎰 DOPPIO O NULLA 🎰
-        </div>
-        <div style={{
-          display: "inline-block",
-          color: "#000", background: accent,
-          fontSize: "10px", letterSpacing: "3px", fontWeight: "bold",
-          padding: "2px 10px",
-          boxShadow: `0 0 8px ${accent}aa`,
-        }}>
-          ≋ EVENTO CASUALE · ODDS {oddsPct}/{100 - oddsPct} ≋
-        </div>
+    <KScreen width={760} rays>
+      <div style={{ textAlign: "center" }}>
+        <span className="k-stamp">Doppio o nulla</span>
+        <h2 className="k-title" style={{ marginTop: 14 }}>Hai vinto €{prize}. Rischi?</h2>
       </div>
-
-      {/* ═══ STAKES DISPLAY ═══ */}
-      <div style={{
-        display: "grid",
-        gridTemplateColumns: "1fr auto 1fr",
-        gap: "10px",
-        alignItems: "center",
-        padding: "10px 8px",
-        marginBottom: "14px",
-        background: "#0a0a14",
-        border: `1px solid ${accent}44`,
-        boxShadow: `inset 0 0 16px ${accent}0c`,
-      }}>
-        {/* Current prize */}
-        <div style={{textAlign: "center"}}>
-          <div style={{
-            color: C.dim, fontSize: "10px", letterSpacing: "2px",
-            marginBottom: "4px",
-          }}>HAI IN MANO</div>
-          <div style={{
-            color: C.green, fontSize: "20px", fontWeight: "bold",
-            textShadow: `0 0 10px ${C.green}66`,
-            fontFamily: FONT,
-          }}>€{prize}</div>
+      <section className="k-paper k-drop" style={{ padding: "24px 48px 30px", display: "grid", gridTemplateColumns: "minmax(0,1fr) 320px", gap: 34, alignItems: "center" }}>
+        <div style={{ fontSize: 21, lineHeight: 1.28 }}>
+          <p style={{ margin: 0 }}>Gratta la casella.</p>
+          <p style={{ margin: "10px 0 0", color: "#12634e" }}>{oddsPct}% prendi <b style={{ fontWeight: 400, fontSize: 34 }}>€{prize * 2}</b></p>
+          <p style={{ margin: "4px 0 0", color: "#b32917" }}>{100 - oddsPct}% perdi <b style={{ fontWeight: 400, fontSize: 34 }}>tutto</b></p>
+          <p className="k-note" style={{ margin: "12px 0 0", fontSize: 17 }}>Appena la scopri non torni indietro.</p>
         </div>
-
-        {/* Arrow */}
-        <div style={{
-          color: accent, fontSize: "22px",
-          textShadow: `0 0 10px ${accent}`,
-          fontWeight: "bold",
-        }}>→</div>
-
-        {/* Stakes */}
-        <div style={{textAlign: "center"}}>
-          <div style={{
-            color: C.dim, fontSize: "10px", letterSpacing: "2px",
-            marginBottom: "4px",
-          }}>RISCHI PER</div>
-          <div style={{
-            display: "flex", alignItems: "center", justifyContent: "center", gap: "6px",
-          }}>
-            <span style={{
-              color: accent, fontSize: "20px", fontWeight: "bold",
-              textShadow: `0 0 10px ${accent}aa`,
-              fontFamily: FONT,
-            }}>€{prize * 2}</span>
-            <span style={{color: C.dim, fontSize: "10px"}}>/</span>
-            <span style={{
-              color: C.red, fontSize: "14px", fontWeight: "bold",
-              textShadow: `0 0 8px ${C.red}88`,
-              fontFamily: FONT,
-            }}>€0</span>
-          </div>
+        <div className={revealed && won ? "k-shine" : undefined} style={{ position: "relative", width: 320, height: 224, overflow: "hidden", background: revealed ? (won ? "#ffcf38" : "#161d38") : "#161d38", boxShadow: "0 0 0 4px #161d38, 0 6px 0 4px #b69d68" }}>
+          {revealed && (
+            <div role="status" className="k-pop" style={{ position: "absolute", inset: 0, display: "grid", placeContent: "center", justifyItems: "center", gap: 8, color: won ? "#161d38" : "#ff8a73" }}>
+              <span style={{ fontSize: 72, lineHeight: 1 }}>{won ? "💰" : "💀"}</span>
+              <span style={{ fontSize: 34, lineHeight: 1 }}>{won ? `€${prize * 2}` : "Perso tutto"}</span>
+            </div>
+          )}
+          <canvas ref={canvasRef} width={200} height={140}
+            style={{ position: "absolute", inset: 0, width: "100%", height: "100%", imageRendering: "pixelated", cursor: revealed ? "default" : "crosshair", touchAction: "none" }}
+            onMouseDown={handlePointerDown} onMouseMove={handlePointerMove} onMouseUp={handlePointerUp} onMouseLeave={handlePointerUp}
+            onTouchStart={handlePointerDown} onTouchMove={handlePointerMove} onTouchEnd={handlePointerUp} />
         </div>
+      </section>
+      <div style={{ textAlign: "center", minHeight: 62 }}>
+        {!scratching && !revealed && <KBtn size="big" onClick={onDecline}>Tieni i €{prize}</KBtn>}
       </div>
-
-      {/* ═══ SCRATCH ZONE ═══ */}
-      <div style={{
-        position: "relative",
-        // Il canvas resta 200x140 di backing store (raggio del pennello e soglia
-        // di reveal sono in coordinate canvas → difficoltà invariata): scala solo
-        // la resa, così su desktop la patina non è un francobollo.
-        width: "min(300px, 72%)", aspectRatio: "200 / 140",
-        margin: "0 auto 12px auto",
-        border: `2px solid ${accent}`,
-        overflow: "hidden",
-        boxShadow: `0 0 22px ${accent}66, inset 0 0 18px ${accent}14`,
-        background: C.card,
-      }}>
-        {/* Inner corner ticks */}
-        {["tl","tr","bl","br"].map(pos => {
-          const [v, h] = pos.split("");
-          return (
-            <div key={pos} style={{
-              position: "absolute",
-              [v === "t" ? "top" : "bottom"]: "4px",
-              [h === "l" ? "left" : "right"]: "4px",
-              width: "10px", height: "10px",
-              borderTop: v === "t" ? `1px solid ${accent}aa` : "none",
-              borderBottom: v === "b" ? `1px solid ${accent}aa` : "none",
-              borderLeft: h === "l" ? `1px solid ${accent}aa` : "none",
-              borderRight: h === "r" ? `1px solid ${accent}aa` : "none",
-              zIndex: 3, pointerEvents: "none",
-            }}/>
-          );
-        })}
-
-        {/* Result underneath — hidden until revealed */}
-        <div style={{
-          position: "absolute", top: 0, left: 0, width: "100%", height: "100%",
-          display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
-          fontSize: "48px", zIndex: 1,
-          opacity: revealed ? 1 : 0,
-          background: revealed ? `radial-gradient(circle at center, ${resultColor}22 0%, transparent 70%)` : "none",
-        }}>
-          <div style={{
-            textShadow: revealed ? `0 0 20px ${resultColor}` : "none",
-            filter: revealed ? `drop-shadow(0 0 10px ${resultColor}aa)` : "none",
-            animation: revealed ? ANIM.pulseOnce : "none",
-          }}>{resultSymbol}</div>
-          <div style={{
-            fontSize: "22px", fontWeight: "bold", color: resultColor, fontFamily: FONT,
-            letterSpacing: "2px", marginTop: "4px",
-            textShadow: `0 0 14px ${resultColor}aa`,
-          }}>{resultText}</div>
-        </div>
-
-        {/* Placeholder text */}
-        {!revealed && (
-          <div style={{
-            position: "absolute", top: 0, left: 0, width: "100%", height: "100%",
-            display: "flex", alignItems: "center", justifyContent: "center",
-            fontSize: "12px", color: "#444", fontFamily: FONT, zIndex: 0,
-            pointerEvents: "none", letterSpacing: "2px",
-          }}>
-            ?
-          </div>
-        )}
-
-        {/* Scratch layer on top */}
-        <canvas
-          ref={canvasRef}
-          width={200} height={140}
-          style={{
-            position: "absolute", top: 0, left: 0, width: "100%", height: "100%",
-            zIndex: 2, cursor: revealed ? "default" : "crosshair",
-            touchAction: "none",
-          }}
-          onMouseDown={handlePointerDown}
-          onMouseMove={handlePointerMove}
-          onMouseUp={handlePointerUp}
-          onMouseLeave={handlePointerUp}
-          onTouchStart={handlePointerDown}
-          onTouchMove={handlePointerMove}
-          onTouchEnd={handlePointerUp}
-        />
-      </div>
-
-      {/* ═══ PROGRESS BAR ═══ */}
-      {!revealed && scratchProgress > 0 && (
-        <div style={{
-          width: "min(300px, 72%)", margin: "0 auto 10px",
-          background: "#0a0a14",
-          border: `1px solid ${accent}44`,
-          height: "8px",
-          position: "relative", overflow: "hidden",
-        }}>
-          <div style={{
-            width: `${Math.min(100, scratchProgress / 0.45)}%`,
-            height: "100%",
-            background: `linear-gradient(90deg, ${accent}88, ${accent})`,
-            boxShadow: `0 0 8px ${accent}`,
-            transition: "width 0.15s ease-out",
-          }}/>
-          <div style={{
-            position: "absolute", top: 0, left: 0, right: 0, bottom: 0,
-            display: "flex", alignItems: "center", justifyContent: "center",
-            fontSize: "10px", color: C.bright, letterSpacing: "2px",
-            fontWeight: "bold", mixBlendMode: "difference",
-          }}>
-            {scratchProgress}%
-          </div>
-        </div>
-      )}
-
-      {/* ═══ RESULT HERO BANNER ═══ */}
-      {revealed && (
-        <div style={{
-          display: "inline-block",
-          background: won ? C.gold : C.red, color: "#000",
-          padding: "5px 14px", fontSize: "12px", fontWeight: "bold",
-          letterSpacing: "3px", marginBottom: "8px",
-          boxShadow: `0 0 16px ${won ? C.gold : C.red}aa`,
-          animation: ANIM.pulseOnce,
-        }}>
-          ★ {won ? `🎉 RADDOPPIATO — €${prize * 2}!` : "💀 PERSO TUTTO!"} ★
-        </div>
-      )}
-
-      {/* ═══ CTAs ═══ */}
-      {!scratching && !revealed && (
-        <div style={{
-          display: "flex", gap: "10px", justifyContent: "center",
-          alignItems: "center", flexWrap: "wrap",
-          borderTop: `1px solid ${accent}33`, paddingTop: "12px", marginTop: "4px",
-        }}>
-          <Btn
-            style={{
-              color: C.green, borderColor: C.green,
-              background: `${C.green}10`,
-              boxShadow: `0 0 10px ${C.green}33`,
-              letterSpacing: "1px", fontWeight: "bold",
-            }}
-            onClick={onDecline}
-          >
-            ✋ INTASCA €{prize}
-          </Btn>
-          <div style={{
-            color: C.dim, fontSize: "10px",
-            letterSpacing: "1px", fontStyle: "italic",
-          }}>
-            oppure gratta →
-          </div>
-        </div>
-      )}
-    </div>
+    </KScreen>
   );
 }

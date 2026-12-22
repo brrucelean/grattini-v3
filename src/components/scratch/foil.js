@@ -1,3 +1,17 @@
+// Il canvas prende la forma della casella: con una misura fissa la stella si
+// allungava sulle caselle alte e si schiacciava su quelle basse. L'area resta
+// quella dichiarata, così scoprire una casella costa sempre lo stesso gesto.
+export function foilSize(boxWidth, boxHeight, area) {
+  if (!(boxWidth > 0 && boxHeight > 0)) return null;
+  const even = (n) => Math.max(2, Math.round(n / 2) * 2);
+  const width = even(Math.sqrt(area * boxWidth / boxHeight));
+  return { width, height: even(area / width) };
+}
+export function fitFoil(canvas, area) {
+  const size = foilSize(canvas.clientWidth, canvas.clientHeight, area);
+  if (size) Object.assign(canvas, size);
+}
+
 // Metallizzazione a fasce, impressa NEL canvas. La stella e la filigrana
 // vengono asportate insieme alla patina, anche se il gesto si interrompe.
 export function paintFoil(canvas, index = 0, hot = false) {

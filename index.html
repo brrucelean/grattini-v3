@@ -62,12 +62,14 @@
         72% { opacity:.10; transform:translateY(78vh); }
         100% { opacity:0; transform:translateY(108vh); }
       }
+      /* background-position e non transform: ridisegna solo quando lo scatto cambia,
+         mentre un transform animato ricompone lo schermo intero a ogni frame */
       @keyframes gameGrainStep {
-        0%   { transform: translate3d(-2%, -3%, 0); }
-        25%  { transform: translate3d( 3%,  1%, 0); }
-        50%  { transform: translate3d(-1%,  4%, 0); }
-        75%  { transform: translate3d( 4%, -1%, 0); }
-        100% { transform: translate3d(-3%,  2%, 0); }
+        0%   { background-position: 0 0; }
+        25%  { background-position: 47px 21px; }
+        50%  { background-position: 13px 88px; }
+        75%  { background-position: 96px 54px; }
+        100% { background-position: 0 0; }
       }
       body::before {
         content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 2147483645;
@@ -106,7 +108,7 @@
         background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.25' numOctaves='2' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1.6 -.55'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
         background-size:160px 160px;
         mix-blend-mode:overlay; opacity:.16;
-        animation:gameGrainStep .24s steps(3) infinite;
+        animation:gameGrainStep .5s steps(1) infinite;
       }
       @media (prefers-reduced-motion: reduce) {
         body::before, body::after, #root::before { animation:none !important; }

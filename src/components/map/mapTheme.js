@@ -5,7 +5,7 @@ import { C } from "../../data/theme.js";
 // (tre toni netti, mai sfumati), simboli saturi su caselle piene, numeri di
 // payline. Ogni bioma è un "gioco" diverso della stessa macchina.
 
-export const GOLD = { hi: "#fff1a8", mid: "#f2cf44", lo: "#b3801f", dark: "#5c3a0c" };
+export const GOLD = { hi: "#ffeb87", mid: "#ffcf38", lo: "#b17516", dark: "#161d38" };
 export const SILVER = { hi: "#f4f6f8", mid: "#b9c0c8", lo: "#7d858f", dark: "#3c424a" };
 
 // Bevel a gradini: solo ombre interne dure, nessun blur. Dall'esterno:
@@ -24,8 +24,8 @@ export const dither = (a, b, px = 2) =>
 
 export const BIOME_THEME = [
   { // 0 · Tabacchitalia Nord — scontrino grigio, luci ciano
-    board: "#16211f", board2: "#1b2a28", ink: "#8fb3ad", accent: C.cyan,
-    marquee: "#0c1413", title: "TABACCHITALIA NORD", game: "GRATTA NORD DELUXE",
+    board: "#103c39", board2: "#103834", ink: "#a6cfc0", accent: C.gold,
+    marquee: "#0b2326", title: "TABACCHITALIA NORD", game: "GRATTA NORD DELUXE",
   },
   { // 1 · Centro Slot — velluto viola, luci magenta
     board: "#241230", board2: "#2c173a", ink: "#b98fd0", accent: C.magenta,

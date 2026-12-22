@@ -1,4 +1,4 @@
-import { paintFoil } from "./scratch/foil.js";
+import { fitFoil, paintFoil } from "./scratch/foil.js";
 import { useState, useRef, useEffect } from "react";
 import { C, FONT, T } from "../data/theme.js";
 import { PlayingCardFace } from "./PlayingCardFace.jsx";
@@ -113,8 +113,8 @@ export function ScratchCell({ cell, idx, onScratch, finished, isWinSymbol, isPar
     if (cell.scratched) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
+    if (printSkin) { fitFoil(canvas, 90 * 70); paintFoil(canvas, idx); return; }
     const ctx = canvas.getContext("2d");
-    if (printSkin) return paintFoil(canvas, idx);
     const grad = ctx.createLinearGradient(0,0,canvas.width,canvas.height);
     grad.addColorStop(0,   "#aaaaaa");
     grad.addColorStop(0.3, "#d4d4d4");

@@ -6,3 +6,4 @@ dist/
 
 # Copie di lavoro temporanee degli agenti di Claude Code
 .claude/worktrees/
+dist-single/

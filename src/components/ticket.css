@@ -1,6 +1,4 @@
 .ticket97 {
-  --tx: 0;
-  --ty: 0;
   position: relative;
   isolation: isolate;
   aspect-ratio: 4 / 3;
@@ -37,9 +35,8 @@
 }
 .print97-mark {
   position:absolute; left:1%; top:3%; height:92%; aspect-ratio:1;
-  transform:translate(calc(var(--tx) * 5%),calc(var(--ty) * 5%));
+  transform:translate(calc(var(--tx,0) * 7%),calc(var(--ty,0) * 7%));
   filter:drop-shadow(2px 2px #161d3877);
-  transition:transform 150ms ease-out;
 }
 .print97-bed {
   position:absolute; background:#161d38;
@@ -51,27 +48,22 @@
   background:linear-gradient(112deg,transparent 33%,#a7f5ff22 33% 38%,transparent 38% 40%,
     #fffbdc55 40% 43%,#ffd1fa38 43% 46%,#fffdef21 46% 52%,transparent 52%);
   background-size:235% 100%;
-  background-position:calc(45% - var(--tx) * 40% - var(--ty) * 12%) 0;
-  transition:opacity .2s,background-position .11s ease-out;
+  background-position:calc(45% - var(--tx,0) * 40% - var(--ty,0) * 12%) 0;
   mix-blend-mode:screen;
 }
 .ticket97[data-lit]::after {opacity:.72}
 .ticket97-holder {position:relative; flex-shrink:0; display:block; aspect-ratio:4/3; perspective:780px}
 .ticket97-holder .ticket97 {
   display:block; width:100%; pointer-events:none;
-  transition:transform .28s cubic-bezier(.15,.83,.26,1.3), box-shadow .22s;
-  --tx:inherit; --ty:inherit;
 }
 .ticket97-holder .print97 {border-block-width:1px}
 .ticket97-holder .print97-raster {border-inline-width:2px}
 .ticket97-holder .print97-bed {box-shadow:0 0 0 2px #161d38,0 0 0 3px var(--spot)}
 .ticket97-holder[data-lit] .ticket97 {
-  transform:translateY(-4px) rotateX(calc(var(--ty) * -10deg)) rotateY(calc(var(--tx) * 13deg)) translateZ(14px);
-  box-shadow:0 2px #efcf97,0 4px #9f653a,calc(5px - var(--tx)*8px) calc(12px - var(--ty)*5px) #0b101988;
-  transition:transform .1s ease-out,box-shadow .12s;
+  transform:translateY(calc(var(--tl) * -6px)) rotateX(calc(var(--ty) * -11deg)) rotateY(calc(var(--tx) * 14deg)) translateZ(calc(var(--tl) * 16px));
+  box-shadow:0 2px #efcf97,0 4px #9f653a,calc(4px - var(--tx)*9px) calc(8px + var(--tl)*7px - var(--ty)*5px) #0b101988;
 }
 .ticket97-holder[data-lit] .ticket97::after,button:focus-visible .ticket97::after {opacity:1}
-.ticket97-holder:active .ticket97 {transform:translateY(2px) rotateX(-2deg)}
 .ticket97-silver {
   display:grid;place-items:center;
   background:linear-gradient(116deg,#b3b9c9 23%,#dee1df 23% 36%,#eef1ea 36% 41%,#c2c9d4 41% 69%,#a4aabc 69%);

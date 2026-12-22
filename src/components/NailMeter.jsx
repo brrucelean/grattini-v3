@@ -82,18 +82,17 @@ export function readNail(nail) {
 // Testo tooltip/title condiviso fra HUD, combattimento e sidebar
 export function nailTitle(nail) {
   const r = readNail(nail);
-  const parts = [r.isChirurgo ? `${nail.implant.toUpperCase()} (${nail.implantUses}/${r.chirurgoMax} slot)`
-    : `${r.info.label}${r.hasImplant ? ` + ${nail.implant.toUpperCase()}` : ""}`];
-  if (!r.isDead && !r.isChirurgo) parts.push(`HP ${r.aliveTiers}/5 · ${r.scratchLeft}/3 grattate`);
-  if (r.smalto > 0) parts.push(`💅×${r.smalto}`);
-  if (r.cremaHP > 0) parts.push(`🧴×${r.cremaHP}`);
-  return parts.join(" — ");
+  const parts = [r.isChirurgo ? `Unghia finta (${nail.implant}), ancora ${nail.implantUses} ${nail.implantUses === 1 ? "biglietto" : "biglietti"}` : r.info.label];
+  const shield = r.smalto + r.cremaHP;
+  if (!r.isDead && !r.isChirurgo) parts.push(r.scratchLeft === 1 ? "si rovina alla prossima casella" : `si rovina tra ${r.scratchLeft} caselle`);
+  if (shield > 0) parts.push(`ignora ${shield} ${shield === 1 ? "danno" : "danni"}`);
+  return parts.join(", ");
 }
 
 // ─── PATTERN COMPATTO: una pip per unghia ────────────────────
 const PIP_SIZES = {
-  sm: { w: 9, h: 18, activeW: 11, glyph: 8 },
-  md: { w: 11, h: 22, activeW: 13, glyph: 10 },
+  sm: { w: 12, h: 22, activeW: 15, glyph: 14 },
+  md: { w: 14, h: 26, activeW: 17, glyph: 14 },
 };
 
 export function NailPip({ nail, active = false, size = "md", onClick = null }) {
@@ -112,14 +111,9 @@ export function NailPip({ nail, active = false, size = "md", onClick = null }) {
       style={{
         display: "inline-block", position: "relative", flexShrink: 0,
         width: `${active ? s.activeW : s.w}px`, height: `${s.h}px`,
-        borderRadius: "2px",
-        border: `${r.off && r.off.border === "solid" ? 2 : 1}px ${r.off ? r.off.border : "solid"} ${borderCol}`,
+                border: `${r.off && r.off.border === "solid" ? 2 : 1}px ${r.off ? r.off.border : "solid"} ${borderCol}`,
         background: r.off ? r.off.fill : r.nextColor,
-        boxShadow: r.isDead ? "none"
-          : active ? `0 0 6px ${r.col}cc${hasSmalto ? `, 0 0 4px ${C.magenta}88` : ""}`
-          : r.hasImplant ? `0 0 5px ${r.col}88`
-          : hasSmalto ? `0 0 4px ${C.magenta}66`
-          : "none",
+        boxShadow: active ? `0 0 0 2px ${r.col}` : "none",
         overflow: "hidden",
         cursor: onClick ? "pointer" : "default",
         transition: "width 0.15s",
@@ -141,7 +135,7 @@ export function NailPip({ nail, active = false, size = "md", onClick = null }) {
           position: "absolute", inset: 0, display: "flex",
           alignItems: "center", justifyContent: "center",
           fontSize: `${s.glyph}px`, lineHeight: 1, fontWeight: "bold",
-          color: r.off.glyphCol, textShadow: "0 1px 2px #000",
+          color: r.off.glyphCol, 
         }}>{r.off.glyph}</span>
       )}
     </span>
@@ -162,8 +156,8 @@ export function NailPipRow({ nails, activeNail = -1, size = "md", onSelectNail =
 // ─── PATTERN ESTESO: barre della sidebar ─────────────────────
 // Segmenti a 6px di lato corto (prima 4px e — per le grattate — 2px).
 const BAR_SIZES = {
-  sm: { segW: 8, segH: 6, gap: 1, scratchW: 10 },
-  md: { segW: 10, segH: 6, gap: 2, scratchW: 13 },
+  sm: { segW: 13, segH: 8, gap: 2, scratchW: 14 },
+  md: { segW: 16, segH: 9, gap: 3, scratchW: 18 },
 };
 
 // Barra dei tier: 5 segmenti (marcia→kawaii) + smalto rosa + crema bianca
@@ -184,18 +178,15 @@ export function NailTierBar({ nail, active = false, size = "md" }) {
       {TIER_ORDER.map((tier, ti) => {
         const filled = ti < r.aliveTiers;
         if (!filled && ti < r.aliveTiers + smaltoInTiers) {
-          return seg(ti, C.pink, C.pink + "aa", { boxShadow: active ? `0 0 4px ${C.pink}aa` : `0 0 2px ${C.pink}66` });
+          return seg(ti, C.pink, C.pink + "aa");
         }
         // Il tier vuoto di un'unghia MORTA porta il tratteggio, non solo il grigio
         if (!filled && r.isDead) return seg(ti, DEAD_HATCH, "#3a3a48");
         const pipCol = filled ? TIER_COLORS[tier] : "#222";
-        return seg(ti, filled ? pipCol : "#111", filled ? pipCol + "aa" : "#2a2a2a",
-          filled && active ? { boxShadow: `0 0 4px ${pipCol}88` } : {});
+        return seg(ti, filled ? pipCol : "#111", filled ? pipCol + "aa" : "#2a2a2a");
       })}
-      {Array(smaltoExtra).fill(0).map((_, si) => seg("s" + si, C.pink, C.pink + "aa",
-        { boxShadow: active ? `0 0 4px ${C.pink}aa` : `0 0 2px ${C.pink}66` }))}
-      {Array(r.cremaHP).fill(0).map((_, ci) => seg("c" + ci, "#ffffff", "#aaaaaa",
-        active ? { boxShadow: "0 0 4px #ffffff88" } : {}))}
+      {Array(smaltoExtra).fill(0).map((_, si) => seg("s" + si, C.pink, C.pink + "aa"))}
+      {Array(r.cremaHP).fill(0).map((_, ci) => seg("c" + ci, "#ffffff", "#aaaaaa"))}
     </span>
   );
 }
@@ -215,13 +206,12 @@ export function NailScratchBar({ nail, active = false, size = "md", showCount = 
             display: "inline-block", width: `${s.scratchW}px`, height: `${s.segH}px`,
             background: filled ? r.col + "dd" : "#111",
             border: `1px solid ${filled ? r.col + "88" : "#242430"}`,
-            boxShadow: filled && active ? `0 0 4px ${r.col}66` : "none",
             flexShrink: 0,
           }} />
         );
       })}
       {showCount && (
-        <span style={{ color: C.dim, fontSize: "10px", marginLeft: "2px", opacity: 0.75 }}>
+        <span style={{ color: C.dim, fontSize: "15px", marginLeft: "2px", opacity: 0.75 }}>
           {r.scratchLeft}/3
         </span>
       )}
@@ -245,13 +235,11 @@ export function NailSlotBar({ nail, chirurgo, active = false, size = "md" }) {
             height: `${s.segH + 2}px`,
             background: filled ? chirurgo.color : "#111",
             border: `1px solid ${filled ? chirurgo.color : "#2a2a2a"}`,
-            boxShadow: filled && active ? `0 0 6px ${chirurgo.color}cc, inset 0 0 3px #fff3`
-              : filled ? `0 0 3px ${chirurgo.color}66` : "none",
             flexShrink: 0,
           }} />
         );
       })}
-      <span style={{ color: chirurgo.color + "cc", fontSize: "10px", marginLeft: "2px", letterSpacing: "0.5px" }}>
+      <span style={{ color: chirurgo.color + "cc", fontSize: "15px", marginLeft: "2px", letterSpacing: "0.5px" }}>
         {used}/{chirurgo.max}
       </span>
     </span>

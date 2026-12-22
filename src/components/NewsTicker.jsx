@@ -35,12 +35,12 @@ function NewsTickerImpl({ currentBiome = 0, flat = false }) {
   // cambia di colpo allo scadere del timer (stesso ritmo, zero movimento).
   const textStyle = reducedMotion ? {
     position:"static", whiteSpace:"nowrap", overflow:"hidden", textOverflow:"ellipsis",
-    color: col, fontSize:"11px", fontWeight:"bold", lineHeight:"20px",
+    color: col, fontSize:"16px", lineHeight:"26px",
     textShadow: flat ? "none" : `0 0 8px ${col}88, 0 0 16px ${col}44`,
     letterSpacing:"0.3px",
   } : {
     position:"absolute", left:"100%", top:0, whiteSpace:"nowrap",
-    color: col, fontSize:"11px", fontWeight:"bold", lineHeight:"20px",
+    color: col, fontSize:"16px", lineHeight:"26px",
     textShadow: flat ? "none" : `0 0 8px ${col}88, 0 0 16px ${col}44`,
     animation: `newsTicker ${duration}s linear forwards`,
     willChange:"transform",
@@ -51,7 +51,7 @@ function NewsTickerImpl({ currentBiome = 0, flat = false }) {
     <div style={{flex:1, minWidth:0, display:"flex", alignItems:"center", gap:"8px"}}>
       {/* Area testo scorrevole — fade a sinistra, nasce da destra vicino al badge */}
       <div style={{
-        flex:1, overflow:"hidden", position:"relative", height:"20px",
+        flex:1, overflow:"hidden", position:"relative", height:"26px",
         // Con la notizia ferma la maschera taglierebbe le prime parole
         WebkitMaskImage: reducedMotion || flat ? "none" : "linear-gradient(to right, transparent 0%, black 18%)",
         maskImage: reducedMotion || flat ? "none" : "linear-gradient(to right, transparent 0%, black 18%)",
@@ -64,7 +64,7 @@ function NewsTickerImpl({ currentBiome = 0, flat = false }) {
       <div style={{
         flexShrink:0,
         background: col, color:"#000",
-        fontSize:"10px", fontWeight:"bold", letterSpacing:"1px",
+        fontSize:"15px", lineHeight:1, letterSpacing:"1px",
         padding:"2px 6px", whiteSpace:"nowrap",
         animation: reducedMotion || flat ? "none" : ANIM.pulseActive,
       }}>{label}</div>

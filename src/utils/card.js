@@ -1,4 +1,4 @@
-import { CARD_TYPES, CARD_BALANCE, CARD_SYMBOLS, CARD_SUITS, CARD_RANKS, CARD_VAL_MAP, SYMBOLS } from "../data/cards.js";
+import { CARD_TYPES, CARD_BALANCE, CARD_SYMBOLS, CARD_SUITS, CARD_RANKS, CARD_VAL_MAP, SETTE_BANCO, SETTE_PRIZES, SYMBOLS } from "../data/cards.js";
 import { rng, roll, pick, shuffle } from "./random.js";
 
 export function _makePlayingCard(rank) {
@@ -14,6 +14,7 @@ if (import.meta.env?.DEV && typeof window !== "undefined") {
     let total = 0;
     const ct = CARD_TYPES.find(t => t.id === cardTypeId);
     if (!ct) return "card not found";
+    if (ct.mechanic === "setteemezzo") return "Dipende da chi gratta: vedi setteEMezzoOdds() in economy.js";
     for (let i = 0; i < runs; i++) {
       const c = generateCard(cardTypeId, 0);
       total += (c.isWinner ? c.prize : 0) - ct.cost;
@@ -60,71 +61,35 @@ export function _sum13Plan(isWinner) {
   return plan;
 }
 
-// True se NESSUN prefisso delle carte permette di fermarsi battendo il banco:
-// scorrendo le carte in ordine, o si sballa (>7.5) prima di superare il banco,
-// oppure non lo si supera mai. È la condizione che rende una carta davvero perdente.
-export function _isLosingSetteEMezzoHand(cells, bancoTotal) {
-  let sum = 0;
-  for (const c of cells) {
-    sum = Math.round((sum + c.value) * 10) / 10;
-    if (sum > 7.5) return true;        // sballato: non poteva incassare
-    if (sum > bancoTotal) return false; // poteva stare e vincere → non è perdente
-  }
-  return true; // arrivato in fondo senza mai battere il banco
-}
+// ─── SETTE E MEZZO ───────────────────────────────────────────
+// Le quattro carte sono pescate a caso, come da un mazzo: superato il Banco,
+// un'altra carta può davvero far sballare. In cambio il 7½ esatto paga di più
+// (SETTE_PRIZES), così fermarsi o rischiare è una scelta. Prima l'esito era
+// deciso alla stampa e continuare da avanti era sempre sicuro (MECH-002).
 
-// Banco di Sette e Mezzo: 2 carte già scoperte, totale tra 2 e maxTotal.
-function _makeBanco(maxTotal) {
-  for (let att = 0; att < 30; att++) {
+export const setteEMezzoPrize = (total) => (total === 7.5 ? SETTE_PRIZES.exact : SETTE_PRIZES.beat);
+
+// Banco: 2 carte già scoperte, totale da 4 a 7. Mai 7½: nessuno lo batterebbe.
+function _makeBanco() {
+  for (let att = 0; att < 60; att++) {
     const cards = [pick(CARD_RANKS), pick(CARD_RANKS)].map(_makePlayingCard);
     const total = cards[0].value + cards[1].value;
-    if (total >= 2 && total <= maxTotal) return { cards, total };
+    if (total >= SETTE_BANCO.min && total <= SETTE_BANCO.max) return { cards, total };
   }
-  return { cards: ["A", "2"].map(_makePlayingCard), total: 3 };
+  return { cards: ["2", "3"].map(_makePlayingCard), total: 5 };
 }
 
-// Mano vincente per Sette e Mezzo: il totale batte il banco senza sballare,
-// quindi grattando tutto si vince (e anche prima, appena si supera il banco).
-function _makeWinningSetteEMezzoCells(count, bancoTotal) {
-  for (let att = 0; att < 80; att++) {
-    const cells = Array.from({length: count}, () => _makePlayingCard(pick(CARD_RANKS)));
+const _drawHand = () => Array.from({ length: 4 }, () => _makePlayingCard(pick(CARD_RANKS)));
+
+// Mano che non sballa in nessun ordine e, grattata tutta, supera `over`.
+// Serve alla Fortuna e alle vincite garantite (over 7 = 7½ esatto).
+function _makeSafeHand(over) {
+  for (let att = 0; att < 400; att++) {
+    const cells = _drawHand();
     const total = cells.reduce((s, c) => s + c.value, 0);
-    if (total > bancoTotal && total <= 7.5) return cells;
+    if (total > over && total <= 7.5) return cells;
   }
-  // Ripiego deterministico (mano da 4): J+A+2+4 = 7½, batte qualsiasi banco fino a 7.
-  return shuffle(["J", "A", "2", "4"]).map(_makePlayingCard);
-}
-
-// Il giocatore gratta le carte nell'ORDINE CHE VUOLE: una mano è davvero
-// perdente solo se nessun sottoinsieme di carte ha somma tra banco (escluso)
-// e 7½ (incluso). Prima si controllava solo l'ordine di generazione e il 75%
-// delle mani perdenti si poteva "vincere" grattando in un altro ordine,
-// incassando €0 (verificato su 20.000 biglietti, 2026-09-18).
-export function _isUnwinnableSetteEMezzoHand(cells, bancoTotal) {
-  const vals = cells.map(c => c.value);
-  for (let mask = 1; mask < (1 << vals.length); mask++) {
-    let s = 0;
-    vals.forEach((v, k) => { if (mask & (1 << k)) s += v; });
-    s = Math.round(s * 10) / 10;
-    if (s > bancoTotal && s <= 7.5) return false;
-  }
-  return true;
-}
-
-// Mano perdente per Sette e Mezzo, imbattibile in qualunque ordine.
-export function _makeLosingSetteEMezzoCells(count, bancoTotal) {
-  const pool = ["5","6","7","A","2","3","4"];
-  for (let att = 0; att < 200; att++) {
-    const cells = Array.from({length: count}, () => _makePlayingCard(pick(pool)));
-    if (_isUnwinnableSetteEMezzoHand(cells, bancoTotal)) return cells;
-  }
-  // Fallback deterministico: prima carta ≤ banco (quindi non si può stare),
-  // poi dei 7 che fanno sballare subito al secondo scoperto.
-  const firstRanks = CARD_RANKS.filter(r => CARD_VAL_MAP[r] <= bancoTotal && CARD_VAL_MAP[r] + 7 > 7.5);
-  const first = firstRanks.length > 0 ? pick(firstRanks) : "A";
-  const cells = [_makePlayingCard(first)];
-  while (cells.length < count) cells.push(_makePlayingCard("7"));
-  return cells;
+  return shuffle(["J", "A", "2", "4"]).map(_makePlayingCard); // 7½ esatto
 }
 
 // ─── BIGLIETTI INIZIALI (Nonno Carmelo) ──────────────────────
@@ -244,30 +209,16 @@ export function generateCard(typeId, fortune=0, relicBonus=0, forceWin=false) {
 
   // ── setteemezzo mechanic ─────────────────────────────────────
   if (type.mechanic === "setteemezzo") {
-    // Banco a 7½ imbattibile, a 7 serve esattamente 7½: su una carta VINCENTE
-    // il banco resta sotto, altrimenti l'11% delle vincenti non si poteva vincere.
-    const { cards: bancoCards, total: bancoTotal } = _makeBanco(isWinner ? 7 : 7.5);
-
-    // Carte giocatore: 4 da grattare
-    const playerCount = 4;
-    // Perdente: NESSUN prefisso deve poter "stare" battendo il banco.
-    // Il vecchio pool 5/6/7 sballava solo sulla somma totale, ma la PRIMA carta
-    // (es. 7) supera già un banco basso: il giocatore poteva incassare in
-    // anticipo su una carta perdente (60% dei casi → RTP 221%).
-    // Ora si valida direttamente la proprietà: per ogni prefisso, o si è già
-    // sballato (>7.5) oppure non si è ancora superato il banco.
-    const playerCells = isWinner
-      ? _makeWinningSetteEMezzoCells(playerCount, bancoTotal)
-      : _makeLosingSetteEMezzoCells(playerCount, bancoTotal);
-    let banco = { cards: bancoCards, total: bancoTotal };
-    // Perdente senza mano imbattibile contro questo banco: il banco fa 7½
-    // (7 + figura), che nessuna mano può superare senza sballare.
-    if (!isWinner && !_isUnwinnableSetteEMezzoHand(playerCells, bancoTotal)) {
-      banco = { cards: ["7", "K"].map(_makePlayingCard), total: 7.5 };
-    }
-    prize = isWinner ? Math.max(type.cost*2, rollPrize()) : 0;
-    cells = playerCells.map(c => ({...c, scratched:false}));
-    return { ...type, isWinner, prize, cells, symbols:cells.map(c=>c.symbol), scratchCount:0, bancoCards: banco.cards, bancoTotal: banco.total };
+    const banco = _makeBanco();
+    // Fortuna e reliquie: +6 punti di vincita per livello, come sugli altri
+    // biglietti. Una mano fortunata non sballa, ma il giocatore non lo sa.
+    const luck = Math.min(Math.max(fortune, 0), 5) * 0.06 + relicBonus;
+    const hand = forceWin ? _makeSafeHand(7)
+      : luck > 0 && roll(luck / (1 - baseWinChance)) ? _makeSafeHand(banco.total)
+      : _drawHand();
+    // isWinner = vincita garantita e annunciata; altrimenti decide chi gratta.
+    return { ...type, isWinner: forceWin, sureWin: forceWin, prize: forceWin ? SETTE_PRIZES.exact : 0,
+      cells: hand, symbols: hand.map(c => c.symbol), scratchCount: 0, bancoCards: banco.cards, bancoTotal: banco.total };
   }
 
   // ── sum13 mechanic (Tredici) ─────────────────────────────────

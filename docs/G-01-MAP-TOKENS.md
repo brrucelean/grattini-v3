@@ -413,7 +413,7 @@ Dove si aggancia ogni effetto:
 | Effetto | Punto del gioco |
 |---|---|
 | Fortuna (Mezzo Corno, Incollata, Prisma, Aura, Santino) | `useNailHandlers` → Fortuna effettiva |
-| Nodi segreti (Fiche Truccata, Telefono) | `MapBoard`, `MapView` |
+| Nodi segreti (Fiche Truccata, Telefono) | `MapBoard` |
 | Prezzi tabaccaio, grattini (Retino), Umore | `utils/shop.js` |
 | Chirurgo e Macellaio (Dente d'Oro) | `surgeonPrice` in `EventView` e `useEventHandlers` |
 | Locanda: costo e cure (Vicolo, Debito, Umore, Sassolino) | `locandaRoom` in `LocandaView` |

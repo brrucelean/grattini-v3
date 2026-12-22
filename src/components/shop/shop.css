@@ -1,0 +1,29 @@
+/* ═══ IL TABACCAIO ═══ */
+.sd-root { padding: 14px 18px; gap: 16px; overflow: hidden; align-items: stretch; }
+.sd-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 22px; flex-shrink: 0; padding: 8px 34px 10px; }
+.sd-face { width: 78px; height: 78px; position: relative; overflow: hidden; background: repeating-conic-gradient(from 6deg at 50% 50%, #1d5a50 0 9deg, #12403b 9deg 20deg); box-shadow: 0 0 0 3px var(--k-ink); }
+.sd-head h2 { margin: 0; font: 400 32px/1 'Tiny5', monospace; }
+.sd-head p { margin: 5px 0 0; font-size: 19px; line-height: 1.2; }
+.sd-main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 292px; gap: 20px; }
+.sd-shelves { min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 4px 10px 14px 4px; display: flex; flex-direction: column; gap: 16px; }
+.sd-tickets { display: grid; grid-template-columns: repeat(auto-fill, minmax(162px, 1fr)); gap: 20px 18px; }
+.sd-ticket { display: flex; flex-direction: column; gap: 10px; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; color: var(--k-ink); font: 17px/1 'Tiny5', monospace; text-align: left; }
+.sd-price { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px 7px; background: var(--k-yellow); box-shadow: 0 3px 0 #a85b1f, 3px 7px 0 var(--k-shade); font-size: 21px; }
+.sd-price small { font-size: 15px; }
+.sd-ticket:hover:enabled .sd-price, .sd-ticket:focus-visible .sd-price { background: var(--k-red); color: #fff9db; box-shadow: 0 3px 0 #7d1c12, 3px 7px 0 var(--k-shade); }
+.sd-ticket:disabled, .st-tool:disabled { cursor: not-allowed; filter: saturate(.35) brightness(.62); }
+.sd-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 16px 12px; }
+.sd-items .us { font-size: 18px; color: var(--k-ink); }
+.sd-side { min-height: 0; display: flex; flex-direction: column; gap: 16px; }
+.sd-slot { flex-shrink: 0; padding: 12px 14px 18px; text-align: center; background: #8c1f14; box-shadow: inset 0 0 0 4px #4d0f0a, inset 0 0 0 6px var(--k-yellow), 0 6px 0 #4d0f0a, 4px 12px 0 var(--k-shade); }
+.sd-slot h3 { margin: 4px 0 10px; font: 400 26px/1 'Tiny5', monospace; letter-spacing: 1.5px; color: var(--k-yellow); }
+.sd-reels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; padding: 7px; background: var(--k-ink); margin: 0 6px; }
+.sd-reel { height: 72px; display: grid; place-items: center; font-size: 40px; overflow: hidden; background: repeating-linear-gradient(0deg, #fff6d8 0 5px, #f2e4bb 5px 7px); box-shadow: inset 0 9px 0 #c9b27c80, inset 0 -9px 0 #c9b27c80; }
+.sd-reel.is-win { box-shadow: inset 0 0 0 4px var(--k-yellow); background: #fff9db; }
+.sd-reel > span { display: block; }
+.is-spinning .sd-reel > span { animation: stReel .1s steps(2) infinite; }
+.sd-say { min-height: 42px; display: grid; place-items: center; font-size: 17px; line-height: 1.15; padding: 6px 6px 2px; color: var(--k-cream); }
+.sd-pays { display: flex; justify-content: space-between; font-size: 16px; padding: 0 10px 11px; color: #ffd9a8; }
+.sd-pocket { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 11px; padding: 12px 14px; }
+.sd-pocket > div:last-child { flex: 1; min-height: 0; overflow-y: auto; }
+.sd-pocket button.mini { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: pointer; }

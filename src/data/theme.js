@@ -1,22 +1,22 @@
 // ─── THEME V3 — TABACCHI TERMINALE / STAMPA FUORI REGISTRO ───
 export const C = {
-  bg:      "#080a0b",
-  card:    "#11191a",
-  cardHi:  "#1b2928",
-  text:    "#f6eed8",
+  bg:      "#0b2326",
+  card:    "#0d2a2c",
+  cardHi:  "#194d44",
+  text:    "#fff1ca",
   bright:  "#fffaf0",
-  dim:     "#84938e",
-  green:   "#55d66b",
-  red:     "#e5483d",
-  gold:    "#f2cf44",
-  cyan:    "#40c9c0",
+  dim:     "#a6cfc0",
+  green:   "#74e07c",
+  red:     "#ff6a50",
+  gold:    "#ffcf38",
+  cyan:    "#6fdccb",
   // Era #ff00ff (magenta CGA puro, tinta 300° = viola pieno): stonava con la
   // dominante ciano/oro della UI ed era la macchia viola dell'HUD. Spostato a
   // 340°, cioè rosa-rosso: stesso ruolo semantico (effetti speciali, reliquie,
   // zaino, scorciatoie) ma fuori dalla banda dei viola.
-  magenta: "#d85a92",
-  orange:  "#e57936",
-  blue:    "#4f84d8",
+  magenta: "#f07aa8",
+  orange:  "#ff9c4a",
+  blue:    "#7fb0ff",
   pink:    "#e87eb8",
 
   // ─── GERARCHIA TONALE ──────────────────────────────────────
@@ -35,8 +35,8 @@ export const C = {
   pinkMid:    "#b35a94",  pinkLow:    "#6b3759",
   // Neutri di supporto: grigi leggibili su fondo nero (il vecchio #202030
   // sul bg #080812 dava ~1.15:1 di contrasto, cioè invisibile).
-  dimMid:     "#7a7a95",  // grigio medio — label di elementi bloccati/inerti (validato ~4.7:1 sulla velatura scura dell'etichetta nodo mappa)
-  dimLow:     "#33334a",  // bordi di elementi inerti
+  dimMid:     "#7fa598",  // grigio medio — label di elementi bloccati/inerti (validato ~4.7:1 sulla velatura scura dell'etichetta nodo mappa)
+  dimLow:     "#2b5951",  // bordi di elementi inerti
 };
 
 // Vista "per famiglia" della gerarchia tonale: comoda quando il colore
@@ -62,18 +62,18 @@ export const TONE = {
 export const FONT = "'Tiny5', 'Courier New', monospace";
 export const FONT_TITLE = "'Tiny5', 'Arial Narrow', monospace";
 
-// ─── SCALA TIPOGRAFICA — 7 passi, minimo assoluto 10px ────────────────
-// Elimina i micro-testi 7-9px: più respiro, meno rumore.
+// ─── SCALA TIPOGRAFICA — 7 passi, minimo assoluto 14px ────────────────
+// Serie 97 (2026-12-22): alzata di un passo, i testi erano piccoli.
 // Prima erano solo 3 taglie (10/12/15): troppo poche per costruire una
 // gerarchia, così ogni schermata inventava la sua con valori letterali.
 export const FS = {
-  xs:   "10px",  // minimo assoluto — badge, label nodi, legenda
-  sm:   "12px",  // testo secondario / descrizioni
-  md:   "14px",  // corpo principale / voci di lista
-  lg:   "16px",  // sotto-titoli, voci in evidenza
-  xl:   "20px",  // titoli di sezione
-  xxl:  "26px",  // titoli di schermata
-  huge: "36px",  // numeri-chiave, esiti (VINTO / PERSO), title screen
+  xs:   "14px",  // minimo assoluto — badge, label nodi, legenda
+  sm:   "15px",  // testo secondario / descrizioni
+  md:   "17px",  // corpo principale / voci di lista
+  lg:   "19px",  // sotto-titoli, voci in evidenza
+  xl:   "24px",  // titoli di sezione
+  xxl:  "32px",  // titoli di schermata
+  huge: "42px",  // numeri-chiave, esiti (VINTO / PERSO), title screen
 };
 
 // ─── SPAZIATURA — scala a passi di 4px ───────────────────────

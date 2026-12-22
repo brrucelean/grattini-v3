@@ -84,3 +84,44 @@ dopo la prima X 51%.
 
 Un giocatore che usa gli indizi di distanza per scegliere le celle trova
 entrambe le X nel 31% dei casi: RTP 119% contro l'obiettivo 90%.
+
+---
+
+Trovati scrivendo [REGOLE.md](REGOLE.md) (2026-12-22). Corretto MECH-002, gli altri sono **aperti**: il
+redesign non tocca meccaniche né bilanciamento, decide il proprietario.
+
+## MECH-002 — Sette e Mezzo: superato il Banco il rischio non esiste
+
+Stato: **corretto** (2026-12-22, deciso dal proprietario). Le carte sono pescate
+a caso, il Banco sta tra 4 e 7, battere il Banco paga €1 e il 7½ esatto €6. Il
+controllo descritto in MECH-001 non esiste più: ogni mano sopra il Banco paga.
+Regole e numeri in REGOLE.md §3 bis. Com'era prima:
+
+Una mano vincente non può sballare in nessun ordine, quindi continuare dopo aver
+battuto il Banco è sempre sicuro. Inoltre J, Q e K escono solo nelle mani
+vincenti: chi ne scopre una sa già di aver vinto. (`src/utils/card.js`)
+
+## MECH-003 — Gettone VHS e penalità "se perdi uno scontro" mai attivi
+
+Lo scontro termina solo con `won: true`; la sconfitta porta diretta alla fine
+partita. Quindi il VHS non riavvolge mai e i difetti di Dente d'Oro, Prisma e
+Aura non scattano. (`CombatView.jsx`, `useNodeHandlers.js`)
+
+## MECH-004 — Oggetti che non si trovano mai
+
+Moneta Cinese e Timbro VINCENTE sono programmati ma nessuna fonte li assegna.
+
+## MECH-005 — Follower dello streamer senza effetto
+
+`streamerFollowers` cresce ma nessuno lo legge: le donazioni in combattimento
+non esistono. Il testo che le prometteva è stato tolto.
+
+## MECH-006 — Tabaccaio élite uguale a quello normale
+
+La stella può comparire sul tabaccaio ma non cambia niente. Il tooltip non
+promette più il bottino doppio.
+
+## MECH-007 — Cella: il Pollice Verde blocca l'uscita
+
+Per uscire servono tutte le unghie vive almeno Sane, e il Pollice Verde (premi
+×2,5) conta come rovinata.

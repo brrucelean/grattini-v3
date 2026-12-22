@@ -1,0 +1,31 @@
+.tu { overflow: hidden; padding: 18px 34px; }
+.tu .k-column { height: 100%; margin: 0 auto; gap: 16px; }
+.tu .k-talk { padding: 6px 38px 6px 30px; gap: 22px; }
+.tu-book { flex: 1; min-height: 0; display: grid; grid-template-columns: 1.12fr 1fr; gap: 22px; perspective: 1400px; }
+.tu-book > * { min-width: 0; min-height: 0; animation: tuFlip .42s cubic-bezier(.2, .9, .3, 1.15) both; }
+.tu-book > :last-child { animation-delay: .09s; }
+@keyframes tuFlip { from { opacity: 0; transform: rotateY(-70deg) translateX(-40px); } to { opacity: 1; transform: none; } }
+.tu-art { display: flex; flex-direction: column; justify-content: space-evenly; gap: 14px; padding: 16px 20px; font-size: 18px; line-height: 1.2; }
+.tu-rules { padding: 16px 26px 18px; display: flex; flex-direction: column; }
+.tu-rules h2 { margin: 0 0 4px; font: 400 27px/1.05 'Tiny5', monospace; }
+.tu-rules ol { flex: 1; margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; justify-content: space-evenly; }
+.tu-rules li { display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 14px; align-items: center; font-size: 21px; line-height: 1.2; padding: 9px 0; border-top: 2px dashed #b9a676; text-wrap: pretty; }
+.tu-rules li > b { width: 36px; height: 36px; display: grid; place-items: center; font-weight: 400; font-size: 23px; background: var(--k-yellow); box-shadow: 0 3px 0 #a85b1f; }
+.tu-tabs { display: flex; gap: 10px; align-self: center; }
+.tu-tabs button { border: 0; font: 17px/1 'Tiny5', monospace; padding: 10px 13px 9px; cursor: pointer; color: var(--k-mint); background: var(--k-deep); box-shadow: inset 0 0 0 2px var(--k-line); }
+.tu-tabs button[aria-current] { color: var(--k-ink); background: var(--k-paper); box-shadow: 0 3px 0 #b69d68; }
+.tu-nails { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; text-align: center; }
+.tu-nails .pic { height: 92px; display: grid; place-items: center; background: #161d38; box-shadow: inset 0 0 0 3px var(--tone), 0 5px 0 #061719; margin-bottom: 10px; }
+.tu-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; text-align: center; }
+.tu-cards > div { display: grid; justify-items: center; gap: 4px; padding: 12px 8px; font-size: 17px; line-height: 1.15; }
+.tu-cards b { font-weight: 400; font-size: 21px; color: var(--tone); }
+.tu-zone { position: relative; height: 26px; background: linear-gradient(90deg, #c42f1f 26%, #ffcf38 26% 44%, #3fae6a 44% 56%, #ffcf38 56% 74%, #c42f1f 74%); box-shadow: inset 0 0 0 3px var(--k-ink); }
+.tu-zone i { position: absolute; top: -7px; bottom: -7px; width: 8px; background: #fff9db; box-shadow: 0 0 0 2px var(--k-ink); animation: tuSweep 2.6s ease-in-out infinite alternate; }
+@keyframes tuSweep { from { left: 2%; } to { left: 97%; } }
+.tu-path { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; text-align: center; font-size: 16px; position: relative; }
+.tu-path::before { content: ""; position: absolute; left: 8%; right: 8%; top: 35px; border-top: 3px dashed #a6cfc0; }
+.tu-path .pic { position: relative; width: 70px; height: 70px; margin: 0 auto 8px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: #fff4d7; box-shadow: 0 0 0 3px var(--k-ink); }
+.tu-path .is-boss { background: repeating-conic-gradient(#ffcf38 0 10deg, #ffa14a 10deg 20deg); }
+.tu-doors { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; text-align: center; }
+.tu-doors > div { padding: 10px 6px; font-size: 16px; line-height: 1.1; } .tu-doors b { display: block; font-weight: 400; font-size: 26px; line-height: 1.1; color: #a22d1c; }
+@media (prefers-reduced-motion: reduce) { .tu-book > *, .tu-zone i { animation: none; } .tu-zone i { left: 49.5%; } }

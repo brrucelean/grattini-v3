@@ -1,41 +1,16 @@
-import { useEffect, useState } from "react";
 import { FONT } from "../../data/theme.js";
-import { AudioEngine } from "../../audio.js";
-import { useReducedMotion } from "../../hooks/useReducedMotion.js";
-import { Asset } from "../Asset.jsx";
-import { msgPlainText } from "../DialogueBox.jsx";
+import { msgPlainText } from "../../utils/message.js";
+import { KBtn, Typed, useTyped } from "../kit/Kit.jsx";
+import { StagePortrait } from "../desk/StagePortrait.jsx";
 import { TicketChoice } from "../desk/SelectCardDesk.jsx";
 
 function Carmelo({ line }) {
-  const reduced = useReducedMotion();
-  const [n, setN] = useState(0);
-  const done = reduced || n >= line.length;
-  useEffect(() => {
-    if (done) return;
-    let i = 0;
-    const iv = setInterval(() => {
-      i++;
-      setN(i);
-      if (i % 3 === 0 && line[i] && line[i] !== " ") AudioEngine.dialogueTick?.();
-      if (i >= line.length) clearInterval(iv);
-    }, 28);
-    return () => clearInterval(iv);
-  }, [line, done]);
-
+  const { shown, skip } = useTyped(line);
   return (
-    <button className="tc-paper tc-carmelo" type="button" onClick={() => setN(line.length)}
-      disabled={done} aria-label={`Nonno Carmelo. ${line}`}>
-      <Asset id="spr-vecchio" emoji="👴" size={106} className="tc-face" />
-      <span>
-        <span className="tc-byline">
-          <span>Nonno Carmelo</span>
-          <span className="tc-skip">{done ? "TABACCHI  /  SERIE ’97" : "CLIC PER SALTARE →"}</span>
-        </span>
-        {/* Riserva le righe finali anche durante la battitura. */}
-        <span className="tc-lines">{done ? line : line.slice(0, n)}{!done &&
-          <span style={{ visibility: "hidden" }}>{line.slice(n)}</span>}</span>
-      </span>
-    </button>
+    <section className="k-paper k-talk k-drop" onClick={skip} aria-label="Nonno Carmelo" style={{ padding: "4px 36px 4px 28px" }}>
+      <StagePortrait spriteId="spr-vecchio" accent="#1f7a52" size={118} />
+      <div><h2 style={{ marginBottom: 7 }}>Nonno Carmelo</h2><p className="k-line" style={{ fontSize: 22 }}><Typed shown={shown} text={line} /></p></div>
+    </section>
   );
 }
 
@@ -48,29 +23,28 @@ export function IntroDesk({ messages, cards, prizes, onScratch, onRefuse, onPock
         <Carmelo key={line} line={line} />
         {choosing ? (
           <>
-            <h2 className="tc-ruling">Scegli un solo premio</h2>
+            <h2 className="tc-ruling">Tieni un solo premio</h2>
             <div className="tc-display">
               {prizes.map((ip, idx) => (
-                <button key={idx} type="button" className="tc-paper tc-prize" onClick={() => onPocket(ip)}>
+                <button key={idx} type="button" className="tc-prize k-sheet k-tilt k-foil k-deal" data-tilt="" style={{ "--i": idx }} onClick={() => onPocket(ip)}>
                   <span>{ip.cardName}</span>
-                  <span className="tc-value">{ip.prize > 0 ? `€${ip.prize}` : "€0"}</span>
-                  <span className="tc-stub">INTASCA</span>
+                  <span className="tc-value">€{ip.prize > 0 ? ip.prize : 0}</span>
+                  <span className="k-btn">Tieni questo</span>
                 </button>
               ))}
             </div>
           </>
         ) : cards.length > 0 && (
           <>
-            <h2 className="tc-ruling">Grattini gratis <span>{cards.length} / 3 rimasti</span></h2>
+            <h2 className="tc-ruling">Biglietti gratis <span>ne restano {cards.length}</span></h2>
             <div className="tc-display">
-              {cards.map(card => (
-                <TicketChoice key={card.id} card={card} gift onPick={() => onScratch(card)} />
+              {cards.map((card, i) => (
+                <TicketChoice key={card.id} i={i} card={card} gift onPick={() => onScratch(card)} />
               ))}
             </div>
             <footer className="tc-foot">
-              <p>Ogni 3 caselle l’unghia si consuma.<br />
-                Se è marcia vinci solo il 25%. Se è morta il biglietto si annulla.</p>
-              <button type="button" className="tc-back" onClick={onRefuse}>RIFIUTA · SALVI LE UNGHIE E RINUNCI AI PREMI</button>
+              <p>Grattando l'unghia si rovina. Se è marcia prendi solo il 25% del premio.</p>
+              <KBtn kind="dark" size="small" onClick={onRefuse}>No grazie, tengo le unghie</KBtn>
             </footer>
           </>
         )}

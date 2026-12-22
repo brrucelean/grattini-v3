@@ -3,10 +3,10 @@ import { makeGrattatore } from "./items.js";
 
 // ─── BIOME DEFINITIONS ──────────────────────────────────────
 export const BIOMES = [
-  { id: 0, name: "Tabacchitalia Nord", boss: "Il Broker", color: C.cyan, desc: "La periferia grigia dove tutto è iniziato — e dove molti hanno finito." },
-  { id: 1, name: "Centro Slot(Unico)", boss: "Il Romanaccio", color: C.magenta, desc: "Neon rotti, moquette anni '80, tassisti che ti fregano e debiti che non si azzerano mai." },
-  { id: 2, name: "Grattanapoli", boss: "Il Napoletano", color: C.gold, desc: "La capitale assoluta del gratta e vinci. Quattro carte in mano e 'o problema è tuo." },
-  { id: 3, name: "🇨🇳 Quartiere Cinese", boss: "Il Drago d'Oro", color: "#ff3333", desc: "你好! Lanterne rosse, incenso e grattini con ideogrammi. Qui le regole sono diverse." },
+  { id: 0, name: "Tabacchitalia Nord", boss: "Il Broker", color: C.cyan, desc: "Periferia grigia. Qui iniziano tutti, e molti ci restano." },
+  { id: 1, name: "Centro Slot(Unico)", boss: "Il Romanaccio", color: C.magenta, desc: "Neon rotti, moquette anni '80 e tassisti che ti fregano." },
+  { id: 2, name: "Grattanapoli", boss: "Il Napoletano", color: C.gold, desc: "La capitale del gratta e vinci. 'O problema è tuo." },
+  { id: 3, name: "Quartiere Cinese", boss: "Il Drago d'Oro", color: "#ff3333", desc: "Lanterne rosse, incenso e l'ultimo boss." },
 ];
 
 // ─── SOGLIA D'INGRESSO DEI BOSS ──────────────────────────────
@@ -44,26 +44,26 @@ export const BIOME_MODIFIERS = {
   0: {
     emoji: "🌧",
     label: "PIOGGIA BATTENTE",
-    desc: "Tutti i tabaccai sono di buon umore: prezzi scontati del 10%.",
+    desc: "Tabaccai di buon umore: prezzi −10%.",
     shopDiscount: 0.10,
   },
   1: {
     emoji: "💡",
     label: "NEON CALDI",
-    desc: "Le luci dei casinò ti accendono: +1 Fortuna per 5 turni all'inizio del bioma.",
+    desc: "Le luci portano bene: parti con +1 Fortuna per 5 tappe.",
     startFortune: 1,
     startFortuneTurns: 5,
   },
   2: {
     emoji: "🌋",
     label: "VENTO DEL VESUVIO",
-    desc: "L'aria napoletana porta fortuna: +10% sulle vincite grattate.",
+    desc: "I biglietti pagano il 10% in più.",
     prizeBoost: 0.10,
   },
   3: {
     emoji: "🏮",
     label: "LANTERNE ROSSE",
-    desc: "Festa cinese: i nodi segreti 🔮 si sbloccano con Fortuna ≥ 1 invece di 2.",
+    desc: "Per aprire le tappe segrete basta 1 Fortuna, non 2.",
     secretFortuneThreshold: 1,
   },
 };
@@ -75,8 +75,8 @@ export const CEDOLE = [
     id: "avanzocassa",
     name: "L'Avanzo di Cassa",
     icon: "💰",
-    pro: "+€30 di partenza",
-    contro: "prima unghia graffiata",
+    pro: "Parti con €30 in più",
+    contro: "La prima unghia parte Graffiata",
     apply: p => ({
       ...p, money: p.money + 30,
       nails: p.nails.map((n,i) => i===0 ? {...n, state:"graffiata"} : n),
@@ -86,8 +86,8 @@ export const CEDOLE = [
     id: "polizzavita",
     name: "La Polizza Vita",
     icon: "💖",
-    pro: "un'unghia parte KAWAII",
-    contro: "-€10 iniziali",
+    pro: "Un'unghia parte Kawaii",
+    contro: "Parti con €10 in meno",
     apply: p => ({
       ...p, money: Math.max(0, p.money - 10),
       nails: p.nails.map((n,i) => i===2 ? {...n, state:"kawaii"} : n),
@@ -97,16 +97,16 @@ export const CEDOLE = [
     id: "prestito",
     name: "Il Prestito del Broker",
     icon: "🤝",
-    pro: "+€60 subito",
-    contro: "al boss del Bioma 1 perdi €40",
+    pro: "Parti con €60 in più",
+    contro: "Il primo boss se ne riprende 40",
     apply: p => ({...p, money: p.money + 60, bossDebt: 40}),
   },
   {
     id: "tacchino",
     name: "Il Tacchino di Natale",
     icon: "🦃",
-    pro: "grattino gratuito in partenza",
-    contro: "l'ultima unghia è marcia",
+    pro: "Parti con un biglietto gratis",
+    contro: "L'ultima unghia parte Marcia",
     apply: p => ({
       ...p, bonusStartCard: "fortunaFlash",
       nails: p.nails.map((n,i) => i===4 ? {...n, state:"marcia"} : n),
@@ -116,16 +116,16 @@ export const CEDOLE = [
     id: "scontofamiglia",
     name: "Lo Sconto da Parente",
     icon: "🏷️",
-    pro: "prezzi tabaccaio -25%",
-    contro: "inizi con soli €5",
+    pro: "Dal tabaccaio paghi il 25% in meno",
+    contro: "Parti con soli €5",
     apply: p => ({...p, money: 5, shopDiscountMeta: 0.25}),
   },
   {
     id: "unghiadacciaio",
     name: "L'Unghia d'Acciaio",
     icon: "⚔️",
-    pro: "nessun danno alle unghie in combattimento",
-    contro: "unghia di riserva parte sanguinante",
+    pro: "Ogni colpo in combattimento fa 1 danno in meno",
+    contro: "L'ultima unghia parte Sanguinante",
     apply: p => ({
       ...p, noCombatDegradeMeta: true,
       nails: p.nails.map((n,i) => i===4 ? {...n, state:"sanguinante"} : n),
@@ -135,8 +135,8 @@ export const CEDOLE = [
     id: "grattarapido",
     name: "Il Grattatore Rapido",
     icon: "⚡",
-    pro: "parti con un Bullone gratis tra i grattatori",
-    contro: "le unghie degradano ogni 2 celle invece di 3",
+    pro: "Parti con un Bullone",
+    contro: "Le unghie si rovinano una casella prima",
     // Il Bullone è un grattatore: messo tra gli oggetti dello zaino era
     // un id sconosciuto, invisibile e inutilizzabile.
     apply: p => ({

@@ -1,0 +1,9 @@
+.bp-pockets { display: grid; grid-template-columns: 1.3fr 1fr; gap: 30px; min-height: 360px; padding-bottom: 14px; }
+.bp-pockets p { margin: 5px 0 16px; font-size: 18px; line-height: 1.2; }
+.bp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 18px 14px; }
+.bp-piece { min-height: 128px; justify-content: center; }
+.bp-free { min-height: 128px; border: 2px dashed #477870; box-sizing: border-box; }
+.bp-vip { display: grid; place-content: center; width: 128px; height: 62px; text-align: center; font: 30px/1 'Tiny5', monospace; letter-spacing: 4px; color: #4a3008; rotate: -3deg;
+  background: repeating-conic-gradient(#f7d64e 0 25%, #eec23a 0 50%) 0 0 / 4px 4px; box-shadow: inset 0 0 0 3px #fff3b0, 0 4px 0 #8a5a12, 4px 9px 0 #061719; }
+.bp-vip small { font-size: 14px; letter-spacing: 1px; }
+.bp-vip.is-empty { font-size: 16px; letter-spacing: 0; color: #7fa598; background: none; box-shadow: none; border: 2px dashed #477870; box-sizing: border-box; }

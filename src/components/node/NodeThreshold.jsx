@@ -1,4 +1,3 @@
-import { FONT, FONT_TITLE } from "../../data/theme.js";
 import { NODE_ICONS, NODE_TOOLTIPS } from "../../data/map.js";
 import { BOSS_SPRITE } from "../../data/biomes.js";
 import { ITEM_DEFS } from "../../data/items.js";
@@ -9,58 +8,40 @@ import { groupItems } from "../../utils/backpack.js";
 import { Asset } from "../Asset.jsx";
 import { Tooltip } from "../Tooltip.jsx";
 import { ToolTray } from "../scratch/ScratchTable.jsx";
-import { nodeFamily, FAMILY, GOLD } from "../map/mapTheme.js";
-import { MK } from "../desk/mapKit.jsx";
+import { nodeFamily } from "../map/mapTheme.js";
+import { KBtn, KRuling, KScreen } from "../kit/Kit.jsx";
 import { StagePortrait } from "../desk/StagePortrait.jsx";
 
-// ─── LA SOGLIA — sosta prima di entrare in un nodo (desktop) ─────
-// Stesso sistema delle schermate di passaggio che funzionano (Nonno Carmelo,
-// tutorial, Pedinaro): tavolo verde scuro a retino, pannelli neri a filo
-// sottile, bottone oro. Prima era carta crema su legno, scollegata dal resto
-// (proprietario, 2026-09-19). In alto il luogo — ritratto grande, famiglia
-// del nodo come colore d'accento, nome, cosa ti aspetta, soglia del boss,
-// ENTRA — e sotto, su tre colonne, quello che puoi fare prima: grattare i
-// biglietti in tasca, prendere un grattatore, usare un consumabile.
-// Stesse azioni e regole di prima; cambia solo la presentazione.
-
+// ─── LA SOGLIA — sosta prima di entrare in una tappa ─────────────
+// Sopra chi trovi e il bottone per entrare; sotto quello che puoi fare prima:
+// grattare un biglietto, prendere un grattatore, usare un oggetto.
 const NODE_NAMES = {
   tabaccaio: "Tabaccaio", locanda: "Locanda", spacciatore: "Spacciatore", chirurgo: "Chirurgo",
-  ladro: "Ladro", mendicante: "Mendicante", zaino: "Zaino abbandonato", miniboss: "Mini boss",
-  boss: "Boss", evento: "Evento", stregone: "Stregone", poliziotto: "Poliziotto", anziana: "Anziana",
+  ladro: "Ladro", mendicante: "Mendicante", zaino: "Zaino abbandonato", miniboss: "Mini Boss",
+  boss: "Boss", evento: "Vecchio misterioso", stregone: "Stregone", poliziotto: "Poliziotto", anziana: "Anziana",
   sacerdote: "Sacerdote", bambino: "Bambino", streamer: "Streamer", macellaio: "Macellaio",
   maestroTe: "Maestro del Tè", guantaio: "Guantaio", pedinaro: "Il Pedinaro", start: "Inizio",
 };
-// Colori di famiglia: gli stessi della legenda della mappa (FAMILY), più accesi per il testo.
 const FAMILY_TAG = {
-  danger: { label: "PERICOLO", col: "#e0564a" }, safe: { label: "SICURO", col: "#5fbf7e" },
-  neutral: { label: "NEUTRO", col: "#9a86d8" }, event: { label: "EVENTO", col: "#d06aa8" },
-  secret: { label: "SEGRETO", col: "#9aa4ae" }, boss: { label: "BOSS", col: "#e0564a" }, start: { label: "INIZIO", col: MK.ink },
+  danger: ["Pericolo", "#c42f1f"], safe: ["Sicuro", "#1f7a52"], neutral: ["Affari", "#5a4aa8"],
+  event: ["Evento", "#8e2f78"], secret: ["Segreto", "#3e4c5c"], boss: ["Boss", "#c42f1f"], start: ["Inizio", "#1f7a52"],
 };
-
-const panel = (edge = MK.line) => ({ background: MK.panel, boxShadow: `inset 0 0 0 2px ${edge}, 5px 5px 0 #000` });
 
 function Section({ title, right, children }) {
   return (
-    <section style={{ ...panel(), padding: "14px 16px", display: "flex", flexDirection: "column", gap: "10px", minHeight: 0 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-        <span style={{ fontSize: "12px", letterSpacing: "2px", color: MK.accent }}>{title}</span>
-        {right && <span style={{ fontSize: "11px", color: MK.dim }}>{right}</span>}
-      </div>
+    <section className="k-plate" style={{ display: "flex", flexDirection: "column", gap: 13, minHeight: 0 }}>
+      <div className="k-spread"><span className="k-label">{title}</span>{right && <span className="k-note">{right}</span>}</div>
       {children}
     </section>
   );
 }
-
-const Empty = ({ children }) => <span style={{ fontSize: "12px", color: MK.dim, lineHeight: 1.5 }}>{children}</span>;
+const Empty = ({ children }) => <span className="k-note" style={{ fontSize: 17 }}>{children}</span>;
 
 export function NodeThreshold({ node, player, preScratchCount, onPreScratch, onEnter, bossGate, onEquipGrattatore, onUseItem, maxItems }) {
-  const fam = nodeFamily(node);
-  const tag = FAMILY_TAG[fam] || FAMILY_TAG.neutral;
-  const famTile = FAMILY[fam] || FAMILY.neutral;
+  const [tagLabel, tone] = FAMILY_TAG[nodeFamily(node)] || FAMILY_TAG.neutral;
   const isBoss = node.type === "boss";
-  const accent = isBoss || node.elite ? GOLD.mid : tag.col;
-  const name = node.secret ? "Nodo segreto" : isBoss ? (node.bossName || "Boss") : (NODE_NAMES[node.type] || node.type);
-  const desc = (node.secret ? "Qualcosa di raro ti aspetta dietro questa porta." : (NODE_TOOLTIPS[node.type] || ""))
+  const name = node.secret ? "Tappa segreta" : isBoss ? (node.bossName || "Boss") : (NODE_NAMES[node.type] || node.type);
+  const desc = (node.secret ? "Dietro questa porta c'è un regalo raro. Ne scegli uno solo." : (NODE_TOOLTIPS[node.type] || ""))
     .replace(/^\p{Extended_Pictographic}️?\s*/u, "");
   const bossKey = isBoss ? BOSS_SPRITE[node.bossName] : null;
   const spriteKey = bossKey && hasAsset(`spr-${bossKey}`) ? bossKey : node.type;
@@ -68,115 +49,66 @@ export function NodeThreshold({ node, player, preScratchCount, onPreScratch, onE
   const icon = node.secret ? "🔮" : NODE_ICONS[node.type] || "?";
   const left = Math.max(0, 3 - preScratchCount);
   const cards = player.scratchCards || [];
-  const canScratch = cards.length > 0 && left > 0;
   const items = player.items || [];
 
   return (
-    <div style={{
-      width: "100%", height: "100%", boxSizing: "border-box", padding: "20px", background: MK.bg, overflowY: "auto",
-      // ancorato a sinistra come il dialogo: il riquadro non si sposta cambiando pagina
-      display: "flex", flexDirection: "column", alignItems: "flex-start", justifyContent: "flex-start", gap: "18px",
-      fontFamily: FONT, color: MK.txt, minHeight: 0,
-    }}>
-      {/* ══ Il luogo ══ */}
-      <article aria-label={`Prossima tappa: ${name}`} style={{
-        width: "min(100%, 1040px)", maxWidth: "100%", flexShrink: 0, boxSizing: "border-box", ...panel(accent + "aa"),
-        padding: "18px 22px", display: "grid", gridTemplateColumns: "auto minmax(0,1fr) auto", gap: "24px", alignItems: "center",
-        position: "relative",
-      }}>
-        {/* striscia del colore della scena, come nei dialoghi */}
-        <span aria-hidden style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 6, background: accent }} />
-
-        {/* ritratto condiviso con i dialoghi: stessa cornice, respira */}
-        <StagePortrait spriteId={spriteId} accent={accent} icon={icon} />
-
-        <div style={{ display: "flex", flexDirection: "column", gap: "10px", minWidth: 0 }}>
-          {/* stesso ordine del dialogo: cartellini, nome, testo */}
-          <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "center" }}>
-            <span style={{ fontSize: "11px", letterSpacing: "3px", color: MK.accent }}>PROSSIMA TAPPA</span>
-            <span style={{ fontSize: "11px", letterSpacing: "2px", padding: "3px 8px", color: tag.col, background: "#000", boxShadow: `inset 0 0 0 1px ${tag.col}` }}>{famTile.glyph} {tag.label}</span>
-            {node.elite && <span style={{ fontSize: "11px", letterSpacing: "2px", padding: "3px 8px", color: "#000", background: "#f08a2a" }}>★ ÉLITE · PREMI DOPPI</span>}
+    <KScreen width={1010}>
+      <article aria-label={`Prossima tappa: ${name}`} className="k-paper k-talk k-drop" style={{ gridTemplateColumns: "auto minmax(0,1fr) auto" }}>
+        <StagePortrait spriteId={spriteId} accent={tone} icon={icon} />
+        <div style={{ minWidth: 0 }}>
+          <div className="k-row" style={{ marginBottom: 10 }}>
+            <span className="k-stamp" style={{ "--tone": tone }}>{tagLabel}</span>
+            {node.elite && node.type !== "tabaccaio" && <span className="k-stamp" style={{ "--tone": "#a8530c" }}>★ Élite: bottino doppio, nemico più duro</span>}
           </div>
-          <h2 style={{ margin: 0, fontFamily: FONT_TITLE, fontWeight: "normal", fontSize: "30px", lineHeight: 1.05, color: MK.txt }}>{name}</h2>
-          <p style={{ margin: 0, fontSize: "16px", lineHeight: 1.6, fontStyle: "italic", color: MK.ink, maxWidth: "62ch" }}>{desc}</p>
+          <h2>{name}</h2>
+          <p className="k-line" style={{ marginTop: 10, fontSize: 21 }}>{desc}</p>
           {bossGate && (
-            <div style={{ padding: "10px 14px", background: "#000", boxShadow: `inset 0 0 0 2px ${bossGate.canEnter ? MK.green : MK.red}`, fontSize: "13px", lineHeight: 1.5, color: MK.txt }}>
-              <span style={{ color: bossGate.canEnter ? MK.green : MK.red, letterSpacing: "2px" }}>{bossGate.canEnter ? "ACCESSO CONSENTITO" : "ACCESSO NEGATO"}</span>
-              <br />Chiede almeno <span style={{ color: GOLD.mid }}>€{bossGate.minMoney}</span>, tu hai <span style={{ color: GOLD.mid }}>€{fmtMoney(player.money)}</span>.
-              {!bossGate.canEnter && <><br /><span style={{ color: MK.red }}>Se entri ora vieni rispedito all'inizio della mappa.</span></>}
-            </div>
+            <p className="k-line" style={{ marginTop: 12, paddingTop: 12, borderTop: "2px dashed #98865f", fontSize: 19, color: bossGate.canEnter ? "#12634e" : "#b32917" }}>
+              Per entrare devi avere almeno €{bossGate.minMoney}. Ne hai {fmtMoney(player.money)}.{" "}
+              {bossGate.canEnter ? "Li mostri e basta: non li paghi." : "Se entri adesso torni all'inizio della mappa."}
+            </p>
           )}
         </div>
-
-        <button type="button" onClick={onEnter} style={{
-          alignSelf: "end", minWidth: 200, height: "56px", cursor: "pointer", fontFamily: FONT, fontSize: "20px", letterSpacing: "3px",
-          border: "none", color: GOLD.dark, background: GOLD.mid,
-          boxShadow: `inset 0 0 0 2px ${GOLD.dark}, inset 2px 2px 0 2px ${GOLD.hi}, 4px 4px 0 #000`,
-        }}>ENTRA →</button>
+        <KBtn size="big" kind={bossGate && !bossGate.canEnter ? "red" : ""} onClick={onEnter} style={{ alignSelf: "center" }}>Entra</KBtn>
       </article>
 
-      {/* ══ Prima di entrare: tre colonne uguali ══ */}
-      <div style={{ width: "min(100%, 1040px)", display: "flex", flexDirection: "column", gap: "10px" }}>
-        <span style={{ fontSize: "12px", letterSpacing: "3px", color: MK.ink }}>PRIMA DI ENTRARE</span>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0,1fr))", gap: "14px", alignItems: "start" }}>
-          <Section title="GRATTINI IN TASCA" right={cards.length ? `ancora ${left}/3` : null}>
-            {cards.length === 0 ? (
-              <Empty>Tasche vuote. I grattini si comprano al tabaccaio.</Empty>
-            ) : (
-              <>
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(80px, 1fr))", gap: "8px" }}>
-                  {cards.slice(0, 6).map((c, i) => {
-                    return (
-                      <Tooltip key={i} text={`${c.name} — ${c.desc || ""}`}>
-                        <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
-                          <div style={{ position: "relative", aspectRatio: "4/3", overflow: "visible", boxShadow: `inset 0 0 0 2px ${MK.lineHi}` }}>
-                            <TicketThumb card={c} width="100%" />
-                          </div>
-                          <span style={{ fontSize: "10px", color: MK.ink, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{c.name}</span>
-                        </div>
-                      </Tooltip>
-                    );
-                  })}
-                </div>
-                {cards.length > 6 && <span style={{ fontSize: "10px", color: MK.dim }}>…e altri {cards.length - 6}</span>}
-                <button type="button" onClick={canScratch ? onPreScratch : undefined} disabled={!canScratch} style={{
-                  height: "40px", fontFamily: FONT, fontSize: "13px", letterSpacing: "2px", cursor: canScratch ? "pointer" : "default", border: "none",
-                  color: canScratch ? GOLD.dark : MK.dim, background: canScratch ? GOLD.mid : "transparent",
-                  boxShadow: canScratch ? `inset 0 0 0 2px ${GOLD.dark}, 3px 3px 0 #000` : `inset 0 0 0 2px ${MK.line}`,
-                }}>{canScratch ? "GRATTANE UNO" : "GIÀ GRATTATI 3"}</button>
-              </>
-            )}
-          </Section>
-
-          <ToolTray player={player} onEquipGrattatore={onEquipGrattatore} tone="dark" />
-
-          <Section title="CONSUMABILI" right={`${items.length}/${maxItems}`}>
-            {items.length === 0 ? (
-              <Empty>Niente da usare. Li trovi al tabaccaio e negli eventi.</Empty>
-            ) : (
-              <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
-                {/* oggetti uguali raggruppati "×n", come nello zaino */}
-                {groupItems(items).map(({ id, count, indices }) => {
-                  const it = ITEM_DEFS[id];
-                  if (!it) return null;
-                  return (
-                    <Tooltip key={id} text={it.desc}>
-                      <button type="button" onClick={() => onUseItem(indices[indices.length - 1])} style={{
-                        display: "inline-flex", alignItems: "center", gap: "6px", padding: "6px 10px", cursor: "pointer",
-                        fontFamily: FONT, fontSize: "12px", color: MK.txt, background: "#000", border: "none",
-                        boxShadow: `inset 0 0 0 2px ${MK.lineHi}, 2px 2px 0 #000`,
-                      }}>
-                        <Asset id={`item-${id}`} emoji={it.emoji} size={18} />{it.name}
-                        {count > 1 && <span style={{ color: GOLD.mid }}>×{count}</span>}
-                      </button>
-                    </Tooltip>
-                  );
-                })}
+      <KRuling>Prima di entrare</KRuling>
+      <div style={{ display: "grid", gridTemplateColumns: "1.15fr 1fr 1fr", gap: 18, alignItems: "start" }}>
+        <Section title="Biglietti in tasca" right={cards.length ? `ne gratti ancora ${left}` : null}>
+          {cards.length === 0 ? <Empty>Non ne hai. Si comprano dal tabaccaio.</Empty> : (
+            <>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0,1fr))", gap: 12 }}>
+                {cards.slice(0, 6).map((c, i) => (
+                  <Tooltip key={i} text={c.name}>
+                    <div className="k-deal" style={{ "--i": i, aspectRatio: "4/3" }}><TicketThumb card={c} width="100%" /></div>
+                  </Tooltip>
+                ))}
               </div>
-            )}
-          </Section>
-        </div>
+              {cards.length > 6 && <span className="k-note">e altri {cards.length - 6}</span>}
+              <KBtn disabled={left <= 0} onClick={onPreScratch} style={{ marginBottom: 6 }}>{left > 0 ? "Grattane uno" : "Ne hai già grattati 3"}</KBtn>
+            </>
+          )}
+        </Section>
+        <Section title="Grattatori"><ToolTray player={player} onEquipGrattatore={onEquipGrattatore} bare /></Section>
+        <Section title="Oggetti" right={`${items.length}/${maxItems}`}>
+          {items.length === 0 ? <Empty>Non ne hai. Si trovano dal tabaccaio e negli zaini.</Empty> : (
+            <div className="st-tools">
+              {groupItems(items).map(({ id, count, indices }) => {
+                const it = ITEM_DEFS[id];
+                if (!it) return null;
+                return (
+                  <Tooltip key={id} text={`${it.name}\n${it.desc}\nClicca per usarlo.`}>
+                    <button type="button" className="st-tool k-tilt k-foil" data-tilt="" onClick={() => onUseItem(indices[indices.length - 1])}>
+                      <Asset id={`item-${id}`} emoji={it.emoji} size={40} /><span className="nm">{it.name}</span>
+                      <span className="us">{count > 1 ? `ne hai ${count}` : "usa"}</span>
+                    </button>
+                  </Tooltip>
+                );
+              })}
+            </div>
+          )}
+        </Section>
       </div>
-    </div>
+    </KScreen>
   );
 }

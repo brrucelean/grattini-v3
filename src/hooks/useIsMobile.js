@@ -10,11 +10,14 @@ import { useState, useEffect } from "react";
 // è sempre da desktop (vw ≥ 1280), quindi isMobile è sempre false.
 export const STAGE_MIN_W = 1280;
 export const STAGE_MIN_H = 720;
+// Sui monitor grandi il palco si INGRANDISCE invece di riempirsi di vuoto:
+// testi e biglietti crescono con lo schermo (2026-12-22, "sembrano piccoli").
+export const STAGE_MAX_SCALE = 3;
 
 export function stageMetrics() {
   const rw = typeof window !== "undefined" ? window.innerWidth : 1280;
   const rh = typeof window !== "undefined" ? window.innerHeight : 800;
-  const scale = Math.min(1, rw / STAGE_MIN_W, rh / STAGE_MIN_H);
+  const scale = Math.min(STAGE_MAX_SCALE, rw / STAGE_MIN_W, rh / STAGE_MIN_H);
   const w = rw / scale;
   const h = Math.min(rh / scale, w * 0.75);
   return { scale, w, h };

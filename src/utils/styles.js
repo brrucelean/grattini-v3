@@ -1,6 +1,6 @@
-import { C, FONT, FONT_TITLE, FS, W, T } from "../data/theme.js";
+import { C, FONT } from "../data/theme.js";
 
-// ─── SHARED STYLES — CGA ARCADE PIXEL-ART ────────────────────
+// ─── SHARED STYLES — contenitore della partita ────────────────────
 export const S = {
   container: {
     fontFamily: FONT, color: C.text, height: "100%",
@@ -11,87 +11,4 @@ export const S = {
     overflowX: "hidden",
     background: C.bg,
   },
-  // Pannello standard V3: carta scura stampata, niente vetro o blur.
-  panel: {
-    background: C.card,
-    border: `2px solid ${C.dim}`,
-    borderRadius: "0",
-    padding: "clamp(10px, 1.5vh, 18px) clamp(12px, 2vw, 28px)",
-    margin: "4px clamp(8px, 2vw, 24px)",
-    width: "calc(100% - clamp(16px, 4vw, 48px))",
-    maxWidth: W.content,
-    boxShadow: `4px 4px 0 #000000, inset 0 0 0 1px ${C.text}18`,
-  },
-  // Bottone default — bordo 2px + pixel shadow
-  // transition: prima era "none", quindi il glow di hover (applicato via DOM in
-  // Btn.jsx) scattava di colpo. Ora dissolve in D.instant su ombra e testo:
-  // il transform resta fuori dalla transizione perché lo stato :active
-  // (definito in styles/animations.js) deve rispondere secco al click.
-  btn: {
-    fontFamily: FONT,
-    background: C.card,
-    color: C.text,
-    border: `2px solid ${C.dim}`,
-    padding: "8px 16px",
-    cursor: "pointer",
-    borderRadius: "0",
-    fontSize: FS.md,
-    transition: `box-shadow ${T.instant}, text-shadow ${T.instant}`,
-    textShadow: "none",
-    boxShadow: "2px 2px 0 #000000",
-  },
-  // Bottone gold — bordo 2px oro + pixel shadow + neon
-  btnGold: {
-    fontFamily: FONT,
-    background: "#29230e",
-    color: C.gold,
-    border: `2px solid ${C.gold}`,
-    padding: "8px 16px",
-    cursor: "pointer",
-    borderRadius: "0",
-    fontSize: FS.md,
-    transition: `box-shadow ${T.instant}, text-shadow ${T.instant}`,
-    boxShadow: `3px 3px 0 #000000`,
-    textShadow: "none",
-  },
-  // Bottone danger — bordo 2px rosso + pixel shadow + neon
-  btnDanger: {
-    fontFamily: FONT,
-    background: "#0d0000",
-    color: C.red,
-    border: `2px solid ${C.red}`,
-    padding: "8px 16px",
-    cursor: "pointer",
-    borderRadius: "0",
-    fontSize: FS.md,
-    transition: `box-shadow ${T.instant}, text-shadow ${T.instant}`,
-    boxShadow: `2px 2px 0 #000000, 0 0 14px ${C.red}44`,
-    textShadow: `0 0 8px ${C.red}99`,
-  },
-  // Bottone disabilitato
-  btnDisabled: {
-    fontFamily: FONT,
-    background: "#080808",
-    color: "#444",
-    border: `2px solid #222`,
-    padding: "8px 16px",
-    borderRadius: "0",
-    fontSize: FS.md,
-    cursor: "not-allowed",
-    boxShadow: "2px 2px 0 #000000",
-  },
-  pre:   { margin: 0, fontFamily: FONT, whiteSpace: "pre", lineHeight: "1.2" },
-
-  // ─── TIPOGRAFIA ────────────────────────────────────────────
-  // Era invertita: `title` stava a 11px, cioè PIÙ PICCOLO di h2 (15px) e
-  // h3 (14px). Ora la gerarchia scende davvero — display > title > h2 > h3 —
-  // e i livelli cerimoniali usano il grottesco condensato (FONT_TITLE),
-  // lasciando il monospace al corpo e ai dati da terminale.
-  display: { fontFamily: FONT_TITLE, color: C.gold, textAlign: "center", fontSize: FS.huge, letterSpacing: "3px", lineHeight: 1.05, textShadow: `3px 3px 0 #000` },
-  title:   { fontFamily: FONT_TITLE, color: C.gold, textAlign: "center", fontSize: FS.xxl, letterSpacing: "3px", lineHeight: 1.1, textShadow: `2px 2px 0 #000` },
-  h2:      { fontFamily: FONT_TITLE, color: C.cyan, margin: "0 0 8px 0", fontSize: FS.xl, letterSpacing: "2px", textShadow: `2px 2px 0 #000` },
-  h3:      { color: C.gold, margin: "8px 0 4px 0", fontSize: FS.lg, letterSpacing: "1px", textShadow: `0 0 10px ${C.gold}77` },
-  // Numeri-chiave (soldi, danni, punteggi): stessa voce dei titoli, così le
-  // cifre importanti si leggono come un'insegna e non come un listato.
-  num:     { fontFamily: FONT_TITLE, fontSize: FS.xl, letterSpacing: "1px", fontWeight: "bold" },
 };

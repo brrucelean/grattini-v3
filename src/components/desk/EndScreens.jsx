@@ -1,63 +1,72 @@
-import { MK, mkPanel, MkButton, MkScreen, MkTitle } from "./mapKit.jsx";
+import { MkButton, MkScreen, MkTitle } from "./mapKit.jsx";
+import { KRuling } from "../kit/Kit.jsx";
 
-// ─── FINE PARTITA E CEDOLE (desktop) ────────────────────────────
-// Game over, vittoria e scelta della cedola nei colori della mappa: pannelli
-// neri a filo sottile, numeri in chiaro, niente ASCII lampeggiante, glow o
-// coriandoli al neon. Stessi dati e stesse azioni della versione mobile.
+// ─── FINE PARTITA E CEDOLE ──────────────────────────────────────
+// Lo scontrino di fine run e i contratti del Broker, su carta Serie 97.
 
-function StatGrid({ rows, cols = 3 }) {
+const euro = (n) => `€${n || 0}`;
+
+function Ledger({ rows }) {
   return (
-    <div style={{ display: "grid", gridTemplateColumns: `repeat(${cols}, minmax(0,1fr))`, gap: "8px" }}>
-      {rows.map(([label, val, color]) => (
-        <div key={label} style={{ ...mkPanel(), padding: "10px 12px", display: "flex", flexDirection: "column", gap: "4px" }}>
-          <span style={{ fontSize: "10px", letterSpacing: "2px", color: MK.dim }}>{label}</span>
-          <span style={{ fontSize: "20px", color: color || MK.txt }}>{val}</span>
-        </div>
-      ))}
+    <div className="k-ledger">
+      {rows.map(([label, val]) => <div key={label}><span>{label}</span><b>{val}</b></div>)}
     </div>
   );
 }
 
-export function GameOverDesk({ gameStats, onRetry, onTrophies }) {
-  const s = gameStats;
+export function GameOverDesk({ gameStats: s, onRetry, onTrophies }) {
   return (
-    <MkScreen width={760} center>
-      <MkTitle label="FINE DELLA RUN" title="Game over" color={MK.red}
-        sub="Le tue unghie si sono consumate fino all'osso." />
-      <StatGrid rows={[
-        ["GRATTATE", s.cardsScratched], ["VINTE", s.scratchWins || 0, MK.green], ["PERSE", s.scratchLosses || 0, MK.red],
-        ["GUADAGNATO", `€${s.moneyEarned}`, MK.gold.mid], ["SPESO", `€${s.moneySpent || 0}`], ["NODI", s.nodesVisited],
-        ["COMBATTIMENTI VINTI", s.combatsWon || 0, MK.green], ["COMBATTIMENTI PERSI", s.combatsLost || 0, MK.red], ["COMBO", s.combosFired || 0],
-        ["SOGNI", s.dreamsHad || 0], ["GIRI DI SLOT", s.slotPlays || 0], ["MIGLIOR PREMIO", `€${s.bestPrize || 0}`, MK.gold.mid],
-      ]} />
-      <div style={{ display: "flex", gap: "12px", justifyContent: "center" }}>
-        <MkButton onClick={onRetry}>↻ RIPROVA</MkButton>
-        <MkButton kind="secondary" onClick={onTrophies}>TROFEI</MkButton>
+    <MkScreen width={820}>
+      <MkTitle label="Fine della partita" title="GAME OVER" color="#ff6a50" sub="Hai consumato tutte le unghie. Senza unghie non si gratta." />
+      <div className="k-paper k-tilt k-deal" data-tilt="" style={{ padding: "18px 44px 24px", "--deg": 3 }}>
+        <div className="k-spread" style={{ borderBottom: "2px dashed #98865f", paddingBottom: 10, marginBottom: 8, fontSize: 24 }}>
+          <span>SCONTRINO FINALE</span><span className="k-stamp">NON VINCENTE</span>
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0 44px" }}>
+          <Ledger rows={[
+            ["Biglietti grattati", s.cardsScratched], ["Vincenti", s.scratchWins || 0], ["Perdenti", s.scratchLosses || 0],
+            ["Miglior premio", euro(s.bestPrize)], ["Guadagnato", euro(s.moneyEarned)], ["Speso", euro(s.moneySpent)],
+          ]} />
+          <Ledger rows={[
+            ["Tappe visitate", s.nodesVisited], ["Duelli vinti", s.combatsWon || 0], ["Duelli persi", s.combatsLost || 0],
+            ["Combo", s.combosFired || 0], ["Giri di slot", s.slotPlays || 0], ["Sogni", s.dreamsHad || 0],
+          ]} />
+        </div>
+      </div>
+      <div className="k-row" style={{ justifyContent: "center", gap: 20, paddingTop: 6 }}>
+        <MkButton size="big" onClick={onRetry}>Riprova</MkButton>
+        <MkButton size="big" kind="secondary" onClick={onTrophies}>Trofei</MkButton>
       </div>
     </MkScreen>
   );
 }
 
 // La vittoria resta una tessera da grattare: canvas, ref e gestori arrivano
-// da scratchlite (stessa logica di prima).
+// da scratchlite.
 export function VictoryDesk({ revealed, canvas, stats, bossName, biomeCount, onNewRun, onTrophies }) {
   return (
-    <MkScreen width={760} center>
-      <div style={{ ...mkPanel(MK.gold.mid), position: "relative", padding: "22px 20px", textAlign: "center", userSelect: "none" }}>
-        <span style={{ display: "block", fontSize: "11px", letterSpacing: "3px", color: MK.accent, marginBottom: "10px" }}>VITTORIA</span>
-        <span style={{ display: "block", fontSize: "44px", lineHeight: 1, color: MK.gold.mid, letterSpacing: "3px" }}>SEI LUDOPATICO</span>
-        <span style={{ display: "block", fontSize: "18px", letterSpacing: "6px", color: MK.txt, marginTop: "8px" }}>COMPLIMENTI!</span>
+    <MkScreen width={820}>
+      <div className="k-paper" style={{ position: "relative", padding: "30px 40px", textAlign: "center", userSelect: "none" }}>
+        <span className="k-stamp" style={{ marginBottom: 14 }}>Vittoria</span>
+        <span style={{ display: "block", fontSize: 68, lineHeight: 1, letterSpacing: 2, color: "#e83927", textShadow: "3px 3px 0 #161d38" }}>SEI LUDOPATICO</span>
+        <span style={{ display: "block", fontSize: 28, letterSpacing: 5, marginTop: 10 }}>COMPLIMENTI!</span>
         {!revealed && canvas}
       </div>
-      {!revealed && <span style={{ textAlign: "center", fontSize: "12px", letterSpacing: "2px", color: MK.dim }}>gratta la tessera per scoprire il risultato</span>}
+      {!revealed && <KRuling>Gratta la tessera</KRuling>}
       {revealed && <>
-        <span style={{ textAlign: "center", fontSize: "14px", lineHeight: 1.6, color: MK.ink }}>
-          Hai sconfitto {bossName} e conquistato tutti e {biomeCount} i biomi. Sei il Re dei Grattini, 'o capo d'Italia!
-        </span>
-        <StatGrid cols={5} rows={stats} />
-        <div style={{ display: "flex", gap: "12px", justifyContent: "center" }}>
-          <MkButton onClick={onNewRun}>NUOVA RUN</MkButton>
-          <MkButton kind="secondary" onClick={onTrophies}>TROFEI</MkButton>
+        <p style={{ margin: 0, textAlign: "center", fontSize: 19, lineHeight: 1.4, textWrap: "balance" }}>
+          Hai battuto {bossName} e attraversato tutti e {biomeCount} i quartieri. Sei il Re dei Grattini, 'o capo d'Italia!
+        </p>
+        <div className="k-plate k-deal"><div style={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0,1fr))", gap: 14 }}>
+          {stats.map(([label, val, color]) => (
+            <div key={label} style={{ textAlign: "center" }}>
+              <div className="k-note">{label}</div><div style={{ fontSize: 28, lineHeight: 1.2, color }}>{val}</div>
+            </div>
+          ))}
+        </div></div>
+        <div className="k-row" style={{ justifyContent: "center", gap: 20 }}>
+          <MkButton size="big" onClick={onNewRun}>Nuova partita</MkButton>
+          <MkButton size="big" kind="secondary" onClick={onTrophies}>Trofei</MkButton>
         </div>
       </>}
     </MkScreen>
@@ -66,28 +75,26 @@ export function VictoryDesk({ revealed, canvas, stats, bossName, biomeCount, onN
 
 export function CedoleDesk({ offer, active, onPick, onRefuse }) {
   return (
-    <MkScreen width={720} center>
-      <MkTitle label="IL BROKER TI OFFRE UN ACCORDO" title="Scegli una cedola"
-        sub="È permanente e vale dalla prossima run. Ogni vantaggio ha il suo prezzo." />
-      <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-        {offer.map(c => (
-          <button key={c.id} type="button" onClick={() => onPick(c)} style={{
-            ...mkPanel(), border: "none", cursor: "pointer", padding: "14px 16px", fontFamily: "inherit", textAlign: "left",
-            display: "grid", gridTemplateColumns: "auto minmax(0,1fr) auto", gap: "14px", alignItems: "center", color: MK.txt,
-          }}>
-            <span style={{ fontSize: "30px" }}>{c.icon}</span>
-            <span style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-              <span style={{ fontSize: "16px" }}>{c.name}</span>
-              <span style={{ fontSize: "12px", color: MK.green }}>✚ {c.pro}</span>
-              <span style={{ fontSize: "12px", color: MK.red }}>✖ {c.contro}</span>
-            </span>
-            <span style={{ fontSize: "12px", letterSpacing: "2px", color: MK.gold.mid }}>SCEGLI →</span>
-          </button>
+    <MkScreen width={1080}>
+      <MkTitle label="Il Broker ti offre un accordo" title="Scegli una cedola"
+        sub="Vale dalla prossima partita e resta per sempre. Ti dà un vantaggio e ti toglie qualcosa." />
+      <div style={{ display: "grid", gridTemplateColumns: `repeat(${Math.max(1, offer.length)}, minmax(0,1fr))`, gap: 26, alignItems: "stretch" }}>
+        {offer.map((c, i) => (
+          <div key={c.id} className="k-deal" style={{ "--i": i * 2, display: "grid" }}>
+            <button type="button" className="k-sheet k-tilt k-foil k-contract" data-tilt="" data-audio="card" onClick={() => onPick(c)}>
+              <span style={{ fontSize: 58, lineHeight: 1 }}>{c.icon}</span>
+              <span style={{ fontSize: 25, lineHeight: 1.05 }}>{c.name}</span>
+              <hr className="k-dash" style={{ width: "100%" }} />
+              <span style={{ color: "#12634e" }}><b>GUADAGNI</b>{c.pro}</span>
+              <span style={{ color: "#b32917" }}><b>PERDI</b>{c.contro}</span>
+              <span className="k-btn is-small" style={{ width: "100%", marginTop: "auto" }}>Firma</span>
+            </button>
+          </div>
         ))}
       </div>
-      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "8px" }}>
-        <MkButton kind="secondary" onClick={onRefuse}>RIFIUTA · NESSUNA CEDOLA</MkButton>
-        {active && <span style={{ fontSize: "11px", color: MK.dim }}>Cedola attiva: {active.icon} {active.name}</span>}
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12, paddingTop: 6 }}>
+        <MkButton kind="secondary" onClick={onRefuse}>Rifiuta tutto</MkButton>
+        {active && <span className="k-note">Cedola attiva adesso: {active.icon} {active.name}</span>}
       </div>
     </MkScreen>
   );
