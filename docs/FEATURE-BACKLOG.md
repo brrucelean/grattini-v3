@@ -52,3 +52,11 @@ giocatore (si confonderebbe con il cursore): è un gettone da slot.
 
 Documento di design approvato, bilanciamento verificato su più run, NPC con
 tutti i dialoghi, sprite per ogni pedina, nessuna regressione sul resto.
+
+
+## G-02 — Grattini con decisioni e tecnica · IN PROGETTAZIONE
+
+Il [piano del 26 dicembre](redesign/12-Piano-Serie-97.md) descrive i primi esperimenti
+su Il Poveraccio, Sette e Mezzo e Il Labirinto. Misurare separatamente il contributo
+dell’abilità, il rendimento e la durata. Il nuovo modo di presentare la vincita
+può essere provato anche con le regole attuali.

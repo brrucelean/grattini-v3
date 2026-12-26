@@ -3,7 +3,11 @@
 **Fonte di verità unica del redesign.** Se un altro documento contraddice
 questo file, vale questo file e l'altro va corretto.
 
-Ultimo aggiornamento: 2026-12-22 · Serie 97 completa su tutte le schermate desktop
+Aggiornamento del 26 dicembre 2026 · La prima passata grafica Serie ’97 copre il desktop.
+Il redesign resta aperto. Il [piano per scene, boss e grattini](redesign/12-Piano-Serie-97.md)
+raccoglie le richieste successive alla v2, il collaudo e le proposte da provare.
+Il primo passo proposto è un incontro giocabile con il Broker. Le nuove regole
+dei biglietti si provano a parte. Il gioco pubblicato resta invariato.
 
 ## 1. Come è fatto il progetto oggi
 
