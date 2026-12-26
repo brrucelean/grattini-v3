@@ -181,6 +181,14 @@ export const AudioEngine = (() => {
       playTone(783.99,.18,"sine",.038,.073);
     },
     toolNote: (id, pan = 0) => strike(toolSounds[id], pan),
+    catStep: (caught, column) => {
+      if (!masterVolume) return;
+      const pan=(column-1)*.65;
+      strike({hz:caught ? 780 : 220, family:"paper"},pan,.52);
+      playNoise({duration:.09,volume:.028,frequency:1200,q:.6});
+      playNoise({duration:.064,volume:.022,frequency:1640,q:.55,startTime:.115});
+      if (caught) playTone(1550,.14,"sine",.025,.055);
+    },
     paperNote: (index = 0) => {
       if (!mayPlay("paper", 48)) return;
       strike({hz:[392,440,523,587,659][index % 5], family:"paper"}, 0, .66);

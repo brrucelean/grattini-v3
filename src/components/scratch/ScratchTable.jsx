@@ -16,7 +16,7 @@ import "./table.css";
 // centro il gioco, a destra avvisi, grattatori e scontrino.
 // Nessuno stato nuovo: player e log arrivano da scratchlite.
 
-function RuleRailImpl({ card, player }) {
+function RuleRailImpl({ card, player, setHuntHost }) {
   const guide = ticketGuide(card);
   return (
     <aside className="st-rail" aria-label="Come si vince">
@@ -34,6 +34,7 @@ function RuleRailImpl({ card, player }) {
           </div>
         )}
       </section>
+      {card.id==="portaFortuna" && <div ref={setHuntHost} style={{display:"contents"}}/>}
       <WearMeter nails={player.nails} activeNail={player.activeNail} card={card} tool={player.equippedGrattatore} mania={player.grattaMania} fast={player.fastNailDegradeMeta} />
     </aside>
   );

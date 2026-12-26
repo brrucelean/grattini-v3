@@ -6,9 +6,11 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 
 const out = process.argv[2] || "dist-single/Grattini.html";
+const trial = process.argv.includes("--cat") ? "scratch/CatTrial" :
+  process.argv.includes("--broker") ? "broker/Trial" : null;
 const { output } = [].concat(await build({
-  resolve: process.argv.includes("--broker") ? {
-    alias: { "./scratchlite.jsx": resolve("src/components/broker/Trial.jsx") },
+  resolve: trial ? {
+    alias: { "./scratchlite.jsx": resolve("src/components/"+trial+".jsx") },
   } : undefined,
   configFile: false, logLevel: "warn", base: "./", plugins: [react()],
   build: { write: false, assetsInlineLimit: () => true, cssCodeSplit: false, modulePreload: false,

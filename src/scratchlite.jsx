@@ -153,6 +153,7 @@ export default function Grattini() {
     updateAllTimeStats,
   } = useMeta();
   // ─── SPECIAL MINIGAME STATES ─────────────────────────────────
+  const [huntHost, setHuntHost] = useState(null);
   const [scratchGameHost, setScratchGameHost] = useState(null); // colonna "sul tavolo" della grattata desktop
   const [labirintoState, setLabirintoState] = useState(null); // {pos, revealed, prize, grid, done}
   const [showPedine, setShowPedine] = useState(false); // G-01: collezione pedine (Archivio della home)
@@ -981,14 +982,14 @@ export default function Grattini() {
         <div style={{ position:"fixed", inset:0, zIndex:9000, background:C.bg, display:"flex", flexDirection:"column", overflow:"hidden" }}>
           <TableTopBar title={scratchingCard.name} nails={player.nails} activeNail={player.activeNail} money={player.money} />
           <div className="st-table">
-            <RuleRail card={scratchingCard} player={player} />
+            <RuleRail setHuntHost={setHuntHost} card={scratchingCard} player={player} />
             <div className="st-center">
               <Suspense fallback={<LazyFallback />}>
               <ScratchCardView
                 card={scratchingCard}
                 settlement={{player,currentBiome,returnScreen}}
                 finalIntroTicket={returnScreen === "introScratch" && player.scratchCards.length === 1}
-                gameHost={scratchGameHost}
+                gameHost={scratchGameHost} huntHost={huntHost}
                 nailState={getActiveNailState()}
                 nailImplant={player.nails[player.activeNail]?.implant || null}
                 grattaMania={player.grattaMania}

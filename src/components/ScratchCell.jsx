@@ -1,3 +1,4 @@
+import { CatEyes, CatPrint } from "./scratch/BlackCat.jsx";
 import { precisionStroke } from "../utils/ticketPlay.js";
 import { fitFoil, paintFoil } from "./scratch/foil.js";
 import { useState, useRef, useEffect } from "react";
@@ -45,7 +46,7 @@ function inkFor(sym = "") {
   return PRINT_INKS[h % PRINT_INKS.length];
 }
 
-export function ScratchCell({ precision=false, peek=false, pulseIndex=-1, toolId, cell, idx, onScratch, finished, isWinSymbol, isPartialMatch, ambidestri=false, bloodMode=false, isBloody=false, themeColor=null, blocked=false, onBlockedAttempt=null, fill=false, winTier=1, printSkin=false, onFirstTouch=null }) {
+export function ScratchCell({ catPrint=false, eyes=null, gift=false, precision=false, peek=false, pulseIndex=-1, toolId, cell, idx, onScratch, finished, isWinSymbol, isPartialMatch, ambidestri=false, bloodMode=false, isBloody=false, themeColor=null, blocked=false, onBlockedAttempt=null, fill=false, winTier=1, printSkin=false, onFirstTouch=null }) {
   const canvasRef = useRef(null);
   const rootRef = useRef(null);
   const drawing = useRef(false);
@@ -118,7 +119,7 @@ export function ScratchCell({ precision=false, peek=false, pulseIndex=-1, toolId
     if (cell.scratched) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
-    if (printSkin) { fitFoil(canvas, 90 * 70); paintFoil(canvas, idx); return; }
+    if (printSkin) { fitFoil(canvas, 90 * 70); paintFoil(canvas, idx, false, catPrint); return; }
     const ctx = canvas.getContext("2d");
     const grad = ctx.createLinearGradient(0,0,canvas.width,canvas.height);
     grad.addColorStop(0,   "#aaaaaa");
@@ -143,7 +144,7 @@ export function ScratchCell({ precision=false, peek=false, pulseIndex=-1, toolId
       ctx.lineTo(0, i*(canvas.height/7));
       ctx.stroke();
     }
-  }, [idx, printSkin]);
+  }, [idx, printSkin, catPrint]);
 
   const commit = (precise=false) => {
     if (finished || revealed.current || cell.scratched) return;
@@ -263,7 +264,7 @@ export function ScratchCell({ precision=false, peek=false, pulseIndex=-1, toolId
     // Wrapper senza overflow: i coriandoli devono poter uscire dai bordi della
     // cella. Tiene lui la misura (aspect-ratio / fill); la tessera vera riempie
     // il wrapper, quindi l'impaginazione della griglia non cambia.
-    <div ref={rootRef} className={pulseIndex>=0?"st-lit":""} style={{
+    <div ref={rootRef} className={[(pulseIndex>=0?"st-lit":""),gift?"cat-gift":""].join(" ")} style={{
       "--lit":pulseIndex,
       width:"100%", ...(fill ? {height:"100%"} : {aspectRatio:"1.3"}),
       position:"relative",
@@ -302,7 +303,8 @@ export function ScratchCell({ precision=false, peek=false, pulseIndex=-1, toolId
           lineHeight: 1,
           textShadow: printSkin ? "none" : isWinSymbol ? `0 0 8px ${C.green}` : isJolly ? `0 0 8px #ffd700` : isItem ? `0 0 8px #00cccc` : "none",
         }}>
-          <span aria-hidden={!cell.scratched}>{cell.symbol}</span>
+          {catPrint ? <span aria-hidden={!cell.scratched} style={{display:"contents"}}><CatPrint cell={cell}/></span>
+            : <span aria-hidden={!cell.scratched}>{cell.symbol}</span>}
         </div>
       )}
       {/* ASCII texture underneath canvas */}
@@ -367,7 +369,7 @@ export function ScratchCell({ precision=false, peek=false, pulseIndex=-1, toolId
       {/* Silver canvas overlay */}
       {!cell.scratched && (
         <canvas ref={canvasRef} width={90} height={70} tabIndex={finished?-1:0}
-          role="button" aria-disabled={finished} aria-label={`Gratta casella ${idx+1}${precision?". Tieni premuta la freccia destra per il tratto preciso.":""}`}
+          role="button" aria-disabled={finished} aria-label={`Gratta casella ${idx+1}${eyes==="real"?", gatto con occhi verdi":eyes==="echo"?", riflesso viola":""}${precision?". Tieni premuta la freccia destra per il tratto preciso.":""}`}
           onKeyDown={keyDown} onBlur={keyRelease} onKeyUp={e=>{if(e.code==="ArrowRight")keyRelease()}}
           style={{
             position:"absolute", inset:0, width:"100%", height:"100%",
@@ -385,6 +387,7 @@ export function ScratchCell({ precision=false, peek=false, pulseIndex=-1, toolId
           onPointerUp={finishPass} onPointerCancel={finishPass} onLostPointerCapture={finishPass}
         />
       )}
+      {!cell.scratched && eyes && <CatEyes key={eyes} real={eyes==="real"}/>}
       {!cell.scratched && precision && <span className="st-lane" aria-hidden><i/><i/></span>}
     </div>
 

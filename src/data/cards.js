@@ -184,7 +184,7 @@ export const TICKET_GUIDE = {
   },
   portaFortuna: {
     tagline: "Gatti neri, quadrifogli e un pizzico di magia.",
-    how: "Trova 4 simboli uguali tra 9 caselle. Il jolly ✨ vale come qualsiasi simbolo.",
+    how: "Trova 4 simboli uguali. Il jolly vale per tutti. Prendi il gatto per farti aiutare.",
   },
   fintoMilionario: {
     tagline: "Banconote finte, sogni veri.",
