@@ -1,0 +1,73 @@
+import {CastPortrait} from "../cast/CastPortrait.jsx";
+import {Booth} from "./Booth.jsx";
+import {Sign} from "../PixelIcon.jsx";
+import {lineFor} from "./ledger.js";
+
+
+export const rooms={
+  boss:{location:"SPORTELLO 01",time:"FUORI ORARIO",voice:"«I soldi li può tenere in tasca. Le mani, invece, le voglio vedere.»",action:"Appoggia le mani",plan:"sullo scontrino",heading:"Ordini di esecuzione"},
+  romanaccio:{location:"TAXI 312",time:"TARIFFA NOTTURNA",voice:"«Dietro se sta più larghi. E da lì lo vedi bene quanto gira.»",action:"Sali sul taxi",plan:"sul tassametro",heading:"Tassametro"},
+  napoletano:{location:"TAVOLO 04",time:"PORTA DI SERVIZIO",voice:"«Tu conta le carte. A contare le mani ci penso io.»",action:"Siediti al tavolo",plan:"sul tavolo",heading:"Quattro mani"},
+  drago:{location:"BOTTEGA 88",time:"ULTIMA APERTURA",voice:"«Ho sentito il rumore delle tue monete quattro quartieri fa.»",action:"Alza la serranda",plan:"sulle scaglie",heading:"Il respiro del drago"},
+};
+
+export function Room({boss,hit,focus,speaking,intro,attack,shield=0}){
+  if(boss==="boss")return <Booth {...{hit,focus,speaking}}/>;
+  const driver=boss==="romanaccio", dragon=boss==="drago";
+  return <div className={'bk-booth r-room'+(hit?' hit':'')+(attack?' r-danger':'')} aria-hidden>
+    <div className="r-far"/>
+    {driver&&<><i className="r-streak"/><i className="r-streak second"/><i className="r-cab"/></>}
+    <div className="r-actor">
+      <CastPortrait id={boss} size="100%" className="r-bust"/>
+    </div>
+    {driver&&<><i className="r-taxi">TAXI</i><div className="r-meter">312<span>ROMA</span></div></>}
+    {boss==="napoletano"&&<><div className="r-felt"/><div className="r-shadow">{[0,1,2,3].map(i=><i key={i}/>)}</div></>}
+    {dragon&&<><div className="r-breath"/><div className="r-shutter"/>
+      {!intro&&<div className="r-scales">{Array.from({length:10},(_,i)=><i key={i} style={{"--gold":Math.min(100,Math.max(0,shield*10-i*100))+"%"}}/>)}</div>}
+    </>}
+    <div className="bk-glass"/>
+  </div>;
+}
+
+function Printer({jam}) {
+  return <div className="bk-printer" aria-hidden><i/>OLIVETTA · 97<span>{jam?"INCEPPATA":"IN LINEA"}</span><b/></div>;
+}
+export function EntranceObject({boss}){
+  if(boss==="boss")return <div className="bk-machine"><Printer/><div className="bk-stub">N° 0001　•　23.59</div></div>;
+  if(boss==="napoletano")return <div className="r-extra" aria-hidden>IV</div>;
+  return null;
+}
+
+export function Forecast({boss,enemyPlan,activeEx,terms,receipt,turn,end,win,jam}){
+  let shieldLeft=terms.firstShield;
+  const rows=enemyPlan.map((card,i)=>{
+    const done=end||win||i<activeEx;
+    const voided=win&&i>=activeEx&&receipt.rows[i]!=="Parata perfetta";
+    const effect=receipt.rows[i]||lineFor(card,{...terms,firstShield:shieldLeft});
+    if(!done&&effect==="Colpo protetto")shieldLeft=false;
+    const value=voided?"Annullato":receipt.loss[i]?"−€"+receipt.loss[i]:effect;
+    return <div key={i} className={'bk-order'+(done?' done':i===activeEx?' now':'')+(receipt.loss[i]?' loss':'')} aria-current={!done&&i===activeEx?"step":undefined}>
+      <i aria-hidden>{voided?"–":done?"✓":i===activeEx?"▶":"0"+(i+1)}</i>
+      <Sign category={card.category}/>
+      <div className="r-instruction"><b>{card.name}</b><span>{value}</span></div>
+    </div>;
+  });
+  const printer=boss==="boss";
+  const taxi=boss==="romanaccio";
+  const current=enemyPlan[activeEx];
+  const risk=taxi&&!end&&!win&&current?.effect==="stealMoney"?lineFor(current,terms).split("€")[1]:null;
+  return <div className={"bk-audit"+(jam?" jam":"")} aria-label="Mosse dell'avversario">
+    {printer?<Printer jam={jam}/>:<header className="r-panel">
+      <span>{rooms[boss].heading}</span>
+      <strong>{taxi?risk?"Rischi €"+risk:"€0":boss==="napoletano"?"I  II  III  IV":terms.fury?"Furia":"金"}</strong>
+    </header>}
+    <div className="bk-roll">
+      <div className="bk-slip" key={turn}>
+        {printer&&<header>ORDINI DI ESECUZIONE <span>N° {String(turn).padStart(3,"0")}</span></header>}
+        {rows}
+        {boss==="napoletano"&&<footer>4ª dopo la tua terza carta · senza parata</footer>}
+        {printer&&<footer><i/> RIC. 097　•　23.59</footer>}
+      </div>
+    </div>
+  </div>;
+}

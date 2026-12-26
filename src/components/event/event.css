@@ -1,0 +1,65 @@
+/* Quinte a grandezza del palco. Il personaggio resta di fronte a chi gioca
+   anche quando una lista di scambi lunga richiede di scorrere le risposte. */
+.ev-room {
+  position:relative; isolation:isolate; display:grid; grid-template-columns:42% 58%;
+  width:100%; min-height:0; flex:1; container-type:size; overflow:hidden;
+  color:#ffeac4; font:20px/1.2 Tiny5,monospace;
+  background:radial-gradient(ellipse at 20% 45%,var(--glow),#100f18 69%);
+}
+.ev-stage {position:absolute;inset:0 auto 0 0;width:49%;isolation:isolate;overflow:hidden;mask-image:linear-gradient(90deg,black 77%,transparent)}
+.ev-stage .ev-figure,.ev-stage .ev-voice {position:absolute; left:45%; bottom:10%; translate:-50% 0; width:min(93cqh,55cqw)!important; height:auto!important; aspect-ratio:1; z-index:1; animation:ev-live .42s steps(6) both}
+.ev-stage .ev-voice {filter:brightness(.16);opacity:.73}
+.ev-sill {position:absolute;inset:auto 0 0;height:12%;z-index:3;background:linear-gradient(#624332 0 4%,#e0ad5d 4% 5%,#553725 5% 10%,#160e13 11% 20%,#2d1f1b 20% 22%,#16131a); box-shadow:0 -4px #160e18}
+.ev-light,.ev-back {position:absolute;inset:0}
+.ev-light {z-index:2;background:radial-gradient(ellipse at 92% 39%,color-mix(in srgb,var(--glow) 43%,transparent),transparent 54%),linear-gradient(0deg,#0f0b1799,transparent 30%);pointer-events:none}
+.ev-back {background-position:center;background-size:cover}
+.ev-stage .q-lamp {width:27%;left:5%;top:0;z-index:1}
+.ev-street .ev-back {background:linear-gradient(#080b19,transparent 72%); display:flex;gap:8px; align-items:end}
+.ev-street .ev-back i {width:24%;height:62%;background:repeating-linear-gradient(90deg,#0c1020 0 11px,transparent 11px 22px),repeating-linear-gradient(#12131f 0 16px,#c48544 16px 27px,#101021 27px 70px,#485a59 70px 82px);box-shadow:0 -8px #11101e}
+.ev-street .ev-back i:nth-child(odd) {height:80%}
+.ev-street .ev-back i:nth-child(3) {height:73%}
+.ev-street .ev-back:after {content:"";position:absolute;inset:-70px 0;background:repeating-linear-gradient(104deg,transparent 0 25px,#b7e9ff2b 25px 27px,transparent 27px 67px); mask:repeating-linear-gradient(2deg,#111 0 18px,transparent 18px 65px);animation:ev-rain .95s linear infinite}
+.ev-street .ev-sill {background:linear-gradient(transparent,#0b0f17);box-shadow:none;height:29%}
+.ev-room[data-place=poliziotto] .ev-light {animation:ev-sweep 4s ease-in-out infinite}
+.ev-room[data-place=zaino] .ev-figure {width:34cqw!important;bottom:15%;filter:drop-shadow(3px 6px #10101e)}
+.ev-room[data-place=zaino] .ev-sill {background:repeating-linear-gradient(#503328 0 12px,#211520 12px 19px);height:18%;z-index:0}
+.ev-arch .ev-back {display:flex;gap:16px;justify-content:center;align-items:center;background:linear-gradient(#0b1019 0%,transparent 84%)}
+.ev-arch .ev-back i {height:70%;width:29%;border-radius:98% 98% 0 0;box-shadow:0 0 0 8px #0e101d,0 0 0 11px #70563f,inset 0 0 45px #090e14;background:repeating-linear-gradient(45deg,transparent 0 23px,#1c1622 23px 27px),repeating-linear-gradient(-45deg,#461b32 0 20px,#251626 20px 24px,#254561 24px 44px,#191320 44px 48px,var(--glow) 48px 83px)}
+.ev-arch .ev-back i:nth-child(2){height:93%;filter:brightness(1.7)}
+.ev-blind .ev-back {background:repeating-linear-gradient(90deg,#180e19 0 9px,transparent 9px 104px),repeating-linear-gradient(#ffcf7221 0 29px,#250e16 29px 37px),radial-gradient(ellipse at 20% 30%,#bb4920,#25121c 68%)}
+.ev-tile .ev-back {background:repeating-linear-gradient(90deg,#060d17a1 0 4px,transparent 4px 65px),repeating-linear-gradient(#131721 0 4px,transparent 4px 65px),linear-gradient(#abc7ad96,transparent 67%)}
+.ev-tile .q-lamp{filter:hue-rotate(95deg) drop-shadow(0 3px 20px #acf9ff)}
+.ev-cloth .ev-back {background:linear-gradient(#10091170,transparent 30%,#09071177),repeating-linear-gradient(90deg,#130d16 0,var(--glow) 34px,#331322 55px,#160b11 82px)}
+.ev-shelf .ev-back {background:repeating-linear-gradient(#060d19 0 7px, transparent 7px 19px,#7b4a2d 19px 25px,#150c19 25px 34px,transparent 34px 86px),repeating-linear-gradient(90deg,#643727 0 27px,#190f1c 27px 30px,#a68445 30px 56px,#110f17 56px 66px);opacity:.52}
+.ev-air .ev-back {background:repeating-linear-gradient(#0d1226 0 3px,transparent 3px 7px),repeating-linear-gradient(90deg,#191531 0 9px,transparent 9px 97px)}
+.ev-air .ev-back b{position:absolute;left:8%;top:9%; color:#ffb18e; padding:6px 12px;background:#a20d19;box-shadow:0 0 22px #fe250e;letter-spacing:2px;font-weight:400}
+.ev-coin {position:absolute;left:27%;top:35%;width:164px;height:164px;border-radius:50%;border:5px solid #ffd783;box-shadow:inset 0 0 0 9px #8e491c,0 12px #894f1c;display:grid;place-items:center;font-size:80px;text-shadow:4px 4px #7f3319;color:#ffeba5;background:linear-gradient(125deg,#d78326 26%,#f8cb6a 36%,#b9671e 54%);rotate:-15deg;animation:ev-coin 3.2s ease-in-out infinite alternate}
+.ev-copy {grid-column:2;display:flex;flex-direction:column;justify-content:safe center;padding:27px 34px 32px 16px;gap:26px;overflow:auto;min-height:0;position:relative}
+.ev-room .ev-line {display:block;padding:0}
+.ev-room .ev-line h2 {margin:14px 0;color:#ffebbe;font-size:clamp(35px,4cqw,65px);text-wrap:balance;text-shadow:0 4px #67221d}
+.ev-sign {display:flex;align-items:center;justify-content:space-between;gap:9px;color:#edbd79;letter-spacing:1.6px;font-size:17px;text-transform:uppercase}
+.ev-risk{color:#ff8966}
+.ev-room .k-line {font-size:clamp(22px,2.25cqw,31px);color:#ffd6b5;line-height:1.15}
+.ev-room .k-choices {position:relative;flex-shrink:0;gap:13px}
+.ev-room .k-choice {font-size:21px; min-height:59px}
+.ev-room .k-choice:disabled {visibility:hidden}
+.ev-room .k-choice>.n {width:44px;font-size:23px}
+.ev-room .k-choice>.t {padding:8px 12px}
+.ev-room .k-choice>.t small {font-size:16px;line-height:1.11;text-wrap:pretty}
+.ev-room .k-choice>.c {font-size:18px;padding:0 10px; min-width:82px}
+.ev-room .k-choice:focus-visible {outline:3px solid #ffe6aa;outline-offset:3px}
+.ev-room.many {grid-template-columns:33% 67%}
+.ev-room.many .ev-stage {width:38%}
+.ev-room.many .ev-figure {width:min(87cqh,45cqw)!important;bottom:15%}
+.ev-room.many .ev-line h2 {font-size:38px;margin-block:9px}
+.ev-room.many .ev-copy {gap:18px}
+.ev-room.many .k-choice {display:grid;grid-template-columns:34px minmax(0,1fr);grid-template-rows:1fr auto;font-size:19px;min-height:88px}
+.ev-room.many .k-choice>.n {grid-row:1/3; width:34px}
+.ev-room.many .k-choice>.c {grid-column:2;font-size:17px;justify-content:start;padding:4px 12px;background:#1a102617; border:none}
+.ev-room.many .k-choice>.t {padding:7px 12px}
+.ev-skip {position:absolute;left:0;top:0;font:20px/1.3 Tiny5,monospace;color:#feeabc;padding:10px 0;border:none;background:transparent;cursor:pointer}
+@keyframes ev-live {from{translate:-53% 10px;filter:brightness(.45)}}
+@keyframes ev-rain {from{translate:0 -65px}to{translate:-17px 0}}
+@keyframes ev-sweep {0%,100%{box-shadow:inset 0 0 99px #195ed994}50%{box-shadow:inset 0 0 100px #cc341758}}
+@keyframes ev-coin {from{translate:0 -8px}to{translate:0 17px}}
+@media(prefers-reduced-motion:reduce){.ev-room .ev-stage *,.ev-room .ev-stage .ev-back:after {animation:none!important}}

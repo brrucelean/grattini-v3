@@ -240,6 +240,24 @@ export const AudioEngine = (() => {
       playTone(opening ? 690 : 510, .045, "sine", .024, .055);
     },
     // Motore a passi, aghi e fine corsa della stampante dello sportello.
+    duelCue: (boss,speed=1) => {
+      if(boss==="boss")return AudioEngine.brokerFeed(speed);
+      if(boss==="romanaccio"){
+        playTone(1040,.068,"square",.021);
+        playNoise({duration:.09,volume:.07,frequency:770,q:.7,startTime:.09});
+      }else if(boss==="napoletano"){
+        for(let i=0;i<4;i++) playNoise({duration:.055,volume:.065,frequency:1570+i*220,q:1.3,startTime:i*.081/speed});
+      }else{
+        playTone(53,.66,"triangle",.085);
+        playNoise({duration:.71,volume:.074,frequency:390,q:1.9});
+        playNoise({duration:.52,volume:.049,frequency:990,q:1.4,startTime:.25});
+      }
+    },
+    duelParry: boss => {
+      if(boss==="boss")return AudioEngine.brokerStall();
+      playTone(boss==="drago"?118:236,.19,"triangle",.065);
+      playNoise({duration:.15,volume:.065,frequency:820,q:1.1});
+    },
     brokerFeed: (speed = 1) => {
       if (!mayPlay("brokerFeed", 100)) return;
       playTone(104*speed,.18/speed,"sawtooth",.025);

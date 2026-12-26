@@ -175,7 +175,7 @@ export function lossLine(card) {
 export const TICKET_GUIDE = {
   fortunaFlash: {
     tagline: "Il grattino degli spiccioli: costa poco, sogna poco.",
-    how: "Gratta le 6 caselle. Con 2 simboli uguali vinci.",
+    how: "Trova 2 simboli uguali. Una volta per biglietto, segui la striscia da un bordo all’altro per evitare un punto di usura.",
   },
   setteEMezzo: {
     tagline: "Tu contro il Banco, con le carte in mano.",
@@ -222,7 +222,7 @@ export const TICKET_GUIDE = {
   },
   labirinto: {
     tagline: "Una giungla di frecce e trappole.",
-    how: "Segui la freccia: €8 a casella, più €70 se trovi l'uscita 🏆. Incassa quando vuoi.",
+    how: "Segui le frecce. Ogni passo vale €8, l’uscita altri €70. Dopo il primo passo puoi sbirciare una casella. Costa un uso del grattatore, una volta per biglietto.",
     risk: "Con 💀 perdi tutto e l'unghia scende di 1 stato.",
   },
   grattaCombina: {

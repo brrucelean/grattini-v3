@@ -1,14 +1,15 @@
 import { useState } from "react";
 import { C, MAX_ITEMS } from "../data/theme.js";
 import { CARD_BALANCE } from "../data/cards.js";
-import { BIOME_MODIFIERS } from "../data/biomes.js";
+import { ticketSettlement } from "../utils/ticketPlay.js";
 import { roundMoney } from "../utils/money.js";
 import { degradeNailObj, healNail } from "../utils/nail.js";
 import { rng, roll } from "../utils/random.js";
 import { AudioEngine } from "../audio.js";
 import { generateMap } from "../utils/map.js";
-import { scratchPrize, onScratchWin } from "../utils/tokens.js";
+import { onScratchWin } from "../utils/tokens.js";
 import { COMBAT_ONLY_EFFECTS } from "../utils/grattatore.js";
+import { recordTicket, ticketHistory } from "../utils/runLedger.js";
 import { STORAGE_KEYS, getStoredNumber, setStoredNumber } from "../utils/storage.js";
 
 // Impianti a usi limitati: stato dell'unghia quando gli usi finiscono.
@@ -45,6 +46,13 @@ export function useScratchHandlers({
     else setScreen("map");
   };
 
+  const recordScratch = (won, amount = 0) => {
+    setGameStats(s => recordTicket(s, won, amount));
+    const total = getStoredNumber(STORAGE_KEYS.totalScratches, 0) + 1;
+    setStoredNumber(STORAGE_KEYS.totalScratches, total);
+    if (total >= 50) unlockAchievement("scratcher");
+  };
+
   const handleScratchDone = (result) => {
     const card = scratchingCard;
     const grattatore = player?.equippedGrattatore;
@@ -54,7 +62,7 @@ export function useScratchHandlers({
     // ─── SPRINT 4: BLUFF DEL SPACCIATORE ─────────────────────────
     // Il "vincente garantito" venduto dallo spacciatore ha 40% di chance
     // di rivelarsi una fregatura: premio azzerato + danno unghia.
-    if (card?.bluffCard && result.win && result.prize > 0 && roll(0.40)) {
+    if (card?.bluffCard && result.win && result.prize > 0 && (result.bluffFailed ?? roll(0.40))) {
       result = { ...result, win: false, prize: 0, applyNailMalus: true, malusAmount: 1 };
       addLog("Il «vincente garantito» era taroccato: niente premio.", C.red);
       setItemFoundModal({
@@ -65,16 +73,9 @@ export function useScratchHandlers({
       });
     }
     const won = result.win && result.prize > 0;
-    setGameStats(s => ({
-      ...s,
-      cardsScratched: s.cardsScratched + 1,
-      scratchWins: s.scratchWins + (won ? 1 : 0),
-      scratchLosses: s.scratchLosses + (won ? 0 : 1),
-    }));
-    // Scratcher achievement: total lifetime scratches
-    const totalScratch = getStoredNumber(STORAGE_KEYS.totalScratches, 0) + 1;
-    setStoredNumber(STORAGE_KEYS.totalScratches, totalScratch);
-    if (totalScratch >= 50) unlockAchievement("scratcher");
+    const settlement = ticketSettlement(won ? result.prize : 0, card?.id, {player, currentBiome, returnScreen});
+    const creditedPrize = settlement.total;
+    recordScratch(won);
 
     // ─── SPRINT 2: TICK SIGARETTA / ERBA → UNGHIA NERA / POLLICE VERDE ───
     // Ogni grattata decrementa i tick. Quando il contatore raggiunge 0,
@@ -172,30 +173,10 @@ export function useScratchHandlers({
         );
       }
       const hasClipVirale = player?.clipViraleActive;
-      // Bonus streamer in diretta: x1.5 sulla vincita base
-      const streamerMultiplied = isStreamerLive ? Math.round(result.prize * 1.5) : result.prize;
-      const preBiomePrize = hasClipVirale ? streamerMultiplied * 2 : streamerMultiplied;
-      // Modificatore bioma 2 (Grattanapoli): +10% sulle vincite grattate
-      const biomePrizeBoost = BIOME_MODIFIERS[currentBiome]?.prizeBoost || 0;
-      let basePrize = Math.round(preBiomePrize * (1 + biomePrizeBoost));
-      if (basePrize > preBiomePrize) {
-        addLog(`Vento del Vesuvio: +€${basePrize - preBiomePrize}.`, "#ff8800");
-      }
-      // Cedola Monopolio: biglietti tier-1 danno ×tier1PrizeBoostMeta
-      const t1Boost = player.tier1PrizeBoostMeta || 1;
-      if (t1Boost > 1 && CARD_BALANCE[card?.id]?.tier === 1) {
-        const boosted = Math.round(basePrize * t1Boost);
-        addLog(`Monopolio: +€${boosted - basePrize}.`, C.gold);
-        basePrize = boosted;
-      }
-      // Gettone (Madreperla +15%, Retino −10% sul premio massimo)
-      if (player.tokens) {
-        const isMax = result.prize >= (CARD_BALANCE[card?.id]?.prizeMax ?? Infinity);
-        const withToken = scratchPrize(player.tokens, basePrize, { isMax });
-        if (withToken !== basePrize) {
-          addLog(`🪙 Pedina: vincita ${withToken > basePrize ? "+" : "−"}€${Math.abs(withToken - basePrize)}.`, withToken > basePrize ? C.gold : C.orange);
-          basePrize = withToken;
-        }
+      const {streamerMultiplied, streakBonus, steps} = settlement;
+      for (const {label,delta} of steps) {
+        if (label === "Diretta" || label === "Clip Virale" || label === "Serie") continue;
+        addLog(`${label} ${delta>0 ? "+" : "−"}€${Math.abs(delta)}.`, delta>0 ? C.gold : C.orange);
       }
       if (isStreamerLive) {
         addLog(`In diretta vale di più: da €${result.prize} a €${streamerMultiplied}.`, C.gold);
@@ -211,14 +192,12 @@ export function useScratchHandlers({
       }
       if (hasClipVirale) {
         updatePlayer(p => ({...p, clipViraleActive: false}));
-        addLog(`Clip Virale: da €${streamerMultiplied} a €${basePrize}.`, C.gold);
-        setItemFoundModal({ emoji:"🎬", name:`€${basePrize}!`, desc:`La clip raddoppia la vincita: era €${streamerMultiplied}.`, subtitle:"Clip Virale" });
+        addLog(`Clip Virale: da €${streamerMultiplied} a €${streamerMultiplied * 2}.`, C.gold);
+        setItemFoundModal({ emoji:"🎬", name:`€${creditedPrize}!`, desc:`La clip raddoppia la vincita: era €${streamerMultiplied}.`, subtitle:"Clip Virale" });
       }
       updatePlayer(p => {
         const newConsec = p.consecutiveWins + 1;
-        // Win-streak bonus: +10% prize per streak of 3
-        const streakBonus = Math.floor(newConsec / 3) * 0.1;
-        const finalPrize = streakBonus > 0 ? Math.round(basePrize * (1 + streakBonus)) : basePrize;
+        const finalPrize = creditedPrize;
         const newMoney = roundMoney(p.money + finalPrize);
         // Gettone Aura: una bella vincita accende l'aura (+1 Fortuna per 2 nodi)
         if (p.tokens) p = {...p, tokens: onScratchWin(p.tokens, finalPrize)};
@@ -258,10 +237,10 @@ export function useScratchHandlers({
           setScreen("map");
         }, 500);
       }
-      // Use base prize for stats tracking
-      setGameStats(s => ({...s, moneyEarned: s.moneyEarned + basePrize, bestPrize: Math.max(s.bestPrize || 0, basePrize)}));
-      addLog(`Hai vinto €${basePrize}.`, C.green);
-      triggerNpcComment(basePrize >= 10 ? "win_big" : "win_small");
+      // Registra lo stesso importo che entra nel saldo.
+      setGameStats(s => ({...s, bestPrize: Math.max(s.bestPrize || 0, creditedPrize)}));
+      addLog(`Hai vinto €${creditedPrize}.`, C.green);
+      triggerNpcComment(creditedPrize >= 10 ? "win_big" : "win_small");
     } else {
       // Penalità streamer: cringe in diretta → -€10 di donazioni perse dalla chat
       const streamerPenalty = isStreamerLive ? 10 : 0;
@@ -337,13 +316,9 @@ export function useScratchHandlers({
 
     // Traccia la carta grattata per il Bambino Collezionista (storico)
     if (card && !isIntro) {
-      updatePlayer(p => ({...p, grattedCards: [...(p.grattedCards||[]), {
-        typeId: card.id,
-        tier: CARD_BALANCE[card.id]?.tier || 1,
-        isWinner: won,
-        prize: result.prize || 0,
-        name: card.name,
-      }]}));
+      updatePlayer(p => ({...p, grattedCards: [
+        ...(p.grattedCards || []), ticketHistory(card, credited ? p.lastWonPrize : 0),
+      ]}));
     }
 
     setScratchingCard(null);
@@ -407,7 +382,6 @@ export function useScratchHandlers({
     const { prize, returnTo } = doppioONulla;
     if (wonDoppio) {
       updatePlayer(p => ({...p, money: roundMoney(p.money + prize)}));
-      setGameStats(s => ({...s, moneyEarned: s.moneyEarned + prize}));
       addLog(`🎰 DOPPIO O NULLA: HAI VINTO! +€${prize}! (totale vincita: €${prize * 2})`, C.gold);
     } else {
       updatePlayer(p => ({...p, money: roundMoney(Math.max(0, p.money - prize))}));
@@ -417,5 +391,5 @@ export function useScratchHandlers({
     goBack(returnTo);
   };
 
-  return { doppioONulla, setDoppioONulla, handleScratchDone, handleDoppioDecline, handleDoppioResult };
+  return { doppioONulla, setDoppioONulla, recordScratch, handleScratchDone, handleDoppioDecline, handleDoppioResult };
 }

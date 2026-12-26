@@ -99,7 +99,7 @@ export const GRATTATORE_DEFS = {
                     effect:"bossShield", maxUses:1, bossOnly:true },
 
   // ─── GRATTATORI DA COMBATTIMENTO (effetto solo dentro CombatView) ───
-  coltelloAffilato:{ name:"Coltello Affilato", desc:"Solo in combattimento: la prossima Botta fa +50% di danno. 1 uso.", cost:18, rarity:"media", emoji:"🔪",
+  coltelloAffilato:{ name:"Coltello Affilato", desc:"Solo in combattimento: il prossimo Attacco fa +50% di danno. 1 uso.", cost:18, rarity:"media", emoji:"🔪",
                     effect:"atkBoost", value:0.5, maxUses:1 },
   fasciaPolso:    { name:"Fascia da Polso", desc:"Solo in combattimento: la zona verde è larga il doppio. Dura uno scontro.", cost:28, rarity:"rara", emoji:"🥊",
                     effect:"widePerfect", value:0.06, maxUses:1 },

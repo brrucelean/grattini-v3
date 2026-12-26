@@ -1,3 +1,4 @@
+import { roundMoney } from "../utils/money.js";
 import { useState, useCallback } from "react";
 import { ACHIEVEMENTS } from "../data/achievements.js";
 import { AudioEngine } from "../audio.js";
@@ -63,7 +64,7 @@ export function useMeta() {
     const updated = {
       totalRuns: (existing.totalRuns || 0) + 1,
       totalWins: (existing.totalWins || 0) + (runStats._isWin ? 1 : 0),
-      totalMoneyEarned: (existing.totalMoneyEarned || 0) + (runStats.moneyEarned || 0),
+      totalMoneyEarned: roundMoney((existing.totalMoneyEarned || 0) + (runStats.moneyEarned || 0)),
       totalCardsScratched: (existing.totalCardsScratched || 0) + (runStats.cardsScratched || 0),
     };
     setStored(STORAGE_KEYS.alltime, updated);

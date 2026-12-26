@@ -31,14 +31,14 @@ const NODE_WORD = {
 
 export function useNodeHandlers({
   player, currentNode, currentBiome,
-  updatePlayer, addLog, unlockAchievement, updateAllTimeStats,
+  updatePlayer, addLog, unlockAchievement,
   consumeGrattatore,
   setScreen, setCurrentNode, setVisitedNodes, setCurrentRow, setPreScratchCount,
   setGameStats, setCardSelectMode, setReturnScreen, setScratchingCard, setSelectedCardIdx,
   setCombatEnemy, setCurrentBiome, setMap, setPlayer,
   setItemFoundModal, discoverRelic, activeCedola, setPendingCedoleOffer,
-  setLabirintoState, setCombinaState, setTesoroState,
-  effectiveFortune, gameStats, isAlive, grantToken,
+  beginMinigame, setLabirintoState, setCombinaState, setTesoroState,
+  effectiveFortune, isAlive, grantToken,
   map, makeMap = generateMap, tokenBlocksNegative, tokenTheftMult = 1, tryRewindCombat,
   openPedinaroVisit, offerCompensation, offerBossBag,
 }) {
@@ -254,6 +254,7 @@ export function useNodeHandlers({
     // copriva il minigioco e, con matchNeeded 0, vinceva alla prima cella.
     const minigame = MINIGAMES[card.mechanic];
     if (minigame) {
+      beginMinigame(card);
       if (card.mechanic === "labirinto") setLabirintoState({ pos: [0, 0], revealed: new Set(), prize: 0, grid: generateLabirintoGrid(), done: false });
       else if (card.mechanic === "combina") setCombinaState(generateCombinaState());
       else setTesoroState(generateTesoroState());
@@ -614,7 +615,6 @@ export function useNodeHandlers({
           unlockAchievement("first_win");
           // Intoccabile: nessuna unghia morta a fine run
           if (player.nails.every(n => n.state !== "morta")) unlockAchievement("untouchable");
-          updateAllTimeStats({...gameStats, _isWin: true});
           // Il Broker offre 3 cedole per la prossima run (la schermata esisteva
           // ma non veniva mai aperta: la meta-progressione era irraggiungibile)
           setPendingCedoleOffer(shuffle(CEDOLE.filter(c => c.id !== activeCedola)).slice(0, 3));

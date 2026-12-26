@@ -1,9 +1,10 @@
+import {PixelIcon} from "../PixelIcon.jsx";
 import { useEffect } from "react";
 import { BIOMES, BOSS_MIN_MONEY } from "../../data/biomes.js";
 import { Asset } from "../Asset.jsx";
 import { Pedina } from "../map/Pedina.jsx";
 import { TokenCard } from "../tokens/TokenCard.jsx";
-import { StagePortrait } from "../desk/StagePortrait.jsx";
+import { Counter } from "../cast/Quinte.jsx";
 import { KBtn, Typed, useTyped } from "../kit/Kit.jsx";
 import "./tutorial.css";
 
@@ -35,7 +36,7 @@ function NailsArt() {
   );
 }
 
-const CARDS = [["combat-combattimento", "Botta", "fa danno", "#a22d1c"], ["combat-difesa", "Parata", "ferma un attacco", "#2b4d9c"], ["combat-denaro", "Premio", "soldi se vinci", "#8a5a12"]];
+const CARDS = [["combat-combattimento", "Attacco", "fa danno", "#a22d1c"], ["combat-difesa", "Parata", "ferma un attacco", "#2b4d9c"], ["combat-denaro", "Premio", "soldi se vinci", "#8a5a12"]];
 function CombatArt() {
   return (
     <>
@@ -43,7 +44,7 @@ function CombatArt() {
       <div className="tu-cards">
         {CARDS.map(([asset, name, text, tone], i) => (
           <div key={name} className="k-sheet k-tilt k-foil k-deal" data-tilt="" style={{ "--tone": tone, "--i": i + 3 }}>
-            <Asset id={asset} emoji="🎴" size={78} /><b>{name}</b>{text}
+            <PixelIcon kind={["sword","shield","coin"][i]} size={78} /><b>{name}</b>{text}
           </div>
         ))}
       </div>
@@ -147,12 +148,11 @@ export function TutorialDesk({ page, onPage, onDone }) {
 
   const { Art } = ch;
   return (
-    <div className="k-felt k-rays tu">
+    <div className="k-felt tu">
       <div className="k-column" style={{ "--w": "1120px" }}>
-        <section onClick={skip} aria-label="Nonno Carmelo" className="k-paper k-talk">
-          <StagePortrait spriteId="spr-vecchio" accent={ch.tone} size={128} />
-          <div><h2 style={{ marginBottom: 8 }}>Nonno Carmelo</h2><p className="k-line" style={{ fontSize: 22 }}><Typed shown={shown} text={ch.voice} /></p></div>
-        </section>
+        <Counter id="vecchio" label="Nonno Carmelo" onSkip={skip}>
+            <div><h2 style={{ marginBottom: 8 }}>Nonno Carmelo</h2><p className="k-line" style={{ fontSize: 22 }}><Typed shown={shown} text={ch.voice} /></p></div>
+        </Counter>
         <article key={page} className="tu-book" aria-label={ch.title}>
           <section className="k-plate tu-art" aria-label="Disegno"><Art /></section>
           <section className="k-sheet tu-rules" aria-label="Regole">

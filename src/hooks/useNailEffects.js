@@ -27,7 +27,7 @@ export function useNailEffects({ player, screen, gameStats, unlockAchievement, u
       if (becameMorta) {
         AudioEngine.nailCrack();
         AudioEngine.painScream();
-        setNailDeathFlash(true);
+        setNailDeathFlash(player.nails.some(n => n.state !== "morta"));
         setScreenShake(true); setTimeout(() => setScreenShake(false), 400);
       } else if (becameSanguinante) {
         AudioEngine.painScream();
@@ -43,7 +43,12 @@ export function useNailEffects({ player, screen, gameStats, unlockAchievement, u
 
   // ─── GAME OVER: achievements & stats ────────────────────────
   useEffect(() => {
+    // Aspetta il render che contiene anche il bottino dell'ultimo boss.
+    if (screen === "cedole" && prevScreenRef.current !== "cedole") {
+      updateAllTimeStats({...gameStats, _isWin: true});
+    }
     if (screen === "gameOver" && prevScreenRef.current !== "gameOver") {
+      setNailDeathFlash(false);
       // all_nails_dead achievement
       if (player && player.nails.every(n => n.state === "morta")) {
         unlockAchievement("all_nails_dead");

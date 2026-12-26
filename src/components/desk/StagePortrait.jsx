@@ -1,3 +1,4 @@
+import { CastPortrait } from "../cast/CastPortrait.jsx";
 import { FONT } from "../../data/theme.js";
 import { Asset } from "../Asset.jsx";
 import "../kit/kit.css";
@@ -7,6 +8,9 @@ import "../kit/kit.css";
 // personaggio su un piano più vicino che scorre contro il fondo quando il
 // puntatore si muove. Respira piano; con "riduci movimento" resta fermo.
 export function StagePortrait({ spriteId, art = null, icon = "?", accent, size = 200 }) {
+  if(spriteId?.startsWith("spr-") && !["spr-zaino","spr-start"].includes(spriteId)) {
+    return <CastPortrait id={spriteId} size={size} style={{alignSelf:"end"}}/>;
+  }
   return (
     <div className="k-portrait k-tilt k-foil" data-tilt="" style={{ width: size, height: size, "--accent": accent }}>
       <div className="k-portrait-rays" />

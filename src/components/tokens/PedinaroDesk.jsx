@@ -1,8 +1,7 @@
 import { TOKENS, TOKEN_RARITY, POUCH_SIZE, PEDINARO } from "../../data/tokens.js";
 import { canBarterWith, barterNeed, barterValue } from "../../utils/tokens.js";
 import { KBtn, KRuling, KScreen, Typed, useTyped } from "../kit/Kit.jsx";
-import { StagePortrait } from "../desk/StagePortrait.jsx";
-import { hasAsset } from "../../assets/registry.js";
+import { Counter } from "../cast/Quinte.jsx";
 import { Pedina } from "../map/Pedina.jsx";
 import { TokenCard } from "./TokenCard.jsx";
 
@@ -18,7 +17,7 @@ function Offer({ id, mode, i, visit, tokens, money, tickets, onBuy, onBarterToke
   const need = PEDINARO.barterTickets;
 
   return (
-    <section className="k-deal" style={{ "--i": i, display: "flex", flexDirection: "column", gap: 16, minWidth: 0 }}>
+    <section className="k-deal" data-audio="coin" style={{ "--i": i, display: "flex", flexDirection: "column", gap: 16, minWidth: 0 }}>
       <TokenCard id={id} badge={gone ? "Presa" : visit.gift ? "In regalo" : mode === "sale" ? `€${price}` : "Scambio"} />
       {gone ? <div style={{ textAlign: "center", fontSize: 18 }}>{owned ? "È tra le tue pedine." : "L'hai già presa."}</div>
         : visit.gift ? <KBtn onClick={() => onGift(id)}>Prendila gratis</KBtn>
@@ -41,11 +40,10 @@ export function PedinaroDesk({ visit, line, tokens, onLeave, ...deal }) {
   const offers = [visit.sale && { id: visit.sale.id, mode: "sale" }, visit.barter && { id: visit.barter.id, mode: "barter" }].filter(Boolean);
 
   return (
-    <KScreen width={1000}>
-      <section onClick={skip} aria-label="Il Pedinaro" className="k-paper k-talk k-drop">
-        <StagePortrait spriteId={hasAsset("spr-pedinaro") ? "spr-pedinaro" : null} accent="#5a4aa8" icon={<Pedina id="ottone" size={96} />} />
+    <KScreen width={1000} className="q-bourse">
+      <Counter id="pedinaro" label="Il Pedinaro" onSkip={skip}>
         <div style={{ minWidth: 0 }}>
-          <div className="k-spread" style={{ marginBottom: 12, paddingBottom: 10, borderBottom: "2px dashed #98865f" }}>
+          <div className="k-spread" style={{ marginBottom: 12, paddingBottom: 10, borderBottom: "2px dashed #aa83ab" }}>
             <h2>Il Pedinaro</h2>
             <span className="k-row" style={{ gap: 7, fontSize: 18 }}>Le tue {tokens.pouch.length}/{POUCH_SIZE}
               {tokens.pouch.map(id => <Pedina key={id} id={id} size={32} />)}
@@ -53,10 +51,10 @@ export function PedinaroDesk({ visit, line, tokens, onLeave, ...deal }) {
           </div>
           <p className="k-line"><Typed shown={shown} text={line} /></p>
         </div>
-      </section>
+      </Counter>
       <KRuling>Oggi sul banco</KRuling>
       {offers.length ? (
-        <div style={{ display: "grid", gridTemplateColumns: `repeat(${offers.length}, minmax(0,1fr))`, gap: 28, alignItems: "start" }}>
+        <div className="q-offers" style={{ display: "grid", gridTemplateColumns: `repeat(${offers.length}, minmax(0,1fr))`, gap: 28, alignItems: "start" }}>
           {offers.map((o, i) => <Offer key={o.id} {...o} i={i} visit={visit} tokens={tokens} {...deal} />)}
         </div>
       ) : <div style={{ textAlign: "center", fontSize: 20 }}>Il banco è vuoto: hai già tutte le sue pedine.</div>}

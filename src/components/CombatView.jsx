@@ -12,7 +12,8 @@ import { rewardMultiplier } from "../utils/tokens.js";
 import { roundMoney, fmtMoney } from "../utils/money.js";
 import { Asset } from "./Asset.jsx";
 import { hasAsset } from "../assets/registry.js";
-import { PixelIcon, CATEGORY_ICON } from "./PixelIcon.jsx";
+import { engrave, scrape } from "./broker/silver.js";
+import { PixelIcon, CATEGORY_ICON, SIGNS as KIND, Sign } from "./PixelIcon.jsx";
 import { KBtn } from "./kit/Kit.jsx";
 import { ToolTray, Receipt } from "./scratch/ScratchTable.jsx";
 import "./combat.css";
@@ -20,11 +21,6 @@ import { BrokerStage } from "./broker/BrokerStage.jsx";
 import { attackTerms, lineFor } from "./broker/ledger.js";
 
 // Tre categorie, tre nomi, tre colori: gli stessi sulle tue carte e sulle mosse del nemico.
-const KIND = {
-  COMBATTIMENTO: { word: "Botta", tone: "#b32917" },
-  DIFESA: { word: "Parata", tone: "#2b4d9c" },
-  DENARO: { word: "Premio", tone: "#8a5a12" },
-};
 // Colori delle scritte che volano sul panno scuro
 const FX = { good: "#7fe08f", bad: "#ff7a5f", gold: "#ffcf38", block: "#8fc4ff", white: "#fff9db" };
 
@@ -44,27 +40,21 @@ function enemySpriteKey(enemy) {
 
 
 // ─── COMBAT CARD SCRATCH ─────────────────────────────────────
-export function CombatCardScratch({ cell, index = 0, compact = false, onRevealed, disabled, nailState = "sana", onDeadAttempt }) {
+export function CombatCardScratch({ cell, index = 0, onRevealed, disabled, nailState = "sana", onDeadAttempt }) {
   const canvasRef = useRef(null);
   const drawing = useRef(false);
   const revealed = useRef(false);
   const [isRevealed, setIsRevealed] = useState(false); // al reveal la patina sparisce del tutto
   const lastScratchSound = useRef(0); // throttle audio
-  const scratchTicks = useRef(0);     // throttle del check getImageData (costoso su mobile)
+  const lastPoint = useRef(null);     // throttle del check getImageData (costoso su mobile)
   const combatNailCursor = nailCursor(nailState);
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     fitFoil(canvas, 220 * 100);
-    const ctx = canvas.getContext("2d");
-    // Patina argento a retino, come i biglietti; il tipo di carta si legge sopra.
-    for (let y = 0; y < canvas.height; y += 2) for (let x = 0; x < canvas.width; x += 2) {
-      const band = ((x + y * 0.8) % 150) < 34;
-      ctx.fillStyle = (x + y) % 4 === 0 ? (band ? "#d5dcdc" : "#a9b4b6") : (band ? "#eef1ea" : "#bfc8c8");
-      ctx.fillRect(x, y, 2, 2);
-    }
-  }, []);
+    engrave(canvas,index);
+  }, [index]);
 
   const doScratch = (e) => {
     if (revealed.current || disabled) return;
@@ -81,10 +71,8 @@ export function CombatCardScratch({ cell, index = 0, compact = false, onRevealed
     const x = (clientX - rect.left) * scaleX;
     const y = (clientY - rect.top) * scaleY;
     const ctx = canvas.getContext("2d");
-    ctx.globalCompositeOperation = "destination-out";
-    ctx.beginPath();
-    ctx.arc(x, y, 46, 0, Math.PI * 2);
-    ctx.fill();
+    scrape(ctx,x,y,lastPoint.current);
+    lastPoint.current={x,y};
     // Polverina d'oro a ogni passata
     ParticleSystem.spawn(clientX, clientY, 18, false);
     // Suono della grattata — throttled a ogni 80ms per non spammare
@@ -93,14 +81,12 @@ export function CombatCardScratch({ cell, index = 0, compact = false, onRevealed
       AudioEngine.scratch();
       lastScratchSound.current = now;
     }
-    // getImageData legge tutto il canvas: throttle a 1 ogni 3 passate come in
-    // ScratchCell (su mobile il touchmove spara decine di eventi al secondo).
-    scratchTicks.current += 1;
-    if (scratchTicks.current % 3 !== 0) return;
     const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
     let transparent = 0;
     for (let i = 3; i < data.length; i += 4) if (data[i] < 100) transparent++;
-    if (transparent / (canvas.width * canvas.height) > 0.30 && !revealed.current) {
+    const fraction = transparent / (canvas.width * canvas.height);
+    canvas.parentElement.style.setProperty("--progress",Math.min(100,fraction/.30*100)+"%");
+    if (fraction > 0.30 && !revealed.current) {
       revealed.current = true;
       // Reveal completo: pulisci TUTTA la patina d'oro in un colpo (come i grattini originali)
       ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -118,6 +104,7 @@ export function CombatCardScratch({ cell, index = 0, compact = false, onRevealed
     // touch-action: none sul biglietto evita lo scroll senza listener touch passivi.
     onPointerDown: e => {
       if (!e.isPrimary || e.button !== 0 || disabled || revealed.current) return;
+      lastPoint.current=null;
       drawing.current = true;
       e.currentTarget.setPointerCapture(e.pointerId);
       doScratch(e);
@@ -143,17 +130,17 @@ export function CombatCardScratch({ cell, index = 0, compact = false, onRevealed
       data-tilt={disabled || isRevealed ? undefined : ""} aria-label={isRevealed ? `${cell.name} ${cell.desc}` : `${kind.word}, da grattare`}
       className={`cb-card k-tilt k-foil k-deal${isRevealed ? " is-open" : disabled ? " is-off" : ""}`}
       style={{ "--tone": kind.tone, "--i": index, cursor: disabled ? "default" : combatNailCursor }}>
-      <span className="side" aria-hidden><PixelIcon kind={CATEGORY_ICON[cell.category]} size={32} color="#fff4d6" /></span>
+      <span className="side" aria-hidden>
+        <Sign category={cell.category} size={32}/><span className="duel-n">{String(index+1).padStart(2,"0")}</span>
+      </span>
       <div className="body">
         {isRevealed ? (
-          <div className="k-pop" style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            {!compact && <Asset id={!cell.emoji && cell.category ? `combat-${cell.category.toLowerCase()}` : null} emoji={cell.emoji || "?"} size={38} />}
-            <span><b>{(cell.name || "").replace("!", "")}</b>{cell.desc || ""}</span>
-          </div>
-        ) : (<>
+          <span className="duel-reveal k-pop"><b>{(cell.name || "").replace("!", "")}</b>{cell.desc || ""}</span>
+        ) : <>
+          <span className="duel-under" aria-hidden><PixelIcon kind={CATEGORY_ICON[cell.category]} size={28}/></span>
           <canvas ref={canvasRef} width={220} height={100} />
-          <span className="word" aria-hidden>{kind.word}</span>
-        </>)}
+          <span className="duel-progress" aria-hidden/>
+        </>}
       </div>
     </div>
   );
@@ -285,7 +272,7 @@ function TimingBar({ mode = "attack", speed = 1.5, onResult, perfectWiden = 0 })
 export function CombatView({ enemy, player, onEnd, onNailDamage, onNailHeal, onCellScratch, onGrattatoreConsumed, onCombo, onEquipGrattatore, tokenCombat = {} }) {
   // Nome mostrato all'utente: usa il flavor (displayName) se presente, altrimenti
   // la specie. Le lookup stats/pool/sprite restano su enemy.name (la specie).
-  const isBroker = enemy.name === "Il Broker";
+  const featured = !!BOSS_SPRITE[enemy.name];
   const [receipt, setReceipt] = useState({rows:[],loss:[],jam:0});
   const enemyLabel = enemy.displayName || enemy.name;
   // Stato dell'unghia attiva (selezionata nella sidebar) — serve per bloccare
@@ -384,7 +371,7 @@ export function CombatView({ enemy, player, onEnd, onNailDamage, onNailHeal, onC
     setCurrentExchange(-1);
     const plan = generateCombatCard(false, enemy.name).cells;
     setEnemyPlan(plan);
-    if (isBroker) setReceipt({rows:[],loss:[],jam:0});
+    if (featured) setReceipt({rows:[],loss:[],jam:0});
   };
 
   const terms = {
@@ -401,7 +388,7 @@ export function CombatView({ enemy, player, onEnd, onNailDamage, onNailHeal, onC
     if (playedRef.current.includes(idx) || playedRef.current.length >= 3) return;
     const exchangeIdx = playedRef.current.length; // 0,1,2
     const isLast = exchangeIdx >= 2;
-    if (isBroker) {
+    if (featured) {
       const row = lineFor(enemyPlan[exchangeIdx],terms);
       setReceipt(r => ({...r, rows: [...r.rows,row]}));
     }
@@ -473,7 +460,7 @@ export function CombatView({ enemy, player, onEnd, onNailDamage, onNailHeal, onC
       const played = playedRef.current.map(i => hand[i]).filter(Boolean);
       if (played.length === 3 && played.every(c => c.category === "COMBATTIMENTO") && atkDmgRef.current > 0) {
         const bonus = Math.round(atkDmgRef.current * 0.25);
-        pushLog(`Tre botte di fila: +${bonus} danni.`);
+        pushLog(`Tre attacchi di fila: +${bonus} danni.`);
         onCombo?.();
         dealDamage(bonus, true);
       }
@@ -524,7 +511,7 @@ export function CombatView({ enemy, player, onEnd, onNailDamage, onNailHeal, onC
   };
 
   const recordResponse = (card,text) => {
-    if (!isBroker) return;
+    if (!featured) return;
     const i = enemyPlan.indexOf(card);
     setReceipt(r => ({...r, rows: r.rows.map((v,k) => i===k ? text : v)}));
   };
@@ -558,7 +545,7 @@ export function CombatView({ enemy, player, onEnd, onNailDamage, onNailHeal, onC
       lootRef.current -= value;
       setLoot(lootRef.current);
       if (!value) recordResponse(c,"Furto €0");
-      if (isBroker && value) {
+      if (featured && value) {
         const i = enemyPlan.indexOf(c);
         setReceipt(r => ({...r, loss:{...r.loss,[i]:value}}));
       }
@@ -567,9 +554,9 @@ export function CombatView({ enemy, player, onEnd, onNailDamage, onNailHeal, onC
       if (value) spawnFloater(`−€${value}`, FX.bad, "loot");
     };
     if (quality === "perfect") {
-      if (isBroker) {
+      if (featured) {
         recordResponse(c,"Parata perfetta");
-        AudioEngine.brokerStall();
+        AudioEngine.duelParry(BOSS_SPRITE[enemy.name]);
         setReceipt(r => ({...r, jam:r.jam+1}));
       }
       // Annulla il danno + contrattacco
@@ -633,11 +620,15 @@ export function CombatView({ enemy, player, onEnd, onNailDamage, onNailHeal, onC
     if (isLast) {
       // Carte nemico extra (es. 4a del Napoletano) si risolvono senza parata
       for (let k = 3; k < enemyPlan.length; k++) {
+        setCurrentExchange(k);
+        const row = lineFor(enemyPlan[k],{...terms,firstShield:tigerShieldLeftRef.current});
+        setReceipt(r => ({...r, rows:[...r.rows,row]}));
+        AudioEngine.duelCue("napoletano",1.3);
         const ec = enemyPlan[k];
         if (ec.category === "COMBATTIMENTO") applyEnemyAttack(ec, "miss");
         else applyEnemyNonAttack(ec);
       }
-      setTimeout(() => setPhase("turnEnd"), 400);
+      setTimeout(() => setPhase("turnEnd"), enemyPlan.length>3 ? 950 : 400);
     } else {
       // Avanza l'evidenziazione allo scambio SUCCESSIVO (quello ancora da grattare),
       // così il player sa cosa arriva. Lo scambio appena risolto diventa ✓ fatto.
@@ -786,19 +777,19 @@ export function CombatView({ enemy, player, onEnd, onNailDamage, onNailHeal, onC
 
   // Floater per zona (ancoraggi in % nel container combat)
   const FLOATER_ANCHOR = {
-    enemy: { left: isBroker ? "17%" : "42%", top: isBroker ? "26%" : "6%" },
-    loot: { left: "88%", top: isBroker ? "14%" : "82%" },
+    enemy: { left: featured ? "17%" : "42%", top: featured ? "26%" : "6%" },
+    loot: { left: "88%", top: featured ? "14%" : "82%" },
     player: { left: "24%", top: "38%" },
   };
 
   const moveOf = (ec) => {
-    if (ec.category === "DIFESA") return ["Scudo", `Assorbe ${stats.shieldPerDef} danni`];
-    if (ec.category === "DENARO") return inFury ? ["Niente", "In furia non si cura"] : ["Si cura", `+${Math.round((ec.value || 20) * 0.35)} vita`];
-    return ec.effect === "stealMoney" || ec.effect === "steal" ? ["Furto", "Ruba dal bottino"] : ["Attacco", "Rovina un'unghia"];
+    if (ec.category === "DIFESA") return ["Parata", `Assorbe ${stats.shieldPerDef} danni`];
+    if (ec.category === "DENARO") return inFury ? ["Premio", "In furia non si cura"] : ["Premio", `+${Math.round((ec.value || 20) * 0.35)} vita`];
+    return ec.effect === "stealMoney" || ec.effect === "steal" ? ["Attacco", "Ruba dal bottino"] : ["Attacco", "Rovina un'unghia"];
   };
   const activeEx = currentExchange >= 0 ? currentExchange : revealedIdxs.length;
   const nextMove = phase === "player" ? enemyPlan[activeEx] : null;
-  const advice = nextMove?.category === "COMBATTIMENTO" ? "Sta per attaccare: gratta una Parata." : "Non attacca: gratta una Botta o un Premio.";
+  const advice = nextMove?.category === "COMBATTIMENTO" ? "Sta per attaccare: gratta una Parata." : "Non attacca: gratta una Attacco o un Premio.";
   const sprite = `spr-${enemySpriteKey(enemy)}`;
 
   const effects = floaters.map(f => {
@@ -812,7 +803,7 @@ export function CombatView({ enemy, player, onEnd, onNailDamage, onNailHeal, onC
   const grid = (
     <div className="cb-grid">
       {hand.map((cell, i) => (
-        <CombatCardScratch key={`${turn}-${i}`} index={i} compact={isBroker} cell={cell} onRevealed={() => onCellRevealed(i)}
+        <CombatCardScratch key={`${turn}-${i}`} index={i} cell={cell} onRevealed={() => onCellRevealed(i)}
           disabled={(phase !== "player" || revealedIdxs.length >= 3 || busy) && !revealedIdxs.includes(i)}
           nailState={activeNailState} onDeadAttempt={warnDeadNail} />
       ))}
@@ -820,7 +811,7 @@ export function CombatView({ enemy, player, onEnd, onNailDamage, onNailHeal, onC
       {phase === "win" && (
         <div className="cb-center">
           <section className="k-paper k-pop k-shine" style={{ position: "relative", padding: "24px 54px 30px", textAlign: "center", minWidth: 420 }}>
-            <h2 className="k-title">{isBroker ? "Saldo finale" : "Hai vinto!"}</h2>
+            <h2 className="k-title">{featured ? "Saldo finale" : "Hai vinto!"}</h2>
             <div style={{ fontSize: 64, lineHeight: 1, color: "#12634e", margin: "10px 0 6px" }}>€{fmtMoney(victoryTotal)}</div>
             <div style={{ fontSize: 18, lineHeight: 1.3, marginBottom: 18 }}>
               {victoryTotal !== victoryBase && <div>Bottino €{fmtMoney(victoryBase)}{isEliteFight ? ", doppio perché era élite" : ""}{victoryTokenMult !== 1 ? `, pedina ${victoryTokenMult > 1 ? "+" : "−"}${Math.round(Math.abs(victoryTokenMult - 1) * 100)}%` : ""}</div>}
@@ -834,12 +825,12 @@ export function CombatView({ enemy, player, onEnd, onNailDamage, onNailHeal, onC
     </div>
   );
   return (
-    <div className={isBroker ? "bk cb" : "st-table cb"} style={{ animation: shake === "heavy" ? "screenShake 0.38s" : shake === "light" ? "screenShakeLight 0.24s" : "none" }}>
+    <div className={featured ? "bk cb" : "st-table cb"} style={{ animation: shake === "heavy" ? "screenShake 0.38s" : shake === "light" ? "screenShakeLight 0.24s" : "none" }}>
       {painFlash > 0 && <div style={{ position: "absolute", inset: 0, background: `rgba(232,57,39,${painFlash})`, pointerEvents: "none", zIndex: 50 }} />}
 
-      {isBroker ? <>
+      {featured ? <>
         {effects}
-        <BrokerStage {...{phase,turn,enemyHp,enemyMaxHp,enemyShield,enemyPlan,activeEx,terms,receipt,
+        <BrokerStage boss={BOSS_SPRITE[enemy.name]} name={enemy.name} {...{phase,turn,enemyHp,enemyMaxHp,enemyShield,enemyPlan,activeEx,terms,receipt,
           startCombat,nextTurn,grid,tools,loot,log,busy}} hit={enemyHitFlash} furyTurn={FURY_TURN}
           toolName={player.equippedGrattatore?.name}/>
       </> : <>
@@ -877,7 +868,7 @@ export function CombatView({ enemy, player, onEnd, onNailDamage, onNailHeal, onC
             <section className="k-paper k-drop" style={{ width: "min(100%, 640px)", padding: "22px 44px 28px" }}>
               <h2 className="k-title" style={{ fontSize: 34, marginBottom: 14 }}>Come si combatte</h2>
               <div style={{ display: "grid", gridTemplateColumns: "auto 1fr", gap: "10px 16px", alignItems: "center", fontSize: 21, lineHeight: 1.2 }}>
-                {[["COMBATTIMENTO", "Botta: gli togli vita."], ["DIFESA", "Parata: fermi il colpo di quel momento."], ["DENARO", "Premio: soldi che prendi se vinci."]].map(([cat, text]) => (
+                {[["COMBATTIMENTO", "Attacco: gli togli vita."], ["DIFESA", "Parata: fermi il colpo di quel momento."], ["DENARO", "Premio: soldi che prendi se vinci."]].map(([cat, text]) => (
                   <div key={cat} style={{ display: "contents" }}>
                     <span style={{ width: 46, height: 46, display: "grid", placeItems: "center", background: KIND[cat].tone, boxShadow: "0 4px 0 #0004" }}><PixelIcon kind={CATEGORY_ICON[cat]} size={30} color="#fff4d6" /></span>
                     <span>{text}</span>

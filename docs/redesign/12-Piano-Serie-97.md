@@ -1,9 +1,13 @@
 # Grattini · Serie ’97
 ## Piano di regia e di gioco · 26 dicembre 2026
 
-**Stato** — Il primo duello del Broker è integrato nel ramo di lavoro. Le due tavole iniziali sono scartate. Il nuovo ritratto è stato disegnato per lo sportello. Il resto del cast e le nuove regole dei biglietti restano da sviluppare.
+**Stato** — Nel ramo desktop sono integrati i quattro duelli, i nuovi ritratti dei quattro boss e degli altri 19 personaggi, le scene degli incontri e le prime modifiche ai biglietti. Ogni carta e ogni ordine espongono il simbolo e il nome della categoria. Sullo scontrino resta esplicito l’effetto dell’ordine. Il Napoletano annuncia la quarta mossa già a inizio turno.
 
-**Prova** — `node scripts/single-file.mjs dist-single/Grattini-Broker.html --broker` genera il duello isolato con cinque unghie sane e senza attrezzi. Senza il parametro `--broker` si genera il gioco completo. La demo riparte a ogni apertura e non legge né scrive i progressi della partita.
+**Prova** — `node scripts/single-file.mjs dist-single/Grattini-Duelli97.html --broker` genera il selettore dei quattro duelli e la galleria interattiva. Esc torna al selettore. Ogni duello riparte con cinque unghie sane, senza attrezzi e senza modificare i progressi. Per la partita completa usare `node scripts/single-file.mjs dist-single/Grattini-Serie97.html`.
+
+**Biglietti** — Il Poveraccio permette di risparmiare un punto di usura con una passata precisa. Sette e Mezzo mostra i valori che fanno sballare. Nel Labirinto si può spendere un uso del grattatore per esaminare la casella successiva. Lo scontrino e il saldo condividono il calcolo dei moltiplicatori. La cronologia registra anche i tre minigiochi e distingue i prestiti dalle vincite.
+
+**Priorità** — Desktop, con mouse e tastiera. Verificare la leggibilità sul portatile e in Full HD. Il lavoro specifico sui telefoni è sospeso.
 
 **Metodo** — Una scena giocabile alla volta. Prima si guarda e si prova il risultato, poi si estende al resto del gioco. Le scene e le regole proposte sotto sono ipotesi da testare. Il bilanciamento della v2 rimane il riferimento.
 
@@ -15,22 +19,22 @@ Una ricevitoria italiana del 1997 ripresa con la sobrietà di un horror contempo
 - **Persone.** Riscrivere visivamente tutto il cast partendo da cosa ciascuno vuole dal giocatore. Variare età, postura, figura, distanza e direzione dello sguardo. Scartare la posa ripetuta a tre quarti con un oggetto alzato, il ghigno di serie e i fondali intercambiabili.
 - **Dialoghi.** I personaggi possono occupare metà schermo o uscire dall’inquadratura. Niente scheda attorno al volto. Le risposte restano leggibili e selezionabili anche durante un primo piano.
 - **2,5D.** Separare ambiente, corpo, volto, occhi, mani e primo piano. Palpebre e sguardo reagiscono a scelte precise. Un gesto riconoscibile per persona. Prevedere anche tocco, tastiera e movimento ridotto.
-- **Materia.** Pixel art a scala coerente, ombre nette e luce motivata dalla scena. Il suono distingue carta, moneta, vetro e metallo. Conservare il carattere tipografico, la leggibilità dei comandi e il tatto degli oggetti della Serie ’97.
+- **Materia.** Ritratti fotografici, interfaccia e oggetti in pixel art a scala coerente, ombre nette e luce motivata dalla scena. Il suono distingue carta, moneta, vetro e metallo. Conservare il carattere tipografico, la leggibilità dei comandi e il tatto degli oggetti della Serie ’97.
 
 ## Step 1 · Il Broker, una scena completa
 
 **Obiettivo** — Capire se il giocatore riconosce il Broker anche nascondendo nome e barra della vita.
 
 1. **Ingresso.** Ricevitoria chiusa, serranda a metà. Il giocatore è dal lato del pubblico. La luce verde del terminale taglia il volto del Broker dietro al vetro. Sul fondo, una tenda rosso scuro. Si sente la stampante anche se lui ha entrambe le mani in vista.
-2. **Dialogo.** Primo piano decentrato. Alla prima esitazione del giocatore il riflesso si gira appena prima di lui. Quando si passa su una risposta, il Broker ne segue il prezzo con gli occhi. Una pausa precede la replica.
+2. **Dialogo.** Primo piano decentrato. Nel vetro si riflettono solo luci e insegna della ricevitoria. Il volto compare una sola volta. Quando si passa su una risposta, il Broker ne segue il prezzo con gli occhi. Una pausa precede la replica.
 3. **Primo turno.** Il piano delle mosse esce dalla stampante come uno scontrino. Ogni riga riporta il nome della mossa e il suo effetto reale. Il giocatore vede sempre le nove caselle, le tre risposte del turno, i danni e il bottino.
 4. **Reazione.** Una parata perfetta inceppa per un istante la stampante. Una commissione sottratta lascia una riga rossa sul conto. In furia, la stampante accelera. Le cifre restano leggibili.
 
-**Prima consegna prevista** — Un breve passaggio giocabile dall’ingresso al primo turno, con confronto fra attesa, scelta e impatto. Valutare il risultato a 1280 × 720, sul portatile e in orizzontale su telefono. Provare anche senza audio. Controllare che il personaggio non copra mai una carta.
+**Verifica della scena** — Un breve passaggio giocabile dall’ingresso al primo turno, con confronto fra attesa, scelta e impatto. Valutare il risultato a 1280 × 720, sul portatile e a 1920 × 1080. Provare anche senza audio. Controllare che il personaggio non copra mai una carta.
 
 ## Step 2 · Regia degli altri boss
 
-Oggi i ritratti e i valori cambiano, ma la stessa griglia e le stesse diciture generiche dominano tutti gli incontri. Conservare la lettura delle intenzioni. Far cambiare il modo in cui il giocatore le scopre.
+Conservare la lettura delle intenzioni. Far cambiare il modo in cui il giocatore le scopre.
 
 | Boss | Proposta di scena | Segnale utile |
 |---|---|---|

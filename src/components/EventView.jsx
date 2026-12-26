@@ -1,8 +1,9 @@
+import { VECCHIO_DIALOGHI } from "../data/art.js";
 import { useState, useEffect, useRef } from "react";
-import { SPR_BIG, VECCHIO_DIALOGHI } from "../data/art.js";
 import { MACELLAIO_IMPLANTS, CHIRURGO_OSCURO_IMPLANTS, GRATTATORE_DEFS } from "../data/items.js";
 import { pickNewRelic } from "../utils/hasRelic.js";
 import { surgeonPrice } from "../utils/shop.js";
+import { useReducedMotion } from "../hooks/useReducedMotion.js";
 import { AudioEngine } from "../audio.js";
 import { EventStage } from "./event/EventStage.jsx";
 
@@ -32,7 +33,12 @@ const NPC_CAT = {
 };
 
 // Tono base della "voce" a blip, per personaggio (gli altri 220 Hz)
-const TALK_PITCH = { mendicante: 140, spacciatore: 180, bambino: 320, anziana: 160, boss: 100 };
+const TALK_PITCH = {
+  mendicante: 140, spacciatore: 180, bambino: 320, anziana: 160, ladro: 128,
+  poliziotto: 166, chirurgo: 252, macellaio: 124, sacerdote: 146,
+  stregone: 98, maestroTe: 196, guantaio: 174, streamer: 280, miniboss: 114,
+  evento: 132, zaino: 87, segreto: 106,
+};
 
 const euro = (n) => `€${n}`;
 
@@ -55,7 +61,7 @@ export function EventView({ node, player, onChoice }) {
   const events = {
     ladro: {
       title: "Ladro di dita",
-      text: player.cappelloSbirroWorn ? "Uno sbirro! Scusa capo, non ti avevo riconosciuto!" : "Fermo lì, bello. O mi dai qualcosa, o mi prendo le dita.",
+      text: player.cappelloSbirroWorn ? "Uno sbirro! Scusa capo, non ti avevo riconosciuto!" : "Lo zaino sul gradino. Piano. Se ci infili la mano, resta a me.",
       choices: player.cappelloSbirroWorn ? [hatWorks] : [
         ...(player.equippedGrattatore?.silent ? [{ label: "Passa in silenzio", hint: "Col Plettro in mano non ti sente.", action: "silentBypass", tag: "Sicuro" }] : []),
         { label: "Combatti", hint: "Se vinci tieni il bottino.", action: "fight", tag: "Scontro", risk: true },
@@ -87,7 +93,7 @@ export function EventView({ node, player, onChoice }) {
         title: "Lo spacciatore",
         text: player.bluffsBought > 1 ? "Rieccoti! Stavolta è roba vera, parola. Sì, lo dico sempre."
           : player.bluffsBought > 0 ? "Rieccoti, fratello. L'altra volta è stata sfiga. Stavolta è roba vera."
-          : "Psst. Ho sigarette speciali e biglietti che vincono da soli. Fidati.",
+          : "Quelli di sopra ti vendono la speranza. Io ho le copie carbone. Che ti serve?",
         choices: [
           { label: "Sigaretta con erba", hint: "+2 Fortuna per 4 tappe e cura l'unghia in uso.", action: "buyHerb", ...pay(8) },
           { label: "Biglietto di contrabbando", hint: "Lui dice che paga. La sua faccia dice altro.", action: "buyContra", ...pay(25) },
@@ -98,7 +104,7 @@ export function EventView({ node, player, onChoice }) {
     })(),
     chirurgo: {
       title: "Il chirurgo oscuro",
-      text: "Che schifo di unghie. Tolgo la peggiore e te ne metto una finta. Fa male solo a me.",
+      text: "Appoggi la mano sul vassoio. Quella messa peggio gliela rifaccio. Ho tre modelli.",
       choices: [
         ...CHIRURGO_OSCURO_IMPLANTS.map(impl => ({ label: impl.name, hint: impl.desc, action: `implant_${impl.id}`, ...pay(surgeonPrice(player, impl.cost)) })),
         leave("Tengo le mie"),
@@ -106,7 +112,7 @@ export function EventView({ node, player, onChoice }) {
     },
     mendicante: {
       title: "Il mendicante mistico",
-      text: player.money < 5 ? "Niente soldi? Le unghie valgono uguale, figliolo." : "Tre mercatini e un sogno profetico per trovare questi grattatori. Scegli.",
+      text: player.money < 5 ? "Niente soldi? Le unghie valgono uguale, figliolo." : "Li raccolgo prima che passino a lavare la piazza. C’è chi ci ha fatto fortuna.",
       choices: [
         ...["bottone", "bullone", "discoRotto"].map(id => ({ label: GRATTATORE_DEFS[id].name, hint: GRATTATORE_DEFS[id].desc, action: `buyGrat_${id}`, ...pay(GRATTATORE_DEFS[id].cost) })),
         ...(!player.hasVIP ? [{ label: "Fagli l'elemosina", hint: "Ti dà la Tessera VIP: dal tabaccaio trovi tre biglietti speciali e oggetti rari.", action: "elemosinaVIP", ...pay(5) }] : []),
@@ -129,7 +135,7 @@ export function EventView({ node, player, onChoice }) {
       const sure = { hint: "+2 Fortuna per 4 tappe, sicuro.", action: "acceptEventPaid", ...pay(10) };
       const blood = { hint: "+2 Fortuna per 5 tappe, ma un'unghia scende di 1 stato.", action: "acceptEventNail", ...payNail, cost: "−1 stato" };
       return {
-        lettore: { title: "Il lettore di unghie", text: "Le unghie non mentono, ragazzo. Nelle tue vedo cose grandi. O terribili.", choices: [
+        lettore: { title: "Il lettore di unghie", text: "Sotto l’unghia c’è un numero. Mi serve un po’ di luce.", choices: [
           { label: "Fatti leggere la mano", ...risky }, { label: "Paga per una lettura buona", ...sure }, { label: "Lasciagli un pezzo d'unghia", ...blood }, leave("Tira dritto")] },
         moneta: { title: "Una moneta per terra", text: "Una moneta sul marciapiede. Ti sta guardando.", choices: [
           { label: "Raccoglila", ...risky }, { label: "Falla benedire", ...sure }, { label: "Graffiala con l'unghia", ...blood }, leave("Lasciala lì")] },
@@ -139,7 +145,7 @@ export function EventView({ node, player, onChoice }) {
     })(),
     miniboss: {
       title: "Il campione del tabacchino",
-      text: "Dove vai? Qui prima si gratta contro di me. Se vinci ti ridò un dito. Se perdi, me li tengo tutti.",
+      text: "Il mio nome è ancora lì, inciso sul banco. Vuoi scriverci il tuo? Batti me.",
       choices: [
         { label: "Accetta la sfida", hint: "Se vinci tieni il bottino e un'unghia morta torna Sana.", action: "fight", tag: "Scontro", risk: true },
         leave("Vai via, non costa niente"),
@@ -150,7 +156,7 @@ export function EventView({ node, player, onChoice }) {
       const run = { label: "Scappa", hint: "Se ti prende finisci in cella.", action: "fintotonto", tag: "riesci 20%", risk: true };
       if (node.angry) return {
         title: "Un poliziotto di cattivo umore",
-        text: "Fermo! Ho avuto una segnalazione. E ho dormito male.",
+        text: "Una telefonata alle tre di notte. Descrizione precisa. Mi faccia vedere le mani.",
         choices: [
           ...(player.cappelloSbirroWorn ? [hat] : []),
           { label: "Offrigli un caffè molto caro", hint: "Si calma e ti lascia andare.", action: "bribePoliziotto", ...pay(25) },
@@ -189,7 +195,7 @@ export function EventView({ node, player, onChoice }) {
       const sacra = !player.anzianaSacraGiven && player.nails.some(n => n.state !== "morta");
       return {
         title,
-        text: visits ? "Di nuovo tu. Dammi le mani, vediamo se oggi ho il tocco buono." : "Avvicina le mani, figliolo. A volte guarisco. A volte no.",
+        text: visits ? "Di nuovo tu. Dammi le mani, vediamo se oggi ho il tocco buono." : "Le mie dita tremano da maggio. Se mi prendi nel momento giusto, te le aggiusto tutte.",
         choices: [
           { label: "Dalle le mani", hint: "O tutte le unghie salgono di 1 stato, o quella in uso diventa Marcia.", action: "anzianaTocca", tag: "50 e 50", risk: true },
           { label: "Chiedi l'Unghia Sacra", hint: "Il prossimo biglietto vince di sicuro e paga il triplo.", action: "anzianaSacra", ...pay(40),
@@ -200,7 +206,7 @@ export function EventView({ node, player, onChoice }) {
     })(),
     sacerdote: {
       title: "Il sacerdote della Fortuna",
-      text: "Dona, figliolo. La Provvidenza rende più di un biglietto. Di solito.",
+      text: "Una volta qui accendevano i ceri. Adesso mi lasciano le monete e mi chiedono i numeri.",
       choices: [
         { label: "Una moneta", hint: "+1 Fortuna per 3 tappe. L'unghia in uso ignora 3 danni.", action: "dona5", ...pay(5) },
         { label: "Un'offerta vera", hint: "+2 Fortuna per 5 tappe. 2 unghie ignorano 3 danni.", action: "dona15", ...pay(15) },
@@ -215,7 +221,7 @@ export function EventView({ node, player, onChoice }) {
       const n = player.scratchCards.length;
       return {
         title: "Il bambino collezionista",
-        text: used.length ? "Hai i biglietti già grattati? Per me valgono oro! Dammeli tutti!"
+        text: used.length ? "Mi manca il numero sul retro. Ce l’hai? Quelli già grattati li compro io."
           : n ? "Ho biglietti fuori produzione da anni. Scambiamo? Dai dai dai!"
           : "Niente biglietti? Che noia. Però se vuoi te ne vendo uno raro.",
         choices: [
@@ -236,7 +242,7 @@ export function EventView({ node, player, onChoice }) {
       const cards = player.scratchCards || [];
       return {
         title: "Lo streamer",
-        text: cards.length ? "Raga, questo gratta in diretta! Scegli un biglietto, la chat sta impazzendo!" : "Volevo fare un video e non hai nemmeno un biglietto? Contenuto zero.",
+        text: cards.length ? "Sei in diretta. Inquadro solo le mani, promesso. Quale grattiamo?" : "Sei in diretta. E sei anche senza biglietti. Regia, manda la pubblicità.",
         choices: [
           ...cards.map((c, i) => ({ label: `Gratta «${c.name}»`, hint: "Se vinci, premio +50% e una Clip Virale. Se perdi, −€10.", action: `streamerLive_${i}`, tag: "In diretta", risk: true })),
           { label: "Niente telecamere", action: "streamerSkip", tag: "Esci" },
@@ -260,7 +266,7 @@ export function EventView({ node, player, onChoice }) {
     })(),
     stregone: (() => {
       const title = "Lo stregone della doppia mano";
-      if (!player.skills?.includes("ambidestri")) return { title, text: "Tu gratti con una mano sola. Io posso svegliare l'altra.", choices: [
+      if (!player.skills?.includes("ambidestri")) return { title, text: "Hai mai sentito grattare mentre dormi? È l’altra mano. Posso svegliarla.", choices: [
         { label: "Impara la Doppia Mano", hint: "5 unghie in più, tutte Graffiate.", action: "learnAmbidestri", ...pay(200) }, leave("Troppo caro")] };
       if (player.nails.some(n => n.state === "piede")) return { title, text: "Hai anche il Piede. Non ho altro da insegnarti. Non lavarlo mai.", choices: [leave("Grazie, maestro")] };
       return { title, text: "Le mani le hai sveglie. Resta il segreto dei piedi. Tieniti il naso.", choices: [
@@ -268,7 +274,7 @@ export function EventView({ node, player, onChoice }) {
     })(),
     maestroTe: {
       title: "Il maestro del tè",
-      text: "Siediti. Una tazza cura le dita, due curano la testa.",
+      text: "Per le dita ho tre infusi. Del Drago, invece, parlo a tazza vuota.",
       choices: [
         { label: "Tè verde", hint: "Cura l'unghia peggiore. +1 Fortuna per 3 tappe.", action: "teVerde", ...pay(5) },
         { label: "Tè del drago", hint: "Cura 2 unghie. +2 Fortuna per 5 tappe.", action: "teDrago", ...pay(15) },
@@ -281,7 +287,7 @@ export function EventView({ node, player, onChoice }) {
       const has = (player.grattatori || []).some(g => g.id === "guantoBoss");
       return {
         title: "Il guantaio",
-        text: has ? "Il mio pezzo migliore ce l'hai già. Tienilo per il boss." : "Un guanto solo, per una sera sola. La sera del boss.",
+        text: has ? "Il mio pezzo migliore ce l'hai già. Tienilo per il boss." : "Mi portano sempre il destro, dopo la sfida. Del sinistro non ho mai visto neanche un bottone.",
         choices: has ? [leave("Lo tengo da parte")] : [
           { label: "Compra il Guanto da BOSS", hint: GRATTATORE_DEFS.guantoBoss.desc, action: "buyGuantoBoss", ...pay(60) },
           { label: "Pagalo in parte con un'unghia", hint: "Paghi €20 e la prima unghia viva muore.", action: "barattoGuantoBoss", cost: "€20 + unghia", risk: true,
@@ -295,7 +301,7 @@ export function EventView({ node, player, onChoice }) {
   // Tappa segreta (aperta con la Fortuna): tre premi, se ne prende uno
   const segreto = {
     title: "Il retrobottega",
-    text: "Pochi trovano questa porta. Prendi una cosa sola e dimenticati la strada.",
+    text: "La porta si apre una volta sola. Scegli una cosa. Quando esci, gira il cartello.",
     choices: [
       { label: "La teca di vetro", hint: "Una reliquia: il suo effetto dura tutta la partita.", action: "segreto_reliquia", tag: "Reliquia", condition: !!pickNewRelic(player), disabledNote: "Hai già tutte le reliquie" },
       { label: "Il biglietto con l'angolo grattato", hint: "Vince di sicuro.", action: "segreto_biglietto", tag: "Biglietto" },
@@ -309,34 +315,26 @@ export function EventView({ node, player, onChoice }) {
   // La battuta si scrive a macchina
   const [typedChars, setTypedChars] = useState(0);
   const fullText = ev.text;
-  const typingDone = typedChars >= fullText.length;
+  const calm = useReducedMotion();
+  const typingDone = calm || typedChars >= fullText.length;
   useEffect(() => { setTypedChars(0); }, [node.type]);
   useEffect(() => {
-    if (typedChars >= fullText.length) return;
+    if (typingDone) return;
     const t = setTimeout(() => setTypedChars(c => c + 1), 20);
     return () => clearTimeout(t);
-  }, [typedChars, fullText]);
-
-  const [blink, setBlink] = useState(false);
-  useEffect(() => {
-    const id = setInterval(() => {
-      setBlink(true);
-      setTimeout(() => setBlink(false), 150);
-    }, 2500 + Math.random() * 2000);
-    return () => clearInterval(id);
-  }, []);
+  }, [typedChars, fullText, typingDone]);
 
   // Voce a blip mentre il testo si scrive (AudioEngine: rispetta volume e muto)
   useEffect(() => {
-    if (typedChars >= fullText.length || typedChars % 2 !== 0) return;
+    if (typingDone || typedChars % 2 !== 0) return;
     const ch = fullText[typedChars];
     if (ch === " " || ch === "\n") return;
-    AudioEngine.talkBlip((TALK_PITCH[node.type] || 220) + (ch.charCodeAt(0) % 8) * 15);
+    AudioEngine.talkBlip((TALK_PITCH[node.secret ? "segreto" : node.type] || 220) + (ch.charCodeAt(0) % 8) * 15);
   }, [typedChars]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <EventStage node={node} ev={ev} cat={cat} bigArt={SPR_BIG[node.type]} blink={blink}
-      fullText={fullText} typedText={fullText.slice(0, typedChars)} typingDone={typingDone}
+    <EventStage node={node} ev={ev} cat={cat} variant={node._isVecchio ? "vecchio" : eventoVariant.current}
+      fullText={fullText} typedText={typingDone ? fullText : fullText.slice(0, typedChars)} typingDone={typingDone}
       onSkip={() => { if (!typingDone) setTypedChars(fullText.length); }}
       choices={ev.choices.map(ch => ({ ...ch, isDisabled: ch.condition === false }))}
       onChoice={onChoice} />

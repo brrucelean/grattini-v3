@@ -19,7 +19,6 @@ export function useShopHandlers({ player, gameStats, updatePlayer, addLog, setGa
 
   const pay = (cost) => {
     updatePlayer(p => ({...p, money: roundMoney(p.money - cost)}));
-    setGameStats(s => ({...s, moneySpent: roundMoney((s.moneySpent || 0) + cost)}));
   };
 
   const handleBuyCard = (cardId) => {

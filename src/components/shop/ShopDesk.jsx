@@ -1,3 +1,4 @@
+import { Counter } from "../cast/Quinte.jsx";
 import { useState } from "react";
 import { fmtMoney } from "../../utils/money.js";
 import { MAX_ITEMS } from "../../data/theme.js";
@@ -98,11 +99,10 @@ export function ShopDesk({
     <>
       <div className="k-felt sd-root" inert={service ? "" : undefined}>
         <div className="sd-counter">
-          <header className="k-paper sd-head">
-            <div className="sd-face"><Asset id="spr-tabaccaio-v3" size={150} style={{ position:"absolute", maxWidth:"none", width:150, height:225, left:-36, top:-4 }} /></div>
+          <Counter id="tabaccaio" label="Il Tabaccaio">
             <div><h2>Il Tabaccaio</h2><p>{punchline}</p></div>
             <KBtn kind="dark" onClick={onLeave}>Esci</KBtn>
-          </header>
+          </Counter>
 
           <Shelf title="Biglietti" stock={tickets} size={4} className="sd-tickets"
             render={(c,i)=><Ticket key={c.card.id} {...c} i={i} can={player.money>=c.price} onBuy={()=>onBuyCard(c.card.id)} />} />

@@ -3,56 +3,51 @@ import portrait from "./broker.webp";
 import { useReducedMotion } from "../../hooks/useReducedMotion.js";
 
 // Disegno nel riferimento a 768 px. La maschera delle palpebre resta sul
-// volto, le pupille si muovono sotto. Il riflesso ha un tempo tutto suo.
-function eye(ctx,x,y,dx,dy,blink) {
+// volto, le pupille si muovono sotto.
+function eye(ctx,img,x,y,dx,dy,blink) {
+  const scale=img.width/768;
   ctx.save();
   ctx.translate(x,y);
-  ctx.beginPath();
-  ctx.moveTo(-22,5); ctx.lineTo(-14,-4); ctx.lineTo(-7,-8);
-  ctx.lineTo(9,-8); ctx.lineTo(19,-4); ctx.lineTo(24,5);
-  ctx.lineTo(12,11); ctx.lineTo(-5,12); ctx.lineTo(-16,9);ctx.closePath();
-  ctx.clip();
-  ctx.fillStyle="#c09479";ctx.fillRect(-24,-9,50,24);
-  ctx.fillStyle="#e1c4a0";ctx.fillRect(-24,0,50,10);
-  ctx.fillStyle="#251115";ctx.beginPath();ctx.arc(dx,dy,11,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle="#100b15";ctx.fillRect(dx-6,dy-6,12,12);
-  ctx.fillStyle="#fff6c1";ctx.fillRect(dx-5,dy-3,3,3);
-  const lid = -7+Math.round(19*blink);
-  ctx.fillStyle="#8d513a";ctx.fillRect(-24,-9,50,9+lid);
-  ctx.fillStyle="#30151c";ctx.fillRect(-24,lid,50,3);
+  ctx.rotate(-.07);
+  ctx.beginPath();ctx.ellipse(0,0,20,9,0,0,Math.PI*2);ctx.clip();
+  ctx.drawImage(img,(x-28)*scale,(y-16)*scale,56*scale,34*scale,-28+dx,-16+dy,56,34);
+  if(blink>0){
+    const h=19*blink;
+    ctx.drawImage(img,(x-21)*scale,(y-16)*scale,42*scale,8*scale,-21,-10,42,h);
+    ctx.fillStyle="#32171a";ctx.fillRect(-21,h-11,42,2);
+  }
   ctx.restore();
 }
 
 export function Booth({hit, focus, speaking}) {
-  const booth=useRef(null), actor=useRef(null), glass=useRef(null);
+  const booth=useRef(null), actor=useRef(null);
   const action=useRef({});
   action.current={focus,speaking};
   const calm=useReducedMotion();
   useEffect(()=>{
     const img=new Image(), wall=booth.current, face=actor.current;
-    const a=face.getContext("2d"), b=glass.current.getContext("2d");
+    const a=face.getContext("2d");
     let timer, last=0, x=0, y=0, tx=0, ty=0, lastLook=-1000, ready=false;
     const start=performance.now();
-    const draw=(ctx,now,reflection)=>{
-      const t=now+(reflection?420:0);
+    const draw=(ctx,t)=>{
+      const now=t;
       const hesitate=now-lastLook>1700 && t%7600>2480 && t%7600<3200;
-      const dx=hesitate?8:Math.round(reflection?-x:x);
+      const dx=hesitate?8:Math.round(x);
       const dy=hesitate?0:Math.round(y);
       const blink=Math.max(0,1-Math.abs(t%4300-2910)/110);
       ctx.clearRect(0,0,768,768);
       ctx.drawImage(img,0,0,768,768);
-      eye(ctx,320,241,dx,dy,blink);
-      eye(ctx,443,236,dx,dy,blink);
+      eye(ctx,img,326,247,dx*.65,dy*.58,blink);
+      eye(ctx,img,444,242,dx*.65,dy*.58,blink);
       // Il bordo dell'anello intercetta la luce del terminale.
-      if(!calm && !reflection && t%6500>3010 && t%6500<3330) {
+      if(!calm && t%6500>3010 && t%6500<3330) {
         const d=Math.round(5*Math.sin(Math.PI*(t%6500-3010)/320));
         ctx.fillStyle="#fff6bb";
-        ctx.fillRect(163-d,684,2*d+2,2);
-        ctx.fillRect(163,684-d,2,2*d+2);
+        ctx.fillRect(166-d,696,2*d+2,2);
+        ctx.fillRect(166,696-d,2,2*d+2);
       }
       if(action.current.speaking && Math.sin(t*.032)>0) {
-        ctx.fillStyle="#301019";ctx.fillRect(367,377,43,5);
-        ctx.fillStyle="#b3826d";ctx.fillRect(377,377,26,2);
+        ctx.fillStyle="#29111499";ctx.beginPath();ctx.ellipse(388,378,22,1.8,-.03,0,Math.PI*2);ctx.fill();
       }
     };
     const frame=now=>{
@@ -63,8 +58,7 @@ export function Booth({hit, focus, speaking}) {
       const f=action.current.focus;
       x+=((f?7:tx)-x)*.37; y+=((f?f*2+1:ty)-y)*.38;
       wall.style.setProperty("--pan",Math.round(x*.63)+"px");
-      draw(a,now-start,false);
-      draw(b,now-start,true);
+      draw(a,now-start);
     };
     const point=e=>{
       const r=face.getBoundingClientRect();
@@ -79,7 +73,7 @@ export function Booth({hit, focus, speaking}) {
   },[calm]);
   return <div ref={booth} className={'bk-booth'+(hit?' hit':'')} aria-hidden>
     <div className="bk-drape"/><div className="bk-shutter"/>
-    <div className="bk-mirror"><canvas width="768" height="768" ref={glass}/></div>
+    <div className="bk-mirror"><span>T<small>TABACCHI</small></span></div>
     <canvas className="bk-actor" width="768" height="768" ref={actor}/>
     <div className="bk-glass"/><div className="bk-counter"/>
   </div>;

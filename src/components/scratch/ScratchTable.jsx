@@ -16,13 +16,18 @@ import "./table.css";
 // Nessuno stato nuovo: player e log arrivano da scratchlite.
 
 // Quante caselle regge ancora l'unghia prima di peggiorare.
-function NailInUse({ player }) {
+function NailInUse({ player, card }) {
   const nail = player.nails[player.activeNail];
   if (!nail) return null;
   const m = readNail(nail);
   const tool = player.equippedGrattatore;
-  const left = Math.max(1, 3 - (nail.scratchCount || 0));
-  const say = tool ? `Usi ${tool.name}: l'unghia non si consuma.`
+  const threshold = card.tier >= 4 ? 2 : card.tier >= 3 ? 3 : 4;
+  const left = Math.max(1, threshold - Number(!!player.fastNailDegradeMeta) - (nail.scratchCount || 0));
+  const say = card.id==="labirinto" ? "Peggiora se trovi un teschio."
+    : card.id==="grattaCombina" ? "Le coppie non consumano l’unghia."
+    : card.id==="mappaTesor0" ? "Peggiora se trovi una bomba."
+    : tool ? `Usi ${tool.name}: l'unghia non si consuma.`
+    : player.grattaMania ? "Ogni casella logora un dito a caso."
     : m.isDead ? "È morta: non gratta."
     : nail.implant ? `Impianto: ${nail.implantUses ?? 0} usi rimasti.`
     : `Peggiora tra ${left} ${left === 1 ? "casella" : "caselle"}.`;
@@ -57,7 +62,7 @@ function RuleRailImpl({ card, player }) {
           </div>
         )}
       </section>
-      <NailInUse player={player} />
+      <NailInUse player={player} card={card} />
     </aside>
   );
 }

@@ -333,7 +333,7 @@ const WIRES = {
   dadoOptions: ["scratchlite.jsx"],
   rollDado: ["scratchlite.jsx"],
   firstHitShield: ["scratchlite.jsx"],
-  scratchPrize: ["hooks/useScratchHandlers.js"],
+  scratchPrize: ["utils/ticketPlay.js"],
   onScratchWin: ["hooks/useScratchHandlers.js"],
   equipToken: ["scratchlite.jsx"],
 };
@@ -343,6 +343,8 @@ test("il gioco chiama ogni aggancio dei gettoni", () => {
     assert.equal(typeof T[fn] === "function" || fn === "surgeonPrice", true, `${fn} non esiste`);
     for (const f of files) assert.ok(new RegExp(`\\b${fn}\\b`).test(src(f)), `${fn} non è usato in ${f}`);
   }
+  for (const f of ["hooks/useScratchHandlers.js","components/ScratchCardView.jsx"])
+    assert.match(src(f), /ticketSettlement\(/, "calcolo condiviso mancante in "+f);
   // effetti restituiti da onNodeResolved che il gioco deve applicare
   const shell = src("scratchlite.jsx");
   assert.ok(/r\.nailDamage/.test(shell), "danno all'unghia (Mercurio) non applicato");

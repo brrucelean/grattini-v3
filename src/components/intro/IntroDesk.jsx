@@ -2,16 +2,15 @@ import { fmtMoney } from "../../utils/money.js";
 import { FONT } from "../../data/theme.js";
 import { msgPlainText } from "../../utils/message.js";
 import { KBtn, Typed, useTyped } from "../kit/Kit.jsx";
-import { StagePortrait } from "../desk/StagePortrait.jsx";
+import { Counter } from "../cast/Quinte.jsx";
 import { TicketChoice } from "../desk/SelectCardDesk.jsx";
 
 function Carmelo({ line }) {
   const { shown, skip } = useTyped(line);
   return (
-    <section className="k-paper k-talk k-drop" onClick={skip} aria-label="Nonno Carmelo" style={{ padding: "4px 36px 4px 28px" }}>
-      <StagePortrait spriteId="spr-vecchio" accent="#1f7a52" size={118} />
-      <div><h2 style={{ marginBottom: 7 }}>Nonno Carmelo</h2><p className="k-line" style={{ fontSize: 22 }}><Typed shown={shown} text={line} /></p></div>
-    </section>
+    <Counter id="vecchio" label="Nonno Carmelo" onSkip={skip}>
+            <div><h2 style={{ marginBottom: 7 }}>Nonno Carmelo</h2><p className="k-line" style={{ fontSize: 22 }}><Typed shown={shown} text={line} /></p></div>
+    </Counter>
   );
 }
 
@@ -20,9 +19,9 @@ export function IntroDesk({ messages, cards, prizes, onScratch, onRefuse, onPock
   const choosing = cards.length === 0 && prizes.length >= 3;
   const line = messages.slice(choosing ? -2 : -1).map(msgPlainText).join("\n");
   return (
-    <div className="tc-felt" style={{ fontFamily: FONT }}>
+    <div className="tc-felt q-counter-room" style={{ fontFamily: FONT }}>
       <div className="tc-inner tc-intro">
-        <Carmelo key={line} line={line} />
+        <Carmelo line={line} />
         {choosing ? (
           <>
             <h2 className="tc-ruling">Tieni un solo premio</h2>
