@@ -1,7 +1,9 @@
 # Grattini · Serie ’97
 ## Piano di regia e di gioco · 26 dicembre 2026
 
-**Stato** — La v2 è la base giocabile. Il nuovo ciclo creativo è in progettazione. Le due tavole di ritratti provate il 26 dicembre sono scartate. Nessun nuovo personaggio è stato integrato.
+**Stato** — Il primo duello del Broker è integrato nel ramo di lavoro. Le due tavole iniziali sono scartate. Il nuovo ritratto è stato disegnato per lo sportello. Il resto del cast e le nuove regole dei biglietti restano da sviluppare.
+
+**Prova** — `node scripts/single-file.mjs dist-single/Grattini-Broker.html --broker` genera il duello isolato con cinque unghie sane e senza attrezzi. Senza il parametro `--broker` si genera il gioco completo. La demo riparte a ogni apertura e non legge né scrive i progressi della partita.
 
 **Metodo** — Una scena giocabile alla volta. Prima si guarda e si prova il risultato, poi si estende al resto del gioco. Le scene e le regole proposte sotto sono ipotesi da testare. Il bilanciamento della v2 rimane il riferimento.
 

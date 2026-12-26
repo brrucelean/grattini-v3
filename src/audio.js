@@ -239,6 +239,23 @@ export const AudioEngine = (() => {
       playTone(opening ? 285 : 220, .10, "triangle", .038);
       playTone(opening ? 690 : 510, .045, "sine", .024, .055);
     },
+    // Motore a passi, aghi e fine corsa della stampante dello sportello.
+    brokerFeed: (speed = 1) => {
+      if (!mayPlay("brokerFeed", 100)) return;
+      playTone(104*speed,.18/speed,"sawtooth",.025);
+      for (let i=0;i<6;i++) {
+        const t=i*.025/speed;
+        playNoise({duration:.017,volume:.027,frequency:i%2?1750:980,q:1.9,startTime:t});
+        playTone((i%2?530:470)*speed,.019,"square",.018,t);
+      }
+      playTone(88,.09,"triangle",.047,.16/speed);
+    },
+    brokerStall: () => {
+      playNoise({duration:.10,volume:.06,frequency:780,q:.75});
+      playTone(73,.32,"sawtooth",.044);
+      playTone(62,.12,"square",.034,.21);
+      playNoise({duration:.05,volume:.044,frequency:2100,startTime:.24});
+    },
     slotStart: () => {
       playNoise({duration:.12, volume:.035, frequency:760, q:.45});
       playTone(105, .16, "sawtooth", .04);

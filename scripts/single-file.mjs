@@ -3,10 +3,13 @@
 import { build } from "vite";
 import react from "@vitejs/plugin-react";
 import { mkdirSync, writeFileSync } from "node:fs";
-import { dirname } from "node:path";
+import { dirname, resolve } from "node:path";
 
 const out = process.argv[2] || "dist-single/Grattini.html";
 const { output } = [].concat(await build({
+  resolve: process.argv.includes("--broker") ? {
+    alias: { "./scratchlite.jsx": resolve("src/components/broker/Trial.jsx") },
+  } : undefined,
   configFile: false, logLevel: "warn", base: "./", plugins: [react()],
   build: { write: false, assetsInlineLimit: () => true, cssCodeSplit: false, modulePreload: false,
     chunkSizeWarningLimit: 1e6, rollupOptions: { output: { inlineDynamicImports: true } } },

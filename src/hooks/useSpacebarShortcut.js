@@ -13,8 +13,9 @@ export function useSpacebarShortcut({ screen, startGame, handlePreScratch, enter
     if (screen === "gameOver" || screen === "victory") { setScreen("title"); return; }
   };
   useEffect(() => {
+    if (screen === "combat") return; // il duello gestisce spazio e tempismo
     const onKey = (e) => { if (e.code !== "Space" || e.defaultPrevented || e.target.closest?.('button,input,[role="dialog"]')) return; e.preventDefault(); globalSpaceRef.current?.(); };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [screen]);
 }

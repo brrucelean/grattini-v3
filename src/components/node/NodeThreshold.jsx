@@ -10,6 +10,7 @@ import { Tooltip } from "../Tooltip.jsx";
 import { ToolTray } from "../scratch/ScratchTable.jsx";
 import { nodeFamily } from "../map/mapTheme.js";
 import { KBtn, KRuling, KScreen } from "../kit/Kit.jsx";
+import broker from "../broker/broker.webp";
 import { StagePortrait } from "../desk/StagePortrait.jsx";
 
 // ─── LA SOGLIA — sosta prima di entrare in una tappa ─────────────
@@ -54,7 +55,10 @@ export function NodeThreshold({ node, player, preScratchCount, onPreScratch, onE
   return (
     <KScreen width={1010}>
       <article aria-label={`Prossima tappa: ${name}`} className="k-paper k-talk k-drop" style={{ gridTemplateColumns: "auto minmax(0,1fr) auto" }}>
-        <StagePortrait spriteId={spriteId} accent={tone} icon={icon} />
+        {isBoss && name==="Il Broker" ?
+          <div aria-hidden style={{width:154,height:156,backgroundColor:"#18262a",overflow:"hidden",boxShadow:"3px 4px #76201b"}}>
+            <img src={broker} alt="" style={{width:300,marginLeft:-73,marginTop:-12,imageRendering:"pixelated"}}/>
+          </div> : <StagePortrait spriteId={spriteId} accent={tone} icon={icon} />}
         <div style={{ minWidth: 0 }}>
           <div className="k-row" style={{ marginBottom: 10 }}>
             <span className="k-stamp" style={{ "--tone": tone }}>{tagLabel}</span>
