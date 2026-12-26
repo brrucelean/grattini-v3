@@ -46,7 +46,7 @@ function inkFor(sym = "") {
   return PRINT_INKS[h % PRINT_INKS.length];
 }
 
-export function ScratchCell({ catPrint=false, eyes=null, gift=false, precision=false, peek=false, pulseIndex=-1, toolId, cell, idx, onScratch, finished, isWinSymbol, isPartialMatch, ambidestri=false, bloodMode=false, isBloody=false, themeColor=null, blocked=false, onBlockedAttempt=null, fill=false, winTier=1, printSkin=false, onFirstTouch=null }) {
+export function ScratchCell({ underprint=null, catPrint=false, eyes=null, gift=false, precision=false, peek=false, pulseIndex=-1, toolId, cell, idx, onScratch, finished, isWinSymbol, isPartialMatch, ambidestri=false, bloodMode=false, isBloody=false, themeColor=null, blocked=false, onBlockedAttempt=null, fill=false, winTier=1, printSkin=false, onFirstTouch=null }) {
   const canvasRef = useRef(null);
   const rootRef = useRef(null);
   const drawing = useRef(false);
@@ -307,6 +307,7 @@ export function ScratchCell({ catPrint=false, eyes=null, gift=false, precision=f
             : <span aria-hidden={!cell.scratched}>{cell.symbol}</span>}
         </div>
       )}
+      {underprint && !cell.scratched && <div aria-hidden="true" style={{position:"absolute",inset:0,pointerEvents:"none"}}>{underprint}</div>}
       {/* ASCII texture underneath canvas */}
       {!cell.scratched && !printSkin && (
         <div style={{

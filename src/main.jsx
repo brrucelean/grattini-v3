@@ -3,6 +3,7 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import "@fontsource/tiny5/400.css";
 import "./components/kit/kit.css";
+import { TicketLab } from "./components/scratch/TicketLab.jsx";
 import Grattini from "./scratchlite.jsx";
 import { installTilt } from "./utils/tilt.js";
 import { AudioEngine } from "./audio.js";
@@ -16,7 +17,7 @@ rootEl.addEventListener("scroll", () => { rootEl.scrollLeft = 0; rootEl.scrollTo
 
 ReactDOM.createRoot(rootEl).render(
   <React.StrictMode>
-    <Grattini />
+    {import.meta.env.VITE_TICKET_LAB ? <TicketLab Game={Grattini}/> : <Grattini />}
   </React.StrictMode>
 );
 

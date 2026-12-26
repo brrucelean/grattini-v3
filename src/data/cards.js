@@ -51,13 +51,13 @@ export const CARD_TYPES = [
     malus:null, desc:"Trova 4 simboli uguali. C'è un jolly.", tier:2, mechanic:"jolly",
     theme:{ border:"#00bb55", bg:"#0a1510" } },
   { id:"fintoMilionario", name:"Il Finto Milionario",  emoji:"💵", cost:5,   rows:3, cols:3, matchNeeded:3, maxPrize:46,
-    malus:{ type:"payExtra", amount:5, desc:"Se perdi o abbandoni, paghi altri €5." }, desc:"Trova 3 simboli uguali.", tier:2, mechanic:"match",
+    malus:{ type:"payExtra", amount:5, desc:"Se perdi o abbandoni, paghi altri €5." }, desc:"Verifica le cifre con la lampada UV. Incassa un titolo autentico.", tier:2, mechanic:"match",
     theme:{ border:"#00cccc", bg:"#001515" } },
   { id:"puzzle",          name:"Puzzle",               emoji:"🧩", cost:10,  rows:4, cols:3, matchNeeded:3, maxPrize:60,
     malus:{ type:"nailDamage", amount:2, desc:"Se perdi o abbandoni, l'unghia scende di 1 o 2 stati." }, desc:"Trova 3 forme uguali.", tier:3, mechanic:"match",
     theme:{ border:"#3d8bff", bg:"#08101f" } },
   { id:"boccaDrago",      name:"Bocca del Drago",      emoji:"🐲", cost:20,  rows:4, cols:3, matchNeeded:4, maxPrize:155,
-    malus:{ type:"nailDamage", amount:1, desc:"Ogni 🔥 toglie 1 stato all'unghia. Se perdi, un altro." }, desc:"Trova 4 simboli uguali. Attento ai fuochi.", tier:3, mechanic:"trap",
+    malus:null, desc:"Raccogli oro e incassa prima di svegliare il drago.", tier:3, mechanic:"trap",
     theme:{ border:"#ff8800", bg:"#1a0800" } },
   { id:"miliardario",     name:"Il Miliardario",       emoji:"💰", cost:30,  rows:4, cols:4, matchNeeded:4, maxPrize:340,
     malus:{ type:"payExtra", amount:10, desc:"STOP: perdi tutto. Se abbandoni, paghi altri €10." }, desc:"Accumula soldi e incassa prima dello STOP.", tier:3, mechanic:"collect",
@@ -66,7 +66,7 @@ export const CARD_TYPES = [
     malus:{ type:"nailDamage", amount:2, desc:"Oltre 13 l'unghia perde 1 stato. Se abbandoni, fino a 2." }, desc:"Somma i numeri: devi fare 13 esatto.", tier:4, mechanic:"sum13",
     theme:{ border:"#ff2222", bg:"#1a0000" } },
   { id:"maledetto",       name:"Il Maledetto",         emoji:"😈", cost:100, rows:4, cols:4, matchNeeded:3, maxPrize:1500,
-    malus:{ type:"nailBleed", desc:"Appena lo apri, tutte le unghie diventano Sanguinanti." }, desc:"Trova 3 simboli uguali. Aprirlo fa male.", tier:4, mechanic:"match",
+    malus:null, desc:"Trova un tris. Puoi sacrificare fino a due unghie per moltiplicare il premio.", tier:4, mechanic:"match",
     theme:{ border:"#990000", bg:"#0a0000" } },
   { id:"ruota",           name:"La Ruota",             emoji:"🎡", cost:15,  rows:1, cols:3, matchNeeded:3, maxPrize:75,
     malus:null, desc:"Ferma i 3 rulli. Vinci con 2 o 3 uguali.", tier:2, mechanic:"ruota",
@@ -188,18 +188,18 @@ export const TICKET_GUIDE = {
   },
   fintoMilionario: {
     tagline: "Banconote finte, sogni veri.",
-    how: "Trova 3 simboli uguali tra 9 caselle.",
+    how: "Gratta e scegli una cifra. Tienila premuta per il controllo UV. Hai 3 verifiche. La serie 97 è autentica. Massimo €46.",
     risk: "Se perdi o abbandoni, paghi altri €5.",
   },
   puzzle: {
     tagline: "Forme che cercano il loro posto.",
-    how: "Trova 3 forme uguali tra 12 caselle.",
+    how: "Trova 3 forme uguali. Il calco scopre gratis un gemello del primo pezzo, se c’è.",
     risk: "Se perdi o abbandoni, l'unghia scende di 1 o 2 stati.",
   },
   boccaDrago: {
     tagline: "Il drago dorme sul tesoro. Non svegliarlo.",
-    how: "Trova 4 simboli uguali tra 12 caselle. Due caselle nascondono un fuoco 🔥.",
-    risk: "Ogni 🔥 toglie 1 stato all'unghia. Se perdi, un altro.",
+    how: "Oro per il bottino, rubino per raddoppiarlo. Incenso −1, fuoco +1. Incassa quando vuoi.",
+    risk: "A 2 fuochi perdi il bottino e l’unghia scende di uno stato. Occhio al fumo.",
   },
   miliardario: {
     tagline: "Il caveau è aperto. Per ora.",
@@ -214,7 +214,7 @@ export const TICKET_GUIDE = {
   maledetto: {
     tagline: "La cedola del diavolo: tanto rischio, premi da brivido.",
     how: "Trova 3 simboli uguali tra 16 caselle.",
-    risk: "Appena lo apri, tutte le unghie diventano Sanguinanti.",
+    risk: "Il sacrificio è facoltativo. Ogni unghia offerta va persa, anche se non vinci.",
   },
   ruota: {
     tagline: "Una slot machine da tasca.",
@@ -222,7 +222,7 @@ export const TICKET_GUIDE = {
   },
   labirinto: {
     tagline: "Una giungla di frecce e trappole.",
-    how: "Segui le frecce. Ogni passo vale €8, l’uscita altri €70. Dopo il primo passo puoi sbirciare una casella. Costa un uso del grattatore, una volta per biglietto.",
+    how: "Passo €8, uscita +€70. SALTA evita una casella una sola volta. Dopo un passo puoi sbirciare con un uso del grattatore.",
     risk: "Con 💀 perdi tutto e l'unghia scende di 1 stato.",
   },
   grattaCombina: {
@@ -240,18 +240,19 @@ export const TICKET_GUIDE = {
   },
   mahjong: {
     tagline: "Tessere antiche dal Quartiere Cinese.",
-    how: "Trova 3 tessere uguali tra 9 caselle.",
+    how: "Cerca un tris. Una coppia chiama la terza tessera se è ancora coperta.",
   },
   jackpotMix: {
     tagline: "Cartone industriale: servono gli attrezzi giusti.",
-    how: "Ti serve un grattatore in mano. Trova 3 simboli uguali tra 9 caselle.",
+    how: "Trova 3 simboli uguali. Il grattatore è obbligatorio e al primo colpo scopre due caselle della stessa colonna.",
     risk: "Se perdi o abbandoni, l'unghia scende di 1 o 2 stati.",
   },
   turistaPerSempre: {
     tagline: "Un biglietto di sola andata per il paradiso.",
-    how: "Trova 4 simboli uguali tra 16 caselle. Il jolly ✨ vale come qualsiasi simbolo.",
+    how: "Trova 4 simboli uguali. Il jolly vale per tutti e ti regala una casella coperta, se ne resta una.",
   },
 };
 export function ticketGuide(card) {
+  if(card?.id==="fintoMilionario" && (card.bluffCard || card.isContrabbando)) return {how:"Contrabbando. Trova 3 simboli uguali. Anche una vincita può essere falsa.",risk:"Se perdi o abbandoni, paghi altri €5."};
   return TICKET_GUIDE[card?.id] || { tagline: "", how: card?.desc || "" };
 }

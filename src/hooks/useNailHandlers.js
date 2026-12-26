@@ -1,4 +1,4 @@
-import { useMemo, useCallback } from "react";
+import { useRef, useMemo, useCallback } from "react";
 import { C } from "../data/theme.js";
 import { FIXED_WEAR, ticketWear } from "../utils/wear.js";
 import { degradeNailObj, scratchNail } from "../utils/nail.js";
@@ -22,8 +22,14 @@ export function useNailHandlers({ player, updatePlayer, triggerNpcComment, scrat
   };
 
   // Called for EACH individual cell scratch
+  const freeScratch = useRef(null);
   const handleCellScratch = useCallback((isProtected) => {
-    if (isProtected) return; // Grattatore protects nail
+    if (isProtected) return;
+    if (scratchingCard && freeScratch.current!==scratchingCard && playerRelicEffects.includes("goldTooth")) {
+      freeScratch.current=scratchingCard;
+      addLog("Dente d’oro · usura risparmiata.", C.gold);
+      return;
+    }
 
     updatePlayer(p => {
       const nails = [...p.nails];
@@ -59,7 +65,7 @@ export function useNailHandlers({ player, updatePlayer, triggerNpcComment, scrat
       }
       return {...p, nails, activeNail: newActive};
     });
-  }, [updatePlayer, triggerNpcComment, scratchingCard]);
+  }, [updatePlayer, triggerNpcComment, scratchingCard, playerRelicEffects, addLog]);
 
   // Danno diretto all'unghia attiva (trappole boccaDrago, bust Tredici)
   const handleNailDamage = useCallback(() => {

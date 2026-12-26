@@ -4,6 +4,7 @@ import { emitFx } from "./utils/fx.js";
 
 // ─── AUDIO ENGINE ────────────────────────────────────────────
 export const AudioEngine = (() => {
+  let hushed = false;
   let ctx = null;
   let masterGain = null;        // nodo gain globale — volume istantaneo su tutto
   let masterLimiter = null;     // contiene jackpot/impatti senza alzare gli hover
@@ -150,6 +151,19 @@ export const AudioEngine = (() => {
   }
 
   return {
+    hush(value) { hushed=value; },
+    breath() { playNoise({duration:1.24,volume:.085,frequency:230,q:1.8}); playTone(57,.92,"sine",.05); },
+    ember() { playNoise({duration:.19,volume:.035,frequency:3100}); },
+    snapJaw() { playNoise({duration:.25,volume:.17,frequency:430}); playTone(54,.32,"sawtooth",.08); },
+    brokerLaugh() {
+      playNoise({duration:.1,volume:.12,frequency:600});
+      [133,119,95].forEach((hz,i)=>{
+        const delay=.23+.17*i;
+        playTone(hz,.14,"sawtooth",.026,delay);
+        playTone(hz*3,.075,"triangle",.024,delay);
+        playNoise({duration:.11,volume:.028,frequency:650,startTime:delay});
+      });
+    },
     scratch: (speed = .5, toolId) => {
       if (!mayPlay("scratch", 38)) return;
       if (masterVolume === 0) return;
@@ -550,6 +564,7 @@ export const AudioEngine = (() => {
       const MUSIC_MIX = 0.58;
       let i = 0;
       const step = () => {
+        if(hushed) return;
         playHarp(th.mel[i % th.mel.length], th.mv * MUSIC_MIX);
         playTone(th.har[i % th.har.length], th.t / 1000 * 0.50, "sine", th.hv * MUSIC_MIX);
         if (i % 2 === 0) playHarp(th.bas[Math.floor(i / 2) % th.bas.length], th.bv * MUSIC_MIX);

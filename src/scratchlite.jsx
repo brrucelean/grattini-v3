@@ -1,3 +1,4 @@
+import {toothRelic} from "./utils/nightGames.js";
 import { useState, useCallback, useEffect, useRef, lazy, Suspense } from "react";
 import { C, FONT, MAX_ITEMS, W, R } from "./data/theme.js";
 import { KEYFRAMES, EFFECTS_CSS } from "./styles/animations.js";
@@ -21,6 +22,7 @@ import { AudioEngine } from "./audio.js";
 import { Haptics } from "./utils/haptics.js";
 import { FIXED_WEAR } from "./utils/wear.js";
 import { scratchNail, degradeNailObj, healDamagedNails, nailCursor, grattatoreCursor } from "./utils/nail.js";
+import { makeGrattatore } from "./data/items.js";
 import { generateCard, generateIntroCards } from "./utils/card.js";
 import {
   generateMap,
@@ -108,7 +110,7 @@ const IDLE_SCREENS = new Set(["map", "event", "preScratch", "shop", "locanda", "
 // ═══════════════════════════════════════════════════════════════
 //  MAIN GAME COMPONENT
 // ═══════════════════════════════════════════════════════════════
-export default function Grattini() {
+export default function Grattini({ labTicket, backToLab }) {
   // ─── DEV: ?ticket=<cardId> apre la galleria biglietti, saltando il gioco ───
   const devTicket = import.meta.env.DEV
     ? new URLSearchParams(window.location.search).get("ticket")
@@ -233,6 +235,12 @@ export default function Grattini() {
       relics: enabledRelics.map(id => RELIC_DEFS[id] ? {id, ...RELIC_DEFS[id]} : null).filter(Boolean), // reliquie abilitate dalla meta
       tokens: createTokenState(), // G-01: pedina attiva + custodia gettoni (solo run)
     };
+    if (labTicket) {
+      newPlayer.money = 100;
+      newPlayer.scratchCards = [{...generateCard(labTicket),owned:true}];
+      newPlayer.grattatori = [makeGrattatore("bottone")];
+      if (labTicket === "jackpotMix") newPlayer.equippedGrattatore = {...newPlayer.grattatori[0], inventoryIdx:0};
+    }
     discoverToken("ottone");
     // Applica cedola attiva se presente
     let finalPlayer = newPlayer;
@@ -262,9 +270,9 @@ export default function Grattini() {
     setFirstScratchShown(false);
     setVictoryRevealed(false);
     setTutorialPage(0);
-    setScreen("tutorialNails");
+    setScreen(labTicket ? "ticketLab" : "tutorialNails");
     addLog(`Benvenuto a ${BIOMES[0].name}!`, C.cyan);
-    addLog("Nonno Carmelo ha tre biglietti. Gratti tu.", C.gold);
+    addLog(labTicket?"Banco di prova · partita indipendente.":"Nonno Carmelo ha tre biglietti. Gratti tu.", C.gold);
   };
 
   // Fine dell'intro di Nonno Carmelo. Il grattino del Tacchino di Natale arriva
@@ -286,8 +294,8 @@ export default function Grattini() {
     setScreen("map");
   };
 
-  // ─── HOOK: useNailEffects ───
-  const { globalPainFlash, nailDeathFlash, setNailDeathFlash, screenShake, moneyBling } = useNailEffects({ player, screen, gameStats, unlockAchievement, updateAllTimeStats, addLog });
+  const sacrifice = useRef(false);
+  const { globalPainFlash, nailDeathFlash, setNailDeathFlash, screenShake, moneyBling } = useNailEffects({ sacrifice, player, screen, gameStats, unlockAchievement, updateAllTimeStats, addLog });
 
   // ─── HOOK: useVictoryCanvas ───
   const { victoryRevealed, setVictoryRevealed, victoryCanvasRef, victoryInput, revealVictory } = useVictoryCanvas({ screen });
@@ -711,6 +719,18 @@ export default function Grattini() {
   });
 
   // ─── HOOK: useSpacebarShortcut ───
+  const labStarted = useRef(false);
+  useEffect(() => {
+    if (!labTicket) return;
+    if (!labStarted.current) {
+      labStarted.current = true;
+      startGame();
+    } else if (screen === "ticketLab" && player) {
+      setReturnScreen("shop");
+      handleSelectCard(0);
+    } else if (["shop","map","gameOver","doppioONulla"].includes(screen)) backToLab();
+  }, [screen, labTicket]);
+
   useSpacebarShortcut({ screen, victoryRevealed, revealVictory, startGame, handlePreScratch, enterNode, preScratchCount, player, setScreen });
 
   // ─── GRATTATORE EQUIP/UNEQUIP ─────────────────────────────
@@ -982,7 +1002,7 @@ export default function Grattini() {
         <div style={{ position:"fixed", inset:0, zIndex:9000, background:C.bg, display:"flex", flexDirection:"column", overflow:"hidden" }}>
           <TableTopBar title={scratchingCard.name} nails={player.nails} activeNail={player.activeNail} money={player.money} />
           <div className="st-table">
-            <RuleRail setHuntHost={setHuntHost} card={scratchingCard} player={player} />
+            <RuleRail intro={returnScreen==="introScratch"} setHuntHost={setHuntHost} card={scratchingCard} player={player} />
             <div className="st-center">
               <Suspense fallback={<LazyFallback />}>
               <ScratchCardView
@@ -1013,16 +1033,15 @@ export default function Grattini() {
                     addLog("Moneta Cinese: se il prossimo biglietto vince, paga ×5.", C.gold);
                   }
                 }}
-                onCardActivate={(event) => {
-                  if (event === "maledetto_curse") {
-                    updatePlayer(p => ({
-                      ...p,
-                      nails: p.nails.map(n =>
-                        n.state !== "morta" && n.state !== "marcia" && n.state !== "sanguinante"
-                          ? {...n, state: "sanguinante"} : n
-                      ),
-                    }));
-                    addLog("Il Maledetto si apre: tutte le unghie sono Sanguinanti.", C.red);
+                onCardActivate={(event, cost) => {
+                  if(event==="goldTooth") {
+                    updatePlayer(p=>p.relics.some(r=>r.effect==="goldTooth")?p:{...p,relics:[...p.relics,toothRelic]});
+                    addLog("Dente d’oro! "+toothRelic.desc,C.gold);
+                  }
+                  if(event==="pact" && cost.length) {
+                    sacrifice.current=true;
+                    updatePlayer(p=>({...p,nails:p.nails.map((n,i)=>cost.includes(i)&&i!==p.activeNail?{...n,state:"morta",scratchCount:0}:n)}));
+                    addLog("Patto firmato. Moltiplicatore ×"+(cost.length+1),C.red);
                   }
                 }}
               />
@@ -1371,11 +1390,13 @@ export default function Grattini() {
         const CELL_PRIZE = LABIRINTO_CELL_PRIZE;
         const JACKPOT_PRIZE = LABIRINTO_JACKPOT;
 
-        const handleMove = () => {
+        const routeIndex = ls.route?.indexOf(ls.pos.join(",")) ?? -1;
+        const jump = !ls.done && !ls.jumped && routeIndex >= 0 ? ls.route[routeIndex + 2] : null;
+        const handleMove = (shortcut = false) => {
           if (ls.done) return;
           const DELTA = {"→":[0,1],"↓":[1,0],"←":[0,-1],"↑":[-1,0]};
           const [dr, dc] = DELTA[ls.grid[row][col]] || [0, 0];
-          const nr = row + dr, nc = col + dc;
+          const [nr,nc] = shortcut === true && jump ? jump.split(",").map(Number) : [row + dr,col + dc];
           if (nr<0||nr>3||nc<0||nc>3) {
             addLog("La freccia porta fuori: incassa.", C.red);
             return;
@@ -1404,7 +1425,7 @@ export default function Grattini() {
           }
           const newRevealed = new Set(ls.revealed);
           newRevealed.add(`${row},${col}`);
-          setLabirintoState({...ls, pos:[nr,nc], revealed:newRevealed, prize:newPrize});
+          setLabirintoState({...ls, jumped:ls.jumped || shortcut === true, pos:[nr,nc], revealed:newRevealed, prize:newPrize});
           if (alreadySeen) addLog("Casella già vista: niente soldi.", C.orange);
           else addLog(`Un passo: +€${CELL_PRIZE}. Bottino €${newPrize}.`, C.green);
         };
@@ -1432,7 +1453,7 @@ export default function Grattini() {
             <MinigameTable result={minigameResult} onContinue={closeMinigame} ticketId="labirinto" maze={ls} onScout={consumeGrattatore} accent="#1f7a4a"
               frame={{ player, gameStats, biome: BIOMES[currentBiome], log, onEquipGrattatore: handleRailEquipGrattatore }}
               status={[["BOTTINO", `€${ls.prize}`], ["A CASELLA", `€${CELL_PRIZE}`]]}
-              hint={!inGrid ? "La freccia porta fuori: incassa." : targetSeen ? "Torni su una casella già vista: non paga." : "Gratta la casella indicata dalla freccia"}
+              hint={!inGrid ? "La freccia porta fuori: incassa." : targetSeen ? "Torni su una casella già vista: non paga." : jump ? "Segui la freccia o salta una casella senza riscuotere i suoi €8." : "Gratta la casella indicata dalla freccia"}
               actions={[
                 targetSeen && { label: "Muoviti", onClick: handleMove, kind: "primary" },
                 ls.prize > 0 && { label: `Incassa €${ls.prize}`, kind: "primary", onClick: handleIncassa },
@@ -1442,11 +1463,12 @@ export default function Grattini() {
                 {ls.grid.map((rowData, r) => rowData.map((cell, c) => {
                   const isPos = r === row && c === col;
                   const seen = ls.revealed.has(`${r},${c}`);
+                  const shortcut = jump === [r,c].join(",");
                   const isTarget = !ls.done && inGrid && r === tr && c === tc && !seen;
                   return (
                     <CoverCell key={`${r},${c}`} revealed={isPos || seen} mark={isPos ? "#1f7a4a" : null}
-                      onClick={isTarget ? handleMove : undefined} hot={isTarget}
-                      label={isPos ? `Sei qui: ${cell}` : seen ? cell : isTarget ? "casella da grattare" : "casella coperta"}>
+                      shortcut={shortcut} onClick={shortcut ? () => handleMove(true) : isTarget ? () => handleMove() : undefined} hot={isTarget}
+                      label={shortcut ? "Salta una casella" : isPos ? `Sei qui: ${cell}` : seen ? cell : isTarget ? "casella da grattare" : "casella coperta"}>
                       {isPos || seen ? <span style={{ display: "flex", color: isPos ? "#1f7a4a" : "#8a9a90" }}><MazeGlyph ch={cell} color={isPos ? "#1f7a4a" : "#8a9a90"} /></span> : undefined}
                     </CoverCell>
                   );

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { KBtn } from "../kit/Kit.jsx";
 import { TicketMark } from "../TicketMark.jsx";
+import { catLeader } from "../../utils/nightGames.js";
 import { catGifts } from "../../utils/blackCat.js";
 import "./blackCat.css";
 
@@ -16,7 +17,7 @@ function Combination({cells,symbol,won}) {
   const joker = exposed.some(c=>c.isJolly);
   const ids = exposed.filter(c=>!c.isJolly).map(c=>c.symbol);
   const count = id => ids.filter(s=>s===id).length;
-  const leader = symbol || ids.reduce((best,id)=>count(id)>count(best)?id:best,null);
+  const leader = symbol || catLeader(exposed)[0];
   const level = Math.min(4,count(leader)+Number(joker));
   return <div className={"cat-combo"+(won?" won":"")} aria-label={level+" simboli su 4"}>
     {Array.from({length:4},(_,i)=><span className={i<level?"ink":""} key={i}>

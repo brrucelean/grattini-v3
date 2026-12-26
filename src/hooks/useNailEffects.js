@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import { C } from "../data/theme.js";
 import { AudioEngine } from "../audio.js";
 
-export function useNailEffects({ player, screen, gameStats, unlockAchievement, updateAllTimeStats, addLog }) {
+export function useNailEffects({ sacrifice, player, screen, gameStats, unlockAchievement, updateAllTimeStats, addLog }) {
   const [globalPainFlash, setGlobalPainFlash] = useState(0);
   const [nailDeathFlash, setNailDeathFlash] = useState(false);
   const [screenShake, setScreenShake] = useState(false);
@@ -27,7 +27,9 @@ export function useNailEffects({ player, screen, gameStats, unlockAchievement, u
       if (becameMorta) {
         AudioEngine.nailCrack();
         AudioEngine.painScream();
-        setNailDeathFlash(player.nails.some(n => n.state !== "morta"));
+        // Il contratto comunica già il costo e lascia attivo lo stesso dito.
+        setNailDeathFlash(!sacrifice?.current && player.nails.some(n => n.state !== "morta"));
+        if(sacrifice) sacrifice.current=false;
         setScreenShake(true); setTimeout(() => setScreenShake(false), 400);
       } else if (becameSanguinante) {
         AudioEngine.painScream();

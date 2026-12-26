@@ -255,7 +255,7 @@ export function useNodeHandlers({
     const minigame = MINIGAMES[card.mechanic];
     if (minigame) {
       beginMinigame(card);
-      if (card.mechanic === "labirinto") setLabirintoState({ pos: [0, 0], revealed: new Set(), prize: 0, grid: generateLabirintoGrid(), done: false });
+      if (card.mechanic === "labirinto") setLabirintoState({ pos: [0, 0], revealed: new Set(), prize: 0, ...generateLabirintoGrid(true), done: false });
       else if (card.mechanic === "combina") setCombinaState(generateCombinaState());
       else setTesoroState(generateTesoroState());
       updatePlayer(p => {

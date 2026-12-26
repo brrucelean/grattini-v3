@@ -66,7 +66,7 @@ function ScratchCoat({ onReveal, hot = false }) {
 // Casella: sotto c'è il contenuto (carta), sopra lo strato da grattare finché
 // è coperta. Senza onClick → argento fermo (non ancora raggiungibile).
 // hot = casella indicata (Labirinto: dove porta la freccia).
-export function CoverCell({ revealed, onClick, children, mark = null, disabled = false, hot = false, label }) {
+export function CoverCell({ revealed, onClick, children, mark = null, disabled = false, hot = false, shortcut = false, label }) {
   const scratchable = !revealed && !disabled && !!onClick;
   return (
     <div role={scratchable ? "button" : undefined} aria-label={label} tabIndex={scratchable?0:undefined}
@@ -85,6 +85,7 @@ export function CoverCell({ revealed, onClick, children, mark = null, disabled =
             fontSize: "7cqh", color: "#6c7278",
             background: "repeating-conic-gradient(#b9bec4 0% 25%, #c9ced3 0% 50%) 0 0 / 4px 4px",
             boxShadow: "inset 2px 2px 0 #e4e8ec, inset -2px -2px 0 #8a9096" }}>?</div>)}
+      {shortcut && <b style={{position:"absolute",pointerEvents:"none",background:"#ffcf38",color:"#251529",fontSize:"5cqh",padding:"1cqh 1.8cqw",boxShadow:"0 3px #442610"}}>SALTA</b>}
     </div>
   );
 }

@@ -62,7 +62,7 @@ export const ALL_IMPLANTS_META = [
 // ─── RELIQUIE (persistenti per tutta la run) ─────────────────
 // Si trovano come loot raro. Non si consumano. Effetto passivo permanente.
 export const RELIC_DEFS = {
-  malocchio:    { name:"Malocchio",        emoji:"🧿", desc:"I fuochi 🔥 diventano jolly ✨.", effect:"trapToJolly",   rarity:"rara" },
+  malocchio:    { name:"Malocchio",        emoji:"🧿", desc:"Nella Bocca del Drago due fuochi diventano incenso.", effect:"trapToJolly",   rarity:"rara" },
   cornetto:     { name:"Cornetto Rosso",   emoji:"🌶️", desc:"La Fortuna non scende mai sotto 1.",  effect:"minFortune1",   rarity:"rara" },
   manekiNeko:   { name:"Maneki Neko",      emoji:"🐱", desc:"Vincite +10%. In combattimento la zona verde è più larga.", effect:"globalWinBoost", rarity:"epica" },
   occhioTigre:  { name:"Occhio di Tigre",  emoji:"🐯", desc:"Ignora il primo fuoco di ogni biglietto e il primo colpo di ogni scontro.", effect:"firstHitShield", rarity:"epica" },

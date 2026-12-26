@@ -16,14 +16,14 @@ import "./table.css";
 // centro il gioco, a destra avvisi, grattatori e scontrino.
 // Nessuno stato nuovo: player e log arrivano da scratchlite.
 
-function RuleRailImpl({ card, player, setHuntHost }) {
+function RuleRailImpl({ card, player, setHuntHost, intro=false }) {
   const guide = ticketGuide(card);
   return (
     <aside className="st-rail" aria-label="Come si vince">
       <section className="k-sheet st-rule k-drop">
         <h2>Come si vince</h2>
         <p>{guide.how}</p>
-        {guide.risk && <p className="is-risk">{guide.risk}</p>}
+        {guide.risk && <p className="is-risk">{intro && card.malus?.type==="payExtra" ? "Offre Carmelo. Nessun addebito se perdi." : guide.risk}</p>}
         {card.id === "setteEMezzo" && (
           <div className="st-values">
             <b>A</b><span>vale 1</span>
