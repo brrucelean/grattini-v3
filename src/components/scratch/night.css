@@ -5,10 +5,14 @@
 .bank97{background:repeating-radial-gradient(ellipse at 18% 48%,transparent 0 3px,#10604255 3px 4px),#dfd9a8;border:6px double #eee8b7;color:#083732;outline:4px solid #416454;box-shadow:inset 0 0 0 6px #205647,inset 0 0 0 9px #d6bd79,inset 0 0 0 11px #133c39,0 9px #483729}
 .mint97{position:absolute;inset:4% 3% auto;padding:.6% 1.8%;display:flex;align-items:center;justify-content:space-between;font:bold 5.2cqw/1.35 Georgia,serif;letter-spacing:-.08em;background:#164a3e;color:#ffeab3}
 .mint97 small,.serial97{font:2cqw Tiny5;letter-spacing:.03em}
-.portrait97{position:absolute;inset:25% 68% 28% 4%;border:5px double #103c32;border-radius:50%;overflow:hidden;background:repeating-conic-gradient(#4d8664 0 2deg,#d6d29d 2deg 5deg)}
-.portrait97 img{position:absolute;width:123%;height:100%;object-fit:cover;left:-11%;mix-blend-mode:luminosity;filter:contrast(1.3)}
-.sign97{position:absolute;top:69%;left:5%;font:bold italic 5cqw Georgia,serif;transform:rotate(-9deg);text-shadow:1px 1px #fffaad}
-.serial97{position:absolute;top:18%;left:11%;font-size:2.1cqw;text-align:center;color:#821b20}
+.uv97{position:absolute;inset:19% 70% 19% 4%;display:flex;flex-direction:column;justify-content:space-evenly;align-items:center;text-align:center;background:repeating-radial-gradient(ellipse,#9f94f611 0 1px,transparent 1px 5px),#151631;box-shadow:inset 0 0 0 3px #8fa492,0 0 0 2px #14322b;color:#bdfff5;font:2.55cqw/1.05 Tiny5}
+.uv97 small{font-size:2cqw;letter-spacing:.13em;color:#ffecab}
+.uv97 b{font:9.6cqw/.98 Tiny5;color:#b1fff4;text-shadow:0 0 16px #416dfa}
+.uv97 b i{font:4.7cqw Tiny5;color:#beb3ed}
+.uv97 div{display:flex;gap:1cqw}
+.uv97 div i{width:5cqw;height:2.6cqw;box-shadow:inset 0 0 0 .25cqw #514d69;background:#23223a}
+.uv97 div i[data-on=true]{background:#cafbff;box-shadow:inset 0 0 .8cqw #5e63ff,0 0 1.4cqw #897bff}
+.uv97:not(:has([data-on=true])) b{color:#ff997d;text-shadow:none}
 .teeth97{position:absolute;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:1fr;gap:1cqw;inset:19% 4% 19% 33%;z-index:2}
 .tile97{min-width:0;min-height:0;position:relative;display:grid;place-items:center;grid-template:100% / 100%;background:#ffeeb7;box-shadow:0 2px 0 #411826;font:4cqw Tiny5}
 .voucher97{position:relative;background:repeating-linear-gradient(-30deg,#13472c16 0 1px,transparent 1px 4px),#e0e6b1;border:3px double #235648;color:#13352a;width:100%;height:100%;cursor:pointer;font:3.3cqw Tiny5;display:grid;align-content:center;justify-items:center;overflow:hidden;padding:0}
@@ -39,9 +43,16 @@
 .dragon97 .ticker97{background:#361022;bottom:3%;z-index:4;font-size:2.5cqw}
 .dragon97[data-heat="1"] .jaw97,.dragon97[data-heat="1"] .mask97{animation:quake97 .11s infinite alternate}
 .dragon97[data-heat="1"] .temp97{background:#bc2223}
-.dragon97[data-heat="2"] .teeth97{animation:bite97 .23s both}
-.dragon97[data-heat="2"] .mask97{animation:none;transform:translateY(38%)}
-.dragon97[data-heat="2"] .jaw97{transform:translateY(-56%);height:34%}
+/* Le arcate si incontrano senza comprimere i disegni dei denti. */
+.dragon97[data-heat="2"] .tile97:nth-child(-n+6){transform:translateY(2cqw)}
+.dragon97[data-heat="2"] .tile97:nth-child(n+7){transform:translateY(-2cqw)}
+.dragon97[data-heat="2"] .mask97{animation:none;transform:translateY(2cqw)}
+.dragon97[data-heat="2"] .jaw97{transform:translateY(-2cqw)}
+.dragon97[data-heat="2"] .lid97 ellipse{fill:#ff6043}
+.dragon97[data-heat="2"] .ticker97{background:#76141b;box-shadow:0 0 0 2px #f7a94c}
+@media(prefers-reduced-motion:no-preference){
+ .dragon97[data-heat="2"] :is(.mask97,.tile97,.jaw97){transition:transform .16s cubic-bezier(.15,.83,.3,1)}
+}
 .tile97[data-smoke=true]:hover:after{content:"";pointer-events:none;position:absolute;top:45%;width:2cqw;height:5cqw;filter:blur(3px);background:#fa450e;box-shadow:0 0 9px #ed9043;animation:smoke97 .78s infinite}
 .pact97{position:absolute;inset:1% 3%;background:repeating-radial-gradient(circle,#fe712319 0 1px,transparent 1px 8px),#240d19;color:#ffe7b0;border:6px double #cc5533;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;font:21px Tiny5;z-index:4}
 .pact97 h2{margin:5px;font:bold 39px Georgia,serif;color:#ff7849}
@@ -53,7 +64,7 @@
 .sigil97{color:#ffb253;font:34px Georgia,serif;border:4px double;border-radius:50%;padding:5px 12px;margin-bottom:12px}
 @keyframes uv97{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
 @keyframes thump97{from{scale:2.5;opacity:0}70%{scale:.95}to{scale:1}}
-@keyframes bite97{to{transform:scaleY(.55)}}
+
 @keyframes breathe97{50%{transform:translateY(3%)}}
 @keyframes quake97{to{transform:translate(1px,3px)}}
 @keyframes smoke97{to{transform:translate(1cqw,-5cqw);opacity:0}}

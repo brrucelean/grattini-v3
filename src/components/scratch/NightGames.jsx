@@ -1,5 +1,4 @@
 import {useEffect,useRef,useState} from "react";
-import {assetUrl} from "../../assets/registry.js";
 import {AudioEngine} from "../../audio.js";
 import {bite,dragonTeeth,mintNotes,offerings} from "../../utils/nightGames.js";
 import {ScratchCell} from "../ScratchCell.jsx";
@@ -144,8 +143,8 @@ export function NightGame({card,dragon,closed,tool,relics,wear,block,blocked,amb
     if(dragon) return settle(pot.loot);
     if(!chosen || done.current) return;
     stampIt(chosen.real?"AUTENTICO":"FALSO");
-    if(!chosen.real) AudioEngine.brokerLaugh();
-    settle(chosen.real?chosen.amount:0,"Il Broker ha stampato un falso. Titolo respinto.");
+    AudioEngine.stamp();
+    settle(chosen.real?chosen.amount:0,"Titolo falso. Incasso rifiutato.");
   };
   const follow=e=>{
     const r=e.currentTarget.getBoundingClientRect();
@@ -161,9 +160,13 @@ export function NightGame({card,dragon,closed,tool,relics,wear,block,blocked,amb
           <div className="temp97">{pot.heat===2?"SVEGLIO":hot?"UN ALTRO FUOCO E SI SVEGLIA":closed?"AL SICURO":"DORME"} · {pot.heat}/2</div>
         </>:<>
           <div className="mint97">IL FINTO MILIONARIO <small>BUONO AL PORTATORE</small></div>
-          <div className="portrait97"><img src={assetUrl("spr-boss")} alt="Il Broker"/></div>
-          <div className="sign97">Il Broker</div>
-          <div className="serial97">MATRICE<br/>Nº 97/B</div>
+          <div className="uv97" role="status" aria-label={remaining+" verifiche UV rimaste su 3"}>
+            <small>LAMPADA UV</small>
+            <b>{remaining} <i>/ 3</i></b>
+            <span>{remaining===1?"VERIFICA":"VERIFICHE"}<br/>{remaining===1?"RIMASTA":"RIMASTE"}</span>
+            <div aria-hidden>{[0,1,2].map(n=><i key={n} data-on={n<remaining}/>)}</div>
+            <small>{remaining?"SERIE 97 / B":"ESAURITA"}</small>
+          </div>
         </>}
         <div className="teeth97">{tiles.map((t,i)=><div className="tile97" key={i} data-smoke={t.smoke&&!t.scratched} onPointerEnter={()=>{if(!closed&&t.smoke&&!t.scratched)AudioEngine.ember()}}>
           {!t.scratched?<ScratchCell cell={t} idx={i} onScratch={reveal} blocked={blocked} onBlockedAttempt={block}
@@ -172,8 +175,8 @@ export function NightGame({card,dragon,closed,tool,relics,wear,block,blocked,amb
             t.isItem?<span>{t.symbol}</span>:dragon?<Tooth tile={t}/>:
               <Note cell={t} chosen={selected===i} closed={closed} remaining={remaining} onPick={()=>select(i)} onCheck={()=>verify(i)}/>}
         </div>)}</div>
-        <div className="ticker97" aria-live="polite">{dragon?<><span key={line} className="k-pop">{line||"Gratta un dente"}</span><b>€{pot.gold}{pot.ruby?" × 2":""}</b></>:
-          <><b>UV {remaining}/3</b><span>{closed?"UFFICIO CAMBI · SPORTELLO 97":!chosen?"Gratta una cifra":remaining?"Tieni premuta una cifra per verificarla":"Lampada esaurita · scegli un titolo"}</span></>}</div>
+        <div className="ticker97" aria-live="polite">{dragon && pot.heat===2 ? <><span>BOCCA CHIUSA · BOTTINO PERSO</span><b>€0</b></> : dragon?<><span key={line} className="k-pop">{line||"Gratta un dente"}</span><b>€{pot.gold}{pot.ruby?" × 2":""}</b></>:
+          <><b>UV {remaining}/3</b><span>{closed?"UFFICIO CAMBI · SPORTELLO 97":!chosen?"Hai solo 3 verifiche. Gratta una cifra.":remaining?"Tieni premuta una cifra per verificarla":"Lampada esaurita · scegli un titolo"}</span></>}</div>
         {stamp&&<div className="stamp97" data-real={chosen?.real}>{stamp}</div>}
       </div>
     </div>

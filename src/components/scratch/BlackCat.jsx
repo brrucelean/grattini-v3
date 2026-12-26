@@ -29,6 +29,10 @@ function Combination({cells,symbol,won}) {
 
 export function CatReceipt({cat,cells,won,symbol}) {
   const {phase,hits,turns,caught,choice}=cat;
+  if(phase==="absent") return <section className="cat-receipt" aria-label="Combinazione" role="status">
+    <header><span>COMBINAZIONE</span><span>4 UGUALI</span></header>
+    <Combination cells={cells} won={won} symbol={symbol}/>
+  </section>;
   const text = won ? "Quattro simboli! Ritira il premio." : phase==="hunt" ? [
     "Gratta gli occhi verdi due volte in tre mosse.",
     caught ? "Preso! Sfiora le ombre e cerca gli occhi verdi." : "Mancato. Sfiora le ombre e cerca gli occhi verdi.",

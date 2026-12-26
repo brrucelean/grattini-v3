@@ -4,10 +4,10 @@ import {TicketThumb} from "../TicketThumb.jsx";
 import {AudioEngine} from "../../audio.js";
 
 const notes = {
-  fortunaFlash:"Tratto preciso", setteEMezzo:"Sfida il banco", portaFortuna:"Caccia al gatto",
-  fintoMilionario:"Lampada UV", puzzle:"Calco", boccaDrago:"Denti d’oro", miliardario:"Rischio STOP",
+  fortunaFlash:"Tratto preciso", setteEMezzo:"Sfida il banco", portaFortuna:"Il gatto di passaggio",
+  fintoMilionario:"3 verifiche UV", puzzle:"Pezzo gemello", boccaDrago:"Denti d’oro", miliardario:"Rischio STOP",
   tredici:"Somma esatta", maledetto:"Patto di sangue", ruota:"Ferma i rulli", labirinto:"Passaggio segreto",
-  grattaCombina:"Scambio", mappaTesor0:"Caccia al tesoro", doppioOnulla:"Tutto o niente",
+  grattaCombina:"Scambio", mappaTesor0:"Caccia al tesoro", doppioOnulla:"Mano ferma",
   mahjong:"Tessere gemelle", jackpotMix:"Grattatore in dotazione", turistaPerSempre:"Passaporto",
 };
 

@@ -327,6 +327,16 @@ export default function Grattini({ labTicket, backToLab }) {
     if (!isAlive(player.nails)) setScreen("gameOver");
   }, [player?.nails, screen, scratchingCard]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Durante la corsia si può esaurire la mano prima dell’arrivo.
+  useEffect(()=>{
+    if(!player || isAlive(player.nails)) return;
+    if(screen==="doppioONulla" || (screen==="scratch" && scratchingCard?.mechanic==="doppioOnulla")){
+      setScratchingCard(null);
+      setDoppioONulla(null);
+      setScreen("gameOver");
+    }
+  },[player?.nails,screen,scratchingCard]);
+
   // Ultima unghia persa in combattimento: game over dopo un attimo, il tempo di
   // vedere il colpo (prima il timer partiva dentro l'updater di setPlayer).
   useEffect(() => {
@@ -1007,6 +1017,7 @@ export default function Grattini({ labTicket, backToLab }) {
               <Suspense fallback={<LazyFallback />}>
               <ScratchCardView
                 card={scratchingCard}
+                lanePaused={nailDeathFlash || !!itemFoundModal}
                 settlement={{player,currentBiome,returnScreen}}
                 finalIntroTicket={returnScreen === "introScratch" && player.scratchCards.length === 1}
                 gameHost={scratchGameHost} huntHost={huntHost}
@@ -1152,6 +1163,7 @@ export default function Grattini({ labTicket, backToLab }) {
           <Suspense fallback={<LazyFallback />}>
           <DoppioONullaView
             prize={doppioONulla.prize}
+            onHit={handleNailDamage} paused={nailDeathFlash || !!itemFoundModal}
             winChance={playerRelicEffects.includes("riggedDice") ? 0.65 : 0.5}
             onDecline={handleDoppioDecline}
             onResult={handleDoppioResult}

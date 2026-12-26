@@ -54,7 +54,7 @@ export const CARD_TYPES = [
     malus:{ type:"payExtra", amount:5, desc:"Se perdi o abbandoni, paghi altri €5." }, desc:"Verifica le cifre con la lampada UV. Incassa un titolo autentico.", tier:2, mechanic:"match",
     theme:{ border:"#00cccc", bg:"#001515" } },
   { id:"puzzle",          name:"Puzzle",               emoji:"🧩", cost:10,  rows:4, cols:3, matchNeeded:3, maxPrize:60,
-    malus:{ type:"nailDamage", amount:2, desc:"Se perdi o abbandoni, l'unghia scende di 1 o 2 stati." }, desc:"Trova 3 forme uguali.", tier:3, mechanic:"match",
+    malus:{ type:"nailDamage", amount:2, desc:"Se perdi o abbandoni, l'unghia scende di 1 o 2 stati." }, desc:"La prima grattata scopre anche un pezzo gemello, se c’è. Trova 3 forme uguali.", tier:3, mechanic:"match",
     theme:{ border:"#3d8bff", bg:"#08101f" } },
   { id:"boccaDrago",      name:"Bocca del Drago",      emoji:"🐲", cost:20,  rows:4, cols:3, matchNeeded:4, maxPrize:155,
     malus:null, desc:"Raccogli oro e incassa prima di svegliare il drago.", tier:3, mechanic:"trap",
@@ -81,12 +81,12 @@ export const CARD_TYPES = [
     desc:"Trova i 2 diamanti senza toccare le bombe.", mechanic:"tesoro",
     malus:null, tier:3, theme:{ border:"#cc8800", bg:"#1a0e00" } },
   { id:"doppioOnulla", name:"Doppio o Nulla", emoji:"🎲", cost:20, rows:1, cols:1, matchNeeded:1, maxPrize:58,
-    malus:null, desc:"Una casella: raddoppi l'ultima vincita o niente.", tier:2, mechanic:"doppioOnulla",
+    malus:null, desc:"Percorri la corsia senza toccare il rosso. Doppio o niente.", tier:2, mechanic:"doppioOnulla",
     theme:{ border:"#ff4433", bg:"#1a0705" } },
   { id:"mahjong", name:"Il Mahjong", emoji:"🀄", cost:25, rows:3, cols:3, matchNeeded:3, maxPrize:135,
     malus:null, desc:"Trova 3 tessere uguali.", tier:3, mechanic:"match",
     theme:{ border:"#ff3333", bg:"#1a0000" }, biome:3 },
-  { id:"jackpotMix", name:"Jackpot Mix", emoji:"🎰", cost:20, rows:3, cols:3, matchNeeded:3, maxPrize:130,
+  { id:"jackpotMix", name:"Lavoro", emoji:"🔧", cost:20, rows:3, cols:3, matchNeeded:3, maxPrize:130,
     malus:{ type:"nailDamage", amount:2, desc:"Se perdi o abbandoni, l'unghia scende di 1 o 2 stati." },
     desc:"Trova 3 simboli uguali. Ti serve un grattatore.",
     tier:3, mechanic:"match", requiresGrattatore:true,
@@ -153,7 +153,7 @@ export const LOSS_LINES = {
   maledetto:        ["Te l'avevano detto.", "La maledizione ringrazia per l'offerta.", "Il diavolo incassa. Tu no."],
   ruota:            ["La ruota gira. Tu no.", "Tre rulli, zero idee."],
   mahjong:          ["Il drago di giada non ti guarda nemmeno.", "Tessere sbagliate, lanterna spenta."],
-  jackpotMix:       ["Solo bulloni e rimpianti.", "Il jackpot era in manutenzione."],
+  jackpotMix:       ["Solo bulloni e rimpianti.", "Turno finito. Paga zero."],
   turistaPerSempre: ["Vacanza annullata. Si torna al tabacchi.", "Il volo è in ritardo. Per sempre."],
   labirinto:        ["Strada chiusa. Anche quella dopo.", "Il minotauro ringrazia."],
   grattaCombina:    ["Combinazione sbagliata.", "Frutta sì, premio no."],
@@ -175,7 +175,7 @@ export function lossLine(card) {
 export const TICKET_GUIDE = {
   fortunaFlash: {
     tagline: "Il grattino degli spiccioli: costa poco, sogna poco.",
-    how: "Trova 2 simboli uguali. Una volta per biglietto, segui la striscia da un bordo all’altro per evitare un punto di usura.",
+    how: "Trova 2 simboli uguali. Segui la striscia da bordo a bordo. Ogni tratto preciso evita 1 punto di usura.",
   },
   setteEMezzo: {
     tagline: "Tu contro il Banco, con le carte in mano.",
@@ -184,16 +184,16 @@ export const TICKET_GUIDE = {
   },
   portaFortuna: {
     tagline: "Gatti neri, quadrifogli e un pizzico di magia.",
-    how: "Trova 4 simboli uguali. Il jolly vale per tutti. Prendi il gatto per farti aiutare.",
+    how: "Trova 4 simboli uguali. Il jolly vale per tutti. Se compaiono gli occhi verdi, puoi farti aiutare dal gatto.",
   },
   fintoMilionario: {
     tagline: "Banconote finte, sogni veri.",
-    how: "Gratta e scegli una cifra. Tienila premuta per il controllo UV. Hai 3 verifiche. La serie 97 è autentica. Massimo €46.",
+    how: "Solo 3 verifiche UV. Gratta le cifre, poi tieni premuta quella da verificare. Incassa un solo titolo. Serie 97 autentica, massimo €46.",
     risk: "Se perdi o abbandoni, paghi altri €5.",
   },
   puzzle: {
     tagline: "Forme che cercano il loro posto.",
-    how: "Trova 3 forme uguali. Il calco scopre gratis un gemello del primo pezzo, se c’è.",
+    how: "La prima grattata scopre anche un pezzo gemello, se c’è. Trova 3 forme uguali.",
     risk: "Se perdi o abbandoni, l'unghia scende di 1 o 2 stati.",
   },
   boccaDrago: {
@@ -236,14 +236,15 @@ export const TICKET_GUIDE = {
   },
   doppioOnulla: {
     tagline: "Tutto o niente, in una sola grattata.",
-    how: "Gratta l'unica casella. Con ✅ raddoppi l'ultima vincita, fino al premio del biglietto.",
+    how: "Trascina da VIA al traguardo tra le linee rosse. Un tratto pulito non consuma l’unghia.",
+    risk: "Ogni nuovo contatto col rosso danneggia l’unghia.",
   },
   mahjong: {
     tagline: "Tessere antiche dal Quartiere Cinese.",
     how: "Cerca un tris. Una coppia chiama la terza tessera se è ancora coperta.",
   },
   jackpotMix: {
-    tagline: "Cartone industriale: servono gli attrezzi giusti.",
+    tagline: "Officina 97 · Turno di notte",
     how: "Trova 3 simboli uguali. Il grattatore è obbligatorio e al primo colpo scopre due caselle della stessa colonna.",
     risk: "Se perdi o abbandoni, l'unghia scende di 1 o 2 stati.",
   },

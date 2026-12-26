@@ -225,7 +225,7 @@ export function useNodeHandlers({
   const handleSelectCard = (idx) => {
     let card = player.scratchCards[idx];
     // ── SPRINT 3: alcune carte richiedono un grattatore per essere grattate ──
-    // (es. Jackpot Mix — cartone premium, ci vuole l'attrezzo)
+    // (es. Lavoro — cartone industriale, ci vuole l'attrezzo)
     if (card?.requiresGrattatore && !player.equippedGrattatore) {
       addLog(`${card.name}: serve un grattatore in mano.`, C.red);
       return;

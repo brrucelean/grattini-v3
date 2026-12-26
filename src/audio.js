@@ -155,14 +155,9 @@ export const AudioEngine = (() => {
     breath() { playNoise({duration:1.24,volume:.085,frequency:230,q:1.8}); playTone(57,.92,"sine",.05); },
     ember() { playNoise({duration:.19,volume:.035,frequency:3100}); },
     snapJaw() { playNoise({duration:.25,volume:.17,frequency:430}); playTone(54,.32,"sawtooth",.08); },
-    brokerLaugh() {
-      playNoise({duration:.1,volume:.12,frequency:600});
-      [133,119,95].forEach((hz,i)=>{
-        const delay=.23+.17*i;
-        playTone(hz,.14,"sawtooth",.026,delay);
-        playTone(hz*3,.075,"triangle",.024,delay);
-        playNoise({duration:.11,volume:.028,frequency:650,startTime:delay});
-      });
+    stamp() {
+      playNoise({duration:.09,volume:.15,frequency:720});
+      playTone(104,.095,"triangle",.09);
     },
     scratch: (speed = .5, toolId) => {
       if (!mayPlay("scratch", 38)) return;

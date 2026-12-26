@@ -12,6 +12,11 @@ function hide(cells, hits, turns, previous = -1, caught = null) {
   return {phase:target==null ? "gone" : "hunt", target, decoy, hits, turns, previous, caught};
 }
 
+export const CAT_CHANCE = .4;
+export function catVisit(cells,draw=Math.random()) {
+  return draw<CAT_CHANCE ? startCat(cells) : {phase:"absent",turns:0,hits:0};
+}
+
 export function startCat(cells) {
   return hide(cells,0,0);
 }
