@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { BROKER_LOAN } from "../../utils/shop.js";
 import { fmtMoney } from "../../utils/money.js";
 import { Asset } from "../Asset.jsx";
 
@@ -28,6 +29,7 @@ export function SlotMachine({ reels, cost, open }) {
 }
 
 export function ShopService({ broker, money, close }) {
+  const due = broker.debt || BROKER_LOAN.due;
   const trigger = useRef(document.activeElement);
   const closeRef = useRef(null);
   useEffect(()=>{
@@ -47,10 +49,14 @@ export function ShopService({ broker, money, close }) {
     headRight={<button ref={closeRef} type="button" className="k-btn is-small is-plain" onClick={close}>Chiudi</button>}>
       <section className="sd-loan">
         <div className="k-paper"><Asset id="spr-boss" size={88}/>
-          <p>{broker.debt ? `Devi ancora €${broker.debt} al Broker.` : "«Ti do €50 adesso. Quando arrivi dal prossimo boss, me ne ridai 80.»"}</p>
+          <p>{broker.debt ? "«Ci vediamo dal prossimo boss. Porta i soldi.»" : "«Cinquanta adesso. Quando affronti il prossimo boss mi ridai ottanta.»"}</p>
         </div>
-        <p>Se al prossimo boss non hai €{broker.debt || 80}, perdi tutti i soldi e un’unghia.</p>
-        {broker.offer && <KBtn onClick={()=>{broker.onAccept(); close();}}>Prendi €50 in prestito</KBtn>}
+        <div className="sd-terms">
+          <span>{broker.debt ? "Hai ricevuto" : "Ricevi subito"}<strong>{BROKER_LOAN.advance} €</strong></span>
+          <span>Al prossimo boss<strong>{due} €</strong></span>
+        </div>
+        <p>Paghi quando entri nel duello. Se il boss ti manda via, il debito resta.</p>
+        {broker.offer && <KBtn onClick={()=>{broker.onAccept(); close();}}>Prendi {BROKER_LOAN.advance} € in prestito</KBtn>}
       </section>
   </KWindow>;
 }

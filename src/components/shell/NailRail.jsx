@@ -1,3 +1,4 @@
+import { WearMeter } from "../WearMeter.jsx";
 import { memo } from "react";
 import { NAIL_INFO } from "../../data/nails.js";
 import { ALL_IMPLANTS_META, CHIRURGO_IMPLANT_IDS } from "../../data/items.js";
@@ -39,6 +40,7 @@ function tipFor(n, info, chirurgo, meter) {
   } else {
     lines.push(`${info.label}: ${PAYS[n.state] || `i premi valgono ×${(info.mult || 0).toFixed(1)}`}`);
     lines.push(`Vita: ${meter.aliveTiers} su 5`);
+    if (n.scratchCount) lines.push(`Grattate accumulate: ${n.scratchCount}. Cambiare dito non le azzera.`);
   }
   if (n.cremaHP > 0) lines.push(`🧴 Crema: ignora i prossimi ${n.cremaHP} danni`);
   if (n.smalto > 0) lines.push(`💅 Smalto: ignora i prossimi ${n.smalto} danni`);
@@ -92,7 +94,7 @@ function FingerRow({ n, i, active, locked, dense, onSelect }) {
   );
 }
 
-function NailRailImpl({ nails, activeNail, onSelectNail, locked = false, equippedGrattatore = null }) {
+function NailRailImpl({ nails, activeNail, onSelectNail, locked = false, equippedGrattatore = null, wearMode }) {
   const dense = nails.length > 6;
   const alive = nails.filter(n => n.state !== "morta").length;
 
@@ -108,6 +110,8 @@ function NailRailImpl({ nails, activeNail, onSelectNail, locked = false, equippe
   return (
     <nav aria-label="Unghie" className="sh-rail">
       <header><span className="k-label">Le tue unghie</span><span style={{ fontSize: 18 }}>{alive}/{nails.length}</span></header>
+      {wearMode && <WearMeter mode={wearMode} nails={nails} activeNail={activeNail}
+        tool={wearMode==="combat" ? equippedGrattatore : null} />}
       <div className={`sh-fingers${dense ? " is-dense" : ""}`}>
         {groups.map(g => (
           <div key={g.key + g.items[0]} role="group" aria-label={GROUP_LABEL[g.key] || g.key} style={{ display: "contents" }}>

@@ -12,10 +12,10 @@ import { getNailVisual } from "../utils/nail.js";
 //      soglia di percezione: 2px non si vedono, figurarsi contarli)
 // Qui restano DUE pattern, entrambi alimentati dagli stessi dati:
 //   · NailPipRow   — compatto (HUD, combattimento): una pip per unghia
-//   · NailTierBar + NailScratchBar — esteso (sidebar): tier e grattate leggibili
+//   · NailTierBar + WearMeter — esteso (sidebar): tier e grattate leggibili
 // Nessun elemento sotto i 5px sul lato corto.
 
-export const SCRATCH_THRESHOLD = 3;
+
 // Slot totali per impianto chirurgo (Plastica 3 dopo il ribilanciamento Beta 5)
 export const CHIRURGO_SLOT_MAX = Object.fromEntries(CHIRURGO_OSCURO_IMPLANTS.map(i => [i.id, i.uses]));
 
@@ -60,12 +60,9 @@ export function readNail(nail) {
   // Tier vivi (1..5); morta = 0
   const tierIdx = TIER_ORDER.indexOf(SPECIAL_TIER_MAP[n.state] || n.state);
   const aliveTiers = isDead ? 0 : tierIdx + 1;
-  const scratchCount = n.scratchCount || 0;
-  const scratchLeft = Math.max(0, SCRATCH_THRESHOLD - scratchCount);
-  // Riempimento della pip: slot per gli impianti chirurgo, grattate rimaste altrimenti
-  const fillPct = isDead ? 0
-    : isChirurgo ? (n.implantUses || 0) / chirurgoMax
-    : scratchLeft / SCRATCH_THRESHOLD;
+  // Fuori dal tavolo non esiste una soglia unica. Il livello indica lo stato,
+  // il contatore sul tavolo indica le grattate fino al prossimo cambio.
+  const fillPct = isDead ? 0 : isChirurgo ? n.implantUses / chirurgoMax : 1;
   // Colore dietro il riempimento = tier in cui precipiti al prossimo colpo
   const nextIdx = NAIL_ORDER.indexOf(n.state) - 1;
   const nextColor = (isDead || n.state === "marcia" || nextIdx < 0)
@@ -73,7 +70,7 @@ export function readNail(nail) {
   const shortLabel = isChirurgo ? n.implant.toUpperCase() : (SHORT_LABEL[n.state] || info.label.toUpperCase());
   return {
     info, visual, col, isDead, off, hasImplant, isChirurgo, chirurgoMax,
-    aliveTiers, scratchCount, scratchLeft, fillPct, nextColor,
+    aliveTiers, fillPct, nextColor,
     smalto: n.smalto || 0, cremaHP: n.cremaHP || 0,
     shortLabel, glyph: off?.glyph || null,
   };
@@ -84,7 +81,7 @@ export function nailTitle(nail) {
   const r = readNail(nail);
   const parts = [r.isChirurgo ? `Unghia finta (${nail.implant}), ancora ${nail.implantUses} ${nail.implantUses === 1 ? "biglietto" : "biglietti"}` : r.info.label];
   const shield = r.smalto + r.cremaHP;
-  if (!r.isDead && !r.isChirurgo) parts.push(r.scratchLeft === 1 ? "si rovina alla prossima casella" : `si rovina tra ${r.scratchLeft} caselle`);
+  if (!r.isDead && !r.isChirurgo && nail.scratchCount) parts.push("grattate accumulate: " + nail.scratchCount);
   if (shield > 0) parts.push(`ignora ${shield} ${shield === 1 ? "danno" : "danni"}`);
   return parts.join(", ");
 }
@@ -118,7 +115,7 @@ export function NailPip({ nail, active = false, size = "md", onClick = null }) {
         cursor: onClick ? "pointer" : "default",
         transition: "width 0.15s",
       }}>
-      {/* Riempimento — sale dal basso (grattate rimaste / slot impianto).
+      {/* Riempimento — stato o slot impianto.
           L'unghia nera è viva: mantiene il suo livello, ma in grigio chiaro
           perché il suo colore di stato (#222222) sparirebbe sul pieno scuro. */}
       {!r.isDead && (
@@ -187,34 +184,6 @@ export function NailTierBar({ nail, active = false, size = "md" }) {
       })}
       {Array(smaltoExtra).fill(0).map((_, si) => seg("s" + si, C.pink, C.pink + "aa"))}
       {Array(r.cremaHP).fill(0).map((_, ci) => seg("c" + ci, "#ffffff", "#aaaaaa"))}
-    </span>
-  );
-}
-
-// Barra grattate rimaste: 3 segmenti PIENI (prima erano 3 tacche da 2px di
-// altezza — invisibili) + conteggio testuale come ridondanza non grafica.
-export function NailScratchBar({ nail, active = false, size = "md", showCount = true }) {
-  const s = BAR_SIZES[size] || BAR_SIZES.md;
-  const r = readNail(nail);
-  if (r.isDead) return null;
-  return (
-    <span style={{ display: "flex", gap: `${s.gap}px`, alignItems: "center" }}>
-      {[0, 1, 2].map(t => {
-        const filled = t < r.scratchLeft;
-        return (
-          <span key={t} style={{
-            display: "inline-block", width: `${s.scratchW}px`, height: `${s.segH}px`,
-            background: filled ? r.col + "dd" : "#111",
-            border: `1px solid ${filled ? r.col + "88" : "#242430"}`,
-            flexShrink: 0,
-          }} />
-        );
-      })}
-      {showCount && (
-        <span style={{ color: C.dim, fontSize: "15px", marginLeft: "2px", opacity: 0.75 }}>
-          {r.scratchLeft}/3
-        </span>
-      )}
     </span>
   );
 }

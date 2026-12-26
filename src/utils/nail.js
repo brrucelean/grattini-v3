@@ -361,3 +361,17 @@ export function grattatoreCursor(itemId, fallback) {
   const url = itemId ? assetUrl(`cursor-item-${itemId}`) : null;
   return url ? `url("${url}") 28 28, pointer` : fallback;
 }
+
+// Un gesto effettivo. Anche l’anteprima usa questa funzione per distinguere
+// un cambiamento di stato dal consumo di smalto o crema.
+export function scratchNail(nail, threshold, countFoot = false) {
+  let next = {...nail, scratchCount:(nail.scratchCount || 0) + 1};
+  if (next.scratchCount >= threshold) {
+    next = {...degradeNailObj(next), scratchCount:0};
+  }
+  if (countFoot && next.state === "piede") {
+    next.piedeUses = (next.piedeUses || 0) + 1;
+    if (next.piedeUses >= 5) next = {...next, state:"graffiata", piedeUses:0};
+  }
+  return next;
+}

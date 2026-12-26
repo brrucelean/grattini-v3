@@ -1,6 +1,7 @@
 import { useMemo, useCallback } from "react";
 import { C } from "../data/theme.js";
-import { degradeNailObj } from "../utils/nail.js";
+import { FIXED_WEAR, ticketWear } from "../utils/wear.js";
+import { degradeNailObj, scratchNail } from "../utils/nail.js";
 import { hasRelic } from "../utils/hasRelic.js";
 import { spendGrattatoreUse, grattatoreAtLastUse, grattatoreGoneText, COMBAT_ONLY_EFFECTS } from "../utils/grattatore.js";
 import { fortuneModifier } from "../utils/tokens.js";
@@ -34,13 +35,7 @@ export function useNailHandlers({ player, updatePlayer, triggerNpcComment, scrat
         if (aliveIdxs.length === 0) return p;
         const targetIdx = aliveIdxs[Math.floor(Math.random() * aliveIdxs.length)];
         const newNails = [...nails];
-        let target = {...newNails[targetIdx]};
-        target.scratchCount += 1;
-        if (target.scratchCount >= 3) {
-          target = degradeNailObj(target);
-          target.scratchCount = 0;
-        }
-        newNails[targetIdx] = target;
+        newNails[targetIdx] = scratchNail(nails[targetIdx], FIXED_WEAR);
         let newActive = active;
         if (newNails[active].state === "morta") {
           const next = newNails.findIndex((n, i) => i !== active && n.state !== "morta");
@@ -49,27 +44,9 @@ export function useNailHandlers({ player, updatePlayer, triggerNpcComment, scrat
         return {...p, nails: newNails, activeNail: newActive};
       }
 
-      // Normal: each cell scratch adds 1 to active nail counter
-      // Threshold scala col tier della carta: tier 1-2 = 4, tier 3 = 3, tier 4 = 2
-      const cardTier = scratchingCard?.tier || 2;
-      const baseDegradeThresh = cardTier >= 4 ? 2 : cardTier >= 3 ? 3 : 4;
-      const degradeThresh = p.fastNailDegradeMeta ? Math.max(baseDegradeThresh - 1, 1) : baseDegradeThresh;
-      let nail = {...nails[active]};
-      nail.scratchCount += 1;
-      if (nail.scratchCount >= degradeThresh) {
-        nail = degradeNailObj(nail);
-        nail.scratchCount = 0;
-      }
+      const threshold = ticketWear(scratchingCard?.tier, p.fastNailDegradeMeta);
+      const nail = scratchNail(nails[active], threshold, true);
       nails[active] = nail;
-      // Piede: degrada dopo 5 grattate (non è eterno)
-      if (nail.state === "piede") {
-        nail.piedeUses = (nail.piedeUses || 0) + 1;
-        if (nail.piedeUses >= 5) {
-          nail = {...nail, state: "graffiata", piedeUses: 0};
-        }
-        nails[active] = nail;
-      }
-
       let newActive = active;
       if (nail.state === "morta") {
         const next = nails.findIndex((n, i) => i !== active && n.state !== "morta");
@@ -146,12 +123,7 @@ export function useNailHandlers({ player, updatePlayer, triggerNpcComment, scrat
       // ── Nessun grattatore: danno normale all'unghia attiva ──
       const nails = [...p.nails];
       const active = p.activeNail;
-      let nail = {...nails[active]};
-      nail.scratchCount += 1;
-      if (nail.scratchCount >= 3) {
-        nail = degradeNailObj(nail);
-        nail.scratchCount = 0;
-      }
+      const nail = scratchNail(nails[active], FIXED_WEAR);
       nails[active] = nail;
       let newActive = active;
       if (nail.state === "morta") {

@@ -83,7 +83,7 @@ function Match({boss,back}){
       <button className="try-back" onClick={back}>◀　Duelli</button>
       <RunBar player={player} hideInventoryButton/>
       <div style={{display:"flex",flex:1,minHeight:0}}>
-        <NailRail nails={player.nails} activeNail={player.activeNail} onSelectNail={i=>setPlayer(p=>({...p,activeNail:i}))}/>
+        <NailRail wearMode="combat" nails={player.nails} activeNail={player.activeNail} onSelectNail={i=>setPlayer(p=>({...p,activeNail:i}))}/>
         <div style={{flex:1,display:"flex",minWidth:0}}>
           {lost||won?<div className="bk" style={{display:"grid",placeContent:"center",textAlign:"center"}}>
             <h1>{won?"Conto saldato":"Non hai più unghie"}</h1>

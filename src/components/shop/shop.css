@@ -93,3 +93,8 @@
 .sd-loan img { mix-blend-mode:multiply; }
 .sd-loan > p { margin:22px 0; }
 @media (prefers-reduced-motion:reduce) { .sd-goods img { transition:none; transform:none; } }
+.sd-terms { display:grid; grid-template-columns:1fr 1fr; margin-top:18px; border:2px solid #63917d; color:#d5ead9; font-size:18px; }
+.sd-terms span { padding:9px 0; }
+.sd-terms span+span { border-left:2px dashed #63917d; }
+.sd-terms strong { display:block; font: bold 30px/1.1 ui-monospace,monospace; margin-top:5px; color:#93e5ad; }
+.sd-terms span+span strong { color:#ffb08a; }

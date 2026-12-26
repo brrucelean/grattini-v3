@@ -94,7 +94,7 @@ const PAGES = [
     voice: "Ne ho viste passare di mani, figliolo. Qui non contano i soldi che hai in tasca: contano le dita che ti restano.",
     rules: [
       "Hai 5 unghie. Se muoiono tutte, hai perso.",
-      "Grattando si rovinano: ogni 4 caselle, o meno sui biglietti cari.",
+      "Ogni casella consuma una tacca. Dopo 4, 3 o 2 tacche l’unghia peggiora.",
       "Se un'unghia muore passi alla prossima, e il biglietto continua.",
       "Un grattatore gratta al posto suo. Cerotti e locanda la curano.",
     ],
@@ -104,7 +104,7 @@ const PAGES = [
     voice: "Là fuori i soldi te li grattano via. Ladri, spacciatori, la gente del Broker: con loro si gratta, e si gratta meglio di loro.",
     rules: [
       "Porta a zero la vita del nemico prima di finire le unghie.",
-      "A ogni turno gratti 3 carte su 9.",
+      "Gratti 3 carte su 9. Ogni 3 carte con lo stesso dito, l’unghia peggiora.",
       "Vedi prima le sue mosse. Quando attacca, gratta una Parata.",
       "Ferma il cursore nel verde: colpisci più forte, o pari senza danni.",
     ],

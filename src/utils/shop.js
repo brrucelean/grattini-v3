@@ -9,6 +9,8 @@ import { priceMultiplier } from "./tokens.js";
 // articoli sembravano fuori portata, e con la cedola Monopolio il click su un
 // tier 3+ non faceva semplicemente nulla.
 
+export const BROKER_LOAN = { advance: 50, due: 80 };
+
 // Sconto totale: cedola "Sconto da Parente" + modificatore del bioma
 export const shopDiscount = (player, biome) =>
   (player.shopDiscountMeta || 0) + (BIOME_MODIFIERS[biome]?.shopDiscount || 0);

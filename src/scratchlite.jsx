@@ -19,7 +19,8 @@ import { RELIC_DEFS } from "./data/items.js";
 import { BIOMES, CEDOLE, BIOME_PALETTE, BOSS_MIN_MONEY } from "./data/biomes.js";
 import { AudioEngine } from "./audio.js";
 import { Haptics } from "./utils/haptics.js";
-import { degradeNailObj, healDamagedNails, nailCursor, grattatoreCursor } from "./utils/nail.js";
+import { FIXED_WEAR } from "./utils/wear.js";
+import { scratchNail, degradeNailObj, healDamagedNails, nailCursor, grattatoreCursor } from "./utils/nail.js";
 import { generateCard, generateIntroCards } from "./utils/card.js";
 import {
   generateMap,
@@ -1040,7 +1041,7 @@ export default function Grattini() {
       <div style={{flex:1, width:"100%", display:"flex", overflow:"hidden", minHeight:0}}>
 
       {inRun && (
-        <NailRail nails={player.nails} activeNail={player.activeNail} onSelectNail={handleSelectNail} locked={!!scratchingCard} equippedGrattatore={player.equippedGrattatore} />
+        <NailRail wearMode={screen === "combat" || screen === "cella" ? screen : null} nails={player.nails} activeNail={player.activeNail} onSelectNail={handleSelectNail} locked={!!scratchingCard} equippedGrattatore={player.equippedGrattatore} />
       )}
 
       {/* ── DESK — area di gioco centrale, scrollabile ── */}
@@ -1322,9 +1323,7 @@ export default function Grattini() {
             updatePlayer(p => {
               const nails = [...p.nails];
               const active = p.activeNail;
-              let nail = {...nails[active]};
-              nail.scratchCount = (nail.scratchCount || 0) + 1;
-              if (nail.scratchCount >= 3) { nail = degradeNailObj(nail); nail.scratchCount = 0; }
+              const nail = scratchNail(nails[active], FIXED_WEAR);
               nails[active] = nail;
               const newActive = nail.state === "morta"
                 ? nails.findIndex((n,i) => i !== active && n.state !== "morta")
@@ -1341,9 +1340,7 @@ export default function Grattini() {
             updatePlayer(p => {
               const nails = [...p.nails];
               const active = p.activeNail;
-              let nail = {...nails[active]};
-              nail.scratchCount = (nail.scratchCount || 0) + 1;
-              if (nail.scratchCount >= 3) { nail = degradeNailObj(nail); nail.scratchCount = 0; }
+              const nail = scratchNail(nails[active], FIXED_WEAR);
               nails[active] = nail;
               let newActive = active;
               if (nail.state === "morta") {

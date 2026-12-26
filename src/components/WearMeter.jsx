@@ -1,0 +1,78 @@
+import { useEffect, useRef, useState } from "react";
+import { NAIL_INFO } from "../data/nails.js";
+import { hasChirurgoImplant, scratchNail, getNailVisual } from "../utils/nail.js";
+import { combatOnlyScratchBlock } from "../utils/grattatore.js";
+import { FIXED_WEAR, remainingWear, ticketWear } from "../utils/wear.js";
+import { Asset } from "./Asset.jsx";
+import "./wear.css";
+
+const SPECIAL = {
+  labirinto: "Il teschio danneggia l’unghia.",
+  grattaCombina: "Le coppie non consumano l’unghia.",
+  mappaTesor0: "La bomba danneggia l’unghia.",
+};
+
+function forecast(nail, card, tool, mania, fast) {
+  if (nail.state === "morta") return {note:"Unghia morta"};
+  if (SPECIAL[card?.id]) return {note:SPECIAL[card.id]};
+  if (tool) return {note:card && combatOnlyScratchBlock(tool) ? "Posa l’attrezzo da duello." : "Grattatore in uso. Nessuna usura."};
+  if (card && mania) return {note:"Un dito a caso per casella. Ogni 3 grattate sullo stesso dito perdi uno stato."};
+  if (hasChirurgoImplant(nail)) return {note:card ? "Impianto · "+nail.implantUses+" "+(nail.implantUses===1?"biglietto":"biglietti") : "Impianto protetto"};
+  const limit = card ? ticketWear(card.tier, fast) : FIXED_WEAR;
+  const left = remainingWear(nail, limit, !!card);
+  let next = nail;
+  for (let i=0; i<left; i++) next = scratchNail(next, limit, !!card);
+  const target = next.state !== nail.state ? NAIL_INFO[next.state].label
+    : next.cremaHP < nail.cremaHP ? "Crema −1" : "Smalto −1";
+  return {limit, left, target};
+}
+
+// Mostra il cambio effettivo anche se il gioco è già passato al dito successivo.
+// Cambiare dito a mano non deve sembrare un danno.
+function useWearNotice(nails, activeNail) {
+  const previous = useRef({nails, activeNail});
+  const [notice,setNotice] = useState("");
+  useEffect(()=>{
+    const {nails:before,activeNail:i} = previous.current;
+    previous.current = {nails,activeNail};
+    if (before[i] && nails[i] && before[i].state !== nails[i].state)
+      setNotice(activeNail===i
+        ? NAIL_INFO[before[i].state].label+" → "+NAIL_INFO[nails[i].state].label
+        : "Dito "+(i+1)+" · "+NAIL_INFO[nails[i].state].label);
+    else if (activeNail!==i || before[i]?.scratchCount!==nails[i]?.scratchCount) setNotice("");
+  },[nails, activeNail]);
+  useEffect(()=>{
+    if (!notice) return;
+    const id=setTimeout(()=>setNotice(""),1250);
+    return ()=>clearTimeout(id);
+  },[notice]);
+  return notice;
+}
+
+export function WearMeter({nails, activeNail, card, tool, mania, fast, mode}) {
+  const nail=nails[activeNail];
+  const notice=useWearNotice(nails,activeNail);
+  if (!nail) return null;
+  const {limit,left,target,note}=forecast(nail,card,tool,mania,fast);
+  const info=NAIL_INFO[nail.state];
+  const unit=mode==="combat" ? ["carta","carte"] : ["grattata","grattate"];
+  const warning=left===1;
+  const heading = <small className={notice ? "wear-label wear-notice" : "wear-label"}>{notice || "USURA · DITO "+(activeNail+1)}</small>;
+  return <section className={"wear"+(card?"":" compact")+(warning?" last":"")} aria-label="Usura dell’unghia" role="status" aria-atomic="true">
+    {card && <div className="wear-finger">
+      <Asset id={nail.implant ? null : "nail-"+nail.state} emoji={getNailVisual(nail).emoji} size={46} pixel={false}/>
+      <div>{heading}<span style={{color:nail.state==="unghiaNera"?"#c5c6e4":info.color}}>{info.label}</span></div>
+    </div>}
+    {!card && heading}
+    {note ? <div className="wear-note">{note}</div> : <>
+      <div className="wear-count">
+        <span>{warning ? "Alla prossima "+unit[0] : "Tra "+left+" "+unit[1]}</span>
+        <span aria-hidden="true">{left}/{limit}</span>
+      </div>
+      <div className="wear-track" aria-hidden="true">
+        {Array.from({length:limit},(_,i)=><i key={i} className={i<left?"full":""}/>)}
+      </div>
+      <div className="wear-target">→ {target}</div>
+    </>}
+  </section>;
+}

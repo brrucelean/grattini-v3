@@ -3,7 +3,7 @@ import { CARD_TYPES } from "../data/cards.js";
 import { ITEM_DEFS, GRATTATORE_DEFS, makeGrattatore } from "../data/items.js";
 import { generateCard } from "../utils/card.js";
 import { roundMoney, fmtMoney } from "../utils/money.js";
-import { shopPriceMult, monopolioMult, cardPrice, itemPrice } from "../utils/shop.js";
+import { BROKER_LOAN, shopPriceMult, monopolioMult, cardPrice, itemPrice } from "../utils/shop.js";
 import { hasRelic } from "../utils/hasRelic.js";
 import { AudioEngine } from "../audio.js";
 
@@ -45,8 +45,8 @@ export function useShopHandlers({ player, gameStats, updatePlayer, addLog, setGa
   const handleBuyItem = (itemId) => {
     // Prestito del Broker — speciale
     if (itemId === "__brokerLoan__") {
-      updatePlayer(p => ({...p, money: p.money + 50, brokerLoan: 80}));
-      addLog("Il Broker ti presta €50. Al boss ne vuole 80.", C.gold);
+      updatePlayer(p => ({...p, money: roundMoney(p.money + BROKER_LOAN.advance), brokerLoan: BROKER_LOAN.due}));
+      addLog(`Prestito di ${BROKER_LOAN.advance} €. Al prossimo boss restituisci ${BROKER_LOAN.due} €.`, C.gold);
       return;
     }
     const item = ITEM_DEFS[itemId];

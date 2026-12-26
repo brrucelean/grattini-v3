@@ -118,7 +118,7 @@ export function ShopDesk({
             <SlotMachine {...slot} open={()=>setService("slot")}/>
             {(broker.offer || broker.debt > 0) && <button type="button" className="sd-service" aria-haspopup="dialog" onClick={()=>setService("broker")}>
               <Asset id="spr-boss" size={38} />Il Broker
-              {broker.debt > 0 && <span className="sd-debt">−€{broker.debt}</span>}
+              {broker.debt > 0 && <span className="sd-debt">−{broker.debt} €</span>}
             </button>}
             <Pocket pocket={player.scratchCards} onScratch={onScratch} onScratchCard={onScratchCard} />
           </footer>

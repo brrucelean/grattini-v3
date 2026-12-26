@@ -46,7 +46,7 @@ export function IntroDesk({ messages, cards, prizes, onScratch, onRefuse, onPock
             </div>
             <footer className="tc-foot">
               <p>{best > 0 ? "Finisci i tre biglietti per scegliere un premio. Se esci ora, lasci tutto a Carmelo."
-                : "Grattare consuma le unghie. Con un’unghia marcia incassi solo il 25%."}</p>
+                : "Ogni casella consuma una tacca. Finite le tacche, l’unghia peggiora."}</p>
               <KBtn kind="dark" size="small" onClick={onRefuse}>{best > 0 ? "Esci senza premio" : "No grazie, tengo le unghie"}</KBtn>
             </footer>
           </>

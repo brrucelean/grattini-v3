@@ -8,6 +8,10 @@ import { GRATTATORE_DEFS } from "../../data/items.js";
 // Ogni voce: key, tip, color, iconId, emoji, label, danger, active, openInventory.
 export function getStatusChips(player) {
   const out = [];
+  if (player.brokerLoan) out.push({
+    key: "brokerLoan", tip: `Il Broker riscuote ${player.brokerLoan} € quando entri nel prossimo duello con un boss.`,
+    color: C.orange, iconId: "spr-boss", label: `Debito ${player.brokerLoan} €`, danger: true,
+  });
   if (player.grattaMania) out.push({
     key: "grattamania", tip: "GrattaMania: premi doppi, ma ogni casella consuma un'unghia a caso.",
     color: C.red, iconId: "hud-grattamania", emoji: "⚡", label: "MANIA", danger: true,

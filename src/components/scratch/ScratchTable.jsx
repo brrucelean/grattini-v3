@@ -4,6 +4,7 @@ import { SETTE_PRIZES, ticketGuide } from "../../data/cards.js";
 import { fmtMoney } from "../../utils/money.js";
 import { Asset } from "../Asset.jsx";
 import { Tooltip } from "../Tooltip.jsx";
+import { WearMeter } from "../WearMeter.jsx";
 import { readNail } from "../NailMeter.jsx";
 import { ReceiptPaper } from "../shell/LogColumn.jsx";
 import { VolumeControl } from "../shell/VolumeControl.jsx";
@@ -14,35 +15,6 @@ import "./table.css";
 // Panno verde: a sinistra le regole del biglietto e l'unghia in uso, al
 // centro il gioco, a destra avvisi, grattatori e scontrino.
 // Nessuno stato nuovo: player e log arrivano da scratchlite.
-
-// Quante caselle regge ancora l'unghia prima di peggiorare.
-function NailInUse({ player, card }) {
-  const nail = player.nails[player.activeNail];
-  if (!nail) return null;
-  const m = readNail(nail);
-  const tool = player.equippedGrattatore;
-  const threshold = card.tier >= 4 ? 2 : card.tier >= 3 ? 3 : 4;
-  const left = Math.max(1, threshold - Number(!!player.fastNailDegradeMeta) - (nail.scratchCount || 0));
-  const say = card.id==="labirinto" ? "Peggiora se trovi un teschio."
-    : card.id==="grattaCombina" ? "Le coppie non consumano l’unghia."
-    : card.id==="mappaTesor0" ? "Peggiora se trovi una bomba."
-    : tool ? `Usi ${tool.name}: l'unghia non si consuma.`
-    : player.grattaMania ? "Ogni casella logora un dito a caso."
-    : m.isDead ? "È morta: non gratta."
-    : nail.implant ? `Impianto: ${nail.implantUses ?? 0} usi rimasti.`
-    : `Peggiora tra ${left} ${left === 1 ? "casella" : "caselle"}.`;
-  return (
-    <section className="k-plate" aria-label="Unghia in uso" style={{ display: "grid", gridTemplateColumns: "58px minmax(0,1fr)", gap: 14, alignItems: "center", padding: "12px 14px" }}>
-      <span style={{ width: 58, height: 58, display: "grid", placeItems: "center", background: "#161d38", boxShadow: `inset 0 0 0 3px ${m.col}` }}>
-        <Asset id={nail.implant ? null : `nail-${nail.state}`} emoji={m.visual?.emoji || "🖐"} size={46} pixel={false} />
-      </span>
-      <span>
-        <span style={{ display: "block", fontSize: 20, lineHeight: 1.1, color: m.col }}>{m.info.label}</span>
-        <span style={{ display: "block", fontSize: 17, lineHeight: 1.18, marginTop: 3 }}>{say}</span>
-      </span>
-    </section>
-  );
-}
 
 function RuleRailImpl({ card, player }) {
   const guide = ticketGuide(card);
@@ -62,7 +34,7 @@ function RuleRailImpl({ card, player }) {
           </div>
         )}
       </section>
-      <NailInUse player={player} card={card} />
+      <WearMeter nails={player.nails} activeNail={player.activeNail} card={card} tool={player.equippedGrattatore} mania={player.grattaMania} fast={player.fastNailDegradeMeta} />
     </aside>
   );
 }
