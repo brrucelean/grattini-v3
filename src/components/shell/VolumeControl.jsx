@@ -28,9 +28,14 @@ export function VolumeControl({ compact = false }) {
         <button type="button" onClick={() => setVolume(muted ? 0.7 : 0)}
           aria-label={muted ? "Riattiva audio" : "Disattiva audio"}
           style={{ background: "none", border: "none", padding: 0, color: "inherit", fontSize: 18, lineHeight: 1, cursor: "pointer" }}>
-          {muted ? "🔇" : volume < 0.4 ? "🔈" : "🔊"}
+          <svg viewBox="0 0 24 20" aria-hidden="true" width="23" height="20" shapeRendering="crispEdges">
+            <path fill="currentColor" d="M1 7h5l7-6v18l-7-6H1Z"/>
+            <g stroke={muted?"#ff8b67":"#ffce42"} fill="none" strokeWidth="2">
+              {muted?<path d="m16 7 6 6m-6 0 6-6"/>:<><path d="m16 6 2 2v4l-2 2"/>{volume>=.4&&<path d="m19 3 3 3v8l-3 3"/>}</>}
+            </g>
+          </svg>
         </button>
-        <input type="range" min="0" max="1" step="0.05" value={volume} aria-label="Volume"
+        <input className="sh-volume" type="range" min="0" max="1" step="0.05" value={volume} aria-label="Volume"
           onChange={(event) => setVolume(parseFloat(event.target.value))}
           style={{ width: compact ? 60 : 76, height: 6, accentColor: "#ffcf38", cursor: "pointer" }} />
       </span>

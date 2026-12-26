@@ -1,3 +1,4 @@
+import { Asset } from "../Asset.jsx";
 import {useEffect,useRef,useState} from "react";
 import {AudioEngine} from "../../audio.js";
 import {bite,dragonTeeth,mintNotes,offerings} from "../../utils/nightGames.js";
@@ -172,7 +173,7 @@ export function NightGame({card,dragon,closed,tool,relics,wear,block,blocked,amb
           {!t.scratched?<ScratchCell cell={t} idx={i} onScratch={reveal} blocked={blocked} onBlockedAttempt={block}
             underprint={t.isItem?null:dragon?<Tooth tile={t}/>:<span className="imprint97">€{t.amount.toLocaleString("it-IT")}</span>}
             finished={closed} ambidestri={ambidestri} toolId={tool?.id} fill printSkin/>:
-            t.isItem?<span>{t.symbol}</span>:dragon?<Tooth tile={t}/>:
+            t.isItem?<Asset id={`item-${t.itemId}`} emoji={t.symbol} alt={t.symbol} size="60%"/>:dragon?<Tooth tile={t}/>:
               <Note cell={t} chosen={selected===i} closed={closed} remaining={remaining} onPick={()=>select(i)} onCheck={()=>verify(i)}/>}
         </div>)}</div>
         <div className="ticker97" aria-live="polite">{dragon && pot.heat===2 ? <><span>BOCCA CHIUSA · BOTTINO PERSO</span><b>€0</b></> : dragon?<><span key={line} className="k-pop">{line||"Gratta un dente"}</span><b>€{pot.gold}{pot.ruby?" × 2":""}</b></>:

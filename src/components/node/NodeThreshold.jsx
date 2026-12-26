@@ -1,3 +1,4 @@
+import "./threshold.css";
 import { NODE_ICONS, NODE_TOOLTIPS } from "../../data/map.js";
 import { BOSS_SPRITE } from "../../data/biomes.js";
 import { ITEM_DEFS } from "../../data/items.js";
@@ -30,7 +31,7 @@ const FAMILY_TAG = {
 
 function Section({ title, right, children }) {
   return (
-    <section className="k-plate" style={{ display: "flex", flexDirection: "column", gap: 13, minHeight: 0 }}>
+    <section className="prep-bin">
       <div className="k-spread"><span className="k-label">{title}</span>{right && <span className="k-note">{right}</span>}</div>
       {children}
     </section>
@@ -53,23 +54,23 @@ export function NodeThreshold({ node, player, preScratchCount, onPreScratch, onE
   const items = player.items || [];
 
   return (
-    <KScreen width={1010}>
-      <article aria-label={`Prossima tappa: ${name}`} className="k-paper k-talk k-drop" style={{ gridTemplateColumns: "auto minmax(0,1fr) auto" }}>
-        {isBoss && name==="Il Broker" ?
-          <div aria-hidden style={{width:154,height:156,backgroundColor:"#18262a",overflow:"hidden",boxShadow:"3px 4px #76201b"}}>
-            <img src={broker} alt="" style={{width:300,marginLeft:-73,marginTop:-12,imageRendering:"pixelated"}}/>
-          </div> : <StagePortrait spriteId={spriteId} accent={tone} icon={icon} />}
+    <KScreen className="prep97" width={1136}>
+      <article aria-label={`Prossima tappa: ${name}`} className="prep-scene k-drop" style={{"--family":tone}}>
+        <div className="prep-wing">{isBoss && name==="Il Broker" ?
+          <div aria-hidden className="prep-broker">
+            <img src={broker} alt="" />
+          </div> : <StagePortrait spriteId={spriteId} accent={tone} icon={icon} size={180} />}</div>
         <div style={{ minWidth: 0 }}>
-          <div className="k-row" style={{ marginBottom: 10 }}>
+          <div className="k-row" style={{ marginBottom: 7 }}>
             <span className="k-stamp" style={{ "--tone": tone }}>{tagLabel}</span>
-            {node.elite && node.type !== "tabaccaio" && <span className="k-stamp" style={{ "--tone": "#a8530c" }}>★ Élite: bottino doppio, nemico più duro</span>}
+            {node.elite && node.type !== "tabaccaio" && <span className="k-stamp" style={{ "--tone": "#a8530c" }}>Élite · Bottino doppio</span>}
           </div>
           <h2>{name}</h2>
-          <p className="k-line" style={{ marginTop: 10, fontSize: 21 }}>{desc}</p>
+          <p className="prep-line">{desc}</p>
           {bossGate && (
-            <p className="k-line" style={{ marginTop: 12, paddingTop: 12, borderTop: "2px dashed #98865f", fontSize: 19, color: bossGate.canEnter ? "#12634e" : "#b32917" }}>
-              Per entrare devi avere almeno €{bossGate.minMoney}. Ne hai {fmtMoney(player.money)}.{" "}
-              {bossGate.canEnter ? "Li mostri e basta: non li paghi." : "Se entri adesso torni all'inizio della mappa."}
+            <p className="prep-gate" style={{color:bossGate.canEnter?"#99e0bc":"#ff9872"}}>
+              Ingresso €{bossGate.minMoney} · Hai €{fmtMoney(player.money)}. {" "}
+              {bossGate.canEnter ? "Devi solo mostrarli." : "Se entri adesso torni all'inizio della mappa."}
             </p>
           )}
         </div>
@@ -77,8 +78,8 @@ export function NodeThreshold({ node, player, preScratchCount, onPreScratch, onE
       </article>
 
       <KRuling>Prima di entrare</KRuling>
-      <div style={{ display: "grid", gridTemplateColumns: "1.15fr 1fr 1fr", gap: 18, alignItems: "start" }}>
-        <Section title="Biglietti in tasca" right={cards.length ? `ne gratti ancora ${left}` : null}>
+      <div className="prep-stock">
+        <Section title="Biglietti" right={cards.length ? `Ancora ${left} / 3` : null}>
           {cards.length === 0 ? <Empty>Non ne hai. Si comprano dal tabaccaio.</Empty> : (
             <>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0,1fr))", gap: 12 }}>
@@ -93,7 +94,7 @@ export function NodeThreshold({ node, player, preScratchCount, onPreScratch, onE
             </>
           )}
         </Section>
-        <Section title="Grattatori"><ToolTray player={player} onEquipGrattatore={onEquipGrattatore} bare /></Section>
+        <Section title="Grattatori" right={player.grattatori.length}><ToolTray player={player} onEquipGrattatore={onEquipGrattatore} bare /></Section>
         <Section title="Oggetti" right={`${items.length}/${maxItems}`}>
           {items.length === 0 ? <Empty>Non ne hai. Si trovano dal tabaccaio e negli zaini.</Empty> : (
             <div className="st-tools">
@@ -102,7 +103,7 @@ export function NodeThreshold({ node, player, preScratchCount, onPreScratch, onE
                 if (!it) return null;
                 return (
                   <Tooltip key={id} text={`${it.name}\n${it.desc}\nClicca per usarlo.`}>
-                    <button type="button" className="st-tool k-tilt k-foil" data-tilt="" onClick={() => onUseItem(indices[indices.length - 1])}>
+                    <button type="button" className="st-tool k-tilt k-foil" data-tilt="" data-audio="item" onClick={() => onUseItem(indices[indices.length - 1])}>
                       <Asset id={`item-${id}`} emoji={it.emoji} size={40} /><span className="nm">{it.name}</span>
                       <span className="us">{count > 1 ? `ne hai ${count}` : "usa"}</span>
                     </button>

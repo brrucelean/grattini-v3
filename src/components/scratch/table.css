@@ -1,8 +1,8 @@
 /* ═══ IL TAVOLO — grattata, minigiochi e duello ═══ */
 .st-table { flex: 1; min-height: 0; display: flex; gap: 18px; padding: 16px 18px 14px; color: var(--k-cream); font: 16px/1.3 'Tiny5', monospace;
   position: relative; isolation: isolate; overflow: hidden; background: var(--k-felt); box-shadow: inset 0 0 0 4px #0a2628, inset 0 0 0 6px var(--k-line); }
-.st-table::before { content: ""; position: absolute; z-index: -1; left: 50%; top: 46%; width: 2000px; height: 2000px; margin: -1000px 0 0 -1000px;
-  background: repeating-conic-gradient(from var(--spin), #1b524873 0 8deg, transparent 8deg 18deg); animation: kSpin 8s steps(48) infinite; }
+.st-table::before { content: ""; position: absolute; z-index: -1; inset: 0;
+  background: repeating-conic-gradient(from var(--spin) at 50% 46%, #1b524873 0 8deg, transparent 8deg 18deg); animation: kSpin 8s steps(48) infinite; }
 .st-rail { width: 256px; flex-shrink: 0; min-height: 0; display: flex; flex-direction: column; gap: 16px; }
 .st-center { flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 
@@ -82,12 +82,20 @@
 
 /* ── Grattatori ── */
 .st-tools { display: grid; grid-template-columns: repeat(auto-fill, minmax(94px, 1fr)); gap: 12px 10px; }
-.st-tool { display: flex; flex-direction: column; align-items: center; gap: 5px; width: 100%; padding: 9px 4px 8px; border: 0; cursor: pointer; font: 16px/1.02 'Tiny5', monospace; text-align: center;
-  color: var(--k-ink); background: var(--k-paper); box-shadow: 0 3px 0 #b69d68, 3px 7px 0 var(--k-shade); }
+.st-tool {
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  position:relative;cursor:pointer;width:100%;height:100%;padding:9px 5px;
+  font:16px/1.04 Tiny5,monospace;text-align:center;border:0;
+  background:#0b292c;color:var(--k-cream);
+  box-shadow:inset 0 0 0 2px #38645f,inset 0 5px #061e22,0 3px #081e21;
+}
+.st-tool img{filter:drop-shadow(2px 3px 0 #03191b99)}
+.st-tool:is(:hover,:focus-visible){background:#1b5148;box-shadow:inset 0 0 0 2px #87b4a1,0 3px #07191d}
+.st-tool:focus-visible{outline:2px solid var(--k-cream);outline-offset:1px}
 .st-tool .nm { min-height: 2.04em; display: grid; place-items: center; }
-.st-tool .us { font-size: 15px; color: #5a5340; }
-.st-tool[aria-pressed=true] { background: var(--k-yellow); box-shadow: 0 3px 0 #a85b1f, 0 0 0 3px var(--k-red), 3px 9px 0 2px var(--k-shade); }
-.st-tool[aria-pressed=true] .us { color: #8c1f14; }
+.st-tool .us {font-size:15px;color:var(--k-mint)}
+.st-tool[aria-pressed=true] {background:#205847;box-shadow:inset 0 0 0 3px var(--k-yellow),0 4px #062023}
+.st-tool[aria-pressed=true] .us {color:var(--k-yellow);letter-spacing:1px}
 
 @media (prefers-reduced-motion: reduce) {
   .st-table::before, .st-ticket, .st-reel-sym, .st-result, .st-result::after { animation: none !important; }

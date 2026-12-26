@@ -1,3 +1,4 @@
+import { PrintMark } from "../PrintMark.jsx";
 import { useEffect, useRef, useState } from "react";
 import { nextStep } from "../../utils/ticketPlay.js";
 import { COMBAT_ONLY_EFFECTS } from "../../utils/grattatore.js";
@@ -91,10 +92,10 @@ export function CoverCell({ revealed, onClick, children, mark = null, disabled =
 }
 
 // Freccia pixel del Labirinto: il font Tiny5 non ha ↓ ↑ (uscivano come ✚),
-// quindi è disegnata a mano e ruotata. Emoji e simboli (💀 🏆) passano così.
+// quindi è disegnata a mano e ruotata. Le altre caselle usano le matrici dei biglietti.
 const ARROW_ROT = { "→": 0, "↓": 90, "←": 180, "↑": 270 };
 export function MazeGlyph({ ch, color }) {
-  if (!(ch in ARROW_ROT)) return ch;
+  if (!(ch in ARROW_ROT)) return <PrintMark symbol={ch}/>;
   return (
     <svg viewBox="0 0 8 8" shapeRendering="crispEdges" aria-hidden
       style={{ width: "13cqh", height: "13cqh", transform: `rotate(${ARROW_ROT[ch]}deg)` }}>

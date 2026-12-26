@@ -203,7 +203,7 @@ export const TICKET_GUIDE = {
   },
   miliardario: {
     tagline: "Il caveau è aperto. Per ora.",
-    how: "Ogni casella aggiunge soldi. Incassa quando vuoi, prima di trovare uno dei 5 STOP 🛑.",
+    how: "Ogni casella aggiunge soldi. Incassa quando vuoi, prima di trovare uno dei 5 STOP.",
     risk: "STOP: perdi tutto. Se abbandoni, paghi altri €10.",
   },
   tredici: {
@@ -223,7 +223,7 @@ export const TICKET_GUIDE = {
   labirinto: {
     tagline: "Una giungla di frecce e trappole.",
     how: "Passo €8, uscita +€70. SALTA evita una casella una sola volta. Dopo un passo puoi sbirciare con un uso del grattatore.",
-    risk: "Con 💀 perdi tutto e l'unghia scende di 1 stato.",
+    risk: "Con il teschio perdi tutto e l'unghia scende di 1 stato.",
   },
   grattaCombina: {
     tagline: "Due griglie, un colpo di fortuna.",
@@ -231,8 +231,8 @@ export const TICKET_GUIDE = {
   },
   mappaTesor0: {
     tagline: "Due diamanti sepolti. E qualche bomba.",
-    how: "Trova i 2 💎: €40 l'uno, €185 se li trovi entrambi. Il numero dice quanti passi mancano al più vicino.",
-    risk: "Con 💣 perdi tutto e l'unghia scende di 1 stato.",
+    how: "Trova i 2 diamanti. €40 l'uno, €185 se li trovi entrambi. Il numero dice quanti passi mancano al più vicino.",
+    risk: "Con una bomba perdi tutto e l'unghia scende di 1 stato.",
   },
   doppioOnulla: {
     tagline: "Tutto o niente, in una sola grattata.",

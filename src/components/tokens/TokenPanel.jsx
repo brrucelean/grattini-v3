@@ -32,11 +32,11 @@ export function TokenPanel({ tokens, onEquip, onDiscard, onClose, powers = null,
       <div className="k-body" style={{ display: "flex", flexDirection: "column", gap: 14, fontSize: 17, lineHeight: 1.25 }}>
         <TokenCard id={tokens.equipped} />
         {powers?.telefono && (
-          <div className="k-spread"><span>📞 Chiamate rimaste: {powers.telefono.left}</span>
+          <div className="k-spread"><span>Chiamate rimaste · {powers.telefono.left}</span>
             <KBtn size="small" disabled={!swappable || powers.telefono.left <= 0} onClick={powers.telefono.onUse}>Chiama, €1</KBtn></div>
         )}
         {powers?.dado && (
-          <div className="k-spread"><span>🎲 Lanci rimasti: {powers.dado.left}{powers.dado.left > 0 && !powers.dado.targets.length ? ". Da qui non ci sono strade." : ""}</span>
+          <div className="k-spread"><span>Lanci rimasti · {powers.dado.left}{powers.dado.left > 0 && !powers.dado.targets.length ? ". Da qui non ci sono strade." : ""}</span>
             <KBtn size="small" disabled={!swappable || powers.dado.left <= 0 || !powers.dado.targets.length} onClick={onDado}>{dadoPicking ? "Annulla" : "Lancia"}</KBtn></div>
         )}
         {tokens.pouch.length > 1 && <div className="k-row" style={{ justifyContent: "flex-end" }}>{discardBtn(tokens.equipped)}</div>}

@@ -22,7 +22,7 @@
 /* Raggi stampati che girano piano sotto il panno, come sulla copertina. */
 .k-rays::before {
   content: ""; position: absolute; z-index: -1; pointer-events: none;
-  left: 50%; top: 50%; width: 2000px; height: 2000px; margin: -1000px 0 0 -1000px;
+  inset: 0;
   background: repeating-conic-gradient(from var(--spin), #1b524873 0 8deg, transparent 8deg 18deg);
   animation: kSpin 8s steps(48) infinite;
 }
@@ -206,3 +206,33 @@
 /* ── Contratti del Broker ── */
 .k-contract { border: 0; cursor: pointer; width: 100%; font: 18px/1.25 'Tiny5', monospace; display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 24px 20px 26px; text-align: center; }
 .k-contract b { display: block; font-weight: 400; font-size: 15px; letter-spacing: 1.6px; margin-bottom: 2px; }
+
+.k-contract-head {
+  width:100%; display:flex; align-items:center; justify-content:space-between; color:#85281a;
+  font:15px Tiny5,monospace; letter-spacing:1px; border-block:3px double #956f42; padding:4px;
+}
+.k-contract-head img { margin-right:20px; }
+.k-album.k-trophies { grid-template-columns: repeat(4, minmax(0,1fr)); gap:12px; }
+.k-trophies .k-figurine {
+  display:grid; grid-template-columns:60px 1fr; grid-template-rows:auto auto 1fr auto;
+  align-items:start; gap:4px 11px; text-align:left; min-height:114px; padding:12px;
+}
+.k-trophies .k-figurine .k-pic {
+  grid-area:1/1/5/2; align-self:center; width:60px; height:60px; border-radius:50%;
+  background:#f6cb59; box-shadow:inset 0 0 0 2px #4e391d,inset 0 0 0 5px #f6cb59,inset 0 0 0 7px #b47721,0 3px #8f4e1b; font-size:35px;
+}
+.k-trophies .k-serial { font-size:13px; letter-spacing:1px; color:#87411c; }
+.k-trophies .is-off .k-serial { color:#82b5a5; }
+.k-album .k-figurine.is-off { color:#e4e6cc; }
+.k-album .k-figurine.is-off p { color:#afcbbf; }
+.k-trophies .k-figurine.is-off .k-pic {
+  background:#326056; color:#bcd3c4; box-shadow:inset 0 0 0 2px #54867a,inset 0 0 0 5px #173a35,0 3px #061918;
+  filter:none;
+}
+.k-trophies .is-off .k-pic > * { filter:grayscale(1) sepia(.24); opacity:.72; }
+.k-relics .k-figurine.is-off .k-pic { filter:none; color:#7da597; height:70px; border:2px dashed #41645b; box-shadow:none; }
+@media (max-height:800px) {
+  .k-album.k-trophies { gap:8px; }
+  .k-trophies .k-figurine { min-height:98px; padding:8px; gap:2px 8px; }
+  .k-trophies .k-figurine p { line-height:1.12; }
+}

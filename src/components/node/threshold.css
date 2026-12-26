@@ -1,0 +1,34 @@
+.prep97.k-felt{container-type:size;padding:18px 22px 22px}
+.prep97 .k-column{gap:15px}
+.prep-scene{
+  position:relative;isolation:isolate;display:grid;grid-template-columns:24% 1fr auto;
+  align-items:center;gap:20px;padding:14px 26px 18px 0;
+  min-height:clamp(155px,32cqh,204px);color:var(--k-cream);
+  background:linear-gradient(90deg,transparent 0%,#100e17bb 44%,#0a1116 90%),radial-gradient(ellipse at 22% 64%,var(--family),#181222 78%);
+  box-shadow:inset 0 -4px #a68347,inset 0 -8px #2c201b,0 5px #0e0e13;
+}
+.prep-wing{position:absolute;inset:0 auto 8px 0;width:31%;overflow:hidden;z-index:-1;mask-image:linear-gradient(90deg,black 68%,transparent);background:repeating-linear-gradient(0deg,#06071842 0 3px,#06071816 3px 13px)}
+.prep-wing>span,.prep-wing>div{position:absolute!important;bottom:0;left:40%;translate:-50% 0}
+.prep-wing .cast-actor,.prep-broker{height:104%!important;aspect-ratio:1;width:auto!important}
+.prep-broker img{width:181%;margin-left:-40%;margin-top:-11%;image-rendering:pixelated}
+.prep-wing .k-portrait{height:88%!important;aspect-ratio:1;width:auto!important}
+.prep-scene>div:nth-child(2){grid-column:2}
+.prep-scene h2{margin:0;font:34px/1 Tiny5;color:#ffdd91}
+.prep-line,.prep-gate{font:20px/1.18 Tiny5;margin:6px 0 0;text-wrap:pretty}
+.prep-gate{font-size:17px}
+.prep-stock{display:grid;grid-template-columns:1fr 1.15fr 1.15fr;gap:15px;align-items:stretch}
+.prep-bin{display:flex;flex-direction:column;min-width:0;gap:12px;padding:14px;background:#0b2528;box-shadow:inset 0 0 0 2px #345d55,3px 5px #062022}
+.prep-bin>.k-spread{border-bottom:2px dashed var(--k-line);padding-bottom:8px;gap:5px}
+.prep-bin .st-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;max-height:clamp(220px,43cqh,347px);overflow-y:auto;scrollbar-width:thin;padding:2px 2px 6px}
+.prep-bin .st-tool{padding:7px 2px;gap:3px;font-size:15px;min-height:98px}
+.prep-bin .st-tool .nm{overflow-wrap:anywhere;line-height:1}
+.prep-bin .k-btn{margin-top:auto;white-space:normal;font-size:17px;padding-inline:5px}
+@container(max-height:590px){
+ .prep97 .k-column{gap:11px}
+ .prep-scene{min-height:136px;padding-block:11px 15px}
+ .prep-scene h2{font-size:29px}
+ .prep-line{font-size:18px}
+ .prep-bin{padding:11px;gap:8px}
+ .prep-bin .st-tool{min-height:88px;padding:5px 2px}
+ .prep-bin .st-tool img{height:34px!important;width:34px!important}
+}

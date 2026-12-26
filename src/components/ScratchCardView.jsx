@@ -1,3 +1,5 @@
+import { Asset } from "./Asset.jsx";
+import { PrintMark } from "./PrintMark.jsx";
 import { SteadyHand } from "./scratch/SteadyHand.jsx";
 import { NightGame, Pact } from "./scratch/NightGames.jsx";
 import { catMiss } from "../utils/nightGames.js";
@@ -628,7 +630,9 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
           <button key={idx} type="button" className={`st-reel${cell.scratched ? " is-still" : ""}${match ? " is-win" : ""}`}
             disabled={cell.scratched || locked} onClick={() => doScratch(idx)}
             aria-label={cell.scratched ? `Rullo ${idx + 1}: ${cell.symbol}` : `Ferma il rullo ${idx + 1}`}>
-            <span className="st-reel-sym">{cell.scratched ? cell.symbol : (reelSpinSyms[idx] || "?")}</span>
+            <span className="st-reel-sym">{cell.scratched && cell.isItem
+              ? <Asset id={`item-${cell.itemId}`} emoji={cell.symbol} size="1em"/>
+              : <PrintMark symbol={cell.scratched ? cell.symbol : (reelSpinSyms[idx] || "?")}/>}</span>
             <span className="st-reel-key">{cell.scratched ? (match ? "UGUALE" : "FERMO") : "FERMA"}</span>
           </button>
         );
@@ -762,7 +766,7 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
           <div className="k-row" style={{ gap: 8, marginTop: 6 }}>
             {extraTiles.map((id, i) => {
               const def = ITEM_DEFS[id];
-              return <KBtn key={i} size="small" onClick={() => onExtraTileUsed?.(id, i)}>{def?.emoji || "?"} {def?.name || id}</KBtn>;
+              return <KBtn key={i} size="small" onClick={() => onExtraTileUsed?.(id, i)}><Asset id={`item-${id}`} size="1.25em" emoji={def?.emoji}/> {def?.name || id}</KBtn>;
             })}
           </div>
         </div>

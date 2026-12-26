@@ -1,3 +1,5 @@
+import { Asset } from "./Asset.jsx";
+import { PrintMark } from "./PrintMark.jsx";
 import { CatEyes, CatPrint } from "./scratch/BlackCat.jsx";
 import { precisionStroke } from "../utils/ticketPlay.js";
 import { fitFoil, paintFoil } from "./scratch/foil.js";
@@ -14,8 +16,8 @@ import { Haptics } from "../utils/haptics.js";
 // verde e un box-shadow pulsante. Qui il premio si festeggia dove nasce.
 // Emoji + CSS come i coriandoli della victory screen: nessuna libreria, nessun
 // canvas in più (il ParticleSystem globale resta la polvere della grattata).
-const CELL_CONFETTI = ["🎉","✨","🎊","⭐","💫","🌟"];
-const JACKPOT_CONFETTI = ["💰","👑","💎","🏆","✨","🌟","🎊","💫"];
+const CELL_CONFETTI = ["★","✦","✧","⭐","💫","⭑"];
+const JACKPOT_CONFETTI = ["💰","🪙","💎","🏆","✦","★","⭑","💫"];
 function cellBurstPieces(tier, seed) {
   const rng = (s) => { const x = Math.sin(s * 9301 + 49297) * 233280; return x - Math.floor(x); };
   // Più alto è il tier del biglietto, più grossa è la festa (jackpot = 14 pezzi)
@@ -303,8 +305,11 @@ export function ScratchCell({ underprint=null, catPrint=false, eyes=null, gift=f
           lineHeight: 1,
           textShadow: printSkin ? "none" : isWinSymbol ? `0 0 8px ${C.green}` : isJolly ? `0 0 8px #ffd700` : isItem ? `0 0 8px #00cccc` : "none",
         }}>
-          {catPrint ? <span aria-hidden={!cell.scratched} style={{display:"contents"}}><CatPrint cell={cell}/></span>
-            : <span aria-hidden={!cell.scratched}>{cell.symbol}</span>}
+          {catPrint && !isItem ? <span aria-hidden={!cell.scratched} style={{display:"contents"}}><CatPrint cell={cell}/></span>
+            : <span aria-hidden={!cell.scratched} style={{display:"contents"}}>
+                {isItem ? <Asset id={`item-${cell.itemId}`} size="1em" emoji={cell.symbol} alt={cell.symbol}/>
+                  : <PrintMark symbol={cell.symbol} size="min(76cqh, 72cqw)"/>}
+              </span>}
         </div>
       )}
       {underprint && !cell.scratched && <div aria-hidden="true" style={{position:"absolute",inset:0,pointerEvents:"none"}}>{underprint}</div>}
@@ -410,7 +415,7 @@ export function ScratchCell({ underprint=null, catPrint=false, eyes=null, gift=f
             "--dx":`${p.dx}px`, "--dy":`${p.dy}px`, "--rot":`${p.rot}deg`,
             animation:`cellBurst ${p.dur}ms ${p.delay}ms ease-out forwards`,
             filter:"drop-shadow(0 1px 2px #000)",
-          }}>{p.emoji}</span>
+          }}><PrintMark symbol={p.emoji}/></span>
         ))}
       </div>
     )}

@@ -1,3 +1,4 @@
+import { Asset } from "../Asset.jsx";
 import { MkButton, MkScreen, MkTitle } from "./mapKit.jsx";
 import { fmtMoney } from "../../utils/money.js";
 import { KRuling } from "../kit/Kit.jsx";
@@ -18,7 +19,7 @@ function Ledger({ rows }) {
 export function GameOverDesk({ gameStats: s, onRetry, onTrophies }) {
   return (
     <MkScreen width={820}>
-      <MkTitle label="Fine della partita" title="GAME OVER" color="#ff6a50" sub="Hai consumato tutte le unghie. Senza unghie non si gratta." />
+      <MkTitle label="Ricevitoria 097 · Chiusura" title="Fine corsa" color="#ff6a50" sub="Hai consumato tutte le unghie. Senza unghie non si gratta." />
       <div className="k-paper k-tilt k-deal" data-tilt="" style={{ padding: "14px 44px 18px", "--deg": 3 }}>
         <div className="k-spread" style={{ borderBottom: "2px dashed #98865f", paddingBottom: 10, marginBottom: 8, fontSize: 24 }}>
           <span>SCONTRINO FINALE</span><span className="k-stamp">NON VINCENTE</span>
@@ -76,6 +77,12 @@ export function VictoryDesk({ revealed, canvas, stats, bossName, biomeCount, onN
   );
 }
 
+const contractArt = {
+  avanzocassa:"hud-soldi", polizzavita:"nail-kawaii", prestito:"item-moneta_oro",
+  tacchino:"hud-grattino", scontofamiglia:"item-tesseraVIP", unghiadacciaio:"item-guantoFerro",
+  grattarapido:"item-bullone", monopolio:"item-oro",
+};
+
 export function CedoleDesk({ offer, active, onPick, onRefuse }) {
   return (
     <MkScreen width={1080}>
@@ -85,7 +92,9 @@ export function CedoleDesk({ offer, active, onPick, onRefuse }) {
         {offer.map((c, i) => (
           <div key={c.id} className="k-deal" style={{ "--i": i * 2, display: "grid" }}>
             <button type="button" className="k-sheet k-tilt k-foil k-contract" data-tilt="" data-audio="card" onClick={() => onPick(c)}>
-              <span style={{ fontSize: 58, lineHeight: 1 }}>{c.icon}</span>
+              <span className="k-contract-head">
+                <span>RIC. 097</span><Asset id={contractArt[c.id]} size={56}/><span>N° 0{i+1}</span>
+              </span>
               <span style={{ fontSize: 25, lineHeight: 1.05 }}>{c.name}</span>
               <hr className="k-dash" style={{ width: "100%" }} />
               <span style={{ color: "#12634e" }}><b>GUADAGNI</b>{c.pro}</span>
@@ -97,7 +106,7 @@ export function CedoleDesk({ offer, active, onPick, onRefuse }) {
       </div>
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12, paddingTop: 6 }}>
         <MkButton kind="secondary" onClick={onRefuse}>Rifiuta tutto</MkButton>
-        {active && <span className="k-note">Cedola attiva adesso: {active.icon} {active.name}</span>}
+        {active && <span className="k-note">Cedola attiva · {active.name}</span>}
       </div>
     </MkScreen>
   );

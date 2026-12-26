@@ -80,3 +80,8 @@
 .thumb-lane97:after,.thumb-lane97:before{content:"";position:absolute;top:35%;height:30%}
 .thumb-lane97:before{left:4%;aspect-ratio:1;border-radius:100%;background:#ffcb35;box-shadow:0 0 0 2px #4e2826}
 .thumb-lane97:after{right:4%;width:7%;background:repeating-conic-gradient(#10172b 0 25%,#fff5d4 0 50%) 0 0 / 6px 6px}
+.thumb-boccaDrago {background:#290e20;padding-block:2%!important}
+.thumb-boccaDrago .ticket97-silver:nth-child(-n+6) {border-radius:0 0 60% 60%}
+.thumb-boccaDrago .ticket97-silver:nth-child(n+7) {border-radius:60% 60% 0 0}
+.thumb-fintoMilionario {padding-top:6%!important;background:#102b25}
+.thumb-fintoMilionario::before {content:"";position:absolute;inset:3% 30% 89%;background:repeating-linear-gradient(90deg,#97eeca 0 30%,transparent 30% 35%)}

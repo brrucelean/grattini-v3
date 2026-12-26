@@ -1,6 +1,6 @@
-# Serie ’97 v5 · Banco di prova desktop
+# Serie ’97 v6 · Banco di prova desktop
 
-Apri l’HTML del banco nel browser. Scegli un biglietto, premi Esc per tornare alla griglia o Riprova per una nuova estrazione. Il banco usa le stesse schermate della partita. Ogni prova riparte da cinque unghie sane, 100 € e un Bottone. Le scritture dei progressi sono disattivate.
+Apri l’HTML del banco nel browser. Scegli un biglietto o usa «Pesca a caso», premi Esc per tornare alla griglia o Riprova per una nuova estrazione. Il banco usa le stesse schermate della partita. Ogni prova riparte da cinque unghie sane, 100 € e un Bottone. Le scritture dei progressi sono disattivate.
 
 ## Regole di questa edizione
 
@@ -21,8 +21,8 @@ Dalla radice del progetto con Node e npm installati.
 npm ci
 npm test
 npm run build
-node scripts/single-file.mjs dist-single/Grattini-Serie97-v5.html
-node scripts/single-file.mjs dist-single/Grattini-Banco-Prova-v5.html --banco
+node scripts/single-file.mjs dist-single/Grattini-Serie97-v6.html
+node scripts/single-file.mjs dist-single/Grattini-Banco-Prova-v6.html --banco
 node scripts/prova-drago.mjs
 ```
 

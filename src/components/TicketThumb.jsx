@@ -21,7 +21,7 @@ export function TicketThumb({ card, width = 190, style, children }) {
     <span className="ticket97-holder" {...ticketLight} style={{width,...style}}>
       <span className="ticket97">
         <TicketHeader card={card} layout={layout}/>
-        <span style={{position:"absolute",inset:inset(layout.play),display:"grid",gap:"2%",
+        <span className={`thumb-grid thumb-${card.id}`} style={{position:"absolute",inset:inset(layout.play),display:"grid",gap:"2%",
           gridTemplateColumns:`repeat(${cols},minmax(0,1fr))`,
           gridTemplateRows:`repeat(${rows},minmax(0,1fr))`,
           padding:0}}>

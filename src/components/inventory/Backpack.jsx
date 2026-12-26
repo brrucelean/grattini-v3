@@ -16,7 +16,7 @@ function VipCard({ has }) {
     <Tooltip text={has ? "Tessera VIP\nDal tabaccaio trovi biglietti e oggetti rari." : "Qui va la Tessera VIP.\nTe la dà il Mendicante se gli lasci €5."}>
       {has
         ? <span className="bp-vip k-tilt k-foil k-shine" data-tilt="" role="img" aria-label="Tessera VIP">VIP<small>SOCIO ORO</small></span>
-        : <span className="bp-vip is-empty" role="img" aria-label="Nessuna Tessera VIP">Niente VIP</span>}
+        : <span className="bp-vip is-empty" role="img" aria-label="Nessuna Tessera VIP">VIP assente</span>}
     </Tooltip>
   );
 }
@@ -59,7 +59,7 @@ export function Backpack({ player, maxItems = 8, onUseItem, onToggleTool, onClos
         </section>
         <section>
           <div className="k-spread"><span className="k-label">Grattatori</span><span style={{ fontSize: 18 }}>{tools.length || ""}</span></div>
-          <p>{tools.length ? "Prendine uno in mano: gratta al posto dell'unghia." : "Non ne hai. Si comprano dal tabaccaio."}</p>
+          <p>{tools.length ? "Scegli cosa usare al posto dell’unghia." : "Non ne hai. Si comprano dal tabaccaio."}</p>
           <div className="bp-grid">
             {toolGroups.map(({ key, tool: g, count, indices, inHand }, i) => {
               const uses = g.usesLeft || 0;

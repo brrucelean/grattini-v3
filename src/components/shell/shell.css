@@ -63,3 +63,7 @@
 .tk-card dt { font-size: 14px; letter-spacing: 1.2px; } .tk-card dd { margin: 0; }
 .tk-card.is-small .pic { width: 50px; height: 50px; } .tk-card.is-small { gap: 11px; padding: 11px 12px 13px; } .tk-card.is-small h3 { font-size: 19px; } .tk-card.is-small dl { font-size: 16px; gap: 5px; }
 @media (prefers-reduced-motion: reduce) { .sh-pill.is-hit { animation: none; } }
+.sh-volume {appearance:none;border:0;border-radius:0;background:#477870;box-shadow:0 2px #061419}
+.sh-volume::-webkit-slider-thumb{appearance:none;width:11px;height:17px;background:#ffcf38;border-top:3px solid #fff1ca;box-shadow:0 3px #93511e}
+.sh-volume::-moz-range-thumb{width:11px;height:15px;border:0;border-radius:0;background:#ffcf38;box-shadow:0 3px #93511e}
+.sh-volume:focus-visible{outline:2px solid #fff1ca;outline-offset:5px}

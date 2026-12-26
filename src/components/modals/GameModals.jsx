@@ -1,3 +1,4 @@
+import { PrintMark } from "../PrintMark.jsx";
 import { ACHIEVEMENTS } from "../../data/achievements.js";
 import { CARD_TYPES } from "../../data/cards.js";
 import { RELIC_DEFS } from "../../data/items.js";
@@ -57,7 +58,7 @@ export function FoundModal({ found, onClose }) {
 }
 
 export function NailPickModal({ item, result, nails, activeNail, canPick, onPick, onStore, onCancel, onDone }) {
-  if (result) return <Notice title="Fatto" figure={<span style={{ fontSize: 80 }}>{result.emoji}</span>} buttons={<KBtn onClick={onDone}>Ok</KBtn>}><div className="md-text"><p>{result.text}</p></div></Notice>;
+  if (result) return <Notice title="Fatto" figure={<span style={{ fontSize: 80 }}><PrintMark symbol={result.emoji}/></span>} buttons={<KBtn onClick={onDone}>Ok</KBtn>}><div className="md-text"><p>{result.text}</p></div></Notice>;
   return (
     <Notice label={item.fromZaino ? "Dallo zaino" : "Hai trovato"} title={item.name} width={nails.length > 5 ? 820 : 700}
       figure={<Asset id={assetIdByName(item.name)} emoji={item.emoji} size={92} />}
@@ -120,10 +121,22 @@ export function SmokeCloud({ tumor }) {
   return <div className="md-smoke"><span>💨</span><b>{tumor ? "−5 Fortuna, per sempre" : "+ Fortuna"}</b></div>;
 }
 
+const trophyArt = {
+  first_win:"🏆", rico:"💰", paperone:"item-oro", untouchable:"combat-difesa",
+  surgeon:"item-coltelloAffilato", gambler:"🍒", dreamer:"🌙", combo_master:"⚡",
+  scratcher:"nail-sana", broke:"🍀", piede:"nail-piede", triple7:"7️⃣",
+  all_nails_dead:"💀", tumore:"hud-tumore", vecchio_luce:"⭑", vecchio_ombra:"🌑",
+};
+
+function TrophyStamp({entry}) {
+  const mark=trophyArt[entry.id] || "🏆";
+  return mark.includes("-") ? <Asset id={mark} size="1em"/> : <PrintMark symbol={mark}/>;
+}
+
 export function TrophyToast({ trophy }) {
   return (
     <div className="k-paper md-trophy k-shine" role="status">
-      <span style={{ fontSize: 44, lineHeight: 1 }}>{trophy.emoji}</span>
+      <span style={{ fontSize: 44, lineHeight: 1 }}><TrophyStamp entry={trophy}/></span>
       <span><span className="k-label">Trofeo</span><b>{trophy.name}</b>{trophy.desc}</span>
     </div>
   );
@@ -140,14 +153,15 @@ function Progress({ n, tot, onClose }) {
 export function TrophiesModal({ unlocked, onClose }) {
   return (
     <KWindow label="Album" title="I trofei" width={1160} onClose={onClose} headRight={<Progress n={Object.keys(unlocked).length} tot={ACHIEVEMENTS.length} onClose={onClose} />}>
-      <div className="k-album" style={{ "--min": "240px" }}>
+      <div className="k-album k-trophies">
         {ACHIEVEMENTS.map((a, i) => {
           const got = unlocked[a.id], hidden = a.secret && !got;
           return (
             <article key={a.id} data-tilt={got ? "" : undefined} className={`k-sheet k-figurine k-tilt k-foil k-deal${got ? "" : " is-off"}`} style={{ "--i": i, "--ray": "#8a5a12" }}>
-              <div className={`k-pic${got ? " k-shine" : ""}`} style={{ position: "relative", "--i": i }}>{hidden ? "?" : a.emoji}</div>
+              <div className={`k-pic${got ? " k-shine" : ""}`} style={{ position: "relative", "--i": i }}>{hidden ? "?" : <TrophyStamp entry={a}/>}</div>
+              <span className="k-serial">N° {String(i+1).padStart(2,"0")}</span>
               <strong>{hidden ? "Segreto" : a.name}</strong>
-              <p>{hidden ? "Giocando lo scopri." : a.desc}</p>
+              <p>{hidden ? "Da scoprire" : a.desc}</p>
               {got && <span className="k-note">{new Date(got.unlockedAt).toLocaleDateString("it-IT")}</span>}
             </article>
           );
@@ -162,7 +176,7 @@ export function RelicsModal({ discovered, enabled, onToggle, onClose }) {
   return (
     <KWindow label="Album" title="Le reliquie" width={1160} z={99000} onClose={onClose} headRight={<Progress n={discovered.length} tot={all.length} onClose={onClose} />}>
       <p style={{ margin: "0 0 20px", fontSize: 19 }}>Quelle che hai trovato puoi portarle nella prossima partita. Ora ne porti {enabled.length}.</p>
-      <div className="k-album" style={{ "--min": "200px" }}>
+      <div className="k-album k-relics" style={{ "--min": "200px" }}>
         {all.map(([id, def], i) => {
           const known = discovered.includes(id), on = enabled.includes(id);
           return (

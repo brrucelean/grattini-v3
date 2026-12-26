@@ -1,3 +1,4 @@
+import { PrintMark } from "../PrintMark.jsx";
 import "../kit/kit.css";
 import "./shell.css";
 
@@ -11,7 +12,7 @@ export function GameToasts({ toasts }) {
       {toasts.map(t => (
         <div key={t.id} role="status" style={{ animation: `shOut ${t.ms}ms steps(8) forwards` }}>
           <div className="sh-toast k-drop">
-            <span style={{ fontSize: 32, lineHeight: 1 }}>{t.emoji}</span>
+            <span style={{ fontSize: 32, lineHeight: 1 }}><PrintMark symbol={t.emoji}/></span>
             <span>{t.title && <b>{t.title}</b>}{t.text}</span>
           </div>
         </div>

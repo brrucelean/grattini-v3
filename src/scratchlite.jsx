@@ -1,3 +1,4 @@
+import { PrintMark } from "./components/PrintMark.jsx";
 import {toothRelic} from "./utils/nightGames.js";
 import { useState, useCallback, useEffect, useRef, lazy, Suspense } from "react";
 import { C, FONT, MAX_ITEMS, W, R } from "./data/theme.js";
@@ -1420,7 +1421,7 @@ export default function Grattini({ labTicket, backToLab }) {
           if (target === "💀") {
             handleNailDamage();
             addLog("Labirinto: teschio. Perdi il bottino e l'unghia scende di 1 stato.", C.red);
-            endMinigame({ kind: "lose", title: "TRAPPOLA!", detail: `Eri finito su un teschio 💀: perdi i €${ls.prize} raccolti e la tua unghia scende di uno stato.` }, () => setLabirintoState(st => st && ({...st, done: true, pos: [nr, nc], revealed: new Set(Array.from({length:16}, (_, i) => `${Math.floor(i/4)},${i%4}`))})));
+            endMinigame({ kind: "lose", title: "TRAPPOLA!", detail: `Hai trovato un teschio. Perdi €${ls.prize} raccolti e la tua unghia scende di uno stato.` }, () => setLabirintoState(st => st && ({...st, done: true, pos: [nr, nc], revealed: new Set(Array.from({length:16}, (_, i) => `${Math.floor(i/4)},${i%4}`))})));
             return;
           }
           // Il premio si paga SOLO per celle nuove: se la traiettoria entra in un
@@ -1560,7 +1561,7 @@ export default function Grattini({ labTicket, backToLab }) {
                     <CoverCell key={i} revealed={revealed[i]} onClick={() => handleReveal(which, i)}
                       mark={revealed[i] && sym && sym === last ? "#9a2a66" : null}
                       label={revealed[i] ? (sym || "vuota") : `griglia ${which}, casella coperta`}>
-                      {revealed[i] ? (sym || <span style={{ color: "#b8a878" }}>—</span>) : undefined}
+                      {revealed[i] ? (sym ? <PrintMark symbol={sym}/> : <span style={{ color: "#b8a878" }}>—</span>) : undefined}
                     </CoverCell>
                   ))}
                 </div>
@@ -1569,7 +1570,7 @@ export default function Grattini({ labTicket, backToLab }) {
           };
           const pair = (v) => (
             <span style={{ width: "26cqh", height: "26cqh", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "13cqh",
-              background: "#f2e4bb", color: "#161d38", boxShadow: "0 3px 0 #b69d68" }}>{v || "?"}</span>
+              background: "#f2e4bb", color: "#161d38", boxShadow: "0 3px 0 #b69d68" }}><PrintMark symbol={v || "?"}/></span>
           );
           return (
             <div style={{ flex:1, minHeight:0, width:"100%", display:"flex" }}>
@@ -1623,7 +1624,7 @@ export default function Grattini({ labTicket, backToLab }) {
             // Bomba!
             handleNailDamage();
             addLog("Mappa: bomba. Perdi il bottino e l'unghia scende di 1 stato.", C.red);
-            endMinigame({ kind: "lose", title: "BOOM!", detail: `Hai scoperto una 💣: perdi i €${ts.prize} trovati e la tua unghia scende di uno stato.` }, () => setTesoroState(st => st && ({...st, done: true, revealed: Array(16).fill(true)})));
+            endMinigame({ kind: "lose", title: "BOOM!", detail: `Hai scoperto una bomba. Perdi €${ts.prize} trovati e la tua unghia scende di uno stato.` }, () => setTesoroState(st => st && ({...st, done: true, revealed: Array(16).fill(true)})));
             return;
           }
 
@@ -1637,7 +1638,7 @@ export default function Grattini({ labTicket, backToLab }) {
               // JACKPOT — trovati tutti i tesori: paga il cumulato + jackpot bonus
               const total = newPrize + JACKPOT_PRIZE;
               addLog(`Mappa: tutti e due i diamanti! +€${total}.`, C.gold);
-              endMinigame({ kind: "win", amount: total, title: `€${total}`, detail: `Tutti e due i 💎 diamanti: €${newPrize} + €${JACKPOT_PRIZE} di bonus.` }, () => setTesoroState(st => st && ({...st, done: true, revealed: Array(16).fill(true)})));
+              endMinigame({ kind: "win", amount: total, title: `€${total}`, detail: `Due diamanti! €${newPrize} + €${JACKPOT_PRIZE} di bonus.` }, () => setTesoroState(st => st && ({...st, done: true, revealed: Array(16).fill(true)})));
               return;
             }
           }
@@ -1668,7 +1669,7 @@ export default function Grattini({ labTicket, backToLab }) {
                       <CoverCell key={idx} revealed={rev} onClick={() => handleReveal(idx)}
                         mark={rev && isTreasure ? "#8a5a12" : null}
                         label={rev ? (isTreasure ? "tesoro" : isBomb ? "bomba" : `distanza ${dist}`) : "casella coperta"}>
-                        {rev ? (isTreasure ? "💎" : isBomb ? "💣" : <span style={{ color: DIST_INK[dist] || "#5d6f68" }}>{dist}</span>) : undefined}
+                        {rev ? (isTreasure || isBomb ? <PrintMark symbol={isTreasure ? "💎" : "💣"}/> : <span style={{ color: DIST_INK[dist] || "#5d6f68" }}>{dist}</span>) : undefined}
                       </CoverCell>
                     );
                   })}
