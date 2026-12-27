@@ -36,7 +36,7 @@ function NailsArt() {
   );
 }
 
-const CARDS = [["combat-combattimento", "Attacco", "fa danno", "#a22d1c"], ["combat-difesa", "Parata", "ferma un attacco", "#2b4d9c"], ["combat-denaro", "Premio", "soldi se vinci", "#8a5a12"]];
+const CARDS = [["combat-combattimento", "Attacco", "fa danno", "#a22d1c"], ["combat-difesa", "Parata", "difesa a tempo", "#2b4d9c"], ["combat-denaro", "Premio", "soldi se vinci", "#8a5a12"]];
 function CombatArt() {
   return (
     <>
@@ -106,7 +106,7 @@ const PAGES = [
       "Porta a zero la vita del nemico prima di finire le unghie.",
       "Gratti 3 carte su 9. Ogni 3 carte con lo stesso dito, l’unghia peggiora.",
       "Vedi prima le sue mosse. Quando attacca, gratta una Parata.",
-      "Ferma il cursore nel verde: colpisci più forte, o pari senza danni.",
+      "Parata a tempo. Nel verde pari e contrattacchi, nel rosso il colpo passa.",
     ],
   },
   {

@@ -81,12 +81,13 @@ export function useEventHandlers({
           addLog("Il ladro ti prende, ma il Sassolino pesa troppo: molla tutto.", C.green);
           setScreen("map");
         } else {
-          addLog("Il ladro ti prende e ti ruba un oggetto.", C.red);
-          updatePlayer(p => {
-            const items = [...p.items];
-            if (items.length > 0) items.splice(Math.floor(rng()*items.length), 1);
-            return {...p, items};
-          });
+          if(player.items.length){
+            const idx=Math.floor(rng()*player.items.length);
+            addLog("Il ladro ti ruba "+(ITEM_DEFS[player.items[idx]]?.name||"un oggetto")+".",C.red);
+            updatePlayer(p=>({...p,items:p.items.filter((_,i)=>i!==idx)}));
+          }else{
+            addLog(player.grattatori?.length?"Il ladro ti prende, ma lascia stare i grattatori.":"Il ladro non trova nulla da rubare.",C.cyan);
+          }
           setScreen("map");
         }
         break;
@@ -136,12 +137,10 @@ export function useEventHandlers({
         break;
       }
       case "giveItem": {
-        updatePlayer(p => {
-          const items = [...p.items];
-          const removed = items.splice(Math.floor(rng()*items.length), 1);
-          addLog(`Hai ceduto: ${ITEM_DEFS[removed[0]]?.name || "un oggetto"}`, C.orange);
-          return {...p, items};
-        });
+        if(!player.items.length)break;
+        const idx=Math.floor(rng()*player.items.length);
+        addLog("Hai ceduto "+(ITEM_DEFS[player.items[idx]]?.name||"un oggetto")+".",C.orange);
+        updatePlayer(p=>({...p,items:p.items.filter((_,i)=>i!==idx)}));
         setScreen("map");
         break;
       }

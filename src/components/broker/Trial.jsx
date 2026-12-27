@@ -10,6 +10,7 @@ import {degradeNailObj,healDamagedNails} from "../../utils/nail.js";
 import {KEYFRAMES,EFFECTS_CSS} from "../../styles/animations.js";
 import {AudioEngine} from "../../audio.js";
 import {RunBar} from "../shell/RunBar.jsx";
+import {FingerCursor} from "../shell/FingerCursor.jsx";
 import {NailRail} from "../shell/NailRail.jsx";
 import {CombatView} from "../CombatView.jsx";
 
@@ -81,6 +82,7 @@ function Match({boss,back}){
   });
   return <>
       <button className="try-back" onClick={back}>◀　Duelli</button>
+      <FingerCursor state={player.nails[player.activeNail].state}/>
       <RunBar player={player} hideInventoryButton/>
       <div style={{display:"flex",flex:1,minHeight:0}}>
         <NailRail wearMode="combat" nails={player.nails} activeNail={player.activeNail} onSelectNail={i=>setPlayer(p=>({...p,activeNail:i}))}/>

@@ -42,7 +42,10 @@ const TALK_PITCH = {
 
 const euro = (n) => `€${n}`;
 
+import {thiefBag} from "../utils/thief.js";
+
 export function EventView({ node, player, onChoice }) {
+  const bag=thiefBag(player);
   const eventoVariant = useRef((() => {
     const r = Math.random();
     if (r < 0.34) return "lettore";
@@ -63,14 +66,14 @@ export function EventView({ node, player, onChoice }) {
       title: "Ladro di dita",
       text: player.cappelloSbirroWorn ? "Uno sbirro! Scusa capo, non ti avevo riconosciuto!" :
         player.equippedGrattatore?.silent ? "C’è qualcuno? Giurerei d’aver sentito grattare." :
-        !player.items.length ? "Uno zaino vuoto. Allora fammi vedere le mani." :
+        !bag.accepts ? bag.refusal :
         alive===1 ? "Una sola unghia. Ti conviene lasciarmi qualcosa." :
         "Lo zaino sul gradino. Piano. Se ci infili la mano, resta a me.",
       choices: player.cappelloSbirroWorn ? [hatWorks] : [
         ...(player.equippedGrattatore?.silent ? [{ label: "Passa in silenzio", hint: "Col Plettro in mano non ti sente.", action: "silentBypass", tag: "Sicuro" }] : []),
         { label: "Combatti", hint: "Se vinci tieni il bottino.", action: "fight", tag: "Scontro", risk: true },
-        { label: "Dagli un oggetto", hint: "Ne perdi uno a caso dallo zaino e passi.", action: "giveItem", cost: "1 oggetto", condition: player.items.length > 0, disabledNote: "Hai lo zaino vuoto" },
-        { label: "Scappa", hint: player.items.length ? "Se ti prende, perdi un oggetto a caso." : "Se ti prende, non hai niente da farti rubare.", action: "flee", tag: "riesci 50%", risk: true },
+        { label: "Dagli un oggetto", hint: "Ne perdi uno a caso dallo zaino e passi.", action: "giveItem", cost: "1 oggetto", condition: bag.accepts, disabledNote: bag.reason },
+        { label: "Scappa", hint: bag.risk, action: "flee", tag: "riesci 50%", risk: true },
       ],
     },
     spacciatore: (() => {

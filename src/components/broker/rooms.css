@@ -112,8 +112,10 @@
 /* Bottega. Ogni scaglia contiene dieci punti di scudo. */
 .bk-intro[data-room=drago] {background:radial-gradient(ellipse at 50% 45%,#4a260b,#120e13 66%)}
 [data-room=drago] .r-far {background:repeating-linear-gradient(100deg,#310e13 0 30px,#591a13 34px 62px)}
-[data-room=drago] .r-actor {height:106%;left:46%}
-.bk-round[data-room=drago] .r-actor {height:175cqw;left:50%;top:calc(44% - 60cqw)}
+[data-room=drago] .r-actor {height:min(100%,100cqw);left:50%;top:0}
+.bk-round[data-room=drago] .r-actor {height:96%;inset:4% 0 auto auto;translate:none}
+[data-room=drago] .r-far {background:radial-gradient(ellipse at 42% 42%,#c47b266b,transparent 58%),repeating-linear-gradient(90deg,#2c101a 0 16px,#6e1d23 17px 19px,#410f1b 19px 31px)}
+[data-room=drago] .r-actor:after{content:"";position:absolute;inset:0;box-shadow:inset 4px 0 14px #1a0719a8;pointer-events:none}
 .r-shutter {height:100%;background:repeating-linear-gradient(#512715 0 5px,#be7323 6px 21px,#f9c561 22px 26px,#8d401b 27px 30px);translate:0 -94%;box-shadow:0 4px 9px #110c10}
 .bk-intro .r-shutter {animation:rOpen 1.3s steps(7)}
 @keyframes rOpen {from{translate:0 0}}

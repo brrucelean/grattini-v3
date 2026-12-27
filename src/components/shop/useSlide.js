@@ -15,6 +15,7 @@ export function useSlide(index,pages,setPage){
   page.current=turn;
   useEffect(()=>{
     const el=row.current;
+    if(!el)return;
     let distance=0,latched=false,timer;
     function wheel(e){
       if(pages<2||e.ctrlKey||hand.current)return;

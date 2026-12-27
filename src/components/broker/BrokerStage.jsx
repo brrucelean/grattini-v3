@@ -31,7 +31,7 @@ function Entrance({startCombat, furyTurn, boss, name}) {
       <h1>{name}</h1>
       {rules?<div className="bk-rules">
         <p>Leggi le mosse {room.plan}. A ogni grattata l’avversario risponde con la riga indicata. {boss==="napoletano"&&"La quarta segue subito la terza e non si può parare."}</p>
-        <p><b>Attacco</b> toglie vita. <b>Parata</b> difende dal colpo di quella riga. Con <b>Premio</b> accumuli il bottino da incassare se vinci.</p>
+        <p><b>Attacco</b> toglie vita. <b>Parata</b> ferma il colpo se centri il verde. Nel rosso fallisce. Con <b>Premio</b> accumuli il bottino da incassare se vinci.</p>
         <p>Dal turno {furyTurn} i colpi diventano più forti e l’avversario smette di curarsi.</p>
       </div>:<blockquote aria-label={line} onClick={()=>setLetters(line.length)}><span aria-hidden>{calm?line:line.slice(0,letters)}</span></blockquote>}
       <button {...look(1)} className="bk-sign" onClick={startCombat}><span>{room.action}</span> <span>▶</span></button>

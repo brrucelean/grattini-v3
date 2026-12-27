@@ -13,11 +13,11 @@ export const PLAYER_COMBAT_CELLS = {
     { name:"Berserk!",    desc:"30 danni, ma rovina una tua unghia",   effect:"berserk",     emoji:"💢", tradeoff:true, tradeoffChance:0.14 },
   ],
   DIFESA: [
-    { name:"Scudo!",      desc:"Pari il colpo",                        effect:"block",       emoji:"🛡" },
-    { name:"Schiva!",     desc:"Pari il colpo",                       effect:"dodge",       emoji:"💨" },
-    { name:"Adrenalina!", desc:"Cura 1 unghia, o €12 se sono sane",           effect:"adrenaline",  value:12, emoji:"💉" },
+    { name:"Scudo!",      desc:"Parata a tempo",                        effect:"block",       emoji:"🛡" },
+    { name:"Schiva!",     desc:"Parata a tempo",                       effect:"dodge",       emoji:"💨" },
+    { name:"Adrenalina!", desc:"Parata a tempo e cura se ferito",  effect:"adrenaline", emoji:"💉" },
     // Tradeoff: difesa costosa
-    { name:"Fortezza!",   desc:"Pari tutto, costa €15",       effect:"fortress",    cost:15, emoji:"🏰", tradeoff:true, tradeoffChance:0.28 },
+    { name:"Fortezza!",   desc:"Blocco sicuro, fino a €15",       effect:"fortress",    cost:15, emoji:"🏰", tradeoff:true, tradeoffChance:0.28 },
   ],
   DENARO: [
     { name:"+8€",         desc:"€8 nel bottino",                                       effect:"money", value:8,   emoji:"💰" },
@@ -29,7 +29,7 @@ export const PLAYER_COMBAT_CELLS = {
     // Tradeoff: jackpot con rischio
     { name:"Schedina!",   desc:"O +€45 o −€15",                   effect:"gamble", value:45, cost:15, emoji:"🎟", tradeoff:true, tradeoffChance:0.28 },
     // All-in: non fa danni, è soldi → sta tra i PREMI (P-06), non tra le botte
-    { name:"All-in!",     desc:"+€30, ma lui si mette lo scudo", effect:"allIn",   value:30, cost:15, emoji:"🎰", tradeoff:true, tradeoffChance:0.14 },
+    { name:"All-in!",     desc:"+€30, lui prende 15 di scudo", effect:"allIn",   value:30, cost:15, emoji:"🎰", tradeoff:true, tradeoffChance:0.14 },
   ],
 };
 

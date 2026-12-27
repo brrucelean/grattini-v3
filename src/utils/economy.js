@@ -70,7 +70,6 @@ export function ticketEconomyRows() {
 function moneyValue(cell) {
   switch (cell.effect) {
     case "money": case "stealMoney": case "allIn": return cell.value || 0;
-    case "adrenaline": return cell.value || 0; // caso economicamente migliore: unghie sane
     case "fortress": return -(cell.cost || 0);
     case "gamble": return ((cell.value || 0) - (cell.cost || 0)) / 2;
     case "freeCard": return 8; // media del pool [0, 0, 8, 12, 20]

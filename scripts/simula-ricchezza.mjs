@@ -1,4 +1,4 @@
-// Banco numerico, non un bot della UI. Uso: node scripts/simula-ricchezza.mjs [partite=3000] [seme=9713] [v7|v8]
+// Banco numerico, non un bot della UI. Uso: node scripts/simula-ricchezza.mjs [partite=3000] [seme=9713] [v7|v8|v9]
 // La generazione di mappe, biglietti, mani, piani avversari e prezzi è quella del gioco.
 // Nessuna lettura del contenuto delle carte per scegliere la categoria o decidere la puntata.
 import {BIOMES,BOSS_MIN_MONEY,BIOME_MODIFIERS} from "../src/data/biomes.js";
@@ -8,6 +8,7 @@ import {GRATTATORE_DEFS} from "../src/data/items.js";
 import {generateMap} from "../src/utils/map.js";
 import {generateCard,generateIntroCards,setteEMezzoPrize} from "../src/utils/card.js";
 import {generateCombatCard,generateCombatHand} from "../src/utils/combat.js";
+import {resolvePlayerCell,defenseAgainst} from "../src/utils/duelEffects.js";
 import {cardPrice,itemPrice} from "../src/utils/shop.js";
 import {ticketSettlement} from "../src/utils/ticketPlay.js";
 import {bancoPayout} from "../src/utils/banco13.js";
@@ -18,8 +19,8 @@ import {roll,pick} from "../src/utils/random.js";
 import {combatFloor,gainStamps,goldFactor,redeemGold} from "../src/utils/gold.js";
 import {FIXED_WEAR} from "../src/utils/wear.js";
 
-const version=process.argv[4]||"v8",modern=version==="v8";
-if(!["v7","v8"].includes(version))throw Error("Usa v7 o v8");
+const version=process.argv[4]||"v9",modern=version!=="v7";
+if(!["v7","v8","v9"].includes(version))throw Error("Usa v7, v8 o v9");
 const stamps=[0,1,2].map(goldRedeemed=>goldFactor({goldRedeemed,goldStamps:3}));
 const originalRandom=Math.random;
 const samples=Number(process.argv[2]||3000), seed=Number(process.argv[3]||9713);
@@ -98,6 +99,7 @@ function duel(p,name,elite){
         const order=defend?[DEF,ATK,PAY]:takeMoney?[PAY,ATK,DEF]:[ATK,PAY,DEF];
         const cat=order.find(k=>hand.some(c=>c.category===k));
         const [c]=hand.splice(hand.findIndex(c=>c.category===cat),1);
+        const damaged=p.nails.some(n=>n>0 && n<4);
         rub(p);
         if(cat===ATK){
           const q=quality(),n=Math.round(EFFECT_DAMAGE[c.effect]*[.5,1,1.4][q]);
@@ -106,9 +108,17 @@ function duel(p,name,elite){
           attacks++;damage+=n;strike(n);
           if(attacks===3)strike(Math.round(damage*.25))
         }else if(cat===DEF){
-          if(c.effect==="fortress"){block=true;loot=Math.max(0,loot-c.cost)}
+          if(version==="v9"){
+            const action=resolvePlayerCell(c,{damaged,loot});
+            const defense=defenseAgainst(action,e);
+            if(action.heals)heal(p,action.heals,false);
+            loot+=action.loot||0;
+            block=defense==="guard";
+            if(defense==="timed")parry=quality();
+          }else if(c.effect==="fortress"){block=true;loot=Math.max(0,loot-c.cost)}
           else if(c.effect==="adrenaline"){
-            if(p.nails.some(n=>n>0 && n<4))heal(p,1,false);else loot+=c.value;
+            // v7/v8 pagavano 12 € a unghie sane senza neanche tentare la parata.
+            if(p.nails.some(n=>n>0 && n<4))heal(p,1,false);else loot+=12;
           }else if(e.category===ATK)parry=quality();
         }else{
           const money=c.effect==="gamble"?(roll(.5)?c.value:-c.cost)
@@ -216,7 +226,7 @@ function simulate(risky){
 const results=SYMBOLS.flatMap(a=>SYMBOLS.flatMap(b=>SYMBOLS.map(c=>spinResult([a,b,c]))));
 const rtp=results.reduce((a,r)=>a+r.prize,0)/(spinCost*results.length);
 console.log("Slot · ritorno medio", (100*rtp).toFixed(2)+"%", "sulle",results.length,"combinazioni equiprobabili.");
-console.log(modern?"Timbri "+stamps.join("/"):"v7");
+console.log(version+(modern?" · Timbri "+stamps.join("/"):""));
 console.log(samples,"partite per strategia · seme",seed);
 console.log("Modello di confronto, non probabilità reali di vittoria. Percorsi legali, massimo 3 giri per zona.");
 console.log("Intro stimata, 12 grattate dopo la protezione del Bottone. Le simulazioni non eseguono l’interfaccia.");

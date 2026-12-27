@@ -53,7 +53,7 @@ function Basket({tools,goods,player,buyTool,buyItem}) {
     uses:def.maxUses,tool:i<tools.length,audition:i<tools.length
   }));
   return <section className="sd-basket" aria-label="Cesto di grattatori e oggetti">
-    <LooseTray archive kind="market" depth={166} entries={entries} stamp="SOTTOBANCO" help="Scegli un pezzo" empty="Cesto vuoto">
+    <LooseTray archive kind="market" entries={entries} stamp="SOTTOBANCO" help="Scegli un pezzo" empty="Cesto vuoto">
       {a=>{
         const full=!a.tool&&player.items.length>=MAX_ITEMS;
         const poor=player.money<a.price;

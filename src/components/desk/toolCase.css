@@ -8,23 +8,17 @@
 .archive97 .loose-floor>p{color:#ffefb6;text-align:center;font-size:23px}
 .archive97 .loose-piece{cursor:grab}
 .archive97 .loose-piece:active{cursor:grabbing}
-.archive97 .tin{--enamel:#a83629;--rim:#ff8e5d;--mat:#284449}
-.archive97 .apothecary{--enamel:#26776b;--rim:#70ba93;--mat:#473732}
-.archive97 :is(.tin,.apothecary) .loose-case{
-  background:linear-gradient(to bottom,var(--rim) 0 2%,var(--enamel) 3% 95%,#602b20 98%);
-  border-radius:17px;border:3px solid #191a29;box-shadow:inset 0 0 0 3px #ffd79f88,inset 0 -7px #14162e7d,4px 8px #08161f}
 .archive97 :is(.tin,.apothecary) .loose-case:before{
-  content:"";position:absolute;inset:-4px 6% auto;height:15px;
-  background:linear-gradient(#221a20 8%,#cad2b6 9% 25%,#898e87 26% 58%,#443934 59% 90%,#18101d 91%);
-  clip-path:polygon(0 0,14% 0,14% 99%,86% 99%,86% 0,100% 0,100% 100%,0 100%)}
+  content:"";position:absolute;inset:-4px 6% auto;height:13px;
+  background:linear-gradient(#172838 8%,#f8fffe 10% 27%,#94b9d1 28% 56%,#314657 57% 87%,#12253a 88%);
+  clip-path:polygon(0 0,14% 0,14% 100%,86% 100%,86% 0,100% 0,100% 100%,0 100%)}
 .archive97 :is(.tin,.apothecary) .loose-case:after{
-  content:"";position:absolute;bottom:-4px;height:20px;left:45%;width:10%;border:3px solid #362428;
-  background:linear-gradient(90deg,transparent 35%,#27232d 36% 64%,transparent 65%) center / 100% 6px no-repeat,linear-gradient(#ffc679 15%,#bd8449 16% 85%,#794831 86%)}
-.archive97 :is(.tin,.apothecary) .loose-floor{
-  border-radius:8px;
-  background:repeating-linear-gradient(45deg,#01061322 0 2px,transparent 2px 6px),radial-gradient(ellipse,var(--mat) 25%,#111924);
-  box-shadow:inset 0 0 0 4px #0f1723,inset 0 14px 18px #071422,0 3px var(--rim)}
-.archive97 .tin .inspect97{background:repeating-conic-gradient(#a12f21 0 12deg,#762a2a 12deg 24deg)}
+  content:"";position:absolute;bottom:-6px;height:20px;left:45%;width:10%;border:2px solid #141e34;
+  background:linear-gradient(90deg,transparent 35%,#27232d 36% 64%,transparent 65%) center / 100% 5px no-repeat,linear-gradient(#e1ffff 18%,#7391a8 20% 85%,#305477 86%)}
+.archive97 .storage-grid{margin:8px;gap:8px;padding:8px}
+.archive97 .storage-lift button.loose-piece{padding:9px}
+.archive97 :is(.tin,.apothecary) .inspect97{background:repeating-conic-gradient(#08655c 0 12deg,#0c776f 12deg 24deg)}
+.archive97 .apothecary .inspect97{background:repeating-conic-gradient(#174888 0 12deg,#1d539f 12deg 24deg)}
 .archive97 .velvet{--felt:#831f44;--trim:#4d2022}
 .archive97 .medals{--felt:#344873;--trim:#402414}
 .archive97 :is(.velvet,.medals) .loose-case{

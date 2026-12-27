@@ -1,0 +1,7 @@
+.purse .loose-piece[data-note=yes]{aspect-ratio:450/196;border-radius:0}
+.centone{width:100%;display:block;position:relative;aspect-ratio:450/196}
+.centone svg{display:block;width:100%;height:100%}
+.centone[data-stack=true]{box-shadow:1px 2px #1f463a,2px 3px #ced8ae,3px 4px #1f463a,4px 5px #ced8ae,5px 6px #19362e}
+.purse .loose-piece[data-note=yes][aria-pressed=true]{border-radius:0}
+.purse .loose-piece[data-note=yes]:hover{filter:drop-shadow(0 0 6px #ffd652aa)!important}
+.purse .inspect97:has(.centone){padding:12px 9px 16px}

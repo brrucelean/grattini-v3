@@ -7,16 +7,21 @@ import {Pedina} from "../map/Pedina.jsx";
 import {KBtn} from "../kit/Kit.jsx";
 import {fmtMoney} from "../../utils/money.js";
 import "./loose.css";
+import {DividedCase} from "./DividedCase.jsx";
 
 function Face({entry,size}) {
+  if(entry.paper)return entry.paper;
   if(entry.token)return <Pedina id={entry.id} size={size}/>;
   if(entry.coin)return <span className="cash97" data-copper={entry.coin.value<100} style={{width:size,height:size,fontSize:size*.36}}>
     {entry.coin.value<100?entry.coin.value+"c":entry.coin.value/100}</span>;
   return <Asset id={"item-"+entry.id} size={size} emoji={entry.emoji}/>;
 }
 
-export function LooseTray({entries,kind,stamp,empty,children,archive=false,help,art,emptyNote,depth=HEIGHT}) {
+export function LooseTray({entries,kind,stamp,empty,children,archive=false,help,art,emptyNote,depth=HEIGHT,onDoublePick}) {
   const base=useRef(null),engine=useRef(null);
+  const press=useRef(null),lastClick=useRef(null);
+  const quickPick=!!onDoublePick;
+  const divided=kind==="market" || kind==="tin" || kind==="apothecary";
   const calm=useReducedMotion();
   const [picked,select]=useState(archive ? entries[0]?.key : null);
   const [preview,peek]=useState(null);
@@ -26,12 +31,32 @@ export function LooseTray({entries,kind,stamp,empty,children,archive=false,help,
     const step={ArrowLeft:-1,ArrowRight:1,ArrowUp:-5,ArrowDown:5}[e.key];
     if(!step)return;
     e.preventDefault();
-    const nodes=base.current.querySelectorAll(".loose-piece");
-    nodes[(i+step+nodes.length)%nodes.length]?.focus();
+    const nodes=Array.from(base.current.querySelectorAll(".loose-piece"));
+    if(divided){
+      // I due vani del banco possono avere numeri di colonne diversi.
+      const horizontal=Math.abs(step)===1;
+      const center=node=>{
+        const b=node.getBoundingClientRect();
+        return [b.left+b.width/2,b.top+b.height/2];
+      };
+      const [x,y]=center(nodes[i]);
+      let next=null,best=Infinity;
+      for(const node of nodes){
+        const [u,v]=center(node);
+        const along=horizontal?u-x:v-y;
+        const across=horizontal?v-y:u-x;
+        const score=Math.abs(along)+2*Math.abs(across);
+        if(along*step>1&&score<best){next=node;best=score}
+      }
+      next?.focus();
+      return;
+    }
+    nodes[((i+step)%nodes.length+nodes.length)%nodes.length]?.focus();
   };
   const entry=entries.find(e=>e.key===(preview??picked)) || (archive?entries[0]:null);
   const signature=JSON.stringify(entries.map(e=>e.key));
   useEffect(()=>{
+    if(divided)return;
     const el=base.current;
     const nodes=Array.from(el.querySelectorAll(".loose-piece"));
     const pieces=bodiesFor(entries,calm,depth);
@@ -43,7 +68,7 @@ export function LooseTray({entries,kind,stamp,empty,children,archive=false,help,
         node.style.left=(p.x/WIDTH*100)+"%";node.style.top=(p.y/depth*100)+"%";
         node.style.width=(p.r*2/WIDTH*100)+"%";
         node.style.transform=`translate(-50%, -50%) translateY(${-p.z*.2}px) rotate(${p.a}deg) scale(${1+p.z*.003})`;
-        node.style.zIndex=p===held?100:Math.round(1+p.z*.4+p.y/50);
+        node.style.zIndex=p===held?100:Math.round((entries[i].paper?1:8)+p.z*.4+p.y/50);
         node.style.filter=`drop-shadow(1px ${3+p.z*.24}px ${p.z*.055}px #130c1190)`;
       });
     };
@@ -65,12 +90,15 @@ export function LooseTray({entries,kind,stamp,empty,children,archive=false,help,
     engine.current={
       take(e,i){
         if(!e.isPrimary||e.button!==0||held)return;
+        if(quickPick)press.current={id:e.pointerId,x:e.clientX,y:e.clientY,key:entries[i].key};
         point=coords(e);active=e.pointerId;held=pieces[i];held.z=calm?0:56;held.vx=held.vy=held.vz=0;
         e.currentTarget.setPointerCapture(active);select(entries[i].key);AudioEngine.clink(.38);draw();
       },
       stir(e){
         if(!e.isPrimary)return;
         const q=coords(e);
+        const start=press.current;
+        if(held&&start&&start.id===e.pointerId&&Math.hypot(e.clientX-start.x,e.clientY-start.y)>5)start.dragged=true;
         if(!calm){el.style.setProperty("--lux",q.x/WIDTH*100+"%");el.style.setProperty("--luy",q.y/depth*100+"%");}
         const dx=q.x-(point?.x??q.x),dy=q.y-(point?.y??q.y);
         point=q;
@@ -106,26 +134,40 @@ export function LooseTray({entries,kind,stamp,empty,children,archive=false,help,
     const blur=()=>engine.current.release();
     window.addEventListener("blur",blur);
     return ()=>{window.removeEventListener("blur",blur);cancelAnimationFrame(frame);engine.current=null};
-  },[signature,calm,depth]);
-  return <div className={"loose97 "+kind}>
-    <div>
-      <div className="loose-case">
-        <div ref={base} className="loose-floor" data-stamp={stamp} onPointerMove={e=>engine.current?.stir(e)}>
-          {!entries.length&&<p>{empty}</p>}
-          {entries.map((a,i)=><button type="button" className="loose-piece" key={a.key} data-loose={a.key}
+  },[signature,calm,depth,divided,quickPick]);
+  const clickPiece=(e,a)=>{
+    select(a.key);
+    if(a.audition && e.detail===0)AudioEngine.toolNote(a.id);
+    // Solo lo zaino accetta il gesto rapido. Due clic puliti sullo stesso pezzo,
+    // niente trascinamenti, attivazioni da tastiera o clic tripli.
+    if(!onDoublePick)return;
+    const start=press.current,previous=lastClick.current;
+    press.current=lastClick.current=null;
+    if(!start||start.dragged||start.key!==a.key||Math.hypot(e.clientX-start.x,e.clientY-start.y)>5)return;
+    if(e.detail===1)lastClick.current=a.key;
+    if(e.detail===2&&previous===a.key)onDoublePick(a);
+  };
+  const button=(a,i)=><button type="button" className="loose-piece" data-note={a.paper?"yes":undefined} key={a.key} data-loose={a.key}
             aria-label={a.name} aria-pressed={a===entry}
             data-tool={a.audition?a.id:undefined} data-audition={a.audition?"":undefined}
             onPointerEnter={browsable?e=>{if(!e.buttons && e.pointerType!=="touch")peek(a.key)}:undefined}
             onPointerLeave={browsable?()=>peek(null):undefined}
-            onKeyDown={archive?e=>browse(e,i):undefined} onPointerDown={e=>engine.current?.take(e,i)}
-            onPointerUp={e=>engine.current?.release(e)} onLostPointerCapture={e=>engine.current?.release(e)}
-            onPointerCancel={e=>engine.current?.release(e)} onFocus={e=>{if(e.target.matches(":focus-visible")){peek(null);select(a.key)}}}
-            onClick={e=>{select(a.key);if(a.audition && e.detail===0)AudioEngine.toolNote(a.id)}}>
+            onKeyDown={archive?e=>browse(e,i):undefined} onPointerDown={divided?e=>{if(e.isPrimary&&e.button===0)select(a.key)}:e=>engine.current?.take(e,i)}
+            onPointerUp={e=>engine.current?.release?.(e)} onLostPointerCapture={e=>engine.current?.release?.(e)}
+            onPointerCancel={e=>engine.current?.release?.(e)} onFocus={e=>{if(e.target.matches(":focus-visible")){peek(null);select(a.key)}}}
+            onClick={e=>clickPiece(e,a)}>
             {art?art(a):<Face entry={a} size={72}/>}{a.active&&<b>✓</b>}
-          </button>)}
-        </div>
+          </button>;
+  return <div className={"loose97 "+kind}>
+    <div>
+      <div className="loose-case">
+        {divided?<DividedCase entries={entries} kind={kind} base={base} engine={engine} calm={calm}
+          button={a=>button(a,entries.indexOf(a))}/>:<div ref={base} className="loose-floor" data-stamp={stamp} onPointerMove={e=>engine.current?.stir(e)}>
+          {!entries.length&&<p>{empty}</p>}
+          {entries.map(button)}
+        </div>}
       </div>
-      <div className="loose-help"><span>{archive&&!entries.length?"":calm?"Scegli un pezzo con Tab o con il mouse.":help||"Passa il dito per frugare. Tieni premuto per sollevare."}</span>
+      <div className="loose-help"><span>{archive&&!entries.length?"":calm?(onDoublePick?"Tab per scegliere, doppio clic per usare.":"Scegli un pezzo con Tab o con il mouse."):help||"Passa il dito per frugare. Tieni premuto per sollevare."}</span>
         {!calm && entries.length>0&&<KBtn size="small" kind="dark" onClick={()=>engine.current?.mix()}>Scuoti</KBtn>}</div>
     </div>
     <aside aria-live="polite">
@@ -135,14 +177,14 @@ export function LooseTray({entries,kind,stamp,empty,children,archive=false,help,
   </div>;
 }
 
-export function PieceInfo({entry:a,action,onAction}) {
+export function PieceInfo({entry:a,action,onAction,disabled=false}) {
   return <div className="loose-note k-sheet" key={a.key}>
     <div className="inspect97"><Face entry={a} size={94}/></div>
     <small>{a.coin?"CONTANTE":a.tool?"GRATTATORE":"OGGETTO"}</small>
     <h3>{a.name}</h3><hr className="k-dash"/>
     <p>{a.desc}</p>
     {a.tool&&<p>{a.usesLeft>90?"Usi illimitati":a.usesLeft===1?"1 uso rimasto":a.usesLeft+" usi rimasti"}{a.active?" · In mano":""}</p>}
-    {action&&<KBtn onClick={onAction}>{action}</KBtn>}
+    {action&&<KBtn disabled={disabled} onClick={onAction}>{action}</KBtn>}
   </div>;
 }
 export function toolEntries(player) {

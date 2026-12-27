@@ -37,6 +37,7 @@ import {
 import { S } from "./utils/styles.js";
 import { assetUrl } from "./assets/registry.js";
 import { Purse } from "./components/inventory/Purse.jsx";
+import { handSide } from "./utils/handSide.js";
 import { FingerCursor } from "./components/shell/FingerCursor.jsx";
 import {stockShowcase} from "./utils/showcase.js";
 import {TicketPocket} from "./components/shell/TicketPocket.jsx";
@@ -975,7 +976,7 @@ export default function Grattini({ labTicket, backToLab }) {
       ...visualWrapperStyle(activeTokenVisual, reducedMotion, tokenVisualCtx),
     }}>
     {/* I coriandoli dello Spumante sono una raffica al primo nodo del bioma, non uno sfondo fisso */}
-    <FingerCursor state={globalNailState} calm={reducedMotion} off={(screen!=="cella" && !!player?.equippedGrattatore) || !player}/>
+    <FingerCursor side={handSide(player?.nails?.[player?.activeNail],player?.activeNail??0)} state={globalNailState} calm={reducedMotion} off={(screen!=="cella" && !!player?.equippedGrattatore) || !player}/>
     <TokenVisualLayer reducedMotion={reducedMotion} money={player?.money || 0}
       overlay={activeTokenVisual?.overlay === "confetti" && !tokenPreview && !confettiBurst ? null : activeTokenVisual?.overlay} />
     {/* ── STAGE — sempre grafica desktop: almeno 1280×720 virtuali, scalati
@@ -1111,7 +1112,7 @@ export default function Grattini({ labTicket, backToLab }) {
       <div style={{flex:1, width:"100%", display:"flex", overflow:"hidden", minHeight:0}}>
 
       {inRun && (
-        <NailRail mania={player.grattaMania} fast={player.fastNailDegradeMeta} wearMode={screen === "combat" || screen === "cella" ? screen : null} nails={player.nails} activeNail={player.activeNail} onSelectNail={handleSelectNail} locked={!!scratchingCard} equippedGrattatore={screen==="cella"?null:player.equippedGrattatore} />
+        <NailRail tools={player.grattatori} onEquip={handleRailEquipGrattatore} toolLocked={toolLocked} mania={player.grattaMania} fast={player.fastNailDegradeMeta} wearMode={screen === "combat" || screen === "cella" ? screen : null} nails={player.nails} activeNail={player.activeNail} onSelectNail={handleSelectNail} locked={!!scratchingCard} equippedGrattatore={screen==="cella"?null:player.equippedGrattatore} />
       )}
 
       {/* ── DESK — area di gioco centrale, scrollabile ── */}
@@ -1776,7 +1777,7 @@ export default function Grattini({ labTicket, backToLab }) {
         }:null}/>}
       {purseOpen && player && <Purse player={player} onClose={()=>openPurse(false)}/>}
       {showInventoryPanel && player && (
-        <Backpack
+        <Backpack toolLocked={toolLocked}
           player={player} maxItems={MAX_ITEMS}
           onUseItem={(idx, itemId) => { handleUseItem(idx); if (itemId !== "cappelloSbirro") setShowInventoryPanel(false); }}
           onToggleTool={handleRailEquipGrattatore}
