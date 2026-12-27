@@ -179,6 +179,10 @@ export const AudioEngine = (() => {
 
   return {
     hush(value) { hushed=value; if(value)releaseMusic(); },
+    radioStatic(value) {
+      if (masterVolume && mayPlay("radio", 62))
+        playNoise({duration:.083, volume:.032, frequency:440+value*14, q:.65});
+    },
     breath() { playNoise({duration:1.24,volume:.085,frequency:230,q:1.8}); playTone(57,.92,"sine",.05); },
     ember() { playNoise({duration:.19,volume:.035,frequency:3100}); },
     snapJaw() { playNoise({duration:.25,volume:.17,frequency:430}); playTone(54,.32,"sawtooth",.08); },

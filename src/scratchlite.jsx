@@ -962,7 +962,7 @@ export default function Grattini({ labTicket, backToLab, onPractice }) {
   const stageScene =
       screen === "title"   ? assetUrl("scene-title")
     : screen === "shop"    ? assetUrl("scene-shop")
-    : screen === "locanda" ? assetUrl("scene-locanda")
+    : screen === "locanda" ? assetUrl("inn-0")
     : screen === "combat"  ? assetUrl("scene-combat")
     : screen === "cella"   ? assetUrl("scene-cella")
     : screen === "gameOver"? assetUrl("scene-gameover")
@@ -1187,6 +1187,7 @@ export default function Grattini({ labTicket, backToLab, onPractice }) {
             setScreen("event");
           }:null}
           onDemoEvent={import.meta.env.VITE_GOD?type=>{
+            if(type==="locanda"){setScreen("locanda");return;}
             if(type==="pedinaro"){openPedinaroVisit();setScreen("pedinaro");return;}
             const node={type,id:"god-"+type,row:currentRow};
             setCurrentNode(node);

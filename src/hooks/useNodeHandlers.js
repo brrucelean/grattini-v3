@@ -1,3 +1,4 @@
+import {restPlayer, restSummary} from "../utils/inn.js";
 import {brokerOffer} from "../utils/bossRules.js";
 import {enterBoss} from "../utils/counter.js";
 import {drawVices} from "../utils/vices.js";
@@ -10,7 +11,7 @@ import { NAIL_ORDER } from "../data/nails.js";
 import { ITEM_DEFS } from "../data/items.js";
 import { BIOMES, BIOME_MODIFIERS, BOSS_MIN_MONEY, CEDOLE } from "../data/biomes.js";
 import { CARD_TYPES } from "../data/cards.js";
-import { degradeNailObj, applyKawaii, healDamagedNails, isDamagedNail } from "../utils/nail.js";
+import { degradeNailObj, healDamagedNails } from "../utils/nail.js";
 import { roundMoney, fmtMoney } from "../utils/money.js";
 import { roll, pick, shuffle } from "../utils/random.js";
 import { generateCard } from "../utils/card.js";
@@ -298,24 +299,12 @@ export function useNodeHandlers({
     setScreen("scratch");
   };
 
-  const handleRest = (room) => {
+  const handleRest = (room, tuned = false) => {
     if (player.money < room.cost) return;
-    // Floor option: half-heal nails, 50% thief fight
+    updatePlayer(p => restPlayer(p, room, tuned));
+    addLog(`${room.name} · ${restSummary(player.nails, room)}.`, C.cyan);
+    if (tuned) addLog("Radio Sogno · +1 Fortuna per 2 tappe.", C.pink);
     if (room.isFloor) {
-      const sanaIdx = NAIL_ORDER.indexOf("sana");
-      updatePlayer(p => {
-        const nails = p.nails.map(n => {
-          const idx = NAIL_ORDER.indexOf(n.state);
-          // Le morte restano morte; Sana, Kawaii e gli stati fuori catena restano
-          // com'erano (prima una Kawaii dormendo per terra tornava Sana).
-          if (n.state === "morta" || idx < 0 || idx >= sanaIdx) return n;
-          // A metà strada verso Sana
-          const steps = Math.max(1, Math.floor((sanaIdx - idx) / 2));
-          return {...n, state: NAIL_ORDER[Math.min(idx + steps, sanaIdx)], scratchCount: Math.floor(n.scratchCount / 2)};
-        });
-        return {...p, nails, grattaMania: false, grattaManiaTurns: 0, fever:0, feverProfit:false, maniaOffer:null, counterSign:null};
-      });
-      addLog("Hai dormito per terra. Le unghie rovinate salgono di 1 stato.", C.dim);
       if (roll(0.5)) {
         addLog("Un ladro ti sveglia: si combatte.", C.red);
         // "Ladro" (non "Ladro Notturno"): deve matchare ENEMY_STATS/ENEMY_COMBAT_POOLS
@@ -329,28 +318,6 @@ export function useNodeHandlers({
       }
       return;
     }
-    updatePlayer(p => {
-      let nails;
-      if (room.kawaii) {
-        // Manicure: tutte (anche le morte) almeno Kawaii — Piede e Pollice Verde valgono di più e restano
-        nails = p.nails.map(n => ({...applyKawaii(n),scratchCount:0}));
-      } else {
-        // Prima le danneggiate, poi con gli slot rimasti le morte
-        const damaged = p.nails.filter(isDamagedNail).length;
-        let revives = Math.max(0, room.heals - damaged);
-        nails = healDamagedNails(p.nails, room.heals).map(n => {
-          if (n.state !== "morta") return {...n, scratchCount: 0}; // appena riposate: niente degrado immediato
-          if (revives <= 0) return n;
-          revives--;
-          return {...n, state: "sana", scratchCount: 0};
-        });
-      }
-      return {...p, money: roundMoney(p.money - room.cost), nails, grattaMania: false, grattaManiaTurns: 0, fever:0, feverProfit:false, maniaOffer:null, counterSign:null};
-    });
-
-    addLog(`${room.name}: unghie curate.`, C.green);
-    if (room.kawaii) addLog("Tutte le unghie sono Kawaii.", C.pink);
-
     // Bettola thief risk
     if (room.risk === "ladri" && roll(0.25)) {
       addLog("Di notte entra un ladro.", C.red);
