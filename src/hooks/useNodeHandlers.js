@@ -293,7 +293,7 @@ export function useNodeHandlers({
           const steps = Math.max(1, Math.floor((sanaIdx - idx) / 2));
           return {...n, state: NAIL_ORDER[Math.min(idx + steps, sanaIdx)], scratchCount: Math.floor(n.scratchCount / 2)};
         });
-        return {...p, nails, grattaMania: false, grattaManiaTurns: 0, fever:0, feverProfit:false, maniaOffer:null};
+        return {...p, nails, grattaMania: false, grattaManiaTurns: 0, fever:0, feverProfit:false, maniaOffer:null, counterSign:null};
       });
       addLog("Hai dormito per terra. Le unghie rovinate salgono di 1 stato.", C.dim);
       if (roll(0.5)) {
@@ -325,7 +325,7 @@ export function useNodeHandlers({
           return {...n, state: "sana", scratchCount: 0};
         });
       }
-      return {...p, money: roundMoney(p.money - room.cost), nails, grattaMania: false, grattaManiaTurns: 0, fever:0, feverProfit:false, maniaOffer:null};
+      return {...p, money: roundMoney(p.money - room.cost), nails, grattaMania: false, grattaManiaTurns: 0, fever:0, feverProfit:false, maniaOffer:null, counterSign:null};
     });
 
     addLog(`${room.name}: unghie curate.`, C.green);

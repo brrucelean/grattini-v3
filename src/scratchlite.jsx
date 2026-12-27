@@ -17,7 +17,7 @@ import { useNailHandlers } from "./hooks/useNailHandlers.js";
 import { useItemHandlers } from "./hooks/useItemHandlers.js";
 import { useShopHandlers } from "./hooks/useShopHandlers.js";
 import {Mania} from "./components/Mania.jsx";
-import {finishMania,chooseMania} from "./utils/mania.js";
+import {finishMania,chooseMania,offerFactor} from "./utils/mania.js";
 import { finishFortuneNode } from "./utils/fortune.js";
 import { combatToolAllowed, buttonPrize } from "./utils/grattatore.js";
 import {preparePair} from "./utils/crafting.js";
@@ -46,7 +46,7 @@ import {
 import { S } from "./utils/styles.js";
 import { assetUrl } from "./assets/registry.js";
 import { Purse } from "./components/inventory/Purse.jsx";
-import { handSide } from "./utils/handSide.js";
+import { handSide,digitLabel } from "./utils/handSide.js";
 import { FingerCursor } from "./components/shell/FingerCursor.jsx";
 import {stockShowcase} from "./utils/showcase.js";
 import {TicketPocket} from "./components/shell/TicketPocket.jsx";
@@ -1141,6 +1141,9 @@ export default function Grattini({ labTicket, backToLab }) {
       {/* ── HUD PERSISTENTE (tutte le screen tranne title e tutorial) ── */}
       {inRun && (
         <RunBar onDemoCell={()=>{setCellaProgress(0);setScreen("cella")}}
+          onDemoPact={import.meta.env.VITE_SHOWCASE ? ()=>{
+            updatePlayer(p=>p.grattaMania?p:{...p,maniaOffer:0,fever:6,feverProfit:true,goldStamps:2});
+          }:null}
           onDemoBoss={import.meta.env.VITE_SHOWCASE ? zone=>{
             const name=BIOMES[zone].boss;
             setCurrentBiome(zone);
@@ -1798,8 +1801,12 @@ export default function Grattini({ labTicket, backToLab }) {
         }}/>}
       {player?.maniaOffer!=null && !nailDeathFlash && !itemFoundModal && !queuedTokenModal && !showInventoryPanel && !purseOpen &&
         ["map","shop","preScratch","selectCard"].includes(screen) && !scratchingCard &&
-        <Mania step={player.maniaOffer}
-          accept={()=>{updatePlayer(p=>chooseMania(p,true));addLog("GrattaMania · prossimo biglietto ×"+(2+player.maniaOffer)+".",C.orange)}}
+        <Mania player={player} step={player.maniaOffer}
+          accept={index=>{
+            updatePlayer(p=>chooseMania(p,true,index));
+            const sign=index==null?"GrattaMania":"Controfirma · "+digitLabel(player.nails,index)+" −1"+((player.goldStamps||0)<3?" · +1 timbro":"");
+            addLog(sign+" · prossimo biglietto ×"+offerFactor(player.maniaOffer,index!=null)+".",C.orange);
+          }}
           decline={()=>{updatePlayer(p=>chooseMania(p,false));addLog("Ti fermi. Serie e febbre azzerate.",C.cyan)}}/>}
       {itemFoundModal && <FoundModal found={itemFoundModal} onClose={() => setItemFoundModal(null)} />}
       {nailEquipModal && player && (

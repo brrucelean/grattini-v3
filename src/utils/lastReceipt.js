@@ -11,7 +11,8 @@ export function stampPact(prev, next, target, hits, receipt){
   if(!before || !after)return next;
   const alive=living(prev);
   const lastPact={
-    factor:hits+1, alive,
+    factor:(hits+1)*(prev.counterSign?2:1), alive,
+    ...(prev.counterSign?{counterSign:prev.counterSign}:{}),
     name:receipt?.name||null,
     prize:Number.isFinite(receipt?.prize)?receipt.prize:null,
     before:before.state, after:after.state,
@@ -26,6 +27,7 @@ export function pactRows(pact){
     ["Prima del danno",pact.alive===1?"1 unghia viva":pact.alive+" unghie vive"],
     ["Patto accettato","×"+pact.factor],
     ...(pact.prize==null ? [] : [["Premio","€"+fmtMoney(pact.prize)]]),
+    ...(pact.counterSign?[["Controfirma · "+pact.counterSign.label,label(pact.counterSign.before)+" → "+label(pact.counterSign.after)]]:[]),
     ["Unghia",label(pact.before)+" → "+label(pact.after)],
   ];
 }

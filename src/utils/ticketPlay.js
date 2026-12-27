@@ -45,7 +45,11 @@ export function ticketSettlement(prize, id, {player={},currentBiome=0,returnScre
     total = next;
   }
   applyVicePrizes(player,id,total,apply);
-  if(player.grattaMania)apply("GrattaMania ×"+maniaFactor(player),total*maniaFactor(player));
+  if(player.grattaMania){
+    const factor=maniaFactor(player)/(player.counterSign?2:1);
+    apply("GrattaMania ×"+factor,total*factor);
+    if(player.counterSign)apply("Controfirma ×2",total*2);
+  }
   if (returnScreen === "streamerMap") apply("Diretta",Math.round(total*1.5));
   const streamerMultiplied = total;
   if (player.clipViraleActive) apply("Clip Virale",total*2);

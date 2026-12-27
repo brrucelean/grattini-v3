@@ -1,4 +1,4 @@
-import {finishMania,resetFever,maniaFactor} from "../utils/mania.js";
+import {finishMania,resetFever,maniaHits} from "../utils/mania.js";
 import {ticketExtras,creditExtras,tickSmoke,smokeNote} from "../utils/ticketExtras.js";
 import {redeemGold} from "../utils/gold.js";
 import { useState } from "react";
@@ -244,7 +244,7 @@ export function useScratchHandlers({
     if(!isIntro){
       const wash=grattatore?.effect==="healAll";
       const abandoned=result.abandoned||card?.isContrabbando||card?.bluffCard;
-      if(player.grattaMania)addLog("GrattaMania · dito "+(player.activeNail+1)+" · "+(maniaFactor(player)-1)+(maniaFactor(player)===2?" danno":" danni")+" prima delle protezioni.",C.orange);
+      if(player.grattaMania)addLog("GrattaMania · dito "+(player.activeNail+1)+" · "+maniaHits(player)+(maniaHits(player)===1?" danno":" danni")+" prima delle protezioni.",C.orange);
       updatePlayer(p=>finishMania(p,{profit:creditedPrize>(card?.paid||0),abandoned,wash,target:player.activeNail,receipt:{name:card?.name,prize:credited?creditedPrize:0}},degradeNailObj));
     }
 

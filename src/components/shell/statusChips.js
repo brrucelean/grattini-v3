@@ -1,3 +1,4 @@
+import {maniaFactor,maniaHits} from "../../utils/mania.js";
 import {viceFortune} from "../../utils/vices.js";
 import {luckHint} from "../../utils/ticketExtras.js";
 import { effectiveFortuneOf } from "../../utils/fortune.js";
@@ -22,13 +23,13 @@ export function getStatusChips(player) {
     color: C.orange, iconId: "spr-boss", label: `Debito ${player.brokerLoan} €`, danger: true,
   });
   {
-    const hits=(player.grattaManiaTurns||0)+1;
+    const hits=maniaHits(player);
     out.push({
       key:"grattamania", iconId:"hud-grattamania", emoji:"⚡", color:player.grattaMania?C.red:C.orange,
-      label:player.grattaMania?"×"+(hits+1)+" · −"+hits:(player.fever||0)+"/6",
+      label:player.grattaMania?"×"+maniaFactor(player)+" · −"+hits:(player.fever||0)+"/6",
       danger:player.grattaMania,
-      tip:player.grattaMania?"GrattaMania · prossimo biglietto ×"+(hits+1)+". Il dito in uso subisce "+hits+(hits===1?" danno":" danni")+" anche se perdi. Riposa in locanda per smettere.":
-        "GrattaMania · +1 per biglietto finito, +1 se incassi più del costo. A 6 scegli se rischiare le unghie per premi ×2, ×3 e ×4."+(player.feverProfit?"":" Serve almeno un profitto.")
+      tip:player.grattaMania?(player.counterSign?"Controfirma pagata · "+player.counterSign.label+". ":"")+"GrattaMania · prossimo biglietto ×"+maniaFactor(player)+". Il dito in uso subisce "+hits+(hits===1?" danno":" danni")+" anche se perdi. Riposa in locanda per smettere.":
+        "GrattaMania · +1 per biglietto finito, +1 se incassi più del costo. A 6 scegli se rischiare le unghie per premi ×2, ×3 e ×4. Con la controfirma raddoppi il moltiplicatore."+(player.feverProfit?"":" Serve almeno un profitto.")
     });
   }
   const fortune = effectiveFortuneOf(player);

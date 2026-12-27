@@ -1,4 +1,10 @@
-import {useLayoutEffect,useRef} from "react";
+import {counterSignState,offerFactor,addsStamp} from "../utils/mania.js";
+import {sideGroups} from "../utils/handSide.js";
+import {nextGold,goldFactor} from "../utils/gold.js";
+import {degradeNailObj} from "../utils/nail.js";
+import {NAIL_INFO} from "../data/nails.js";
+import {Asset} from "./Asset.jsx";
+import {useLayoutEffect,useRef,useState} from "react";
 import "./Mania.css";
 
 // Lettere incise come su una matrice da stampa. Il titolo accessibile
@@ -45,9 +51,45 @@ function Seal(){
   </svg>;
 }
 
-export function Mania({step,accept,decline}){
+const names=["Pollice","Indice","Medio","Anulare","Mignolo"];
+const stateName=n=>NAIL_INFO[n]?.label||n;
+function Signature({player,step,sign}){
+  const [picked,select]=useState(null);
+  const candidates=sideGroups(player.nails).flatMap(({key,items})=>items.map((idx,j)=>({
+    idx,side:key,slot:j+1,after:counterSignState(player,idx),name:(names[j]||"Dito")+" "+(key==="dx"?"destro":"sinistro")
+  }))).filter(d=>d.side!=="piede");
+  const chosen=candidates.find(d=>d.after&&d.idx===picked);
+  const stamps=Math.min(3,(player.goldStamps||0)+(addsStamp(player)?1:0));
+  const factor=offerFactor(step,true),gold=stamps===3?nextGold(player):1;
+  return <section className="cf-slip" aria-label="Controfirma facoltativa">
+    <div className="cf-number"><span>SECONDA FIRMA</span><span>N° 0{step+1}</span></div>
+    <h2>Controfirma</h2>
+    <div className="cf-coupon">
+      <b>×{factor}</b><div>{addsStamp(player)?"+1 timbro d’oro":"Tessera piena"}
+      <div className="cf-coins">{[1,2,3].map(n=><i key={n} data-lit={n<=stamps} data-new={addsStamp(player)&&stamps===n}>★</i>)}<strong>{gold>1?"Oro ×"+gold:stamps+"/3"}</strong></div></div>
+    </div>
+    <p>Un altro dito perde <b>uno stato subito</b>. A fine biglietto paghi anche il patto.</p>
+    {candidates.some(d=>d.after)?<><div className="cf-fingers" role="group" aria-label="Scegli il secondo dito">
+      {candidates.map(d=><button type="button" key={d.idx} disabled={!d.after}
+        aria-label={d.name+(d.after?" da "+stateName(player.nails[d.idx].state)+" a "+stateName(d.after):" non disponibile")}
+        aria-pressed={picked===d.idx} onClick={()=>select(picked===d.idx?null:d.idx)}>
+        <Asset id={"nail-"+player.nails[d.idx].state} size={36}/>
+        <small>{d.side.toUpperCase()} {d.slot}</small></button>)}
+    </div>
+    <div className="cf-cost" aria-live="polite">{chosen?<><b>{chosen.name}</b>{stateName(player.nails[picked].state)} → {stateName(chosen.after)}</>:"Scegli un dito per vedere il costo."}</div></>:
+      <div className="cf-none">Serve un altro dito sano, graffiato o sanguinante, senza impianti né protezioni.</div>}
+    <div className="cf-calculation">€10 × {factor}{gold>1?" × "+gold+" Oro":""}<b>€{10*factor*gold}</b></div>
+    <button className="cf-confirm" type="button" disabled={!chosen} onClick={()=>sign(picked)}>Controfirma ×{factor}</button>
+  </section>;
+}
+
+export function Mania({player,step,accept,decline}){
   const dialog=useRef(null),title=useRef(null),done=useRef(false);
   const hits=step+1;
+  const nail=player.nails[player.activeNail];
+  const preview=degradeNailObj(nail,hits);
+  const fatal=preview.state==="morta"&&player.nails.filter(n=>n.state!=="morta").length===1;
+  const saved=(nail.cremaHP||0)-(preview.cremaHP||0)+(nail.smalto||0)-(preview.smalto||0);
   useLayoutEffect(()=>{
     const box=dialog.current;
     done.current=false;
@@ -63,7 +105,7 @@ export function Mania({step,accept,decline}){
   return <dialog ref={dialog} className="mania-contract" aria-modal="true" aria-labelledby="mania-title"
     aria-describedby="mania-offer mania-impact" onCancel={e=>{e.preventDefault();choose(decline)}}
     onKeyDown={e=>{e.stopPropagation();if(e.repeat)e.preventDefault()}}>
-    <div className="mania-print" key={step}>
+    <div className="mania-print">
       <header ref={title} tabIndex={-1}>
         <Seal/>
         <div>
@@ -77,14 +119,21 @@ export function Mania({step,accept,decline}){
           <b>×{factor}</b><span>{i<step?"Pagato":i===step?"Adesso":"Poi"}<strong>{i+1} {i?"danni":"danno"}</strong></span>
         </li>)}
       </ol>
-      <p className="mania-offer" id="mania-offer">Prossimo biglietto <b>×{hits+1}</b></p>
-      <p id="mania-impact">Alla fine, <b>{hits} {hits===1?"danno":"danni"} sul dito in uso</b>. Anche se perdi o usi un grattatore.</p>
-      <p className="mania-detail">Crema e smalto assorbono i danni. Se il dito muore, gli altri sono salvi.</p>
+      <p id="mania-offer">Premio del prossimo biglietto <b>×{hits+1}</b></p>
+      <p id="mania-impact"><b>{hits} {hits===1?"danno":"danni"}</b> alla fine, anche se perdi o usi un attrezzo.</p>
+      <div className="cf-warning" data-fatal={fatal}>
+        <Asset id={"nail-"+nail.state} size={48}/>
+        <div><small>Effetto sul dito attivo, senza altre grattate</small>
+          <strong>{stateName(nail.state)} → {stateName(preview.state)}</strong></div>
+        <span>{fatal?"FINE CORSA":saved?"Assorbiti "+saved:"Solo patto"}</span>
+      </div>
+      <p className="mania-detail">Esempio　€10 × {hits+1}{goldFactor(player)>1?" × "+goldFactor(player)+" Oro":""} = <b>€{10*(hits+1)*goldFactor(player)}</b></p>
       <footer>
-        <button type="button" className="mania-sign" onClick={()=>choose(accept)}>Accetto ×{hits+1}</button>
+        <button type="button" className="mania-sign" onClick={()=>choose(()=>accept(null))}>Firma ×{hits+1}</button>
         <button type="button" onClick={()=>choose(decline)}>{step?"Mi fermo":"Rifiuto"}</button>
       </footer>
-      <p className="mania-exit">{step<2?"Puoi fermarti dopo il biglietto. ":""}Se rifiuti, azzeri serie e febbre. Tieni i soldi.</p>
+      <p className="mania-exit">Se rifiuti, tieni i soldi e azzeri serie e febbre.</p>
     </div>
+    <Signature key={step} player={player} step={step} sign={index=>choose(()=>accept(index))}/>
   </dialog>
 }

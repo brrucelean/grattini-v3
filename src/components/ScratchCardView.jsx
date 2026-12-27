@@ -6,7 +6,7 @@ import { NightGame, Pact } from "./scratch/NightGames.jsx";
 import { catMiss } from "../utils/nightGames.js";
 import { catVisits, quickScratchIndices, openGift } from "../utils/blackCat.js";
 import { CatChoice, CatLeap, CatReceipt } from "./scratch/BlackCat.jsx";
-import {maniaFactor} from "../utils/mania.js";
+import {maniaFactor,maniaHits} from "../utils/mania.js";
 import {ticketExtras,petalsPerLoss} from "../utils/ticketExtras.js";
 import { payingCells, ticketSettlement } from "../utils/ticketPlay.js";
 import { collectRisk, STOP_COUNT } from "../utils/collectRisk.js";
@@ -108,7 +108,7 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
   const [showNoWin, setShowNoWin] = useState(false);
   const [revealMsg, setRevealMsg] = useState(null); // "🔑 2 celle rivelate!" or "💿 x2!"
   const [saved,setSaved] = useState(0);
-  const precision = card.id==="fortunaFlash" && !equippedGrattatore && !grattaMania;
+  const precision = card.id==="fortunaFlash" && !equippedGrattatore;
   const order = useRef([]);
   const bluff = useRef(null);
   // Premio "nominale" della vincita in sospeso, prima dei moltiplicatori: serve a
@@ -764,7 +764,7 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
         <div className="st-note is-bad"><b>Unghia marcia</b>Qualunque premio vale solo il 25%. Prima di iniziare scegli un dito sano o un grattatore.</div>
       ))}
       {toSide(grattaMania && !finished && (
-        <div className="st-note is-bad"><b>GrattaMania</b>Premio ×{maniaFactor(settlement.player)}. A fine biglietto, {maniaFactor(settlement.player)-1} {maniaFactor(settlement.player)===2?"danno":"danni"} sul dito in uso. Anche con un attrezzo.</div>
+        <div className="st-note is-bad"><b>GrattaMania</b>Premio ×{maniaFactor(settlement.player)}. A fine biglietto, {maniaHits(settlement.player)} {maniaHits(settlement.player)===1?"danno":"danni"} sul dito in uso. Anche con un attrezzo.</div>
       ))}
       {toSide(!guide.risk && card.malus && card.malus.type !== "nailBleed" && !finished && (
         <div className="st-note is-bad"><b>Se perdi</b>{card.malus.desc}</div>

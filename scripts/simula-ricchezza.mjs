@@ -1,10 +1,10 @@
-// Banco numerico, non un bot della UI. Uso: node scripts/simula-ricchezza.mjs [partite=3000] [seme=9713] [v7|v8|v9|v10|v11] [storico|esordiente|abituale|esperto|tutti] [storico|audit] [riserva|busta|incasso|rischio] [base|vizi|cauto|sempre|parata|ripicca|tutte]
-// Esempio: node scripts/simula-ricchezza.mjs 3000 9713 v11 abituale audit riserva tutte
+// Banco numerico, non un bot della UI. Uso: node scripts/simula-ricchezza.mjs [partite=3000] [seme=9713] [v7|v8|v9|v10|v11|v12] [storico|esordiente|abituale|esperto|tutti] [storico|audit] [riserva|busta|incasso|rischio] [base|vizi|cauto|sempre|parata|ripicca|terzo|doppia|oro|firma|tutte]
+// Esempio: node scripts/simula-ricchezza.mjs 3000 9713 v12 abituale audit riserva terzo
 // Senza argomenti v11, abituale, audit, riserva, vizi. Le edizioni precedenti conservano il profilo storico.
 // La generazione di mappe, biglietti, mani, piani avversari e prezzi è quella del gioco.
 // Nessuna lettura del contenuto delle carte per scegliere la categoria o decidere la puntata.
 import {availableCash,sealEnvelope,breakSeal,enterBoss} from "../src/utils/counter.js";
-import {policies,chooseAfterBoss,collect} from "./scelte-v11.mjs";
+import {policies as legacyPolicies,extraPolicies,chooseAfterBoss,collect} from "./scelte-v11.mjs";
 import {viceAttack,viceCounter,viceFortune} from "../src/utils/vices.js";
 import {resetFever} from "../src/utils/mania.js";
 import {BIOMES,BOSS_MIN_MONEY,BIOME_MODIFIERS} from "../src/data/biomes.js";
@@ -28,8 +28,9 @@ import {FIXED_WEAR} from "../src/utils/wear.js";
 import {roundMoney} from "../src/utils/money.js";
 
 const version=process.argv[4]||"v11",modern=version!=="v7";
-const current=version==="v11",hasButtonBonus=current||version==="v10";
-if(!current&&!["v7","v8","v9","v10"].includes(version))throw Error("Usa v7, v8, v9, v10 o v11");
+const policies=version==="v12"?{...legacyPolicies,...extraPolicies}:legacyPolicies;
+const current=version==="v11"||version==="v12",hasButtonBonus=current||version==="v10";
+if(!current&&!["v7","v8","v9","v10"].includes(version))throw Error("Usa v7, v8, v9, v10, v11 o v12");
 const stamps=[0,1,2].map(goldRedeemed=>goldFactor({goldRedeemed,goldStamps:3}));
 const originalRandom=Math.random;
 const samples=Number(process.argv[2]||3000), seed=Number(process.argv[3]||9713);
@@ -354,6 +355,7 @@ function report(profile,strategy,key){
     console.log("Scelta",key,"·",policies[key].label);
     const count=f=>runs.filter(f).length;
     console.log("Run con timbri da Carta straccia",count(p=>p.stampGains),"con rimborso",count(p=>p.refunds),"con acquisti bloccati",count(p=>p.envelopeStopped));
+    if(version==="v12")console.log("Con controfirma",count(p=>p.signs),"massimo ×8 raggiunto",count(p=>p.maxMania>=8));
     console.log("Patti risolti · run arrivate almeno a ×2",count(p=>p.maxMania>=2),"×3",count(p=>p.maxMania>=3),"×4",count(p=>p.maxMania>=4),"KO diretti da Mania",count(p=>p.maniaKo));
   }
   console.log("Quartiere | superato / partite | respinti ≥1 volta / partite | saldo dopo il boss (P10 / P50 / P90)");

@@ -2,7 +2,7 @@
 // L'adattatore traduce il dito in uso per le funzioni di gioco e riporta il
 // risultato sul modello numerico. I danni da Mania non passano al dito vicino.
 import {drawVices,pickVice} from "../src/utils/vices.js";
-import {chooseMania,finishMania,maniaFactor} from "../src/utils/mania.js";
+import {chooseMania,finishMania,maniaFactor,counterSignState} from "../src/utils/mania.js";
 import {ticketExtras,creditExtras} from "../src/utils/ticketExtras.js";
 import {NAIL_ORDER} from "../src/data/nails.js";
 import {redeemGold} from "../src/utils/gold.js";
@@ -16,6 +16,12 @@ export const policies={
   sempre:{label:"Vizi e ogni patto fino a ×4",prefer:wallet,mania:"sempre"},
   parata:{label:"Vizi e parata anche sui colpi leggeri",prefer:wallet,mania:"mai",parry:true},
   ripicca:{label:"Ripicca prioritaria e parata anche sui colpi leggeri",prefer:["ripicca",...wallet],mania:"mai",parry:true},
+};
+export const extraPolicies={
+  terzo:{label:"Controfirma quando si può attivare Oro e restano almeno 8 stati vivi",prefer:wallet,mania:"terzo",double:true},
+  doppia:{label:"Ogni patto, controfirma quando disponibile",prefer:wallet,mania:"sempre",double:true},
+  oro:{label:"Controfirma solo con tre timbri e almeno 8 stati vivi, altrimenti rifiuta",prefer:wallet,mania:"oro",double:true},
+  firma:{label:"Solo il primo patto con almeno 12 stati vivi, controfirma quando disponibile",prefer:wallet,mania:"cauto",double:true},
 };
 export function chooseAfterBoss(p){
   // L'ultima offerta passa alla run successiva. Le simulazioni ripartono
@@ -34,11 +40,18 @@ export function collect(p,card,total,nextWins){
   const factor=maniaFactor(p);
   let next=finishMania({...paid,nails,activeNail},{profit:total>card.paid},
     (n,hits)=>({state:NAIL_ORDER[Math.max(0,NAIL_ORDER.indexOf(n.state)-hits)]}));
-  const numeric=next.nails.map(n=>NAIL_ORDER.indexOf(n.state));
+  let numeric=next.nails.map(n=>NAIL_ORDER.indexOf(n.state));
   const hp=numeric.reduce((sum,n)=>sum+n,0);
   if(next.maniaOffer!=null && hp){
     const accept=p.policy.mania==="sempre" || (p.policy.mania==="cauto" && hp>=12 && next.maniaOffer===0);
-    next=chooseMania(next,accept);
+    const candidate=next.nails.reduce((best,n,i)=>counterSignState(next,i) && (best==null||numeric[i]>numeric[best])?i:best,null);
+    const gold=((p.policy.mania==="oro"&&next.goldStamps>=3)||(p.policy.mania==="terzo"&&next.goldStamps>=2))&&hp>=8&&candidate!=null;
+    const sign=(accept||gold)&&p.policy.double?candidate:null;
+    next=chooseMania(next,accept||gold,sign);
+    if(sign!=null){
+      numeric=next.nails.map(n=>NAIL_ORDER.indexOf(n.state));
+      next.signs=(next.signs||0)+1;
+    }
   }
   if(!numeric[activeNail])p.wear[activeNail]=0;
   Object.assign(p,next,{nails:numeric,equippedGrattatore:null,fortune:0});

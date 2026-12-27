@@ -145,6 +145,7 @@
 .st-result.is-saved .amount{font-size:clamp(22px,1.9vw,34px);line-height:1.05;color:#065941}
 .st-result.is-saved{box-shadow:inset 0 0 0 4px #75d7a5,0 4px 0 #176247,0 0 26px #45e69966}
 .st-result .st-acts{color:#185340;font-size:19px}
+.st-check .why span.st-signature{background:#841f30;color:#fff4ce;padding:3px 8px;border:0;box-shadow:2px 2px #4e0c21}
 .st-check .why .st-luck{background:#0b533f;color:#c5ffbc;padding:3px 8px}
 .st-note.luck-slip{background:#0b352d;color:#ddf0c4;border-color:#76dfac}
 .st-note.luck-slip b{color:#86efaa}

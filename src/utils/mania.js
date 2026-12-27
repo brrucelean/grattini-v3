@@ -1,15 +1,36 @@
+import {handSide,digitLabel} from "./handSide.js";
 import {stampPact} from "./lastReceipt.js";
 // La febbre attraversa le tappe. Un patto è vincolato a un solo biglietto.
-export const maniaFactor=p=>p?.grattaMania?2+(p.grattaManiaTurns||0):1;
-export const resetFever=p=>({...p,fever:0,feverProfit:false,maniaOffer:null,grattaMania:false,grattaManiaTurns:0});
-export function chooseMania(p,accept){
-  if(p.maniaOffer==null)return p;
+// Il moltiplicatore e il danno sono indipendenti. La controfirma costa
+// subito uno stato a un secondo dito e non modifica il conto alla fine.
+const nextState={sana:"graffiata",graffiata:"sanguinante",sanguinante:"marcia"};
+export function counterSignState(p,index){
+  const n=p.nails?.[index];
+  if(!Number.isInteger(index)||index===p.activeNail||!n||n.implant||n.cremaHP>0||n.smalto>0||handSide(n,index)==="piede"||n.locked)return null;
+  return Object.hasOwn(nextState,n.state)?nextState[n.state]:null;
+}
+export const addsStamp=p=>(p.goldStamps||0)<3;
+export const maniaHits=p=>p?.grattaMania?1+(p.grattaManiaTurns||0):0;
+export const offerFactor=(step,double=false)=>(step+2)*(double?2:1);
+export const maniaFactor=p=>p?.grattaMania?offerFactor(p.grattaManiaTurns||0,!!p.counterSign):1;
+export const resetFever=p=>({...p,fever:0,feverProfit:false,maniaOffer:null,grattaMania:false,grattaManiaTurns:0,counterSign:null});
+export function chooseMania(p,accept,index=null){
+  if(p.maniaOffer==null||p.grattaMania)return p;
   if(!accept)return {...resetFever(p),consecutiveWins:0};
-  return {...p,grattaMania:true,grattaManiaTurns:p.maniaOffer,maniaOffer:null};
+  let nails=p.nails,counterSign=null;
+  if(index!=null){
+    const after=counterSignState(p,index);
+    if(!after)return p;
+    const before=nails[index].state;
+    nails=nails.slice();
+    nails[index]={...nails[index],state:after};
+    counterSign={index,label:digitLabel(nails,index),before,after,stamp:addsStamp(p)};
+  }
+  return {...p,nails,counterSign,...(counterSign?.stamp?{goldStamps:(p.goldStamps||0)+1}:{}),grattaMania:true,grattaManiaTurns:p.maniaOffer,maniaOffer:null};
 }
 export function finishMania(p,{profit=false,abandoned=false,wash=false,target=p.activeNail,receipt=null}={},damage){
   if(p.grattaMania){
-    const hits=maniaFactor(p)-1;
+    const hits=maniaHits(p);
     const nails=p.nails.slice();
     if(nails[target] && nails[target].state!=="morta")nails[target]=damage(nails[target],hits);
     let activeNail=p.activeNail;
@@ -17,7 +38,7 @@ export function finishMania(p,{profit=false,abandoned=false,wash=false,target=p.
       const next=nails.findIndex(n=>n.state!=="morta");
       if(next>=0)activeNail=next;
     }
-    const settled=stampPact(p,{...p,nails,activeNail,grattaMania:false,grattaManiaTurns:0},target,hits,receipt);
+    const settled=stampPact(p,{...p,nails,activeNail,counterSign:null,grattaMania:false,grattaManiaTurns:0},target,hits,receipt);
     return hits===3 || wash ? {...resetFever(settled),consecutiveWins:0} : {...settled,maniaOffer:hits};
   }
   if(wash)return resetFever(p);

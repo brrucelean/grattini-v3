@@ -54,11 +54,11 @@ export function WinPanel({ amountLabel, cost=0, chain=0, detail, onOk, okLabel, 
       style={{"--lead":lead+"ms"}}>
       <div role="status" aria-label={title+" "+amountLabel} className="st-digits">
         <small>{title}</small>
-        <div className="amount" aria-hidden>€{fmtMoney(calm ? amount : shown)}</div>
+        <div className="amount" aria-hidden>{!calm&&amount>0&&!shown?"···":"€"+fmtMoney(calm ? amount : shown)}</div>
       </div>
-      <div className="why">{parts.map((line,i)=><span key={i} className={line.startsWith("Grazie alla Fortuna")?"st-luck":""} style={{"--beat":i}}>{line}</span>)}</div>
+      <div className="why">{parts.map((line,i)=><span key={i} className={line.startsWith("Grazie alla Fortuna")?"st-luck":line.startsWith("Controfirma")?"st-signature":""} style={{"--beat":i}}>{line}</span>)}</div>
       <div style={{ display:"grid", gap:6, justifyItems:"center" }}>
-        <KBtn aria-label={okLabel+" "+amountLabel} onClick={onOk}>{okLabel}</KBtn>
+        <KBtn aria-label={okLabel+" "+amountLabel} onClick={onOk}>{okLabel==="Ritira"?"Ritira €"+fmtMoney(amount):okLabel}</KBtn>
         {aside && <span style={{ fontSize:16 }}>{aside}</span>}
       </div>
     </div>
