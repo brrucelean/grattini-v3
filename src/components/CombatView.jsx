@@ -6,7 +6,7 @@ import { fitFoil } from "./scratch/foil.js";
 import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import { ENEMY_STATS, DEFAULT_ENEMY_STATS } from "../data/combat.js";
 import { resolvePlayerCell, defenseAgainst } from "../utils/duelEffects.js";
-import { nailCursor, isDamagedNail, degradeNailObj } from "../utils/nail.js";
+import { isDamagedNail, degradeNailObj } from "../utils/nail.js";
 import { generateCombatHand, generateCombatCard } from "../utils/combat.js";
 import { BOSS_SPRITE } from "../data/biomes.js";
 import { AudioEngine, ParticleSystem } from "../audio.js";
@@ -54,7 +54,6 @@ export function CombatCardScratch({ cell, index = 0, onRevealed, disabled, nailS
   const [isRevealed, setIsRevealed] = useState(false); // al reveal la patina sparisce del tutto
   const lastScratchSound = useRef(0); // throttle audio
   const lastPoint = useRef(null);     // throttle del check getImageData (costoso su mobile)
-  const combatNailCursor = nailCursor(nailState);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -138,7 +137,7 @@ export function CombatCardScratch({ cell, index = 0, onRevealed, disabled, nailS
       }}
       aria-label={isRevealed ? cell.name+" "+cell.desc : kind.word+", gratta l’argento o premi Spazio"}
       className={"cb-card bank-strip"+(isRevealed?" is-open":"")}
-      style={{ "--tone":kind.tone, cursor:disabled?"default":combatNailCursor }}>
+      style={{ "--tone":kind.tone }}>
       {isRevealed ? <span className="bank-result" role="status"><b>{cell.name}</b>{cell.desc}</span> : <>
         <PixelIcon kind={CATEGORY_ICON[cell.category]} size={28}/>
         <canvas ref={canvasRef} width={290} height={110} />

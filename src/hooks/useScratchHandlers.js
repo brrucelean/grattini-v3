@@ -69,7 +69,7 @@ export function useScratchHandlers({
       result = { ...result, win: false, prize: 0, applyNailMalus: true, malusAmount: 1 };
       addLog("Il «vincente garantito» era taroccato: niente premio.", C.red);
       setItemFoundModal({
-        emoji: "🤡", name: "Era taroccato",
+        portrait: "spacciatore", name: "Era taroccato",
         desc: "I simboli si cancellano sotto le dita.\nNiente premio, e l'unghia peggiora di 1 stato.",
         subtitle: "Truffato",
         buttonLabel: "Bastardo",

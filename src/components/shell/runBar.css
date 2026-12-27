@@ -3,10 +3,10 @@ html .sh-bar.rb {
   container: quadro / inline-size; --gap:7px;
   --trim:#5e806e;
   height:56px; padding:0 12px; gap:var(--gap);
-  justify-content:space-between; color:#fff0c9;
+  justify-content:space-between; color:#effaff;
   background:repeating-linear-gradient(90deg,transparent 0 3px,#07091614 3px 4px),
     linear-gradient(#1b3941,#102832 40%,#0b1c25 87%,#13292c);
-  border-bottom:2px solid #b68442; box-shadow:inset 0 1px #71908659,inset 0 -2px #031016;
+  border-bottom:2px solid #296376; box-shadow:inset 0 1px #71908659,inset 0 -2px #031016;
   font:17px/1 Tiny5,monospace;
 }
 .rb .rb-wallet,.rb .rb-controls,.rb .rb-bank,.rb .rb-meter,.rb .rb-heat,.rb .rb-stamps,.rb .demo-links {
@@ -14,18 +14,18 @@ html .sh-bar.rb {
 }
 .rb .rb-wallet,.rb .rb-controls,.rb .demo-links {flex:none}
 .rb button {cursor:pointer;font:inherit;color:inherit}
-.rb :is(button,[tabindex]):focus-visible {outline:2px solid #ffe78d;outline-offset:2px}
+.rb :is(button,[tabindex]):focus-visible {outline:2px solid #7af6da;outline-offset:2px}
 html .sh-bar.rb .rb-key,html .sh-bar.rb .sh-pill.rb-key {
   display:inline-flex; align-items:center; justify-content:center; height:36px; margin:-2px 0 0;
   white-space:nowrap; padding:0 10px; gap:6px; border:1px solid #45656a;
-  border-radius:3px; font:17px/1 Tiny5,monospace; color:#f8edcc;
+  border-radius:3px; font:17px/1 Tiny5,monospace; color:#eefaff;
   background:linear-gradient(#254650,#18343f 54%,#142b35);
   box-shadow:inset 0 1px #8fbcbd58,inset 0 -1px #06141c,0 3px #040d13,0 4px #6695993d;
   text-shadow:0 1px #031017;
 }
-.rb .rb-key strong {font-weight:400;color:#ffe091;font-size:19px}
+.rb .rb-key strong {font-weight:400;color:#a6fff1;font-size:19px}
 html .sh-bar.rb .sh-pill.is-money {
-  min-width:106px; font-size:23px; color:#ffdb78; border-color:#926e36;
+  min-width:106px; font-size:23px; color:#78f6d5; border-color:#926e36;
   background:linear-gradient(115deg,#41312960,#161d1e),#151f25;
   box-shadow:inset 0 1px #f4d28b44,inset 0 -1px #060e15,0 3px #040e13,0 4px #d2974836;
 }
@@ -67,9 +67,9 @@ html .sh-bar.rb .rb-key:is(:active,[aria-expanded=true]) {transform:translateY(2
 .rb .rb-heat i:nth-child(n+3)[data-hit=true] {background:#ff922b}
 .rb .rb-heat i:nth-child(n+5)[data-hit=true] {background:#f44e36}
 .rb .demo-links {gap:1px}
-.rb .demo-links select {background:#332124;color:#ffdd93;border:1px solid #a87b4d;font:15px Tiny5;width:61px;height:30px;cursor:pointer}
+.rb .demo-links select {background:#332124;color:#78f6d5;border:1px solid #a87b4d;font:15px Tiny5;width:61px;height:30px;cursor:pointer}
 .rb .demo-links button {font:15px Tiny5; padding:6px; border-color:#456169; background:#0b2732; color:#bfddd5}
-.rb .demo-links button:hover {background:#284e5a;color:#fff4d2}
+.rb .demo-links button:hover {background:#284e5a;color:#ddedf6}
 .rb .rb-effects {position:relative}
 .rb .rb-effects i {border:4px solid transparent;border-top:5px solid #e8ca85;border-bottom:0}
 .rb .rb-effects [aria-expanded=true] i {transform:rotate(180deg)}

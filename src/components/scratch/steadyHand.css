@@ -15,6 +15,6 @@
 .trace97{position:absolute;translate:-50% -150%;height:4cqh;width:3cqw;clip-path:polygon(0 0,100% 0,50% 100%);background:#ffcb27;outline:2px solid #1b1428}
 .keytrace97{position:absolute;translate:-50% -50%;height:4cqh;width:4cqh;background:white;border:2px solid #162339}
 .steady97[data-alert=true] .railHint97{background:#b52528;color:#fff6cc}
-.finish97{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:repeating-linear-gradient(125deg,#c54027 0 2cqw,#b93122 2cqw 4cqw);color:#fff0c1;gap:3cqh;text-shadow:3px 4px #561427}
+.finish97{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:repeating-linear-gradient(125deg,#c54027 0 2cqw,#b93122 2cqw 4cqw);color:#eefaff;gap:3cqh;text-shadow:3px 4px #561427}
 .finish97[data-win=true]{background:repeating-linear-gradient(125deg,#115449 0 2cqw,#095045 2cqw 4cqw);color:#ffdc56;text-shadow:3px 4px #051e2a}
 .finish97 strong{font-size:min(19cqw,47cqh);line-height:1}.finish97 small{font-size:min(3.4cqw,10cqh)}

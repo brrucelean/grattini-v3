@@ -26,3 +26,20 @@ export function showManicure(player){
   });
   return {...player,nails,activeNail:1,equippedGrattatore:null};
 }
+
+// Coppia di prove con la stessa superficie visibile: solo l'ultima
+// casella cambia. Passa per il normale flusso di grattata e incasso.
+export function lastTicket(win=true){
+  const type=CARD_TYPES.find(c=>c.id==="jackpotMix");
+  const symbols=["🔧","🧲","⚙️","🗜️","🔧","🔨","🪛","🪙",win?"🔧":"💰"];
+  return {...type,owned:true,paid:type.cost,isWinner:win,prize:win?50:0,symbols,scratchCount:8,
+    cells:symbols.map((symbol,i)=>({symbol,scratched:i!==8}))};
+}
+export function readyTill(p){
+  const coin=makeGrattatore("moneta_argento");
+  const grattatori=p.grattatori.filter(g=>g.id!==coin.id);
+  const equippedGrattatore={...coin,inventoryIdx:grattatori.length};
+  return {...p,activeNail:0,grattatori:[...grattatori,coin],equippedGrattatore,goldStamps:3,goldRedeemed:2,
+    consecutiveWins:0,fever:0,feverProfit:false,petals:0,
+    nails:p.nails.map((n,i)=>i?n:{...n,implant:null,implantUses:0,state:"kawaii",smalto:3,scratchCount:0})};
+}

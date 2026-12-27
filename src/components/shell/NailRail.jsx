@@ -29,6 +29,7 @@ const CHIRURGO_SLOTS = {
 const GROUP_LABEL = { dx: "Mano destra", sx: "Mano sinistra", piede: "Piede" };
 function tipFor(n, info, chirurgo, meter) {
   const lines = [];
+  if(n.hand==="piede")lines.push("L’alluce regge il triplo delle grattate. I danni diretti non cambiano.");
   if (chirurgo) {
     lines.push(`${chirurgo.label}: ancora ${n.implantUses} biglietti su ${chirurgo.max}`);
     lines.push("Non si rovina, ma finiti gli usi muore.");
@@ -130,15 +131,16 @@ function Hand({nails,groups,active,locked,select,combat,fast,tool,mania,tools,on
           onFocus={()=>inspect(index)} onBlur={()=>inspect(null)}
           onClick={()=>{if(!locked&&!chosen&&digit.state!=="morta"){select(index)}}}>
           {foot&&<span><NailIcon nail={digit} size={116}/></span>}
-          <b>{index+1}</b>
+          {!foot&&<b>{index+1}</b>}
         </button>
       })}
     </div>
     <Tooltip text={tipFor(n,info,implant,readNail(n))}>
       <div className="digit-info">
         <small>{name(i)} · {i===active?"IN USO":"DITO "+(i+1)}</small>
-        <strong style={{color:mod?visual.color:n.state==="morta"?"#ad9aaa":n.state==="unghiaNera"?"#c5c6e4":n.state==="piede"?"#ffbb87":info.color}}>{mod?mod.name.replace(/^Unghia (di |da |d[’'])?/,""):info.label}</strong>
+        <strong style={{color:mod?visual.color:n.state==="morta"?"#ad9aaa":n.state==="unghiaNera"?"#c5c6e4":n.state==="piede"?"#93fff1":info.color}}>{mod?mod.name.replace(/^Unghia (di |da |d[’'])?/,""):info.label}</strong>
         <span>{mod?"premio ×"+String(mod.prizeMult).replace(".",","):PAYS_SHORT[n.state]||"premio ×"+info.mult}</span>
+        {foot&&!implant&&n.state!=="morta"&&<span className="toe-resistance">Resistenza ×3</span>}
         {implant?<NailSlotBar nail={n} chirurgo={implant}/>:<NailTierBar nail={n}/>}
         {mod && <span>{n.implantUses} {n.implantUses===1?"uso":"usi"}</span>}
 

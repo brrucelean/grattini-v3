@@ -6,6 +6,7 @@ import "@fontsource/tiny5/400.css";
 import "./components/kit/kit.css";
 import { TicketLab } from "./components/scratch/TicketLab.jsx";
 import Grattini from "./scratchlite.jsx";
+import "./components/notte.css";
 import { installTilt } from "./utils/tilt.js";
 import { AudioEngine } from "./audio.js";
 

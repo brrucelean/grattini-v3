@@ -31,7 +31,7 @@
 
 .mania-print header{border-bottom:1px dashed #bb805cab;padding-bottom:8px;gap:12px}
 .mania-print .mania-press{margin-left:auto}
-.mania-print h2{margin:16px 0 5px;font:32px/1 Tiny5;color:#ffefc7}
+.mania-print h2{margin:16px 0 5px;font:32px/1 Tiny5;color:#ddedf6}
 .mania-print p{margin:0;color:#e3c4b8;font:19px/1.2 Tiny5}
 .mania-print button{font:20px/1.1 Tiny5;color:inherit;cursor:pointer;background:#261326;border:1px solid #d5a47f;padding:11px 22px;box-shadow:0 4px #0e0511}
 .mania-print button:enabled:hover{filter:brightness(1.13);transform:translateY(-2px)}
@@ -57,7 +57,7 @@
 .cf-fingers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:18px 0}
 .cf-fingers button{display:flex;text-align:left;align-items:center;gap:6px;padding:8px 4px;background:#f4dfb7;color:#20152b;font-size:18px}
 .cf-fingers small{display:block;font:15px/1.15 Tiny5;color:#852633}
-.cf-fingers button[aria-pressed=true]{background:#12544c;color:#fff5cb;border-color:#96ebc8}
+.cf-fingers button[aria-pressed=true]{background:#12544c;color:#eefaff;border-color:#96ebc8}
 .cf-fingers button[aria-pressed=true] small{color:#f5d992}
 .cf-cost{padding:10px 0;font-size:18px;border-block:1px dashed #b97e5d}
 .cf-cost b{color:#ffcd7a;font-weight:400}

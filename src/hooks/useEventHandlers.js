@@ -1,3 +1,4 @@
+import { isToe } from "../utils/wear.js";
 import { buyHerb } from "../utils/crafting.js";
 import { addFortune, doubleFortune, hasFortuneBonus } from "../utils/fortune.js";
 import { C, MAX_ITEMS } from "../data/theme.js";
@@ -187,7 +188,7 @@ export function useEventHandlers({
         updatePlayer(p => ({...p, money: p.money + 30, snitchedOn: true}));
         addLog("Hai fatto la spia: +€30. Lo spacciatore se la lega al dito.", C.gold);
         setItemFoundModal({
-          emoji: "🕵️",
+          portrait: "poliziotto",
           name: "Hai fatto la spia",
           desc: "Il poliziotto ti dà €30 e niente multa.\nD'ora in poi, se incontri lo spacciatore, ti attacca.",
           subtitle: "+€30",
@@ -719,17 +720,18 @@ export function useEventHandlers({
         break;
       }
       case "unghiaPiede": {
+        if (player.nails.some(isToe) || !player.skills?.includes("ambidestri")) break;
         if (player.money < 100) { addLog("Non hai abbastanza soldi!", C.red); break; }
-        updatePlayer(p => ({
+        updatePlayer(p => p.nails.some(isToe) || p.money < 100 ? p : ({
           ...p,
           money: p.money - 100,
           nails: [...p.nails, { state: "piede", hand:"piede", scratchCount: 0, implant: null, implantUses: 0 }],
         }));
         unlockAchievement("piede");
-        addLog("Unghia del Piede: paga ×3.", C.gold);
+        addLog("Alluce · Resistenza ×3. Premio ×3 finché è integro.", C.gold);
         setItemFoundModal({
-          emoji: "🦶", name: "Unghia del Piede",
-          desc: "Gialla, spessa, orribile. Paga ×3.\nAl primo danno diventa Graffiata.",
+          toe: true, name: "Alluce",
+          desc: "Regge il triplo delle grattate, anche da ferito. Le trappole fanno il solito danno.\nPremio ×3 finché resta integro.",
           subtitle: "Dallo stregone"
         });
         break;
@@ -846,8 +848,8 @@ export function useEventHandlers({
         updatePlayer(p => ({...addFortune(p, 1, 3, "Carmelo"), vecchioVisits: (p.vecchioVisits || 0) + 1}));
         addLog("Il vecchio si chiamava Carmelo. +1 Fortuna per 3 tappe.", C.gold);
         setItemFoundModal({
-          emoji: "🧓",
-          name: "Ora ha un nome",
+          portrait: "vecchio",
+          name: "Carmelo",
           subtitle: "Il vecchio",
           desc: "«Mi chiamavano Carmelo, prima che il gioco si prendesse il mio nome.»\n+1 Fortuna per 3 tappe.",
           buttonLabel: "Ci rivedremo",

@@ -1,3 +1,4 @@
+import {CastPortrait} from "../cast/CastPortrait.jsx";
 import { smokePreview } from "../../utils/fortune.js";
 import {useRef,useState} from "react";
 import {LooseTray} from "../inventory/LooseTray.jsx";
@@ -48,6 +49,19 @@ export function FoundModal({ found, onClose }) {
   const buttons = choices
     ? choices.map((ch, i) => <KBtn key={i} kind={i ? "plain" : ""} onClick={() => { ch.action?.(); onClose(); }}>{ch.label}</KBtn>)
     : <KBtn onClick={onClose} autoFocus>{buttonLabel || "Ok"}</KBtn>;
+  if (found.portrait) return (
+    <div className="k-veil" role="dialog" aria-modal="true" aria-label={name} style={{zIndex:99998}}>
+      <section className="md-encounter k-pop">
+        <div className="md-portrait"><CastPortrait id={found.portrait} size={258} alt={name}/></div>
+        <article>
+          <small>{subtitle}</small>
+          <h2>{name}</h2>
+          <Lines text={desc}/>
+          <div className="md-buttons">{buttons}</div>
+        </article>
+      </section>
+    </div>
+  );
   if (found.pouchReward) {
     const {from,to} = found.pouchReward;
     return <Notice label={subtitle} title={name} width={650} buttons={buttons}>
@@ -66,7 +80,7 @@ export function FoundModal({ found, onClose }) {
   );
   return (
     <Notice label={subtitle || "Hai trovato"} title={name} tone={tone || (/💀|🩸|🚫|🤡|👋|💥/u.test(emoji || "") ? "#a8281a" : "#1f7a52")} shine={!!rarityTone && rarity !== "comune"} buttons={buttons}
-      figure={ticket ? <TicketThumb card={ticket} width={150} /> : <Asset id={assetId || assetIdByName(name)} emoji={emoji || "✦"} size={100} />}>
+      figure={found.toe ? <NailIcon nail={{state:"piede"}} size={108}/> : ticket ? <TicketThumb card={ticket} width={150} /> : (assetId || assetIdByName(name)) ? <Asset id={assetId || assetIdByName(name)} emoji={emoji} size={100} /> : null}>
       {rarityWord && <span className="k-chip" style={{ "--tone": rarityTone }}>{rarityWord}</span>}
       <div className="md-text"><Lines text={desc} /></div>
     </Notice>
@@ -142,11 +156,12 @@ export function SmokeCloud({ tumor }) {
 const trophyArt = {
   first_win:"🏆", rico:"💰", paperone:"item-oro", untouchable:"combat-difesa",
   surgeon:"item-coltelloAffilato", gambler:"🍒", dreamer:"🌙", combo_master:"⚡",
-  scratcher:"nail-sana", broke:"🍀", piede:"nail-piede", triple7:"7️⃣",
+  scratcher:"nail-sana", broke:"🍀", triple7:"7️⃣",
   all_nails_dead:"💀", tumore:"hud-tumore", vecchio_luce:"⭑", vecchio_ombra:"🌑",
 };
 
 function TrophyStamp({entry}) {
+  if(entry.id==="piede")return <NailIcon nail={{state:"piede"}} size="1em"/>;
   const mark=trophyArt[entry.id] || "🏆";
   return mark.includes("-") ? <Asset id={mark} size="1em"/> : <PrintMark symbol={mark}/>;
 }

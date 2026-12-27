@@ -11,7 +11,7 @@ export const NAIL_INFO = {
   sanguinante: { label: "Sanguinante",   color: C.orange,  mult: 1.0, cancelChance: 0 },
   marcia:      { label: "Marcia",        color: C.red,     mult: 0.25, cancelChance: 0 },
   morta:       { label: "Morta",       color: "#444",    mult: 0, cancelChance: 1 },
-  piede:       { label: "Piede",     color: "#8B4513", mult: 3.0, cancelChance: 0 },
+  piede:       { label: "Integra",   color: "#68e5ce", mult: 3.0, cancelChance: 0 },
   // ─── SPRINT 2: stati speciali risk/reward da sigaretta/erba ───
   // Fuori dalla catena NAIL_ORDER: persistono finché non viene degradata.
   polliceVerde: { label: "Pollice Verde", color: "#00ff88", mult: 2.5, cancelChance: 0 },

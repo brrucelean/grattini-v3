@@ -1,8 +1,8 @@
 /* Banco della ricevitoria. Trama a due inchiostri e taglio a modulo continuo. */
 .tc-felt {
   --ink: #161d38;
-  --paper: #f2e4bb;
-  --yellow: #ffcf38;
+  --paper: #ddedf6;
+  --yellow: #78f6d5;
   --red: #e83927;
   --stitch: #477870;
   width: 100%;
@@ -72,7 +72,7 @@
 .tc-rule, .tc-risk { font-size: 18px; line-height: 1.18; text-wrap: pretty }
 .tc-risk { color: #ffb389 }
 .tc-stub { width: 100%; margin-top: auto; }
-.tc-limit { font-size: 16px; letter-spacing: 1px; line-height: 40px; border-left: 2px dashed #a85b1f; margin-left: 6px; padding-left: 16px; }
+.tc-limit { font-size: 16px; letter-spacing: 1px; line-height: 40px; border-left: 2px dashed #18787e; margin-left: 6px; padding-left: 16px; }
 .tc-foot {
   border-top: 2px dashed var(--stitch);
   margin-top: 6px;
@@ -85,7 +85,7 @@
   display: block;
   margin-block: 18px;
   padding: 18px 0;
-  border-block: 2px dashed #98865f;
+  border-block: 2px dashed #57839c;
   font-size: 64px;
 }
 @container (height < 720px) {
@@ -93,8 +93,8 @@
   .tc-intro .tc-slip { gap: 6px }
   .tc-intro .tc-rule, .tc-intro .tc-risk { font-size: 17px }
 }
-.tc-intro .q-vecchio .q-dialog h2,.tu .q-vecchio .q-dialog h2{color:#f4be72;font-size:20px;text-transform:uppercase;letter-spacing:2px}
-.tc-intro .q-vecchio .q-dialog .k-line{font:clamp(23px,2.5cqw,32px)/1.12 Tiny5;color:#fff3d4;text-wrap:pretty}
+.tc-intro .q-vecchio .q-dialog h2,.tu .q-vecchio .q-dialog h2{color:#7df6d9;font-size:20px;text-transform:uppercase;letter-spacing:2px}
+.tc-intro .q-vecchio .q-dialog .k-line{font:clamp(23px,2.5cqw,32px)/1.12 Tiny5;color:#ddedf6;text-wrap:pretty}
 @media (prefers-reduced-motion:no-preference){
  @keyframes counter-in{from{opacity:.35;transform:scale(.94)}to{opacity:1;transform:none}}
  .tc-intro[data-deal=true] .tc-display .k-deal{animation:counter-in .24s ease-out calc(var(--i)*45ms) backwards;transform-origin:center}

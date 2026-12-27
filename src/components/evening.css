@@ -1,38 +1,33 @@
 /* Luce di vetrina. I riflessi appartengono agli oggetti, mai alla lamina giocabile. */
 html:root {
- --k-ink:#111d36;--k-paper:#fff3d4;--k-cream:#fff8df;--k-yellow:#ffce38;
+ --k-ink:#111d36;--k-paper:#ddedf6;--k-cream:#eefaff;--k-yellow:#78f6d5;
  --k-red:#d42d54;--k-deep:#061932;--k-shade:#070f15;--k-mint:#8de6ca;
  --k-stitch:#288d87;--k-line:#334c49;
  --k-felt:radial-gradient(ellipse at 38% 8%,#04ba9d66,transparent 71%),repeating-linear-gradient(45deg,#083e4a 0 2px,#073d49 2px 4px);
 }
-html .k-btn{--side:#7d4d2c;--hot:#ffe890;background:linear-gradient(173deg,#fff1bc29,transparent 52%,#29132719),var(--face);letter-spacing:1px}
+html .k-btn{--side:#18787e;--hot:#a6fff1;background:linear-gradient(173deg,#fff1bc29,transparent 52%,#29132719),var(--face);letter-spacing:1px}
 html .k-btn.is-red{--face:#c02b50;--side:#542024;--hot:#e8435b}
 html .k-btn.is-dark{--face:#12575f;--side:#0b1c20;--hot:#148481}
-html .k-btn.is-plain{--face:#d6c6a6;--side:#80735d}
-html .k-sheet,html .k-paper{background-color:#fff5d8}
+html .k-btn.is-plain{--face:#a8c9dd;--side:#57839c}
+html .k-sheet,html .k-paper{background-color:#ddedf6}
 html .k-sheet{background-image:linear-gradient(118deg,#fff7da47,transparent 46%,#6836130a),repeating-linear-gradient(#14090806 0 1px,transparent 1px 3px)}
 html .st-table::before,html .k-rays::before{background:radial-gradient(ellipse at 45% 21%,#29e3ae27,transparent 50%),linear-gradient(112deg,#03071055,transparent 32%,#0a111a4a);animation:none}
-html .sh-bar,html .tm-rail,html .st-bar{background:linear-gradient(#10334a,#081c32);border-bottom:2px solid #dfa137;box-shadow:inset 0 -2px #39271e}
+html .sh-bar,html .tm-rail,html .st-bar{background:linear-gradient(#10334a,#081c32);border-bottom:2px solid #18787e;box-shadow:inset 0 -2px #39271e}
 html .sh-bar .sh-pill.is-money{background:linear-gradient(155deg,#e58419,#fff08b 42%,#fbb125 89%);box-shadow:inset 1px 2px #fff3,0 3px #714024}
 html .sh-rail{background:radial-gradient(ellipse at 50% 32%,#10565d,#071e32 76%);border-right-color:#38504b}
 html .sh-chip,html .sh-pill,html .sh-bar .sh-pill.is-pocket{background:#152c2c;box-shadow:inset 0 0 0 1px #556256}
 html .gold-coupon[data-ready=true]{background:linear-gradient(135deg,#472226,#752e25);border-color:#d5a755;box-shadow:inset 1px 1px #f7ce9226,0 0 11px #edba5820}
 html .gold-coupon i[data-hit=true]{background:#dfb46a}
 html .digit-info,html .wear-guide,html .wear{background:#0a283a}
-html .tm{--yellow:#ffd041;--paper:#efdfbc;--ink:#131820;background:radial-gradient(ellipse at 74% 40%,#12776b,#063f4e 48%,#081931 88%)}
-html .tm::before{background:repeating-conic-gradient(from 6deg at 71% 43%,#8dbe9810 0 7deg,transparent 7deg 17deg)}
-html .tm .tm-play{background:linear-gradient(160deg,#f79d15,#ffe965 50%,#ffbe26);box-shadow:inset 0 2px #fff7,0 4px #855532,0 7px #17191c,0 5px 25px #eebe491a}
+html .tm{--yellow:#78f6d5;--paper:#ddedf6;--ink:#131820;background:radial-gradient(ellipse at 74% 40%,#12776b,#063f4e 48%,#081931 88%)}
+html .tm::before{background:repeating-conic-gradient(from 6deg at 71% 43%,#4bbcaf0b 0 7deg,transparent 7deg 17deg)}
+html .tm .tm-play{background:linear-gradient(160deg,#61f8cc,#90ffee 50%,#39dcb9);box-shadow:inset 0 2px #fff7,0 4px #18787e,0 7px #17191c,0 5px 25px #eebe491a}
 html .tm .tm-stamp{background:#ce2e44}
 html .tm .tm-stubs{background:linear-gradient(165deg,#f4eac4,#fff9df 38%,#ebd3a9);box-shadow:0 6px #37271d,0 10px 24px #070d18bb}
 html .tm-rail b{box-shadow:0 0 18px #f6e4b25c}
 html .tm-face{filter:drop-shadow(6px 11px 9px #080f1666)}
 html .tm h1 svg{filter:drop-shadow(0 1px 12px #fdb65b22)}
 html .tm h1{filter:saturate(1.05)}
-html .mb .mb-board{box-shadow:inset 0 0 52px #89603724}
-html .mb .mb-header{background:linear-gradient(113deg,#171b2a,#1b2730 65%,#191921)}
-html .mb .mb-series{background:#ce2e44}
-html .mb .mb-node:not(.is-active,.is-exit,.boss) .mb-face{filter:none}
-html .mb .mb-node.is-active .mb-face{box-shadow:0 0 0 3px #312422,0 0 0 6px #d4a450,0 5px 13px #7f441e8a}
 html .tc-felt{background:var(--k-felt)}
 html .market .loose-case,html .satchel .loose-case,html .purse .loose-case{isolation:isolate}
 html .loose-floor{background-image:radial-gradient(ellipse at var(--lux,40%) var(--luy,30%),#f7d8a626,transparent 57%),repeating-linear-gradient(34deg,#e7c7a010 0 1px,transparent 1px 4px),linear-gradient(155deg,#653b2c,#271b20)}
@@ -70,18 +65,18 @@ html .mb .mb-header{background:linear-gradient(112deg,#061938,#11405a 63%,#091c3
 html .sh-pill,html .sh-chip,html .sh-bar .sh-pill.is-pocket{background:#103148;box-shadow:inset 0 0 0 1px #296477}
 html .sh-rail{border-right-color:#1d6b73}
 html .digit-info,html .wear-guide,html .wear{border-color:#277978}
-html .demo-links button{color:#fff5cb;background:#114d64;border-color:#339ba5}
+html .demo-links button{color:#eefaff;background:#114d64;border-color:#339ba5}
 html .demo-links button:hover{background:#02767c}
 html .gold-coupon[data-ready=true]{background:linear-gradient(135deg,#932055,#ce363a);border-color:#ffbf40}
 html .gold-coupon i[data-hit=true]{background:#ffd948}
-html .hand-switch [aria-pressed=true]{background:#ffdf66}
+html .hand-switch [aria-pressed=true]{background:#78f6d5}
 html .loose-piece .cash97{background:conic-gradient(from 25deg,#fcb11c,#fff69f,#ffa914,#e87d12,#ffdd40,#fff8c0,#fcb11c);border-color:#bb6617;box-shadow:inset 0 0 0 2px #fff398,inset 0 0 0 4px #cd7110,0 3px #8d4110,0 0 10px #ffc24255}
 /* Le sorgenti luminose sono localizzate. Il nero del fondo resta freddo. */
 html .sh-rail{background:radial-gradient(ellipse at 50% 34%,#103a3f 2%,#061620 64%,#060f1a)}
 html .sh-bar,html .tm-rail,html .st-bar{background:linear-gradient(#0b222a,#06111e)}
-html .tm{background:radial-gradient(ellipse at 71% 43%,#0a534e 0%,#082932 35%,#060f1d 84%)}
-html .tm .tm-play{box-shadow:inset 0 2px #fff5,0 4px #a45416,0 7px #17191c,0 0 28px #ffae1929}
-html .tm h1{filter:drop-shadow(0 0 12px #fb672327)}
+html .tm{background:radial-gradient(ellipse at 71% 43%,#104460 0%,#0c203c 35%,#060c1c 84%)}
+html .tm .tm-play{box-shadow:inset 0 2px #fff5,0 4px #18787e,0 7px #17191c,0 0 28px #24fada40}
+html .tm h1{filter:drop-shadow(0 0 12px #22ffca40)}
 html .tm-face{filter:drop-shadow(6px 11px 9px #080f1666) drop-shadow(-8px 0 19px #14ffa817)}
 html .sh-bar .sh-pill.is-money{box-shadow:0 3px #714024,0 0 14px #ffab1930}
 html .sh-rail:has(.digit97:hover) .hand-print{filter:drop-shadow(2px 6px #03081680) drop-shadow(0 0 10px #27faaf33)}
@@ -93,3 +88,9 @@ html .loose-case:has(.storage-bay){background:linear-gradient(115deg,#113644,#5d
 html .loose-case:has(.storage-bay):hover{background:linear-gradient(110deg,transparent 10%,#a2fff67a var(--chrome-spot,45%),transparent 86%),linear-gradient(115deg,#113644,#397888 18%,#34717a 84%,#99c6bf)}
 html .storage-bay{--edge:#19b598;--pad:#0d5459;--well:#092432}
 html .storage-bay[data-mode=blue]{--edge:#539bca;--pad:#1c3e68;--well:#111e3b}
+
+html .st-table{background:radial-gradient(ellipse at 42% 45%,#164959,#0b2137 59%,#060f1d);box-shadow:inset 0 0 0 3px #0a1626,inset 0 0 0 5px #204655}
+html .st-table:before{background:radial-gradient(#91eef110 .9px,transparent 1px) 0 0/5px 5px}
+html .st-tray .st-tool{background:#102e41;box-shadow:inset 0 0 0 1px #326070,0 3px #061625}
+html .st-tray .st-tool[aria-pressed=true]{background:#194542;box-shadow:inset 0 0 0 3px #78f6cf,0 3px #061625}
+html .st-tray .st-tool:enabled:hover{box-shadow:inset 0 0 0 2px #8cd8da,0 3px #061625}

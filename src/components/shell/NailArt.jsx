@@ -1,17 +1,21 @@
 import {ALL_IMPLANTS_META} from "../../data/items.js";
 import {NAIL_INFO} from "../../data/nails.js";
-import {Asset} from "../Asset.jsx";
+import {isToe} from "../../utils/wear.js";
 
 const implants=Object.fromEntries(ALL_IMPLANTS_META.map(i=>[i.id,i]));
 export const wornImplant=n=>n.state!=="morta"&&n.implantUses>0?implants[n.implant]:null;
 export const nailLabel=n=>wornImplant(n)?.name||NAIL_INFO[n.state]?.label;
 const enamel={
-  plastica:"#40c7d8", ferro:"#617393", oro:"#ffba13", baddie:"#bc1649", neonato:"#ffb5c5",
+  piede:"#eba981", plastica:"#40c7d8", ferro:"#617393", oro:"#ffba13", baddie:"#bc1649", neonato:"#ffb5c5",
   marcione:"#788733", sacra:"#fff1b7", kawaii:"#f940a1", polliceVerde:"#169556", unghiaNera:"#231734",
   morta:"#332b47",marcia:"#62384a",
 };
 function Detail({kind}){
   switch(kind){
+    case "piede":return <>
+      <path fill="#ffdab0" d="M-4-1v-3l2-1h5l1 2H0L-3 0ZM-4 3l2 1h4l2-1-2 2h-4Z"/>
+      <path fill="#fffae5" d="M-3-3h2v1h-2Z"/>
+    </>;
     case "plastica":return <>
       <path fill="#9dfbff" d="M-4-3l2-2h5v2l-5 7h-1l-1-2Z"/>
       <path fill="#147aab" d="M4-2v5L2 5h-4ZM-4-1h2v3h-2Z"/>
@@ -66,17 +70,14 @@ export function Nail({nail}){
     {kind!=="morta"&&<Cream hp={nail.cremaHP}/>}
   </g>;
 }
-export function Toe({nail,size}){
-  return <span className="toe-art" style={{width:size}}>
-    <Asset id="nail-piede" size="100%"/>
-    {(nail.cremaHP>0||nail.smalto>0)&&<svg viewBox="0 0 160 160" aria-hidden shapeRendering="crispEdges">
-      {nail.smalto>0&&<path fill="#fa54a9" d="M68 61l7 5h15l6-3-3 6H73l-5-3Z"/>}
-      <g transform="translate(80 51) scale(2.5)"><Cream hp={nail.cremaHP}/></g>
-    </svg>}
-  </span>;
-}
 export function NailIcon({nail,size}){
-  if(nail.state==="piede"&&!wornImplant(nail))return <Toe nail={nail} size={size}/>;
+  if(isToe(nail))return <svg width={size} height={size} viewBox="-12 -10 24 24" aria-hidden shapeRendering="crispEdges">
+    <path d="M-10 15V-3l4-6H6l4 5v19" stroke="#29172f" fill="#ae5852"/>
+    <path d="M-9 15V-3l4-5H5l3 5v18" fill="#ed9f74"/>
+    <path d="M-8 9V-2l3-5H4l2 4v11L2 10H-4Z" fill="#f3b18d"/>
+    <path d="M-7 11h10l4-1-3 2h-9Z" fill="#c3795c"/>
+    <g transform="scale(1.48 1.14)"><Nail nail={nail}/></g>
+  </svg>;
   return <svg width={size} height={size} viewBox={nail.cremaHP>0?"-12 -9 24 24":"-10 -9 20 20"} aria-hidden shapeRendering="crispEdges">
     <path stroke="#241930" fill="#bf695a" d="M-7 16V-2l3-5h7l4 4v19Z"/>
     <path fill="#f2ae8b" d="M-6 16V-2l3-4h6l2 4v18Z"/>

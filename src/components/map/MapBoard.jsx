@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import "./mapBoard.css";
+import {Quartiere} from "./Quartiere.jsx";
 import { fmtMoney } from "../../utils/money.js";
 import { NODE_TOOLTIPS } from "../../data/map.js";
 import { BIOMES, BIOME_MODIFIERS, BOSS_SPRITE, BOSS_MIN_MONEY } from "../../data/biomes.js";
@@ -148,6 +149,7 @@ export function MapBoard({ map, currentRow, visitedNodes, onSelectNode, reachabl
         </div>
       </header>
       <div ref={boardRef} className="mb-board">
+        <Quartiere zone={currentBiome}/>
         <div className="mb-drop">Lasciala qui</div>
         {bw > 0 && <>
           <div className="mb-strip" aria-hidden style={{ width: colW, left: colW * activeColumn }} />
@@ -172,8 +174,8 @@ export function MapBoard({ map, currentRow, visitedNodes, onSelectNode, reachabl
                 : `M${a.x} ${a.y} C${mid} ${a.y} ${mid} ${b.y} ${b.x} ${b.y}`;
               return <path key={fromId + "-" + toId} d={d}
                 className={ahead ? "mb-ahead" : undefined}
-                stroke={ahead ? "var(--district)" : past ? "var(--red)" : active ? "var(--ink)" : shortcut ? "var(--district)" : "#898675"}
-                strokeWidth={ahead || active || past ? 4 : 1.8}
+                stroke={ahead ? "#a5ddff" : past ? "#b7779d" : active ? "#66fbd3" : shortcut ? "#8179b3" : "#547891"}
+                strokeWidth={ahead || active ? 3.5 : past ? 2.5 : 1.75}
                 strokeDasharray={ahead ? "8 5" : past || active ? undefined : "4 4"} />;
             })}
           </svg>

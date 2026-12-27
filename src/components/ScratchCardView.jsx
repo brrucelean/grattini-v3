@@ -8,6 +8,8 @@ import { catVisits, quickScratchIndices, openGift } from "../utils/blackCat.js";
 import { CatChoice, CatLeap, CatReceipt } from "./scratch/BlackCat.jsx";
 import {maniaFactor,maniaHits} from "../utils/mania.js";
 import {ticketExtras,petalsPerLoss} from "../utils/ticketExtras.js";
+import {openChances,localPrize,winSequence} from "../utils/ticketBeats.js";
+import {LastCall} from "./scratch/LastCall.jsx";
 import { payingCells, ticketSettlement } from "../utils/ticketPlay.js";
 import { collectRisk, STOP_COUNT } from "../utils/collectRisk.js";
 import { createPortal } from "react-dom";
@@ -24,7 +26,7 @@ import { ScratchCell } from "./ScratchCell.jsx";
 
 import { ticketLayout, inset } from "../data/ticketLayout.js";
 import { applyTrapToJolly, matchWinSymbol, matchWinPrize, setteEMezzoPrize } from "../utils/card.js";
-import { buttonPrize, combatOnlyScratchBlock } from "../utils/grattatore.js";
+import { combatOnlyScratchBlock } from "../utils/grattatore.js";
 import { TicketHeader, ticketLight } from "./TicketHeader.jsx";
 
 const RUOTA_SYMS = CARD_SYMBOLS.ruota;
@@ -38,14 +40,6 @@ const NO_MATCH_MECHANICS = new Set(["banco13", "sum13", "collect", "setteemezzo"
 // Solo qui la Chiave d'Ottone rivela celle: altrove (somme, accumulo) una cella
 // segnata come grattata senza passare da doScratch andrebbe semplicemente persa.
 const REVEAL_MECHANICS = new Set(["match", "jolly", "trap"]);
-// Moltiplicatore del premio per impianto: Macellaio/Anziana = vincita garantita
-// al moltiplicatore, Chirurgo = slot fissi. Unghia Sacra ×3 (Beta 5 nerf: era ×5).
-const IMPLANT_PRIZE_MULT = {
-  plastica: 0.5, ferro: 1.0, oro: 1.5,
-  neonato: 0.5, marcione: 0.5, baddie: 1.0,
-  sacra: 3.0,
-};
-
 // ─── SCRATCH CARD COMPONENT (per-cell nail damage + early stop) ───
 export function ScratchCardView({ lanePaused=false, card, settlement, onDone, nailState, nailImplant=null, grattaMania, equippedGrattatore, onCellScratch, onNailDamage=null, onItemFound=null, showFirstWarning, ambidestri=false, onCardActivate=null, lastWonPrize=0, extraTiles=[], onExtraTileUsed=null, relicEffects=[], onAdviceShown=null, layoutOverride=null, gameHost=null, huntHost=null, finalIntroTicket=false }) {
   // null, non l'id della carta montata: la vista si monta a ogni grattino, e con
@@ -114,6 +108,7 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
   // Premio "nominale" della vincita in sospeso, prima dei moltiplicatori: serve a
   // ricalcolarla se l'unghia cambia stato mentre si continua a grattare.
   const winBaseRef = useRef(0);
+  const localRef=useRef({prize:0,steps:[]});
   // Carta chiusa: sballo / STOP / nessuna vincita, oppure vincita già decisa su
   // una carta a somma o accumulo (continuare potrebbe solo farla perdere).
   const locked = !stake || choosingGift || finished || showNoWin || busted || hitStop
@@ -223,39 +218,17 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
     return effMarcia ? Math.min(rawMult, 0.25) : rawMult;
   };
 
-  // Moltiplicatori che valgono su QUALSIASI vincita: impianto, grattatore,
-  // GrattaMania, Maneki Neko. Prima gli incassi anticipati (Sette e Mezzo,
-  // Miliardario) ne applicavano solo una parte: con l'Unghia Sacra un incasso
-  // anticipato pagava ×1 invece di ×3, con la Plastica ×1 invece di ×0,5.
-  const boostPrize = (amount) => {
-    let p = amount * (IMPLANT_PRIZE_MULT[nailImplant] ?? 1);
-    switch (equippedGrattatore?.effect) {
-      case "doublePrize": p *= 2; break;
-      case "quadPrize":   p *= 4; break;
-      case "x5teleport":  p *= 5; break;
-      default: break;
+  const calcPrize = base => {
+    const info=NAIL_INFO[nailState]||NAIL_INFO.sana;
+    if(base<=0||(info.cancelChance>0&&roll(info.cancelChance))){
+      localRef.current={prize:0,steps:[]};
+      return {prize:0,fullPrize:0,cancelled:base>0};
     }
-
-    if (relicEffects.includes("globalWinBoost")) p *= 1.10;
-    if(equippedGrattatore?.effect==="bonusChance")return buttonPrize(p,equippedGrattatore.value);
-    return Math.round(p);
-  };
-
-  // Premio effettivo (con l'unghia) e pieno (senza) a partire dal premio
-  // nominale. Una vincita vera non scende sotto €1 per arrotondamento.
-  const calcPrize = (base) => {
-    const nailInfo = NAIL_INFO[nailState] || NAIL_INFO.sana;
-    if (base <= 0 || (nailInfo.cancelChance > 0 && roll(nailInfo.cancelChance))) {
-      return { prize: 0, fullPrize: 0, cancelled: base > 0 };
-    }
-    // Piede: moltiplicatore ×3 su un premio nominale di al massimo €500
-    const capped = nailState === "piede" ? Math.min(base, 500) : base;
-    const nailMult = getNailMult(!!equippedGrattatore);
-    return {
-      prize: Math.max(1, boostPrize(Math.round(capped * nailMult))),
-      fullPrize: Math.max(1, boostPrize(base)),
-      cancelled: false,
-    };
+    const options={stake,implant:nailImplant,tool:equippedGrattatore,maneki:relicEffects.includes("globalWinBoost")};
+    const nailMult=getNailMult(!!equippedGrattatore);
+    const local=localPrize(base,{...options,nailMult,nailName:scratchedWhileMarcia.current&&nailMult===.25?"Marcia":info.label,foot:nailState==="piede"});
+    localRef.current=local;
+    return {prize:local.prize,fullPrize:localPrize(base,{...options,nailMult:1}).prize,cancelled:false};
   };
 
   // Dichiara (o ricalcola) la vincita partendo dal premio nominale.
@@ -589,29 +562,19 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
   const payout = ticketSettlement(invalid?0:winPrize,card.id,settlement);
   const intro = settlement?.returnScreen==="introScratch";
   const extra=ticketExtras(settlement?.player,card,payout.total,{intro});
-  const detail = stake>1 ? ["Patto ×"+stake] : [];
-  if (invalid) {
-    detail.push(cancelled ? "L’unghia ha rovinato il biglietto." : "Biglietto falso. Perdi uno stato dell’unghia.");
-  } else if (winFound) {
+  const detail = [];
+  if(invalid) detail.push(cancelled?"L’unghia ha rovinato il biglietto.":"Biglietto falso. Perdi uno stato dell’unghia.");
+  else if(winFound){
     detail.push(...extra.lines);
-    const nail = nailPrizeBreakdown(winPrize,winPrizeFull);
-    const tool = equippedGrattatore;
-    const mult = {doublePrize:2,quadPrize:4,x5teleport:5}[tool?.effect];
-    const implant = IMPLANT_PRIZE_MULT[nailImplant];
-    if (isCat && winning.some(i=>cells[i]?.isJolly)) detail.push("Tris + jolly");
-    if (isSette) detail.push(runningSum===7.5?"7½ esatto":"Banco battuto");
-    if (casino) detail.push(nightReason);
-    if (intro) detail.push("Alla fine scegli un premio");
-    detail.push("Base €"+winBaseRef.current);
-    if (nail) detail.push(nail.label+" ×"+nail.percent+"%");
-    if (implant && implant!==1) detail.push("Impianto ×"+implant);
-    if (mult) detail.push(tool.name+" ×"+mult);
-    if(tool?.effect==="bonusChance")detail.push(tool.name+" +"+Math.round((tool.value??.2)*100)+"% (min. €1)");
-
-    if (relicEffects.includes("globalWinBoost")) detail.push("Maneki Neko +10%");
-    for(const step of payout.steps) detail.push(step.label+(step.delta>0?" +":" −")+"€"+Math.abs(step.delta));
+    if(isCat&&winning.some(i=>cells[i]?.isJolly))detail.push("Tris + jolly");
+    if(isSette)detail.push(runningSum===7.5?"7½ esatto":"Banco battuto");
+    if(casino)detail.push(nightReason);
+    if(intro)detail.push("Alla fine scegli un premio");
   }
-
+  const beats=winFound&&!invalid?winSequence(localRef.current,payout):[];
+  const close=!locked&&!winFound&&!night&&!casino&&!lane&&!scratchBlocked&&REVEAL_MECHANICS.has(card.mechanic)
+    ?openChances(cells,card.matchNeeded):null;
+  const showdown=close&&(close.last>=0||(close.targets.length&&cells.length-scratched<=3))&&cat?.phase!=="hunt";
   // La corsia usa tutta la superficie stampata.
   const gridRows = Math.max(1, Math.ceil(cells.length / (card.cols || 1)));
   const gridSize = "100%";
@@ -660,7 +623,7 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
         return (
           <ScratchCell catPrint={isCat} gift={cat?.opened?.includes(idx)}
             eyes={!winFound && cat?.phase==="hunt" ? idx===cat.target ? "real" : idx===cat.decoy ? "echo" : null : null}
-            precision={precision} pulseIndex={winning.indexOf(idx)}
+            finalFoil={!!showdown&&close.last===idx} contender={!!showdown&&close.lit.has(idx)} precision={precision} pulseIndex={winning.indexOf(idx)}
             toolId={equippedGrattatore?.id} key={idx} cell={cell} idx={idx}
             onScratch={doScratch} finished={locked}
             isWinSymbol={winning.includes(idx)}
@@ -739,12 +702,12 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
       {/* ═══ SOTTO IL BIGLIETTO — a che punto sei e cosa puoi fare ═══ */}
       {choosingGift && <CatChoice cells={cells} choose={chooseGift}/>}
       {!night && !lane && !casino && !!stake && !choosingGift && !winFound && !showNoWin && <div className="st-dock">
-        <div className="st-progress">
+        {showdown ? <LastCall chances={close} remaining={remaining} paused={lanePaused||askAboutRot}/> : <div className="st-progress">
           <span className="k-spread"><span>{isRuota ? "Rulli fermati" : "Caselle grattate"} {scratched} / {totalCells}</span>
             <span style={{ color: equippedGrattatore ? "#6fdccb" : "#ffcf38" }}>
               {cat?.phase==="hunt" ? (cat.turns ? "Sfiora le ombre" : "È qui! Gratta gli occhi verdi") : cat?.phase==="helped" ? "Aiuto ricevuto" : isRuota ? "Clicca un rullo per fermarlo" : equippedGrattatore ? "Gratti col grattatore: l'unghia è salva" : precision ? saved ? "Usura risparmiata "+saved : "Segui la fascia o tieni premuta la freccia destra" : ahead ? "Un’altra carta può farti sballare" : "Trascina per grattare"}</span></span>
           <div className="k-meter"><span style={{ width: `${totalCells ? scratched / totalCells * 100 : 0}%` }} /></div>
-        </div>
+        </div>}
         {!finished && !showNoWin && !askAboutRot && !winFound && <>
           {canScratchAll && <KBtn kind="plain" size="small" title={cat?.phase==="hunt"?"Salta la caccia e gratta tutte le caselle con usura normale.":isCat?"Se spunta il gatto, la grattata si ferma per lasciarti scegliere.":precision?"Scopri subito tutte le caselle con usura normale.":undefined} onClick={scratchAll}>{cat?.phase==="hunt"?"Salta e gratta tutto":"Gratta tutto"}</KBtn>}
           {ahead && scratched < totalCells
@@ -784,7 +747,7 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
       {toOverlay(revealMsg && <div className="st-toast k-pop">{revealMsg}</div>)}
       {winFound && !finished && (
         <WinPanel cancelled={!!invalid} amountLabel={"€"+payout.total}
-          cost={card.cost} chain={night ? Math.min(scratched,4) : winning.length} detail={detail.join(" · ")}
+          beats={beats} cost={card.paid??card.cost} chain={night ? Math.min(scratched,4) : winning.length} detail={detail.join(" · ")}
           onOk={() => handleFinish(true)}
           okLabel={finalIntroTicket ? "Vai ai premi" : invalid ? "Chiudi" : intro ? "Metti da parte" : "Ritira"}
           aside={!invalid && scratched < totalCells && !locked ? "o continua a grattare" : null}/>
@@ -794,7 +757,7 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
           reason={finalIntroTicket ? `${lossReason()} Hai finito i tre biglietti: ora scegli quale premio tenere.` : lossReason()} />
       )}
       {toOverlay(finished && (
-        <div className="st-toast k-pop">{winFound && !cancelled ? `Hai vinto €${winPrize}!` : winFound ? "Vincita annullata" : scratched >= totalCells ? "Niente, prossima volta" : "Biglietto lasciato"}</div>
+        <div className="st-toast k-pop">{winFound && !cancelled ? `Hai vinto €${payout.total}!` : winFound ? "Vincita annullata" : scratched >= totalCells ? "Niente, prossima volta" : "Biglietto lasciato"}</div>
       ))}
 
       {askAboutRot && (

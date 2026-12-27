@@ -172,7 +172,7 @@ export function CellDesk({progress,needed,canEscape,alive,onScratch,active,nail,
       <div>{!alive?"Le dita hanno ceduto.":done?"Il muro è caduto.":hint||"Gratta un mattone in orizzontale."}</div>
       {!locked&&<small>Trascina sulla pietra o tieni premuta una freccia laterale.</small>}
       {!locked&&nail&&<strong data-warn={worn.left===1}>
-        DITO {active+1} · {worn.note||(worn.left===1?"Al prossimo graffio "+worn.transition:"Tra "+worn.left+" graffi "+worn.transition)}
+        {nail.hand==="piede"?"ALLUCE":"DITO "+(active+1)} · {worn.note||(worn.left===1?"Al prossimo graffio "+worn.transition:"Tra "+worn.left+" graffi "+worn.transition)}
       </strong>}
     </div>
   </section>;

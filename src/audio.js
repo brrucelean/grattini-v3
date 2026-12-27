@@ -210,6 +210,27 @@ export const AudioEngine = (() => {
       playNoise({duration:.064,volume:.022,frequency:1640,q:.55,startTime:.115});
       if (caught) playTone(1550,.14,"sine",.025,.055);
     },
+    // Martelletto sordo, scatto della lamina, denti del totalizzatore.
+    lastKnock: (index=0) => {
+      if(!masterVolume||!mayPlay("lastKnock",340))return;
+      playTone(79+index*3,.16,"sine",.102);
+      playTone(113,.093,"triangle",.047,.118);
+      playNoise({duration:.035,volume:.052,frequency:345,q:.62});
+    },
+    foilClick:()=>{
+      if(!masterVolume||!mayPlay("foil",220))return;
+      playNoise({duration:.05,volume:.055,frequency:2200});
+      playTone(240,.085,"triangle",.052);
+    },
+    registerStep:(index,positive)=>{
+      if(!masterVolume)return;
+      const hz=positive?615*Math.pow(1.16,Math.min(index,7)):218;
+      playNoise({duration:.041,volume:.075,frequency:970});
+      playTone(109,.105,"triangle",.077);
+      playTone(hz,.209,"sine",.062,.019);
+      playTone(hz*2.03,.138,"sine",.019,.034);
+      if(positive)playNoise({duration:.033,volume:.027,frequency:3100,startTime:.085});
+    },
     paperNote: (index = 0) => {
       if (!mayPlay("paper", 48)) return;
       strike({hz:[392,440,523,587,659][index % 5], family:"paper"}, 0, .66);

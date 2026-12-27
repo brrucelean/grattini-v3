@@ -10,3 +10,5 @@
 .print-choices button[aria-pressed=true]>span:last-child{background:#ffce58;color:#1c192a}
 .print-reset{margin-right:auto;background:none;color:#b1cfc3}
 .print-names button:hover,.print-choices button:hover,.print-reset:hover{outline:2px solid #f4e3b2}
+
+.cast-actor canvas[data-print="original"],.prep-broker img:not([data-print]){image-rendering:auto}

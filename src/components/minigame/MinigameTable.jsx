@@ -150,7 +150,7 @@ export function MinigameTable({ ticketId, status, hint, children, actions = [], 
             {result && (
               <div style={{width:"100%"}}>
                 {result.kind === "win"
-                  ? <WinPanel cost={card.cost} amountLabel={result.amount ? `€${result.amount}` : "€0"} detail={result.detail} onOk={onContinue} okLabel="Avanti" />
+                  ? <WinPanel beats={result.beats} cost={card.cost} amountLabel={result.amount ? `€${result.amount}` : "€0"} detail={result.detail} onOk={onContinue} okLabel="Avanti" />
                   : <NoWinPanel extra={result.extra} reason={result.detail} onOk={onContinue} />}
               </div>
             )}

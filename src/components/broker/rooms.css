@@ -41,7 +41,7 @@
 .bk-order .r-instruction {display:grid;line-height:1.06;font-size:17px}
 .bk-order .r-instruction b {font-size:19px}
 .bk-order .r-instruction span {opacity:.85}
-.bk .bk-order.now {background:#232534;color:#fff4d2}
+.bk .bk-order.now {background:#232534;color:#ddedf6}
 .bk .bk-order.now .duel-sign {color:var(--bright)}
 .bk .bk-order.loss {color:#a0221e;background:#d931111c}
 .bk .bk-order.done .duel-sign {opacity:.76}
@@ -104,7 +104,7 @@
 .r-shadow i:nth-child(2){left:5cqw;top:-3cqw}.r-shadow i:nth-child(3){left:10cqw;top:-4cqw}.r-shadow i:nth-child(4){left:15cqw;top:-1cqw}
 @keyframes rFinger {to {rotate:9deg;translate:0 3cqh}}
 [data-room=napoletano] .bk-desk {background:radial-gradient(ellipse,#4c1524,#201222)}
-[data-room=napoletano] .r-panel {color:#f5e5bb;background:#5a1f25}
+[data-room=napoletano] .r-panel {color:#ddedf6;background:#5a1f25}
 .bk-round[data-room=napoletano] .bk-order {height:46px}
 [data-room=napoletano] .bk-order:nth-child(4) {box-shadow:inset 4px 0 #b93425;background-color:#c232201a;color:#731421}
 [data-room=napoletano] .bk-order:nth-child(4).now {color:white;background:#901d24}

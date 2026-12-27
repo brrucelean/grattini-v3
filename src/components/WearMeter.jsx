@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { NAIL_INFO } from "../data/nails.js";
 import { hasChirurgoImplant, scratchNail, getNailVisual } from "../utils/nail.js";
 import { combatOnlyScratchBlock } from "../utils/grattatore.js";
-import { FIXED_WEAR, remainingWear, ticketWear } from "../utils/wear.js";
+import { FIXED_WEAR, remainingWear, ticketWear, wearLimit, isToe } from "../utils/wear.js";
 import { NailIcon,nailLabel } from "./shell/NailArt.jsx";
 import "./wear.css";
 
@@ -20,10 +20,11 @@ export function forecast(nail, card, tool, mania, fast) {
   if (tool) return {note:card && combatOnlyScratchBlock(tool) ? "Posa l’attrezzo da duello." : "Grattatore in uso. Nessuna usura."};
 
   if (hasChirurgoImplant(nail)) return {note:card ? "Impianto · "+nail.implantUses+" "+(nail.implantUses===1?"biglietto":"biglietti") : "Impianto protetto"};
-  const limit = card ? ticketWear(card.tier, fast) : FIXED_WEAR;
-  const left = remainingWear(nail, limit, !!card);
+  const threshold = card ? ticketWear(card.tier, fast) : FIXED_WEAR;
+  const limit = wearLimit(nail, threshold);
+  const left = remainingWear(nail, threshold);
   let next = nail;
-  for (let i=0; i<left; i++) next = scratchNail(next, limit, !!card);
+  for (let i=0; i<left; i++) next = scratchNail(next, threshold);
   const target = next.state !== nail.state ? NAIL_INFO[next.state].label
     : next.cremaHP < nail.cremaHP ? `Crema ${nail.cremaHP} → ${next.cremaHP}`
     : next.smalto < nail.smalto ? `Smalto ${nail.smalto} → ${next.smalto}` : "Nessun danno";
@@ -59,7 +60,7 @@ export function WearMeter({nails, activeNail, card, tool, mania, fast, mode}) {
   const {limit,left,transition,note}=forecast(nail,card,tool,mania,fast);
   const unit=mode==="combat" ? ["carta","carte"] : ["grattata","grattate"];
   const warning=left===1;
-  const heading = <small className={notice ? "wear-label wear-notice" : "wear-label"}>{notice || "USURA · DITO "+(activeNail+1)}</small>;
+  const heading = <small className={notice ? "wear-label wear-notice" : "wear-label"}>{notice || (isToe(nail) ? "ALLUCE · RINFORZATO" : "USURA · DITO "+(activeNail+1))}</small>;
   return <section className={"wear"+(card?"":" compact")+(warning?" last":"")} aria-label="Usura dell’unghia" role="status" aria-atomic="true">
     {card && <div className="wear-finger">
       <NailIcon nail={nail} size={46}/>

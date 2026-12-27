@@ -21,10 +21,10 @@ export function applyVicePrizes(p,id,amount,apply){
   const tier=CARD_BALANCE[id]?.tier;
   if(hasVice(p,"resti")&&(tier===1||tier===4)){
     amount=Math.max(1,Math.round(amount*(tier===1?2:.75)));
-    apply("Spiccioli",amount);
+    apply("Spiccioli",amount,tier===1?2:.75);
   }
   if(hasVice(p,"rosso")&&!p.equippedGrattatore&&["sanguinante","marcia"].includes(p.nails?.[p.activeNail]?.state))
-    apply("A sangue",amount*2);
+    apply("A sangue",amount*2,2);
 }
 export const viceFortune=p=>hasVice(p,"rito")?(p.equippedGrattatore?-1:2):0;
 export const viceCounter=p=>hasVice(p,"ripicca")?28:14;

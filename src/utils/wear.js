@@ -7,9 +7,11 @@ export function ticketWear(tier, fast = false) {
   return fast ? base - 1 : base;
 }
 
-export function remainingWear(nail, threshold, countFoot = false) {
+// La resistenza dipende dal dito, anche dopo aver perso il premio speciale.
+export const isToe = n => n?.hand === "piede" || n?.state === "piede";
+export const wearLimit = (nail, threshold) => threshold * (isToe(nail) ? 3 : 1);
+
+export function remainingWear(nail, threshold) {
   if (nail.state === "morta") return 0;
-  const left = threshold - (nail.scratchCount || 0);
-  return Math.max(1, countFoot && nail.state === "piede"
-    ? Math.min(left, 5 - (nail.piedeUses || 0)) : left);
+  return Math.max(1, wearLimit(nail, threshold) - (nail.scratchCount || 0));
 }

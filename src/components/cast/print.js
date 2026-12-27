@@ -1,8 +1,8 @@
 import {getStored,setStored,STORAGE_KEYS} from "../../utils/storage.js";
 
 export const prints={original:"Originale",soft:"Pixel fine",arcade:"Pixel marcato"};
-const saved=getStored(STORAGE_KEYS.portraits,"arcade");
-let current=Object.hasOwn(prints,saved)?saved:"arcade";
+const saved=getStored(STORAGE_KEYS.portraits,"original");
+let current=Object.hasOwn(prints,saved)?saved:"original";
 export function currentPrint(){return current}
 export function changePrint(id){
   if(!Object.hasOwn(prints,id))return;

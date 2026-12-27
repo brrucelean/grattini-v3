@@ -32,7 +32,7 @@ export function useNailHandlers({ player, updatePlayer, triggerNpcComment, scrat
       const active = p.activeNail;
 
       const threshold = ticketWear(scratchingCard?.tier, p.fastNailDegradeMeta);
-      const nail = scratchNail(nails[active], threshold, true);
+      const nail = scratchNail(nails[active], threshold);
       nails[active] = nail;
       let newActive = active;
       if (nail.state === "morta") {

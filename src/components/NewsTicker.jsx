@@ -19,7 +19,7 @@ function NewsTickerImpl({ currentBiome = 0, flat = false }) {
   }, [pool]);
 
   const safeIdx = idx % pool.length;
-  const col = flat ? "#ffe5a0" : TICKER_COLORS[safeIdx % TICKER_COLORS.length];
+  const col = flat ? "#d0efff" : TICKER_COLORS[safeIdx % TICKER_COLORS.length];
   const label = flat ? "TG LOCALE" : TICKER_LABELS[safeIdx % TICKER_LABELS.length];
 
   useEffect(() => {
@@ -63,7 +63,7 @@ function NewsTickerImpl({ currentBiome = 0, flat = false }) {
       {/* Badge fisso a DESTRA — origine delle notizie */}
       <div style={{
         flexShrink:0,
-        background: flat ? "#ad3022" : col, color:flat ? "#fff3cc" : "#000",
+        background: flat ? "#aa234b" : col, color:flat ? "#f3fcff" : "#000",
         fontSize:"15px", lineHeight:1, letterSpacing:"1px",
         padding:flat ? "3px 12px" : "2px 6px", whiteSpace:"nowrap",
         animation: reducedMotion || flat ? "none" : ANIM.pulseActive,

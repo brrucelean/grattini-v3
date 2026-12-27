@@ -1,3 +1,4 @@
+import { isToe } from "../utils/wear.js";
 import { MAX_ITEMS } from "../data/theme.js";
 import { VECCHIO_DIALOGHI } from "../data/art.js";
 import { useState, useEffect, useRef } from "react";
@@ -282,9 +283,9 @@ export function EventView({ node, player, onChoice }) {
       const title = "Lo stregone della doppia mano";
       if (!player.skills?.includes("ambidestri")) return { title, text: "Hai mai sentito grattare mentre dormi? È l’altra mano. Posso svegliarla.", choices: [
         { label: "Impara la Doppia Mano", hint: "5 unghie in più, tutte Graffiate.", action: "learnAmbidestri", ...pay(200) }, leave("Troppo caro")] };
-      if (player.nails.some(n => n.state === "piede")) return { title, text: "Hai anche il Piede. Non ho altro da insegnarti. Non lavarlo mai.", choices: [leave("Grazie, maestro")] };
+      if (player.nails.some(isToe)) return { title, text: "Hai anche il Piede. Non ho altro da insegnarti. Non lavarlo mai.", choices: [leave("Grazie, maestro")] };
       return { title, text: "Le mani le hai sveglie. Resta il segreto dei piedi. Tieniti il naso.", choices: [
-        { label: "Prendi l'Unghia del Piede", hint: "Un'unghia in più che paga ×3. Al primo danno diventa Graffiata.", action: "unghiaPiede", ...pay(100) }, leave("Passo")] };
+        { label: "Prendi l'Unghia del Piede", hint: "Un solo alluce. Resiste al triplo delle grattate e paga ×3 finché è integro.", action: "unghiaPiede", ...pay(100) }, leave("Passo")] };
     })(),
     maestroTe: {
       title: "Il maestro del tè",
@@ -351,7 +352,7 @@ export function EventView({ node, player, onChoice }) {
   }, [typedChars]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <EventStage node={node} ev={ev} cat={cat} variant={node._isVecchio ? "vecchio" : eventoVariant.current}
+    <EventStage node={node} ev={ev} cat={cat} variant={node._isVecchio && (player.vecchioVisits || 0) < 3 ? "vecchio" : eventoVariant.current}
       fullText={fullText} typedText={typingDone ? fullText : fullText.slice(0, visible)} typingDone={typingDone}
       onSkip={() => { if (!typingDone) setTypedChars(fullText.length); }}
       choices={ev.choices.map(ch => ({ ...ch, isDisabled: ch.condition === false }))}

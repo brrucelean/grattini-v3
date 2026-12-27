@@ -1,0 +1,66 @@
+import {buttonPrize} from "./grattatore.js";
+import {roundMoney} from "./money.js";
+
+// Non leggere il contenuto delle caselle chiuse. Tutte le combinazioni
+// distanti un simbolo sono equivalenti, anche quando si dividono il jolly.
+export function openChances(cells,needed){
+  const groups=new Map(),wild=[],hidden=[];
+  cells.forEach((c,i)=>{
+    if(!c.scratched){hidden.push(i);return}
+    if(c.isItem||c.isTrap||c.isStop)return;
+    if(c.isJolly){wild.push(i);return}
+    if(!groups.has(c.symbol))groups.set(c.symbol,[]);
+    groups.get(c.symbol).push(i);
+  });
+  const targets=[],lit=new Set();
+  if(hidden.length&&needed>1&&(needed>2||hidden.length===1)){
+    for(const [symbol,list] of groups){
+      if(list.length+wild.length!==needed-1)continue;
+      targets.push(symbol);
+      [...list,...wild].forEach(i=>lit.add(i));
+    }
+  }
+  return {targets,lit,last:hidden.length===1?hidden[0]:-1};
+}
+
+const tools={doublePrize:2,quadPrize:4,x5teleport:5};
+const implants={plastica:.5,ferro:1,oro:1.5,neonato:.5,marcione:.5,baddie:1,sacra:3};
+const descriptions={plastica:"Plastica",oro:"Unghia d’oro",neonato:"Neonato",marcione:"Marcione",sacra:"Unghia sacra"};
+
+// Stesso ordine di arrotondamento per l'unghia, lo scontrino e l'accredito.
+// Gli importi intermedi sono illustrativi. Si arrotonda davvero solo alla
+// fine dei bonus locali, tranne il passaggio dell'unghia.
+export function localPrize(base,{stake=1,nailMult=1,nailName="Unghia",foot=false,implant,tool,maneki=false}={}){
+  const steps=[];
+  let current=base/stake;
+  function add(label,value,rate){
+    if(roundMoney(current)!==roundMoney(value))steps.push({label,from:roundMoney(current),to:roundMoney(value),rate});
+    current=value;
+  }
+  if(stake>1)add("Patto",base,stake);
+  if(foot&&base>500)add("Limite del piede",500);
+  add(nailName,Math.round(current*nailMult),nailMult);
+  if(implants[implant]&&implants[implant]!==1)add(descriptions[implant],current*implants[implant],implants[implant]);
+  const factor=tools[tool?.effect];
+  if(factor)add(tool.name,current*factor,factor);
+  if(maneki)add("Maneki Neko",current*1.1,1.1);
+  if(tool?.effect==="bonusChance")add(tool.name,buttonPrize(current,tool.value));
+  const prize=Math.max(1,Math.round(current));
+  // Un effetto annullato dall'arrotondamento non deve suonare come un bonus.
+  if(steps.length){
+    const last=steps.at(-1);
+    last.to=prize;
+    if(last.to===last.from)steps.pop();
+  }
+  if(!steps.length&&prize!==roundMoney(base/stake))steps.push({label:"Premio minimo",from:roundMoney(base/stake),to:prize});
+  return {prize,steps};
+}
+
+export function winSequence(local,settled){
+  let total=local.prize;
+  return [...local.steps,...settled.steps.map(({label,delta,rate})=>{
+    const from=total;
+    total+=delta;
+    return {from,to:total,label:label.split(" ×")[0],rate};
+  })];
+}

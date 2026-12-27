@@ -48,7 +48,7 @@ function inkFor(sym = "") {
   return PRINT_INKS[h % PRINT_INKS.length];
 }
 
-export function ScratchCell({ catPrint=false, eyes=null, gift=false, precision=false, pulseIndex=-1, toolId, cell, idx, onScratch, finished, isWinSymbol, isPartialMatch, ambidestri=false, bloodMode=false, isBloody=false, themeColor=null, blocked=false, onBlockedAttempt=null, fill=false, winTier=1, printSkin=false, }) {
+export function ScratchCell({ finalFoil=false, contender=false, catPrint=false, eyes=null, gift=false, precision=false, pulseIndex=-1, toolId, cell, idx, onScratch, finished, isWinSymbol, isPartialMatch, ambidestri=false, bloodMode=false, isBloody=false, themeColor=null, blocked=false, onBlockedAttempt=null, fill=false, winTier=1, printSkin=false, }) {
   const canvasRef = useRef(null);
   const rootRef = useRef(null);
   const drawing = useRef(false);
@@ -264,7 +264,7 @@ export function ScratchCell({ catPrint=false, eyes=null, gift=false, precision=f
     // Wrapper senza overflow: i coriandoli devono poter uscire dai bordi della
     // cella. Tiene lui la misura (aspect-ratio / fill); la tessera vera riempie
     // il wrapper, quindi l'impaginazione della griglia non cambia.
-    <div ref={rootRef} className={[(pulseIndex>=0?"st-lit":""),gift?"cat-gift":""].join(" ")} style={{
+    <div ref={rootRef} data-last={finalFoil||undefined} data-contender={contender||undefined} className={[(pulseIndex>=0?"st-lit":""),gift?"cat-gift":""].join(" ")} style={{
       "--lit":pulseIndex,
       width:"100%", ...(fill ? {height:"100%"} : {aspectRatio:"1.3"}),
       position:"relative",
@@ -382,6 +382,7 @@ export function ScratchCell({ catPrint=false, eyes=null, gift=false, precision=f
           onPointerDown={e=>{
             if (!e.isPrimary || e.button!==0 || finished) return;
             e.currentTarget.setPointerCapture(e.pointerId);
+            if(finalFoil&&!blocked)AudioEngine.foilClick();
             lastStroke.current=null;
             drawing.current=true;pass.current=null;
             doScratch(e);

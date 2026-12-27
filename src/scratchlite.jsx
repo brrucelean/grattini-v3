@@ -2,6 +2,7 @@ import {Vizi} from "./components/Vizi.jsx";
 import {enterBoss} from "./utils/counter.js";
 import {VICES,drawVices,pickVice} from "./utils/vices.js";
 import { PrintMark } from "./components/PrintMark.jsx";
+import {winSequence} from "./utils/ticketBeats.js";
 import { ticketSettlement } from "./utils/ticketPlay.js";
 import { canChangeScratchTool, creditLiveMinigame } from "./utils/ticketSession.js";
 import {toothRelic} from "./utils/nightGames.js";
@@ -33,7 +34,7 @@ import { BIOMES, CEDOLE, BIOME_PALETTE, BOSS_MIN_MONEY } from "./data/biomes.js"
 import { AudioEngine } from "./audio.js";
 import { Haptics } from "./utils/haptics.js";
 import { FIXED_WEAR } from "./utils/wear.js";
-import { scratchNail, degradeNailObj, healDamagedNails, nailCursor, grattatoreCursor } from "./utils/nail.js";
+import { scratchNail, degradeNailObj, healDamagedNails } from "./utils/nail.js";
 import { makeGrattatore } from "./data/items.js";
 import { generateCard, generateIntroCards } from "./utils/card.js";
 import {
@@ -48,7 +49,7 @@ import { assetUrl } from "./assets/registry.js";
 import { Purse } from "./components/inventory/Purse.jsx";
 import { handSide,digitLabel } from "./utils/handSide.js";
 import { FingerCursor } from "./components/shell/FingerCursor.jsx";
-import {stockShowcase,showManicure} from "./utils/showcase.js";
+import {stockShowcase,showManicure,lastTicket,readyTill} from "./utils/showcase.js";
 import {TicketPocket} from "./components/shell/TicketPocket.jsx";
 import { RunBar } from "./components/shell/RunBar.jsx";
 import { NailRail } from "./components/shell/NailRail.jsx";
@@ -834,6 +835,7 @@ export default function Grattini({ labTicket, backToLab }) {
     const extra=ticketExtras(player,active.card,total,{abandoned});
 
     if(boosted>amount)steps.unshift({label:active.tool.name,delta:boosted-amount});
+    active.beats=winSequence({prize:amount,steps:[]},{steps});
     active.extra=extra;
     active.prize = total;
     active.adjustments = steps.map(({label,delta})=>label+" "+(delta>0?"+":"−")+"€"+Math.abs(delta));
@@ -862,8 +864,9 @@ export default function Grattini({ labTicket, backToLab }) {
   const endMinigame = (result, revealAll) => {
     if (!settleMinigame(result.amount || 0)) return;
     revealAll?.();
-    const {prize,adjustments,extra} = minigame.current;
-    setMinigameResult({...result,extra,amount:prize,detail:[result.detail,...(prize?adjustments:adjustments.filter(a=>!extra.lines.includes(a)))].join(" · ")});
+    const {prize,adjustments,extra,beats} = minigame.current;
+    setMinigameResult({...result,extra,amount:prize,beats:[...(result.beats||[]),...beats],
+      detail:[result.detail,...(prize?adjustments.slice(beats.length):adjustments.filter(a=>!extra.lines.includes(a)))].filter(Boolean).join(" · ")});
   };
   const closeMinigame = () => {
     if (!minigame.current) return;
@@ -900,15 +903,8 @@ export default function Grattini({ labTicket, backToLab }) {
   };
 
   // ─── RENDER ─────────────────────────────────────────────────
-  // Cursore globale: mano pixel-art con unghia del colore dello stato attivo.
-  // Appena un grattatore è equipaggiato, il puntatore diventa l'attrezzo stesso
-  // — "lo vedi in mano" al posto del dito — subito, non solo mentre si gratta
-  // un grattino: equipaggiare è già "prendere in mano" l'attrezzo.
-  const globalNailState = player?.nails?.[player?.activeNail ?? 0]?.state ?? "sana";
-  const baseNailCursor = nailCursor(screen === "gameOver" ? "scheletro" : globalNailState);
-  const globalNailCursor = visibleTool
-    ? grattatoreCursor(visibleTool.id, baseNailCursor)
-    : baseNailCursor;
+  // Un unico puntatore per tutte le scene, compresi menu e inventario.
+  const cursorNail = screen==="gameOver" ? {state:"morta"} : player?.nails?.[player?.activeNail];
 
   // Neon dimming: glow effects fade when few nails alive
   const aliveCount = player?.nails?.filter(n => n.state !== "morta").length ?? 5;
@@ -1013,13 +1009,13 @@ export default function Grattini({ labTicket, backToLab }) {
       ...visualWrapperStyle(activeTokenVisual, reducedMotion, tokenVisualCtx),
     }}>
     {/* I coriandoli dello Spumante sono una raffica al primo nodo del bioma, non uno sfondo fisso */}
-    <FingerCursor nail={player?.nails?.[player?.activeNail]} side={handSide(player?.nails?.[player?.activeNail],player?.activeNail??0)} state={globalNailState} calm={reducedMotion} off={!!visibleTool || !player}/>
+    <FingerCursor nail={cursorNail} side={handSide(cursorNail,player?.activeNail??0)} calm={reducedMotion}/>
     <TokenVisualLayer reducedMotion={reducedMotion} money={player?.money || 0}
       overlay={activeTokenVisual?.overlay === "confetti" && !tokenPreview && !confettiBurst ? null : activeTokenVisual?.overlay} />
     {/* ── STAGE — sempre grafica desktop: almeno 1280×720 virtuali, scalati
          per stare nella finestra (hooks/useIsMobile.js). A scala 1 riempie
          esattamente il viewport come prima. ── */}
-    <div className={screen==="map"?"stage-map":undefined} style={{...S.container, cursor: globalNailCursor,
+    <div className={screen==="map"?"stage-map":undefined} style={{...S.container,
       width: `${vw}px`,
       height: `${stageH}px`,
       flexShrink: 0,
@@ -1048,9 +1044,6 @@ export default function Grattini({ labTicket, backToLab }) {
         ::-webkit-scrollbar-track { background: #000; }
         ::-webkit-scrollbar-thumb { background: ${C.dim}88; border-radius: ${R.sm}; }
         ::-webkit-scrollbar-thumb:hover { background: ${C.dim}; }
-        /* Forza il cursore-dito su TUTTO — sovrascrive pointer/not-allowed inline
-           su qualsiasi elemento selezionabile (card shop, bottoni, nodi mappa...) */
-        * { cursor: ${globalNailCursor} !important; }
         /* ── MOBILE / iPhone: tap target Apple HIG (min 44px) ── */
         @media (max-width: 768px) {
           button { min-height: 44px; }
@@ -1141,6 +1134,16 @@ export default function Grattini({ labTicket, backToLab }) {
       {/* ── HUD PERSISTENTE (tutte le screen tranne title e tutorial) ── */}
       {inRun && (
         <RunBar onDemoCell={()=>{setCellaProgress(0);setScreen("cella")}}
+          onDemoCarmelo={import.meta.env.VITE_SHOWCASE?()=>{
+            updatePlayer(p=>({...p,vecchioVisits:0}));
+            setCurrentNode({type:"evento",_isVecchio:true,id:"prova-carmelo",row:0});
+            setScreen("event");
+          }:null}
+          onDemoLast={import.meta.env.VITE_SHOWCASE?win=>{
+            updatePlayer(readyTill);
+            setReturnScreen("map");
+            setScratchingCard(lastTicket(win));
+          }:null}
           onDemoNails={import.meta.env.VITE_SHOWCASE?()=>updatePlayer(showManicure):null}
           onDemoPact={import.meta.env.VITE_SHOWCASE ? ()=>{
             updatePlayer(p=>p.grattaMania?p:{...p,maniaOffer:0,fever:6,feverProfit:true,goldStamps:2});
@@ -1589,7 +1592,7 @@ export default function Grattini({ labTicket, backToLab }) {
               // MEGA COMBO!
               const megaPrize = newPrize * MEGA_MULT;
               addLog(`Tre combo: +€${megaPrize}!`, C.gold);
-              endMinigame({ kind: "win", amount: megaPrize, title: `€${megaPrize}`, detail: `Tre combo: €${newPrize} moltiplicati ×${MEGA_MULT}.` }, () => setCombinaState(st => st && ({...st, done: true, revealedA: Array(6).fill(true), revealedB: Array(6).fill(true)})));
+              endMinigame({ kind: "win", amount: megaPrize, beats:[{label:"Tre combo",rate:MEGA_MULT,from:newPrize,to:megaPrize}], title: `€${megaPrize}`, detail: `Tre combo: €${newPrize} moltiplicati ×${MEGA_MULT}.` }, () => setCombinaState(st => st && ({...st, done: true, revealedA: Array(6).fill(true), revealedB: Array(6).fill(true)})));
               return;
             }
             newState = {...newState, combos: newCombos, prize: newPrize, lastRevealedA: null, lastRevealedB: null};

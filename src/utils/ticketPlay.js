@@ -40,32 +40,32 @@ export function ticketSettlement(prize, id, {player={},currentBiome=0,returnScre
   const steps = [];
   if (returnScreen === "introScratch" || !prize) return { total:prize, steps, nextWins:0 };
   let total = prize;
-  function apply(label, next) {
-    if (total !== next) steps.push({label, delta:next-total});
+  function apply(label, next, rate) {
+    if (total !== next) steps.push({label, delta:next-total, rate});
     total = next;
   }
   applyVicePrizes(player,id,total,apply);
   if(player.grattaMania){
     const factor=maniaFactor(player)/(player.counterSign?2:1);
-    apply("GrattaMania ×"+factor,total*factor);
-    if(player.counterSign)apply("Controfirma ×2",total*2);
+    apply("GrattaMania ×"+factor,total*factor,factor);
+    if(player.counterSign)apply("Controfirma ×2",total*2,2);
   }
-  if (returnScreen === "streamerMap") apply("Diretta",Math.round(total*1.5));
+  if (returnScreen === "streamerMap") apply("Diretta",Math.round(total*1.5),1.5);
   const streamerMultiplied = total;
-  if (player.clipViraleActive) apply("Clip Virale",total*2);
+  if (player.clipViraleActive) apply("Clip Virale",total*2,2);
   const biome = BIOME_MODIFIERS[currentBiome]?.prizeBoost;
-  if (biome) apply("Vento del Vesuvio",Math.round(total*(1+biome)));
+  if (biome) apply("Vento del Vesuvio",Math.round(total*(1+biome)),1+biome);
   if (player.tier1PrizeBoostMeta>1 && CARD_BALANCE[id]?.tier===1)
-    apply("Monopolio",Math.round(total*player.tier1PrizeBoostMeta));
+    apply("Monopolio",Math.round(total*player.tier1PrizeBoostMeta),player.tier1PrizeBoostMeta);
   if (player.tokens) apply("Pedina", scratchPrize(player.tokens,total,{
     isMax:prize >= (CARD_BALANCE[id]?.prizeMax ?? Infinity)
   }));
   const factor=goldFactor(player);
-  if(factor>1) apply("Oro ×"+factor,Math.round(total*factor));
+  if(factor>1) apply("Oro ×"+factor,Math.round(total*factor),factor);
   // Un rimborso non moltiplica la serie, neppure se era il terzo.
   const nextWins=total>paid?(player.consecutiveWins||0)+1:0;
   const streakBonus = Math.min(.5,Math.floor(nextWins/3)*.1);
-  if (streakBonus) apply("Serie",Math.round(total*(1+streakBonus)));
+  if (streakBonus) apply("Serie",Math.round(total*(1+streakBonus)),1+streakBonus);
   return { total, steps, streamerMultiplied, streakBonus, nextWins };
 }
 

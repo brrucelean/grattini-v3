@@ -14,7 +14,7 @@
   background:radial-gradient(circle at 54% 36%,#9a6540,#2c1f22 62%,#09101a 76%);
   box-shadow:inset 0 0 0 3px #140f14,inset 0 0 0 5px #ac8147,0 5px 0 #090e13,0 0 35px #d5983c33;
 }
-.closing-story blockquote {max-width:390px;font-size:23px;line-height:1.12;text-wrap:balance;color:#fff4d2;margin:7px 0 0}
+.closing-story blockquote {max-width:390px;font-size:23px;line-height:1.12;text-wrap:balance;color:#ddedf6;margin:7px 0 0}
 .closing-printer {position:relative;padding:0 14px;filter:drop-shadow(5px 12px 3px #0108119c)}
 .closing-printer::before {
   content:"";position:absolute;inset:-14px 0 auto;height:30px;

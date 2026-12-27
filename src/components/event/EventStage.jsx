@@ -30,7 +30,7 @@ const RED = "#b32917";
 
 const Setting = memo(function Setting({id,room,variant}){
   const scene=room==="secret"?assetUrl("scene-retrobottega"):null;
-  const portrait=id==="segreto"?"evento":id;
+  const portrait=variant==="vecchio"?"vecchio":id==="segreto"?"evento":id;
   return <div className="ev-stage" aria-hidden="true">
     <div className="ev-back" style={scene?{backgroundImage:`url(${scene})`}:undefined}>
       {room==="street"&&[0,1,2,3,4].map(i=><i key={i} style={{"--i":i}}/>)}

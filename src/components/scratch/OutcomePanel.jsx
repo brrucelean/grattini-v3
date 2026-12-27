@@ -5,6 +5,7 @@ import { useReducedMotion } from "../../hooks/useReducedMotion.js";
 import { Haptics } from "../../utils/haptics.js";
 import { fmtMoney, roundMoney } from "../../utils/money.js";
 import "./table.css";
+import "./payout.css";
 
 // La ricevuta sostituisce i comandi sotto il biglietto. I simboli restano leggibili.
 export function NoWinPanel({ extra,reason, onOk, okLabel = "Avanti" }) {
@@ -23,44 +24,98 @@ export function NoWinPanel({ extra,reason, onOk, okLabel = "Avanti" }) {
   );
 }
 
-export function WinPanel({ amountLabel, cost=0, chain=0, detail, onOk, okLabel, aside=null, cancelled=false }) {
-  const calm = useReducedMotion();
-  const amount = Number(amountLabel.replace("€",""));
-  const refund = !cancelled && amount===cost;
-  const big = !cancelled && amount>=Math.max(20,cost*4);
-  const title = cancelled ? "Annullato" : refund ? "Rimborso" : big ? "Colpo grosso" : "Hai vinto";
-  const [shown,setShown] = useState(calm ? amount : 0);
-  const lead = Math.min(7,chain)*85;
+const money=n=>"€"+fmtMoney(n);
+const delta=b=>(b.to<b.from?"−":"+")+money(Math.abs(b.to-b.from));
+const badge=b=>b.rate?"×"+String(roundMoney(b.rate)).replace(".",","):delta(b);
+const lamps=Array.from({length:18},(_,i)=><i key={i} style={{"--n":i}}/>);
+
+// I tempi dipendono solo dai passaggi che cambiano davvero il premio.
+// Il pulsante di incasso resta attivo dal primo fotogramma.
+export function WinPanel({amountLabel,cost=0,chain=0,detail,onOk,okLabel,aside=null,cancelled=false,beats=[]}){
+  const calm=useReducedMotion();
+  const amount=Number(amountLabel.replace("€","").replace(",","."));
+  const refund=!cancelled&&amount===cost;
+  const big=!cancelled&&amount>=Math.max(20,cost*4);
+  const title=cancelled?"Annullato":refund?"Rimborso":big?"Colpo grosso":"Hai vinto";
+  const [skip,fast]=useState(false),[open,expand]=useState(false);
+  const [frame,setFrame]=useState({index:-1,value:0,done:false});
+  const base=beats[0]?.from??amount;
+  const sequence=JSON.stringify(beats);
   useEffect(()=>{
+    const list=JSON.parse(sequence);
     const timers=[];
     const cue=(fn,ms)=>timers.push(setTimeout(fn,ms));
-    if (cancelled) {
-      cue(()=>AudioEngine.lose(),0);
-    } else {
-      for(let i=0;i<Math.min(chain,7);i++) cue(()=>AudioEngine.paperNote(i),i*85);
-      cue(()=>{
-        if (big) {AudioEngine.win();Haptics.win();}
-        else if (refund) AudioEngine.reveal();
-        else AudioEngine.cash();
-      },lead+45);
+    const finish=()=>{
+      setFrame({index:list.length,value:amount,done:true});
+      if(cancelled)AudioEngine.lose();
+      else if(refund)AudioEngine.reveal();
+      else if(big){AudioEngine.win();Haptics.win()}
+      else AudioEngine.cash();
+    };
+    if(calm||skip||cancelled)cue(finish,0);
+    else{
+      const count=Math.min(7,chain);
+      for(let i=0;i<count;i++)cue(()=>AudioEngine.paperNote(i),i*85);
+      let t=count*85+38;
+      function countTo(from,to,index,duration){
+        const ticks=Math.min(10,Math.max(1,Math.ceil(Math.abs(to-from))));
+        for(let i=1;i<=ticks;i++){
+          const round=Number.isInteger(from)&&Number.isInteger(to)?Math.round:roundMoney;
+          const value=i===ticks?to:round(from+(to-from)*(1-(1-i/ticks)**2));
+          cue(()=>setFrame({index,value,done:false}),t+duration*i/ticks);
+        }
+      }
+      countTo(0,base,-1,list.length?172:245);
+      t+=list.length?285:280;
+      const interval=Math.min(537,Math.round(2750/Math.max(1,list.length)));
+      list.forEach((b,index)=>{
+        cue(()=>{
+          setFrame({index,value:b.from,done:false});
+          AudioEngine.registerStep(index,b.to>b.from);
+        },t);
+        countTo(b.from,b.to,index,interval*.61);
+        t+=interval;
+      });
+      cue(finish,t);
     }
-    const n=calm || !amount ? 1 : Math.min(Math.ceil(amount),big?13:7);
-    for(let i=1;i<=n;i++) cue(()=>setShown(i===n ? amount : (Number.isInteger(amount) ? Math.round : roundMoney)(amount*(1-(1-i/n)**2))),calm?0:lead+44*i);
     return ()=>timers.forEach(clearTimeout);
-  },[amount,big,cancelled,chain,lead,refund,calm]);
-  const parts = detail?.split(" · ") || [];
-  return (
-    <div className={`k-paper st-result st-check ${cancelled ? "is-lost" : "is-won"}${big ? " is-major" : ""}`}
-      style={{"--lead":lead+"ms"}}>
-      <div role="status" aria-label={title+" "+amountLabel} className="st-digits">
-        <small>{title}</small>
-        <div className="amount" aria-hidden>{!calm&&amount>0&&!shown?"···":"€"+fmtMoney(calm ? amount : shown)}</div>
-      </div>
-      <div className="why">{parts.map((line,i)=><span key={i} className={line.startsWith("Grazie alla Fortuna")?"st-luck":line.startsWith("Controfirma")?"st-signature":""} style={{"--beat":i}}>{line}</span>)}</div>
-      <div style={{ display:"grid", gap:6, justifyItems:"center" }}>
-        <KBtn aria-label={okLabel+" "+amountLabel} onClick={onOk}>{okLabel==="Ritira"?"Ritira €"+fmtMoney(amount):okLabel}</KBtn>
-        {aside && <span style={{ fontSize:16 }}>{aside}</span>}
-      </div>
+  },[amount,base,big,calm,cancelled,chain,refund,sequence,skip]);
+
+  const done=frame.done||calm||skip||cancelled;
+  const step=done?null:beats[frame.index];
+  const shown=done?amount:frame.value;
+  const note=detail?.includes("Grazie alla Fortuna")?"Grazie alla Fortuna":detail;
+  const summary=beats.length?"Base "+money(base)+" · "+beats.length+(beats.length===1?" effetto":" effetti"):"Premio del biglietto";
+  const label=done?(note||summary):step?.label||"Premio base";
+  return <section className={"st-result pay-box"+(big?" is-major":"")+(cancelled?" is-lost":"")} data-done={done}>
+    <div className="pay-dial" role="status" aria-label={title+" "+money(amount)}>
+      <small>{done?title:"In cassa"}</small>
+      <div aria-hidden className="pay-sum" key={done?"total":frame.index} data-long={shown>=10000}>{shown||done?money(shown):"···"}</div>
     </div>
-  );
+    <div className="pay-body">
+      {step&&<b key={frame.index} className="pay-badge" data-down={step.to<step.from}>{delta(step)}</b>}
+      <div className="pay-caption">
+        <strong>{label}</strong>
+        {step&&<span>{money(step.from)} → {money(step.to)}</span>}
+        {!done&&!step&&<span>{money(base)}</span>}
+        {done&&!cancelled&&beats.length>0&&<button type="button" className="pay-info" aria-expanded={open} onClick={()=>expand(x=>!x)}>{open?"Chiudi":"Vedi calcolo"} {open?"▼":"▲"}</button>}
+        {done&&!beats.length&&!cancelled&&aside&&<span>{aside}</span>}
+      </div>
+      {!done&&beats.length>0&&<button type="button" className="pay-skip" onClick={()=>fast(true)} aria-label="Mostra subito il totale">▶▶</button>}
+    </div>
+    <KBtn onClick={onOk} aria-label={okLabel+" "+money(amount)}>{okLabel}</KBtn>
+    {step&&step.to>step.from&&<div className="pay-flash" key={frame.index} aria-hidden>
+      <div>{badge(step)}<small>{step.label}</small></div>
+    </div>}
+    {big&&done&&!calm&&<div aria-hidden className="pay-confetti">{lamps}</div>}
+    {done&&open&&<div className="pay-slip k-sheet">
+      {detail&&<strong>{detail}</strong>}
+      <div>Premio base <b>{money(base)}</b></div>
+      {beats.map((b,i)=><div key={i} data-down={b.to<b.from}>
+        <span>{b.label} {b.rate?badge(b):""}</span><em>{delta(b)}</em><b>{money(b.to)}</b>
+      </div>)}
+      <div>Totale <b>{money(amount)}</b></div>
+    </div>}
+    {done&&beats.length>0&&aside&&<small className="pay-aside">{aside}</small>}
+  </section>;
 }

@@ -16,7 +16,7 @@ export function DealerHand({group,nails,active,over}){
       const [x,y,a]=joints[j];
       return <g key={index} transform={`translate(${x} ${y}) rotate(${a}) scale(${j===4?.84:1})`}>
         <Nail nail={nails[index]}/>
-        {(index===active||over===index)&&<path fill="none" strokeWidth="1.3" stroke={index===active?"#ffdb3d":"#a9ffed"} d="M-6 4v-8l3-3h6l3 3v8l-3 3h-6Z"/>}
+        {(index===active||over===index)&&<path fill="none" strokeWidth="1.3" stroke={index===active?"#69ffd8":"#a9ffed"} d="M-6 4v-8l3-3h6l3 3v8l-3 3h-6Z"/>}
       </g>
     })}
   </svg>;
