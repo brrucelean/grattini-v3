@@ -1,16 +1,17 @@
+import {CastPortrait} from "./cast/CastPortrait.jsx";
+import {assetUrl} from "../assets/registry.js";
+import {combatFloor,stampLine} from "../utils/gold.js";
 import { fitFoil } from "./scratch/foil.js";
 import { useState, useEffect, useRef } from "react";
 import { ENEMY_STATS, DEFAULT_ENEMY_STATS, EFFECT_DAMAGE } from "../data/combat.js";
 import { roll, pick } from "../utils/random.js";
 import { nailCursor, isDamagedNail } from "../utils/nail.js";
 import { generateCombatHand, generateCombatCard } from "../utils/combat.js";
-import { SPR_BIG } from "../data/art.js";
 import { BOSS_SPRITE } from "../data/biomes.js";
 import { AudioEngine, ParticleSystem } from "../audio.js";
 import { hasRelic } from "../utils/hasRelic.js";
 import { rewardMultiplier } from "../utils/tokens.js";
 import { roundMoney, fmtMoney } from "../utils/money.js";
-import { Asset } from "./Asset.jsx";
 import { hasAsset } from "../assets/registry.js";
 import { engrave, scrape } from "./broker/silver.js";
 import { PixelIcon, CATEGORY_ICON, SIGNS as KIND, Sign } from "./PixelIcon.jsx";
@@ -269,7 +270,7 @@ function TimingBar({ mode = "attack", speed = 1.5, onResult, perfectWiden = 0 })
 
 // ─── COMBAT COMPONENT — DUELLO HP ────────────────────────────
 // tokenCombat (G-01): { firstHitShield } Goccia di Mercurio · { stealMult } Sassolino
-export function CombatView({ enemy, player, onEnd, onNailDamage, onNailHeal, onCellScratch, onGrattatoreConsumed, onCombo, onEquipGrattatore, tokenCombat = {} }) {
+export function CombatView({ enemy, node, biome, player, onEnd, onNailDamage, onNailHeal, onCellScratch, onGrattatoreConsumed, onCombo, onEquipGrattatore, tokenCombat = {} }) {
   // Nome mostrato all'utente: usa il flavor (displayName) se presente, altrimenti
   // la specie. Le lookup stats/pool/sprite restano su enemy.name (la specie).
   const featured = !!BOSS_SPRITE[enemy.name];
@@ -314,7 +315,7 @@ export function CombatView({ enemy, player, onEnd, onNailDamage, onNailHeal, onC
   const [revealedIdxs, setRevealedIdxs] = useState([]); // indici già grattati
   const [loot, setLoot] = useState(0); // € bottino accumulato
   const victoryTokenMult = player.tokens ? rewardMultiplier(player.tokens, { elite: isEliteFight }) : 1;
-  const victoryBase = Math.max(0, loot);
+  const victoryBase = Math.max(combatFloor(node?.type,biome),loot);
   const victoryElite = roundMoney(victoryBase * (isEliteFight ? 2 : 1));
   const victoryTotal = roundMoney(victoryElite * victoryTokenMult);
   const [log, setLog] = useState([]); // righe dello scontrino
@@ -789,8 +790,12 @@ export function CombatView({ enemy, player, onEnd, onNailDamage, onNailHeal, onC
   };
   const activeEx = currentExchange >= 0 ? currentExchange : revealedIdxs.length;
   const nextMove = phase === "player" ? enemyPlan[activeEx] : null;
-  const advice = nextMove?.category === "COMBATTIMENTO" ? "Sta per attaccare: gratta una Parata." : "Non attacca: gratta una Attacco o un Premio.";
+  const advice = nextMove?.category === "COMBATTIMENTO" ? "Sta per attaccare. Gratta Parata." : "Hai spazio per un Attacco o un Premio.";
   const sprite = `spr-${enemySpriteKey(enemy)}`;
+  const line=({ladro:"La prima mano che ho preso portava ancora la fede.",
+    spacciatore:"Ti avevo detto di venire da solo. Chi è quello dietro di te?",
+    poliziotto:"Le impronte le abbiamo già. Ci mancano le dita.",
+    miniboss:"Vedi i nomi incisi qui sotto? Li ho battuti tutti."})[enemySpriteKey(enemy)];
 
   const effects = floaters.map(f => {
     const a = FLOATER_ANCHOR[f.zone] || FLOATER_ANCHOR.enemy;
@@ -815,7 +820,8 @@ export function CombatView({ enemy, player, onEnd, onNailDamage, onNailHeal, onC
             <div style={{ fontSize: 64, lineHeight: 1, color: "#12634e", margin: "10px 0 6px" }}>€{fmtMoney(victoryTotal)}</div>
             <div style={{ fontSize: 18, lineHeight: 1.3, marginBottom: 18 }}>
               {victoryTotal !== victoryBase && <div>Bottino €{fmtMoney(victoryBase)}{isEliteFight ? ", doppio perché era élite" : ""}{victoryTokenMult !== 1 ? `, pedina ${victoryTokenMult > 1 ? "+" : "−"}${Math.round(Math.abs(victoryTokenMult - 1) * 100)}%` : ""}</div>}
-              {victoryTotal === 0 && <div>Niente bottino: i soldi arrivano<br />solo dalle carte Premio.</div>}
+              {victoryBase>loot && <div>Premio minimo del duello €{victoryBase}</div>}
+              <strong className="gold-slip">{stampLine(player,node)}</strong>
               {player.nails.some(n => n.state === "morta") && <div>Un'unghia morta torna sana.</div>}
             </div>
             <KBtn size="big" onClick={finishWin}>{victoryTotal > 0 ? "Incassa" : "Continua"}</KBtn>
@@ -834,14 +840,13 @@ export function CombatView({ enemy, player, onEnd, onNailDamage, onNailHeal, onC
           startCombat,nextTurn,grid,tools,loot,log,busy}} hit={enemyHitFlash} furyTurn={FURY_TURN}
           toolName={player.equippedGrattatore?.name}/>
       </> : <>
-      <div className="cb-main">
+      <div className="cb-main" data-opening={phase==="intro"} style={{"--street":"url("+assetUrl("scene-biome-"+biome)+")"}}>
         {effects}
 
         <section className={`cb-foe${enemyHitFlash ? " is-hit" : ""}`} aria-label={enemyLabel}>
           {perfectHit > 0 && <span key={perfectHit} aria-hidden className="cb-ring" />}
-          <div className="cb-face k-tilt k-foil" data-tilt="">
-            {hasAsset(sprite) ? <Asset id={sprite} size={108} />
-              : <pre style={{ margin: 0, fontSize: 7, lineHeight: 1.05 }}>{(SPR_BIG[enemySpriteKey(enemy)] || SPR_BIG.miniboss).join("\n")}</pre>}
+          <div className="cb-face">
+            <CastPortrait id={sprite} size="100%" />
           </div>
           <div style={{ minWidth: 0 }}>
             <div className="k-spread">
@@ -864,22 +869,15 @@ export function CombatView({ enemy, player, onEnd, onNailDamage, onNailHeal, onC
         </section>
 
         {phase === "intro" ? (
-          <div style={{ flex: 1, display: "grid", placeItems: "center" }}>
-            <section className="k-paper k-drop" style={{ width: "min(100%, 640px)", padding: "22px 44px 28px" }}>
-              <h2 className="k-title" style={{ fontSize: 34, marginBottom: 14 }}>Come si combatte</h2>
-              <div style={{ display: "grid", gridTemplateColumns: "auto 1fr", gap: "10px 16px", alignItems: "center", fontSize: 21, lineHeight: 1.2 }}>
-                {[["COMBATTIMENTO", "Attacco: gli togli vita."], ["DIFESA", "Parata: fermi il colpo di quel momento."], ["DENARO", "Premio: soldi che prendi se vinci."]].map(([cat, text]) => (
-                  <div key={cat} style={{ display: "contents" }}>
-                    <span style={{ width: 46, height: 46, display: "grid", placeItems: "center", background: KIND[cat].tone, boxShadow: "0 4px 0 #0004" }}><PixelIcon kind={CATEGORY_ICON[cat]} size={30} color="#fff4d6" /></span>
-                    <span>{text}</span>
-                  </div>
-                ))}
-              </div>
-              <p style={{ margin: "16px 0 0", paddingTop: 14, borderTop: "2px dashed #98865f", fontSize: 19, lineHeight: 1.25 }}>
-                Gratti 3 carte a turno. Dopo ognuna lui fa la sua mossa, che vedi in anticipo. Dal turno {FURY_TURN} va in furia e picchia più forte.
-              </p>
-            </section>
-          </div>
+          <section className="cb-confront">
+            <blockquote>«{line}»</blockquote>
+            <div className="cb-terms">
+              <strong>Tre grattate per turno</strong>
+              {[["COMBATTIMENTO","Togli vita."],["DIFESA","Blocca il colpo in arrivo."],["DENARO","Incassi se vinci."]].map(([cat,meaning])=>
+                <div key={cat}><Sign category={cat} size={24}/><span>{meaning}</span></div>)}
+              <p>Dopo ogni grattata tocca a lui. Al terzo turno entra in furia.</p>
+            </div>
+          </section>
         ) : (<>
           <div className="cb-plan" aria-label="Le prossime mosse del nemico">
             {enemyPlan.slice(0, 3).map((ec, i) => {
@@ -898,7 +896,7 @@ export function CombatView({ enemy, player, onEnd, onNailDamage, onNailHeal, onC
 
         <footer className="cb-dock">
           <span style={{ flex: 1 }}>
-            {phase === "intro" ? `${enemyLabel} ti blocca la strada.`
+            {phase === "intro" ? `Se vinci, almeno €${combatFloor(node?.type,biome)} prima dei modificatori.`
               : phase === "player" ? <>Carta {Math.min(3, revealedIdxs.length + 1)} di 3. {advice}</>
               : phase === "turnEnd" ? `Turno finito. Gli restano ${enemyHp} di vita.` : ""}
           </span>

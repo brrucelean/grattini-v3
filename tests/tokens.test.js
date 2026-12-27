@@ -4,9 +4,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { TOKENS, TOKEN_RARITY, POUCH_SIZE, TOKEN_CAPS } from "../src/data/tokens.js";
+import { TOKENS, TOKEN_RARITY, TOKEN_CAPS } from "../src/data/tokens.js";
 import {
-  createTokenState, activeToken, canSwapToken, equipToken, canDiscard, discardToken,
+  createTokenState, pouchCapacity, activeToken, canSwapToken, equipToken, canDiscard, discardToken,
   acquireToken, resolveFullPouch, chargesLeft, selectNode, returnToMap,
   priceMultiplier, rewardMultiplier, locandaCost, secretThreshold,
   onMapGenerated, dadoOptions, rollDado, callTelefono, fortuneModifier,
@@ -62,9 +62,7 @@ test("acquisizione: aggiunta, duplicato in denaro, custodia piena", () => {
   assert.equal(r.outcome, "duplicate");
   assert.equal(r.money, TOKEN_RARITY.comune.dup);
   ts = acquireToken(ts, "santino").state;
-  ts = acquireToken(ts, "monetaVicolo").state;
-  ts = acquireToken(ts, "telefono").state;
-  assert.equal(ts.pouch.length, POUCH_SIZE);
+  assert.equal(ts.pouch.length, 3);
   r = acquireToken(ts, "dado");
   assert.equal(r.outcome, "full");
   assert.equal(r.state, ts);
@@ -80,7 +78,7 @@ test("custodia piena: rifiuta, conserva buttando l'Ottone, equipaggia", () => {
 
   const eq = resolveFullPouch(full, "dado", { choice: "equip", discardId: "santino" }).state;
   assert.equal(eq.equipped, "dado");
-  assert.equal(eq.pouch.length, POUCH_SIZE);
+  assert.equal(eq.pouch.length, 5);
 });
 
 test("non si butta l'ultimo gettone", () => {

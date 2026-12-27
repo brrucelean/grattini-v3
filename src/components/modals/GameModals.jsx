@@ -1,3 +1,7 @@
+import {useRef,useState} from "react";
+import {LooseTray} from "../inventory/LooseTray.jsx";
+import {ArchiveWindow} from "../desk/ArchiveWindow.jsx";
+import {AudioEngine} from "../../audio.js";
 import { PrintMark } from "../PrintMark.jsx";
 import { ACHIEVEMENTS } from "../../data/achievements.js";
 import { CARD_TYPES } from "../../data/cards.js";
@@ -9,7 +13,7 @@ import { fmtMoney } from "../../utils/money.js";
 import { Asset } from "../Asset.jsx";
 import { TicketThumb } from "../TicketThumb.jsx";
 import { TokenCard } from "../tokens/TokenCard.jsx";
-import { KBtn, KWindow } from "../kit/Kit.jsx";
+import { KBtn } from "../kit/Kit.jsx";
 import "./modals.css";
 
 // ─── FINESTRE DEL GIOCO ─────────────────────────────────────────
@@ -43,6 +47,17 @@ export function FoundModal({ found, onClose }) {
   const buttons = choices
     ? choices.map((ch, i) => <KBtn key={i} kind={i ? "plain" : ""} onClick={() => { ch.action?.(); onClose(); }}>{ch.label}</KBtn>)
     : <KBtn onClick={onClose} autoFocus>{buttonLabel || "Ok"}</KBtn>;
+  if (found.pouchReward) {
+    const {from,to} = found.pouchReward;
+    return <Notice label={subtitle} title={name} width={650} buttons={buttons}>
+      <section className="md-pouch">
+        <strong>Portapedine da {to} posti</strong>
+        <div aria-hidden>{Array.from({length:to},(_,i)=><i key={i} data-new={i>=from}/>)}</div>
+        <span>Da {from} a {to} posti · {to-from} pedine in più</span>
+      </section>
+      <div className="md-text"><Lines text={desc}/></div>
+    </Notice>;
+  }
   if (tokenId) return (
     <Notice label={subtitle} title="Una pedina nuova" tone="#5a4aa8" width={560} buttons={buttons}>
       <div style={{ width: "100%" }}><TokenCard id={tokenId} /></div>
@@ -94,7 +109,7 @@ export function SmokeModal({ type, player, onSmoke, onKeep }) {
   const weed = type === "sigarettaErba";
   const full = !player || player.items.length >= MAX_ITEMS;
   return (
-    <Notice label="Hai trovato" title={weed ? "Sigaretta con erba" : "Sigaretta"} tone={weed ? "#1f7a52" : "#58616b"} z={99999} width={540}
+    <Notice label="Hai trovato" title={weed ? "Canna" : "Sigaretta"} tone={weed ? "#1f7a52" : "#58616b"} z={99999} width={540}
       figure={<Asset id={weed ? "item-sigarettaErba" : "item-sigaretta"} emoji={weed ? "🌿" : "🚬"} size={92} />}
       buttons={<><KBtn onClick={onSmoke}>Fumala ora</KBtn><KBtn kind="plain" onClick={onKeep} disabled={full}>{full ? "Zaino pieno" : "Nello zaino"}</KBtn></>}>
       <div className="md-text">
@@ -150,59 +165,112 @@ function Progress({ n, tot, onClose }) {
   </>);
 }
 
-export function TrophiesModal({ unlocked, onClose }) {
-  return (
-    <KWindow label="Album" title="I trofei" width={1160} onClose={onClose} headRight={<Progress n={Object.keys(unlocked).length} tot={ACHIEVEMENTS.length} onClose={onClose} />}>
-      <div className="k-album k-trophies">
-        {ACHIEVEMENTS.map((a, i) => {
-          const got = unlocked[a.id], hidden = a.secret && !got;
-          return (
-            <article key={a.id} data-tilt={got ? "" : undefined} className={`k-sheet k-figurine k-tilt k-foil k-deal${got ? "" : " is-off"}`} style={{ "--i": i, "--ray": "#8a5a12" }}>
-              <div className={`k-pic${got ? " k-shine" : ""}`} style={{ position: "relative", "--i": i }}>{hidden ? "?" : <TrophyStamp entry={a}/>}</div>
-              <span className="k-serial">N° {String(i+1).padStart(2,"0")}</span>
-              <strong>{hidden ? "Segreto" : a.name}</strong>
-              <p>{hidden ? "Da scoprire" : a.desc}</p>
-              {got && <span className="k-note">{new Date(got.unlockedAt).toLocaleDateString("it-IT")}</span>}
-            </article>
-          );
-        })}
-      </div>
-    </KWindow>
-  );
+function Medal({entry}) {
+  return <span aria-hidden="true" className="arch-medal" data-rare={!!entry.secret}>
+    <span><TrophyStamp entry={entry}/></span>
+  </span>;
 }
 
-export function RelicsModal({ discovered, enabled, onToggle, onClose }) {
-  const all = Object.entries(RELIC_DEFS);
-  return (
-    <KWindow label="Album" title="Le reliquie" width={1160} z={99000} onClose={onClose} headRight={<Progress n={discovered.length} tot={all.length} onClose={onClose} />}>
-      <p style={{ margin: "0 0 20px", fontSize: 19 }}>Quelle che hai trovato puoi portarle nella prossima partita. Ora ne porti {enabled.length}.</p>
-      <div className="k-album k-relics" style={{ "--min": "200px" }}>
-        {all.map(([id, def], i) => {
-          const known = discovered.includes(id), on = enabled.includes(id);
-          return (
-            <article key={id} data-tilt={known ? "" : undefined} className={`k-sheet k-figurine k-tilt k-foil k-deal${known ? "" : " is-off"}`} style={{ "--i": i, "--ray": "#5a4aa8" }}>
-              <div className={`k-pic${known ? " k-shine" : ""}`} style={{ position: "relative" }}>{known ? <Asset id={`item-${id}`} emoji={def.emoji} size={70} /> : "?"}</div>
-              <strong>{known ? def.name : "Da scoprire"}</strong>
-              <p style={{ flex: 1 }}>{known ? def.desc : "La lasciano i mini boss e i boss."}</p>
-              {known && <KBtn size="small" kind={on ? "red" : "plain"} aria-pressed={on} onClick={() => onToggle(id)}>{on ? "La porti" : "Porta"}</KBtn>}
-            </article>
-          );
-        })}
-      </div>
-    </KWindow>
-  );
+export function TrophiesModal({ unlocked={}, onClose }) {
+  const earned=ACHIEVEMENTS.filter(a=>unlocked[a.id]).map(a=>({...a,key:a.id}));
+  const missing=ACHIEVEMENTS.filter(a=>!unlocked[a.id]);
+  const [list,show]=useState(false);
+  return <ArchiveWindow label="Medagliere" title="I trofei" onClose={onClose}
+    headRight={<Progress n={earned.length} tot={ACHIEVEMENTS.length} onClose={onClose}/>}>
+    <div className="archive-tabs">
+      <KBtn size="small" kind={list?"dark":""} aria-pressed={!list} data-audio="card" onClick={()=>show(false)}>Medaglie</KBtn>
+      <KBtn size="small" kind={list?"":"dark"} aria-pressed={list} data-audio="card" onClick={()=>show(true)}>Da conquistare · {missing.length}</KBtn>
+    </div>
+    {list?<section className="archive-list">
+      {missing.map(a=><article key={a.id} className="k-sheet">
+        <b>{a.secret?"?":<TrophyStamp entry={a}/>}</b>
+        <div><h3>{a.secret?"Segreto":a.name}</h3>{a.secret?"Da scoprire":a.desc}</div>
+      </article>)}
+      {!missing.length&&<p>Hai conquistato tutte le medaglie.</p>}
+    </section>:<LooseTray archive kind="medals" entries={earned} stamp="AL MERITO" empty="Qui andrà la tua prima medaglia."
+      emptyNote="Apri «Da conquistare» per vedere gli obiettivi. I trofei segreti si svelano quando li ottieni."
+      art={a=><Medal entry={a}/>}>
+      {a=><div className="loose-note k-sheet">
+        <small>{a.secret?"TROFEO SEGRETO":"TROFEO"} · N° {String(1+ACHIEVEMENTS.findIndex(x=>x.id===a.id)).padStart(2,"0")}</small>
+        <div className="inspect97"><Medal entry={a}/></div>
+        <h3>{a.name}</h3><hr className="k-dash"/><p>{a.desc}</p>
+        <small>{new Date(unlocked[a.id].unlockedAt).toLocaleDateString("it-IT")}</small>
+      </div>}
+    </LooseTray>}
+  </ArchiveWindow>;
+}
+
+export function RelicsModal({ discovered=[], enabled=[], onToggle, onClose }) {
+  const all=Object.entries(RELIC_DEFS);
+  const known=all.filter(([id])=>discovered.includes(id)).map(([id,def])=>({...def,id,key:id,active:enabled.includes(id)}));
+  return <ArchiveWindow label="Reliquiario" title="Le reliquie" z={99000} onClose={onClose}
+    headRight={<Progress n={known.length} tot={all.length} onClose={onClose}/>}>
+    <LooseTray archive kind="velvet" entries={known} stamp="EX VOTO" empty="Non hai ancora trovato reliquie."
+      emptyNote="I mini boss e i boss possono lasciarne una. Torna qui per scegliere quali portare nella prossima partita."
+      help={"Prossima partita · "+known.filter(a=>a.active).length+" in tasca. Scegline una per cambiare."}>
+      {a=><div className="loose-note k-sheet">
+        <small>{a.active?"IN TASCA":"NEL RELIQUIARIO"} · {a.rarity.toUpperCase()}</small>
+        <div className="inspect97"><Asset key={a.id} id={"item-"+a.id} emoji={a.emoji} size={114}/></div>
+        <h3>{a.name}</h3><hr className="k-dash"/><p>{a.desc}</p>
+        <KBtn size="small" kind={a.active?"red":""} aria-pressed={a.active} onClick={()=>onToggle(a.id)}>
+          {a.active?"Lascia qui":"Porta in partita"}
+        </KBtn>
+      </div>}
+    </LooseTray>
+  </ArchiveWindow>;
 }
 
 export function StatsModal({ stats, onClose }) {
-  const runs = stats.totalRuns || 0, wins = stats.totalWins || 0;
-  return (
-    <KWindow label="Archivio" title="Le tue partite" width={640} onClose={onClose} footer={<KBtn onClick={onClose}>Chiudi</KBtn>}>
-      <div className="k-paper" style={{ marginBottom: 12, padding: "18px 40px 22px" }}>
+  const runs=stats.totalRuns||0, wins=stats.totalWins||0;
+  const earned=stats.totalMoneyEarned||0, tickets=stats.totalCardsScratched||0;
+  const [extended,setExtended]=useState(false);
+  const [position,setPosition]=useState(null);
+  const gesture=useRef(null);
+  const height=116;
+  const feed=value=>{
+    setExtended(value);setPosition(null);
+    if(value!==extended)AudioEngine.paperNote(value?4:1);
+  };
+  return <ArchiveWindow label="Registro di cassa" title="Le tue partite" width={640} onClose={onClose}
+    headRight={<KBtn size="small" kind="plain" onClick={onClose}>Chiudi</KBtn>}>
+    <section className="cash-register">
+      <div className="printer97" aria-hidden="true"><span>RICEVITORIA</span><i/></div>
+      <div className="tape97 k-paper">
         <div className="k-ledger">
-          {[["Partite giocate", runs], ["Partite vinte", wins], ["Quante ne vinci", runs ? `${Math.round((wins / runs) * 100)}%` : "0%"],
-            ["Soldi guadagnati", `€${fmtMoney(stats.totalMoneyEarned || 0)}`], ["Biglietti grattati", stats.totalCardsScratched || 0]].map(([k, v]) => <div key={k}><span>{k}</span><b>{v}</b></div>)}
+          {[["Partite giocate",runs],["Partite vinte",wins],["Percentuale di vittorie",runs?Math.round(wins/runs*100)+"%":"0%"],
+            ["Soldi guadagnati","€"+fmtMoney(earned)],["Biglietti grattati",tickets]].map(([k,v])=><div key={k}><span>{k}</span><b>{v}</b></div>)}
         </div>
+        <div className="tape-extra" aria-hidden={!extended} style={{height:position??(extended?height:0),transition:position!=null?"none":undefined}}>
+          <div className="k-ledger">
+            <small>MEDIE PER PARTITA</small>
+            <div><span>Incasso lordo</span><b>{runs?"€"+fmtMoney(earned/runs):"—"}</b></div>
+            <div><span>Biglietti</span><b>{runs?(tickets/runs).toLocaleString("it-IT",{maximumFractionDigits:1}):"—"}</b></div>
+          </div>
+        </div>
+        <button type="button" className="tape-handle" aria-expanded={extended} data-audio="card"
+          onPointerDown={e=>{
+            if(!e.isPrimary||e.button!==0)return;
+            gesture.current={pointer:e.pointerId,y:e.clientY,moved:false};
+            e.currentTarget.setPointerCapture(e.pointerId);
+          }}
+          onPointerMove={e=>{
+            const g=gesture.current;
+            if(!g||g.pointer!==e.pointerId)return;
+            const dy=e.clientY-g.y;
+            if(Math.abs(dy)>4)g.moved=true;
+            if(g.moved)setPosition(Math.min(height,Math.max(0,(extended?height:0)+dy)));
+          }}
+          onPointerUp={e=>{
+            const g=gesture.current;
+            if(!g||g.pointer!==e.pointerId)return;
+            if(g.moved)feed(e.clientY-g.y>0);
+            g.pointer=null;
+          }}
+          onPointerCancel={()=>{gesture.current=null;setPosition(null)}}
+          onClick={e=>{if(!e.detail||!gesture.current?.moved)feed(!extended);gesture.current=null}}>
+          {extended?"▲ Riavvolgi":"▼ Tira per le medie"}
+        </button>
       </div>
-    </KWindow>
-  );
+    </section>
+  </ArchiveWindow>;
 }

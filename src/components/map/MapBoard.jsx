@@ -133,16 +133,16 @@ export function MapBoard({ map, currentRow, visitedNodes, onSelectNode, reachabl
   return (
     <section className="mb" aria-label="Mappa del quartiere" style={{ "--district": ACCENTS[currentBiome] }}>
       <header className="mb-header">
-        <div className="mb-series" aria-label="Serie 97"><small>SERIE</small><b>97</b></div>
+        <div className="mb-series" aria-label={"Zona "+(currentBiome+1)}><small>ZONA</small><b>0{currentBiome+1}</b></div>
         <div className="mb-title">
-          <small>QUARTIERE {currentBiome + 1} DI {BIOMES.length} &nbsp; • &nbsp; TAPPA {step} DI {cols}</small>
+          <small>TAPPA {step} DI {cols}</small>
           <strong>{biome.name.replace(/^🇨🇳 /, "")}</strong>
         </div>
         <Skyline district={currentBiome} />
         <div className="mb-boss">
           <span><small>BOSS: SERVONO €{minMoney}</small>
             <strong>{biome.boss}</strong>
-            <em>{shortfall ? `Te ne mancano ${fmtMoney(shortfall)}` : "Puoi entrare"}</em>
+            <em>{shortfall ? `Te ne mancano €${fmtMoney(shortfall)}` : "Puoi entrare"}</em>
           </span>
           <div className="mb-bust"><Asset id={`spr-${BOSS_SPRITE[biome.boss]}`} size={54} /></div>
         </div>

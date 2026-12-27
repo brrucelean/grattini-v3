@@ -1,4 +1,5 @@
-import { TOKENS, TOKEN_RARITY, POUCH_SIZE, PEDINARO } from "../../data/tokens.js";
+import { pouchCapacity } from "../../utils/tokens.js";
+import { TOKENS, TOKEN_RARITY, PEDINARO } from "../../data/tokens.js";
 import { canBarterWith, barterNeed, barterValue } from "../../utils/tokens.js";
 import { KBtn, KRuling, KScreen, Typed, useTyped } from "../kit/Kit.jsx";
 import { Counter } from "../cast/Quinte.jsx";
@@ -45,8 +46,8 @@ export function PedinaroDesk({ visit, line, tokens, onLeave, ...deal }) {
         <div style={{ minWidth: 0 }}>
           <div className="k-spread" style={{ marginBottom: 12, paddingBottom: 10, borderBottom: "2px dashed #aa83ab" }}>
             <h2>Il Pedinaro</h2>
-            <span className="k-row" style={{ gap: 7, fontSize: 18 }}>Le tue {tokens.pouch.length}/{POUCH_SIZE}
-              {tokens.pouch.map(id => <Pedina key={id} id={id} size={32} />)}
+            <span className="k-row" style={{ gap: 7, fontSize: 18 }}>Le tue {tokens.pouch.length}/{pouchCapacity(tokens)}
+              {tokens.pouch.map(id => <Pedina key={id} id={id} size={tokens.pouch.length > 5 ? 23 : 32} />)}
               <KBtn size="small" kind="plain" onClick={onLeave} style={{ marginLeft: 12 }}>Esci</KBtn></span>
           </div>
           <p className="k-line"><Typed shown={shown} text={line} /></p>

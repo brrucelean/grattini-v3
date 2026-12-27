@@ -31,26 +31,14 @@ export function useEventHandlers({
   updatePlayer, addLog, unlockAchievement, showItemFound, discoverRelic,
   setScreen, setCombatEnemy, setGameStats, setCellaProgress,
   setItemFoundModal, setSmokeChoiceModal,
-  setScratchingCard, setReturnScreen, grantToken,
+  handleSelectCard, grantToken,
   tokenBlocksNegative, tokenTheftMult = 1, giftFromNpc,
 }) {
   const handleEventChoice = (action) => {
-    // Handle streamer live card selection (action = "streamerLive_N")
-    // Apre la vista scratch reale — il bonus "in diretta" (x1.5 + clipVirale / -€10 in cringe)
-    // viene applicato in useScratchHandlers quando returnScreen === "streamerMap".
+    // Stesso ingresso del negozio: anche in diretta i minigiochi
+    // richiedono un tavolo dedicato e Lavoro richiede l'attrezzo.
     if (action.startsWith("streamerLive_")) {
-      const cardIdx = parseInt(action.replace("streamerLive_", ""), 10);
-      const card = player.scratchCards[cardIdx];
-      if (!card) { setScreen("map"); return; }
-      addLog(`In diretta: gratti "${card.name}" davanti a tutti.`, C.magenta);
-      if (setScratchingCard && setReturnScreen) {
-        setReturnScreen("streamerMap");
-        setScratchingCard(card);
-        setScreen("scratch");
-      } else {
-        // Fallback di sicurezza se i setter non sono collegati
-        setScreen("map");
-      }
+      handleSelectCard(Number(action.slice("streamerLive_".length)), "streamerMap");
       return;
     }
     switch (action) {
@@ -728,7 +716,7 @@ export function useEventHandlers({
           skills: [...(p.skills||[]), "ambidestri"],
           nails: [
             ...p.nails,
-            ...Array(5).fill(null).map(() => ({ state: "graffiata", scratchCount: 0, implant: null, implantUses: 0 })),
+            ...Array(5).fill(null).map(() => ({ state: "graffiata", hand:"sx", scratchCount: 0, implant: null, implantUses: 0 })),
           ],
         }));
         addLog("Doppia Mano: hai 5 unghie in più.", C.magenta);
@@ -741,7 +729,7 @@ export function useEventHandlers({
         updatePlayer(p => ({
           ...p,
           money: p.money - 100,
-          nails: [...p.nails, { state: "piede", scratchCount: 0, implant: null, implantUses: 0 }],
+          nails: [...p.nails, { state: "piede", hand:"piede", scratchCount: 0, implant: null, implantUses: 0 }],
         }));
         unlockAchievement("piede");
         addLog("Unghia del Piede: paga ×3.", C.gold);

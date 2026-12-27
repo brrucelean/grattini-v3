@@ -42,3 +42,10 @@
 .pk small {font-size:15px;color:var(--k-yellow)}
 .pk-pages {display:flex;align-items:center;gap:9px}
 .pk-pages button {width:34px;height:36px;color:var(--k-yellow)}
+
+.md-pouch{width:100%;display:grid;place-items:center;gap:7px;background:repeating-linear-gradient(#50261630 0 1px,#ffca7209 1px 3px),#50322c;border:4px solid #af7640;color:#ffe7ae;padding:12px;box-shadow:inset 0 5px 8px #170e1b,inset 0 -3px #8e5331,0 3px #34181e;font-size:18px}
+.md-pouch strong{font:26px Tiny5;color:#ffdc65}
+.md-pouch div{display:flex;gap:8px}
+.md-pouch i{width:32px;height:32px;border-radius:50%;background:#281922;box-shadow:inset 0 4px 5px #000b,0 2px #b27949}
+.md-pouch i[data-new=true]{outline:2px solid #ffd36d;display:grid;place-items:center}
+.md-pouch i[data-new=true]::after{content:"+";font:24px/1 Tiny5;color:#ffdd65}

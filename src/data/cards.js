@@ -188,7 +188,7 @@ export const TICKET_GUIDE = {
   },
   fintoMilionario: {
     tagline: "Banconote finte, sogni veri.",
-    how: "Solo 3 verifiche UV. Gratta le cifre, poi tieni premuta quella da verificare. Incassa un solo titolo. Serie 97 autentica, massimo €46.",
+    how: "Solo 3 verifiche UV. Gratta le cifre, poi tieni premuta quella da verificare. Incassa un solo titolo. Serie AB autentica, massimo €46.",
     risk: "Se perdi o abbandoni, paghi altri €5.",
   },
   puzzle: {
@@ -244,7 +244,7 @@ export const TICKET_GUIDE = {
     how: "Cerca un tris. Una coppia chiama la terza tessera se è ancora coperta.",
   },
   jackpotMix: {
-    tagline: "Officina 97 · Turno di notte",
+    tagline: "Officina · Turno di notte",
     how: "Trova 3 simboli uguali. Il grattatore è obbligatorio e al primo colpo scopre due caselle della stessa colonna.",
     risk: "Se perdi o abbandoni, l'unghia scende di 1 o 2 stati.",
   },

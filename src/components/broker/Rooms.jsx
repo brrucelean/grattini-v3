@@ -30,7 +30,7 @@ export function Room({boss,hit,focus,speaking,intro,attack,shield=0}){
 }
 
 function Printer({jam}) {
-  return <div className="bk-printer" aria-hidden><i/>OLIVETTA · 97<span>{jam?"INCEPPATA":"IN LINEA"}</span><b/></div>;
+  return <div className="bk-printer" aria-hidden><i/>OLIVETTA<span>{jam?"INCEPPATA":"IN LINEA"}</span><b/></div>;
 }
 export function EntranceObject({boss}){
   if(boss==="boss")return <div className="bk-machine"><Printer/><div className="bk-stub">N° 0001　•　23.59</div></div>;
@@ -66,7 +66,7 @@ export function Forecast({boss,enemyPlan,activeEx,terms,receipt,turn,end,win,jam
         {printer&&<header>ORDINI DI ESECUZIONE <span>N° {String(turn).padStart(3,"0")}</span></header>}
         {rows}
         {boss==="napoletano"&&<footer>4ª dopo la tua terza carta · senza parata</footer>}
-        {printer&&<footer><i/> RIC. 097　•　23.59</footer>}
+        {printer&&<footer><i/> CASSA　•　23.59</footer>}
       </div>
     </div>
   </div>;

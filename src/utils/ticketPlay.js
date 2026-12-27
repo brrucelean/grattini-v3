@@ -1,3 +1,4 @@
+import {goldFactor} from "./gold.js";
 import { CARD_BALANCE } from "../data/cards.js";
 import { BIOME_MODIFIERS } from "../data/biomes.js";
 import { scratchPrize } from "./tokens.js";
@@ -33,9 +34,9 @@ export function nextStep(maze) {
 
 // Usa la stessa sequenza di arrotondamenti per il visore e per il saldo.
 // Il premio locale include già unghia, impianto, attrezzo e reliquie.
-export function ticketSettlement(prize, id, {player={},currentBiome=0,returnScreen}={}) {
+export function ticketSettlement(prize, id, {player={},currentBiome=0,returnScreen,paid=0}={}) {
   const steps = [];
-  if (returnScreen === "introScratch" || !prize) return { total:prize, steps };
+  if (returnScreen === "introScratch" || !prize) return { total:prize, steps, nextWins:0 };
   let total = prize;
   function apply(label, next) {
     if (total !== next) steps.push({label, delta:next-total});
@@ -51,9 +52,13 @@ export function ticketSettlement(prize, id, {player={},currentBiome=0,returnScre
   if (player.tokens) apply("Pedina", scratchPrize(player.tokens,total,{
     isMax:prize >= (CARD_BALANCE[id]?.prizeMax ?? Infinity)
   }));
-  const streakBonus = Math.floor(((player.consecutiveWins || 0)+1)/3)*.1;
+  const factor=goldFactor(player);
+  if(factor>1) apply("Oro ×"+factor,Math.round(total*factor));
+  // Un rimborso non moltiplica la serie, neppure se era il terzo.
+  const nextWins=total>paid?(player.consecutiveWins||0)+1:0;
+  const streakBonus = Math.min(.5,Math.floor(nextWins/3)*.1);
   if (streakBonus) apply("Serie",Math.round(total*(1+streakBonus)));
-  return { total, steps, streamerMultiplied, streakBonus };
+  return { total, steps, streamerMultiplied, streakBonus, nextWins };
 }
 
 // Attiva solo i simboli necessari, includendo i jolly e rispettando l'ordine

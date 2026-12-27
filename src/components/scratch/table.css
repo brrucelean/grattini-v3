@@ -89,6 +89,8 @@
   background:#0b292c;color:var(--k-cream);
   box-shadow:inset 0 0 0 2px #38645f,inset 0 5px #061e22,0 3px #081e21;
 }
+.st-tool:disabled{cursor:default}
+.st-tool:disabled[aria-pressed=false]{opacity:.56}
 .st-tool img{filter:drop-shadow(2px 3px 0 #03191b99)}
 .st-tool:is(:hover,:focus-visible){background:#1b5148;box-shadow:inset 0 0 0 2px #87b4a1,0 3px #07191d}
 .st-tool:focus-visible{outline:2px solid var(--k-cream);outline-offset:1px}

@@ -91,7 +91,7 @@ function TokenArt() {
 const PAGES = [
   {
     tab: "Le dita", title: "Cinque unghie, cinque vite", tone: "#1f7a52", Art: NailsArt,
-    voice: "Ne ho viste passare di mani, figliolo. Qui non contano i soldi che hai in tasca: contano le dita che ti restano.",
+    voice: "Quando sei entrato ti ho contato le dita. Avevi ancora tutte le unghie.",
     rules: [
       "Hai 5 unghie. Se muoiono tutte, hai perso.",
       "Ogni casella consuma una tacca. Dopo 4, 3 o 2 tacche l’unghia peggiora.",
@@ -101,7 +101,7 @@ const PAGES = [
   },
   {
     tab: "Il duello", title: "Tre carte per turno", tone: "#c42f1f", Art: CombatArt,
-    voice: "Là fuori i soldi te li grattano via. Ladri, spacciatori, la gente del Broker: con loro si gratta, e si gratta meglio di loro.",
+    voice: "Al primo che ti dice «dammi la mano», guarda cosa tiene nell’altra.",
     rules: [
       "Porta a zero la vita del nemico prima di finire le unghie.",
       "Gratti 3 carte su 9. Ogni 3 carte con lo stesso dito, l’unghia peggiora.",
@@ -111,7 +111,7 @@ const PAGES = [
   },
   {
     tab: "La strada", title: "Quattro quartieri, quattro boss", tone: "#a8530c", Art: MapArt,
-    voice: "Quattro quartieri, quattro padroni. Nessuno riceve chi arriva a mani vuote: i soldi li vogliono vedere.",
+    voice: "Quattro quartieri. A ogni porta ti fanno aprire il portafoglio.",
     rules: [
       "Vai da sinistra a destra e scegli una tappa per colonna.",
       "Il boss ti fa entrare solo se hai abbastanza soldi. Non te li prende.",
@@ -121,7 +121,7 @@ const PAGES = [
   },
   {
     tab: "La pedina", title: "Il gettone che cammina per te", tone: "#5a4aa8", Art: TokenArt,
-    voice: "Tieni questo gettone d'ottone: sulla mappa cammina lui. Ne troverai altri, più furbi. Ma nessuno è gratis.",
+    voice: "Questo gettone era del telefono qui fuori. Il telefono l’hanno tolto. Lui sa ancora la strada.",
     rules: [
       "La pedina ti rappresenta sulla mappa. Cliccala per leggere la scheda.",
       "Ognuna ha un vantaggio e quasi sempre un difetto.",

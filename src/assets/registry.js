@@ -1,3 +1,4 @@
+import { counterSprites } from "./counterSprites.js";
 // ─── ASSET REGISTRY — auto-registro sprite ──────────────────
 // Ogni file in ./img/<id>.png|webp|svg diventa disponibile con chiave =
 // nome-file senza estensione (es. "combat-attacco", "nail-sana", "hud-hp").
@@ -15,6 +16,9 @@ for (const path in modules) {
   ASSETS[id] = modules[path];
 }
 
+// Il disegno stampato sostituisce le precedenti foto in tutti i contenitori.
+Object.assign(ASSETS, counterSprites);
+
 // URL dello sprite per un id, o null se non ancora prodotto.
 export function assetUrl(id) {
   return id ? (ASSETS[id] || null) : null;
@@ -23,11 +27,4 @@ export function assetUrl(id) {
 // True se esiste uno sprite per quell'id.
 export function hasAsset(id) {
   return !!assetUrl(id);
-}
-
-
-// La sagoma delle dita è condivisa anche dal puntatore nativo.
-import {fingerSprite,fingers} from "./fingerArt.js";
-for (const state of fingers) {
-  ASSETS["nail-"+state]=ASSETS["cursor-"+state]=fingerSprite(state);
 }

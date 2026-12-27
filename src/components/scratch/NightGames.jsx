@@ -39,7 +39,7 @@ function Note({cell,chosen,onPick,onCheck,remaining,closed}) {
     onKeyUp={cancel} onPointerUp={cancel} onLostPointerCapture={cancel} onPointerCancel={cancel} onBlur={cancel}
     data-stamp={cell.checked ? cell.real?"ok":"no":""}>
     <strong style={{transform:cell.offset?"rotate(-4deg)":""}}>€{cell.amount.toLocaleString("it-IT")}</strong>
-    <small>{cell.checked?(cell.real?"◆ AUTENTICO ":"✕ FALSO ")+cell.serial:lit?"IN VERIFICA":cell.offset?"SERIE 79 / B":"SERIE •• / B"}</small>
+    <small>{cell.checked?(cell.real?"◆ AUTENTICO ":"✕ FALSO ")+cell.serial:lit?"IN VERIFICA":cell.offset?"SERIE BA / B":"SERIE •• / B"}</small>
   </button>;
 }
 
@@ -166,7 +166,7 @@ export function NightGame({card,dragon,closed,tool,relics,wear,block,blocked,amb
             <b>{remaining} <i>/ 3</i></b>
             <span>{remaining===1?"VERIFICA":"VERIFICHE"}<br/>{remaining===1?"RIMASTA":"RIMASTE"}</span>
             <div aria-hidden>{[0,1,2].map(n=><i key={n} data-on={n<remaining}/>)}</div>
-            <small>{remaining?"SERIE 97 / B":"ESAURITA"}</small>
+            <small>{remaining?"SERIE AB / B":"ESAURITA"}</small>
           </div>
         </>}
         <div className="teeth97">{tiles.map((t,i)=><div className="tile97" key={i} data-smoke={t.smoke&&!t.scratched} onPointerEnter={()=>{if(!closed&&t.smoke&&!t.scratched)AudioEngine.ember()}}>
@@ -176,7 +176,7 @@ export function NightGame({card,dragon,closed,tool,relics,wear,block,blocked,amb
               <Note cell={t} chosen={selected===i} closed={closed} remaining={remaining} onPick={()=>select(i)} onCheck={()=>verify(i)}/>}
         </div>)}</div>
         <div className="ticker97" aria-live="polite">{dragon && pot.heat===2 ? <><span>BOCCA CHIUSA · BOTTINO PERSO</span><b>€0</b></> : dragon?<><span key={line} className="k-pop">{line||"Gratta un dente"}</span><b>€{pot.gold}{pot.ruby?" × 2":""}</b></>:
-          <><b>UV {remaining}/3</b><span>{closed?"UFFICIO CAMBI · SPORTELLO 97":!chosen?"Hai solo 3 verifiche. Gratta una cifra.":remaining?"Tieni premuta una cifra per verificarla":"Lampada esaurita · scegli un titolo"}</span></>}</div>
+          <><b>UV {remaining}/3</b><span>{closed?"UFFICIO CAMBI · SPORTELLO B":!chosen?"Hai solo 3 verifiche. Gratta una cifra.":remaining?"Tieni premuta una cifra per verificarla":"Lampada esaurita · scegli un titolo"}</span></>}</div>
         {stamp&&<div className="stamp97" data-real={chosen?.real}>{stamp}</div>}
       </div>
     </div>

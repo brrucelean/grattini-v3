@@ -61,7 +61,11 @@ export function EventView({ node, player, onChoice }) {
   const events = {
     ladro: {
       title: "Ladro di dita",
-      text: player.cappelloSbirroWorn ? "Uno sbirro! Scusa capo, non ti avevo riconosciuto!" : "Lo zaino sul gradino. Piano. Se ci infili la mano, resta a me.",
+      text: player.cappelloSbirroWorn ? "Uno sbirro! Scusa capo, non ti avevo riconosciuto!" :
+        player.equippedGrattatore?.silent ? "C’è qualcuno? Giurerei d’aver sentito grattare." :
+        !player.items.length ? "Uno zaino vuoto. Allora fammi vedere le mani." :
+        alive===1 ? "Una sola unghia. Ti conviene lasciarmi qualcosa." :
+        "Lo zaino sul gradino. Piano. Se ci infili la mano, resta a me.",
       choices: player.cappelloSbirroWorn ? [hatWorks] : [
         ...(player.equippedGrattatore?.silent ? [{ label: "Passa in silenzio", hint: "Col Plettro in mano non ti sente.", action: "silentBypass", tag: "Sicuro" }] : []),
         { label: "Combatti", hint: "Se vinci tieni il bottino.", action: "fight", tag: "Scontro", risk: true },
@@ -95,7 +99,7 @@ export function EventView({ node, player, onChoice }) {
           : player.bluffsBought > 0 ? "Rieccoti, fratello. L'altra volta è stata sfiga. Stavolta è roba vera."
           : "Quelli di sopra ti vendono la speranza. Io ho le copie carbone. Che ti serve?",
         choices: [
-          { label: "Sigaretta con erba", hint: "+2 Fortuna per 4 tappe e cura l'unghia in uso.", action: "buyHerb", ...pay(8) },
+          { label: "Canna", hint: "+2 Fortuna per 4 tappe e cura l'unghia in uso.", action: "buyHerb", ...pay(8) },
           { label: "Biglietto di contrabbando", hint: "Lui dice che paga. La sua faccia dice altro.", action: "buyContra", ...pay(25) },
           { label: "Biglietto «vincente garantito»", hint: "Se è vero, vince. Se è taroccato, niente premio e un'unghia rovinata.", action: "buyFalsoVincente", ...pay(15), risk: true },
           leave(),
@@ -244,7 +248,12 @@ export function EventView({ node, player, onChoice }) {
         title: "Lo streamer",
         text: cards.length ? "Sei in diretta. Inquadro solo le mani, promesso. Quale grattiamo?" : "Sei in diretta. E sei anche senza biglietti. Regia, manda la pubblicità.",
         choices: [
-          ...cards.map((c, i) => ({ label: `Gratta «${c.name}»`, hint: "Se vinci, premio +50% e una Clip Virale. Se perdi, −€10.", action: `streamerLive_${i}`, tag: "In diretta", risk: true })),
+          ...cards.map((c, i) => ({
+            label: `Gratta «${c.name}»`, action: `streamerLive_${i}`, tag: "In diretta", risk: true,
+            hint: "Se vinci, premio +50% e una Clip Virale. Se perdi, −€10.",
+            condition: !c.requiresGrattatore || !!player.equippedGrattatore,
+            disabledNote: "Prima impugna un grattatore dallo zaino.",
+          })),
           { label: "Niente telecamere", action: "streamerSkip", tag: "Esci" },
         ],
       };
@@ -312,29 +321,33 @@ export function EventView({ node, player, onChoice }) {
   const ev = node.secret ? segreto : events[node.type] || events.evento;
   const cat = node.secret ? { label: "Segreto", icon: "🔮", danger: 0 } : NPC_CAT[node.type] || NPC_CAT.evento;
 
-  // La battuta si scrive a macchina
+  // Il primo respiro è subito leggibile. Il resto arriva a parole.
   const [typedChars, setTypedChars] = useState(0);
   const fullText = ev.text;
   const calm = useReducedMotion();
-  const typingDone = calm || typedChars >= fullText.length;
-  useEffect(() => { setTypedChars(0); }, [node.type]);
+  const first = fullText.match(/^.{4,38}?[.?!](?= |$)/u)?.[0].length || fullText.split(" ")[0].length;
+  const visible = Math.max(first,typedChars);
+  const typingDone = calm || visible >= fullText.length;
+  useEffect(() => { setTypedChars(0); }, [fullText]);
   useEffect(() => {
     if (typingDone) return;
-    const t = setTimeout(() => setTypedChars(c => c + 1), 20);
+    const end=fullText.indexOf(" ",visible+1);
+    const delay=/[.!?]$/.test(fullText.slice(0,visible))?225:82;
+    const t = setTimeout(() => setTypedChars(end<0?fullText.length:end), delay);
     return () => clearTimeout(t);
-  }, [typedChars, fullText, typingDone]);
+  }, [visible, fullText, typingDone]);
 
   // Voce a blip mentre il testo si scrive (AudioEngine: rispetta volume e muto)
   useEffect(() => {
-    if (typingDone || typedChars % 2 !== 0) return;
-    const ch = fullText[typedChars];
+    if (typingDone) return;
+    const ch = fullText[visible-1];
     if (ch === " " || ch === "\n") return;
     AudioEngine.talkBlip((TALK_PITCH[node.secret ? "segreto" : node.type] || 220) + (ch.charCodeAt(0) % 8) * 15);
   }, [typedChars]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <EventStage node={node} ev={ev} cat={cat} variant={node._isVecchio ? "vecchio" : eventoVariant.current}
-      fullText={fullText} typedText={typingDone ? fullText : fullText.slice(0, typedChars)} typingDone={typingDone}
+      fullText={fullText} typedText={typingDone ? fullText : fullText.slice(0, visible)} typingDone={typingDone}
       onSkip={() => { if (!typingDone) setTypedChars(fullText.length); }}
       choices={ev.choices.map(ch => ({ ...ch, isDisabled: ch.condition === false }))}
       onChoice={onChoice} />

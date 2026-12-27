@@ -30,8 +30,8 @@ export function TicketLab({Game}) {
   return <main className="lab97">
     <header>
       <span className="lab-sign" aria-hidden="true">T</span>
-      <div><small>Ricevitoria 097</small><h1>Banco di prova</h1></div>
-      <div className="lab-stamp">SERIE ’97</div>
+      <div><small>Tabacchi clandestini</small><h1>Banco di prova</h1></div>
+      <div className="lab-stamp">PROVA</div>
       <div className="lab-note">Ogni prova parte con 5 unghie sane e €100.<br/>Premi Esc per tornare al banco.</div>
     </header>
     <section aria-label="Biglietti">

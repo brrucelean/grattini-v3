@@ -13,7 +13,7 @@ const SPECIAL = {
   mappaTesor0: "La bomba danneggia l’unghia.",
 };
 
-function forecast(nail, card, tool, mania, fast) {
+export function forecast(nail, card, tool, mania, fast) {
   if (nail.state === "morta") return {note:"Unghia morta"};
   if (SPECIAL[card?.id]) return {note:SPECIAL[card.id]};
   if (tool) return {note:card && combatOnlyScratchBlock(tool) ? "Posa l’attrezzo da duello." : "Grattatore in uso. Nessuna usura."};

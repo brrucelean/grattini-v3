@@ -4,7 +4,10 @@
 // Su iOS Safari vanilla: no-op silenzioso (vibrate non è supportato).
 
 const vib = (pattern) => {
-  try { navigator?.vibrate?.(pattern); } catch (_) {}
+  try {
+    if (navigator.userActivation?.hasBeenActive === false) return;
+    navigator.vibrate?.(pattern);
+  } catch (_) {}
 };
 
 export const Haptics = {

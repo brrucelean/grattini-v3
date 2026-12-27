@@ -3,7 +3,7 @@ import { CARD_TYPES } from "../data/cards.js";
 import { ITEM_DEFS, GRATTATORE_DEFS, makeGrattatore } from "../data/items.js";
 import { generateCard } from "../utils/card.js";
 import { roundMoney, fmtMoney } from "../utils/money.js";
-import { BROKER_LOAN, shopPriceMult, monopolioMult, cardPrice, itemPrice } from "../utils/shop.js";
+import { BROKER_LOAN, printStock, purchaseTicket, shopPriceMult, monopolioMult, cardPrice, itemPrice } from "../utils/shop.js";
 import { hasRelic } from "../utils/hasRelic.js";
 import { AudioEngine } from "../audio.js";
 
@@ -23,14 +23,13 @@ export function useShopHandlers({ player, gameStats, updatePlayer, addLog, setGa
 
   const handleBuyCard = (cardId) => {
     const type = CARD_TYPES.find(t => t.id === cardId);
-    if (!type) return;
+    if (!type || !printStock(player,cardId)) return;
     const finalCost = cardPrice(player, currentBiome, type);
     if (player.money < finalCost) { AudioEngine.error(); return; }
     const riggedBonus = (cardId === "doppioOnulla" && hasRelic(player, "riggedDice")) ? 0.15 : 0;
     const card = {...generateCard(cardId, effectiveFortune, riggedBonus), owned: true};
-    pay(finalCost);
+    updatePlayer(p => purchaseTicket(p, card, finalCost));
     AudioEngine.purchase();
-    updatePlayer(p => ({...p, scratchCards: [...p.scratchCards, card]}));
     const { tag, note } = discountLabels();
     const mult = monopolioMult(player, type);
     const monopolioSuffix = mult > 1 ? ` [monopolio ×${mult}]` : "";

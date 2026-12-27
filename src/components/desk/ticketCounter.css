@@ -93,3 +93,9 @@
   .tc-intro .tc-slip { gap: 6px }
   .tc-intro .tc-rule, .tc-intro .tc-risk { font-size: 17px }
 }
+.tc-intro .q-vecchio .q-dialog h2,.tu .q-vecchio .q-dialog h2{color:#f4be72;font-size:20px;text-transform:uppercase;letter-spacing:2px}
+.tc-intro .q-vecchio .q-dialog .k-line{font:clamp(23px,2.5cqw,32px)/1.12 Tiny5;color:#fff3d4;text-wrap:pretty}
+@media (prefers-reduced-motion:no-preference){
+ .tc-intro[data-deal=true] .tc-display .k-deal{animation-delay:calc(.52s + var(--i)*65ms)}
+ .tc-intro[data-deal=true] .tc-display:focus-within .k-deal{animation:none}
+}

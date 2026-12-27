@@ -5,7 +5,7 @@ export const ITEM_DEFS = {
   cerotto:     { name:"Cerotto", desc:"Cura un'unghia di 1 stato, fino a Sana.", cost:3, rarity:"comune", emoji:"🩹", nailEquip:true },
   disinfettante:{ name:"Disinfettante", desc:"Cura un'unghia di 2 stati, fino a Sana.", cost:8, rarity:"comune", emoji:"💧", nailEquip:true },
   sigaretta:     { name:"Sigaretta", desc:"+1 Fortuna per 4 tappe. Dopo 3 biglietti l'unghia in uso diventa Nera. La quinta che fumi ti toglie 5 Fortuna.", cost:5, rarity:"comune", emoji:"🚬", global:true },
-  sigarettaErba: { name:"Sigaretta con Erba", desc:"Cura l'unghia, +2 Fortuna per 4 tappe. Dopo 4 biglietti: Pollice Verde.", cost:15, rarity:"media", emoji:"🌿", global:true },
+  sigarettaErba: { name:"Canna", desc:"Cura l'unghia, +2 Fortuna per 4 tappe. Dopo 4 biglietti: Pollice Verde.", cost:15, rarity:"media", emoji:"🌿", global:true },
   cremaRinforzante:{ name:"Crema Rinforzante", desc:"L'unghia ignora i prossimi 3 danni.", cost:10, rarity:"media", emoji:"🧴", nailEquip:true, cremaEquip:true },
   cappelloSbirro:{ name:"Cappello Sbirro", desc:"Se lo indossi scaccia una volta poliziotto, ladro o spacciatore. Attira guai.", cost:15, rarity:"rara", emoji:"🎩", global:true },
   sieroRicrescita:{ name:"Siero Ricrescita", desc:"Un'unghia Morta torna Sana.", cost:25, rarity:"rara", emoji:"💉", nailEquip:true },

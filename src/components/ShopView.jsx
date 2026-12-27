@@ -37,7 +37,7 @@ export function ShopView({ player, onBuyCard, onBuyItem, onBuyGrattatore, onLeav
     .map(id => CARD_TYPES.find(c => c.id === id))
     .filter(c => c && player.money >= c.cost);
   const seenIds = new Set(baseCards.map(c => c?.id).filter(Boolean));
-  const shopCards = [...baseCards, ...biomePromo.filter(c => !seenIds.has(c.id))];
+  const shopCards = import.meta.env.VITE_SHOWCASE ? CARD_TYPES : [...baseCards, ...biomePromo.filter(c => !seenIds.has(c.id))];
 
   const stockSeed = (currentBiome * 1000) + (currentRow * 31) + (player.scratchCards.length * 7);
   const prng = (() => {
@@ -58,7 +58,7 @@ export function ShopView({ player, onBuyCard, onBuyItem, onBuyGrattatore, onLeav
 
   const shopItems = ["cerotto","disinfettante","sigaretta"];
   const shopGrattatori = ["bottone","bullone"];
-  const mediumItems = player.money >= 8 ? stock(["sigarettaErba","cremaRinforzante"], 0.50, 2) : [];
+  const mediumItems = player.money >= 8 ? stock(["cremaRinforzante"], 0.50, 2) : [];
   const mediumGrattatori = player.money >= 10 ? stock(["unghiaFinta","coltelloAffilato"], 0.55, 2) : [];
   const sottoBanco = player.money >= 15 ? stock(["giornalettoPorno"], 0.30, 1) : [];
   const rareItems = player.money >= 15 ? stock(["cappelloSbirro","smalto"], 0.30, 1) : [];

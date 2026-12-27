@@ -11,7 +11,7 @@ export function TicketChoice({ card, onPick, gift = false, locked = false, i = 0
   const guide = ticketGuide(card);
   const tier = Math.min(4, Math.max(1, card.tier || 1));
   return (
-    <article className="tc-slip k-deal" style={{ "--i": i }} aria-label={card.name}>
+    <article data-wear-card={card.id} className="tc-slip k-deal" style={{ "--i": i }} aria-label={card.name}>
       {!gift && (
         <span className="tc-edition">
           <span aria-hidden="true">{"★".repeat(tier)}</span> {TIER[tier - 1]}

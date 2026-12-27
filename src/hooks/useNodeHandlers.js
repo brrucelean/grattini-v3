@@ -1,3 +1,4 @@
+import {combatFloor,gainStamps,stampLine} from "../utils/gold.js";
 import { useState } from "react";
 import { C } from "../data/theme.js";
 import { NAIL_ORDER } from "../data/nails.js";
@@ -78,7 +79,7 @@ export function useNodeHandlers({
         gmT++;
         if (gmT > 3) { gm = false; gmT = 0; addLog("GrattaMania finita.", C.green); }
       }
-      return {...p, fortune: fort, fortuneTurns: fTurns, grattaMania: gm, grattaManiaTurns: gmT};
+      return {...p, boughtHere:{}, fortune: fort, fortuneTurns: fTurns, grattaMania: gm, grattaManiaTurns: gmT};
     });
 
     // Start nodes just advance to the next row
@@ -222,8 +223,9 @@ export function useNodeHandlers({
     setScreen("selectCard");
   };
 
-  const handleSelectCard = (idx) => {
+  const handleSelectCard = (idx, source) => {
     let card = player.scratchCards[idx];
+    if (!card) return;
     // ── SPRINT 3: alcune carte richiedono un grattatore per essere grattate ──
     // (es. Lavoro — cartone industriale, ci vuole l'attrezzo)
     if (card?.requiresGrattatore && !player.equippedGrattatore) {
@@ -245,7 +247,10 @@ export function useNodeHandlers({
       return;
     }
     setSelectedCardIdx(idx);
-    setPreScratchCount(c => c + 1);
+    if (source === "streamerMap") {
+      setReturnScreen(source);
+      addLog(`In diretta: gratti "${card.name}" davanti a tutti.`, C.magenta);
+    } else setPreScratchCount(c => c + 1);
     // returnScreen è già stato impostato dal chiamante (handlePreScratch → "preScratch",
     // handleShopScratch → "shop"). Non sovrascriverlo qui.
 
@@ -271,7 +276,7 @@ export function useNodeHandlers({
     const activeNail = player.nails[player.activeNail];
     const guaranteedImplants = ["sacra", "neonato", "marcione", "baddie"];
     if (activeNail && guaranteedImplants.includes(activeNail.implant) && (activeNail.implantUses || 0) > 0 && !card.isWinner) {
-      const rebuilt = { ...generateCard(card.id, effectiveFortune, 0, true), owned: card.owned };
+      const rebuilt = { ...generateCard(card.id, effectiveFortune, 0, true), owned: card.owned, paid:card.paid };
       updatePlayer(p => {
         const nc = [...p.scratchCards]; nc[idx] = rebuilt; return { ...p, scratchCards: nc };
       });
@@ -486,6 +491,7 @@ export function useNodeHandlers({
     };
     if (result.won) {
       endFightGrattatori();
+      const baseLoot = roundMoney(Math.max(combatFloor(currentNode?.type,currentBiome),result.playerMoney||0));
       setGameStats(s => ({...s, combatsWon: (s.combatsWon || 0) + 1}));
       updatePlayer(p => {
         const nails = healDamagedNails(p.nails, result.nailHeals || 0);
@@ -500,9 +506,9 @@ export function useNodeHandlers({
         // Gettone (Fiche Blu −10%, Pellicola +20%…): sopra l'×2 élite, tetti in utils/tokens.js
         const tokenMult = p.tokens ? rewardMultiplier(p.tokens, { elite: !!currentNode?.elite }) : 1;
         const tokens = p.tokens ? markNodeOutcome(p.tokens, true) : p.tokens;
-        return {...p, money: p.money + roundMoney(Math.max(0, result.playerMoney) * eliteMulti * tokenMult), nails, tokens};
+        return {...p, goldStamps:gainStamps(p,currentNode), money: p.money + roundMoney(baseLoot * eliteMulti * tokenMult), nails, tokens};
       });
-      const baseLoot = roundMoney(Math.max(0, result.playerMoney));
+      addLog(stampLine(player,currentNode),C.gold);
       const eliteLoot = roundMoney(baseLoot * (currentNode?.elite ? 2 : 1));
       const tokenMult = player.tokens ? rewardMultiplier(player.tokens, { elite: !!currentNode?.elite }) : 1;
       const tokenTag = tokenMult !== 1 ? ` [pedina ${tokenMult > 1 ? "+" : "−"}${Math.round(Math.abs(tokenMult - 1) * 100)}%]` : "";
@@ -538,23 +544,23 @@ export function useNodeHandlers({
       }
       // Boss defeated? Advance biome or victory
       if (currentNode?.type === "boss") {
-        // G-01 compensazione: nessun gettone ottenuto nel bioma → il boss ne
-        // lascia uno (la scelta tra due arriva col Pedinaro, fase 4).
-        // Compensazione: nessun gettone preso nel bioma → il boss ne lascia
-        // due e ne scegli uno (finestra sopra lo sblocco del bioma)
-        let tokenLine = null;
-        if (player.tokens && currentBiome < BIOMES.length - 1 && needsCompensation(player.tokens, currentBiome) && offerCompensation?.()) {
-          tokenLine = "Il boss lascia due pedine: scegline una.";
-        } else if (player.tokens && currentBiome < BIOMES.length - 1 && roll(0.3) && offerBossBag?.()) {
-          tokenLine = "Nella valigetta del boss ci sono due pedine: scegline una.";
-        }
-        // Sorpresina: al primo boss battuto si apre
-        if (player.tokens) {
-          const r = onBossDefeated(player.tokens);
-          if (r.opened) {
-            updatePlayer(p => ({...p, tokens: r.state}));
-            addLog(`La Sorpresina si apre: dentro c'è ${TOKENS[r.opened].name}.`, C.gold);
-            tokenLine = (tokenLine ? tokenLine + "\n" : "") + `La Sorpresina si apre: ${TOKENS[r.opened].name}.`;
+        const reward = player.tokens && onBossDefeated(player.tokens, { biome:currentBiome });
+        const tokenLines = [];
+        if (reward) {
+          const { state, opened, upgrade } = reward;
+          // Conserva l'esito dello scontro già registrato negli altri aggiornamenti.
+          updatePlayer(p => ({...p, tokens:{...p.tokens, pouchSize:state.pouchSize, pouch:state.pouch, equipped:state.equipped}}));
+          if (upgrade) addLog(`Portapedine trovato! Da ${upgrade.from} a ${upgrade.to} posti.`, C.gold);
+          if (opened) {
+            addLog(`La Sorpresina si apre: dentro c'è ${TOKENS[opened].name}.`, C.gold);
+            tokenLines.push(`La Sorpresina si apre: ${TOKENS[opened].name}.`);
+          }
+          if (currentBiome < BIOMES.length - 1) {
+            if (needsCompensation(state, currentBiome) && offerCompensation?.(state)) {
+              tokenLines.push("Scegli una delle due pedine lasciate dal boss.");
+            } else if (roll(0.3) && offerBossBag?.(state)) {
+              tokenLines.push("Scegli una delle due pedine nella valigetta del boss.");
+            }
           }
         }
         const nextBiome = currentBiome + 1;
@@ -591,16 +597,17 @@ export function useNodeHandlers({
           setItemFoundModal({
             emoji: foundRelic ? foundRelic.emoji : "🌍",
             name: BIOMES[nextBiome].name,
+            pouchReward: reward?.upgrade,
             // Un solo avviso: quartiere nuovo, reliquia e pedine insieme.
             desc: [
               BIOMES[nextBiome].desc,
               BIOME_MODIFIERS[nextBiome]?.desc,
               `Boss: ${BIOMES[nextBiome].boss}. Vuole vedere almeno €${BOSS_MIN_MONEY[BIOMES[nextBiome].boss]}.`,
               foundRelic && `Reliquia trovata: ${foundRelic.name}. ${foundRelic.desc}`,
-              tokenLine,
+              ...tokenLines,
             ].filter(Boolean).join("\n"),
             subtitle: `Quartiere ${nextBiome + 1} di ${BIOMES.length}`,
-            buttonLabel: "Entra",
+            buttonLabel: reward?.upgrade ? "Prendi il portapedine" : "Entra",
           });
           setScreen("map");
         } else {

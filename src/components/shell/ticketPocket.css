@@ -1,0 +1,23 @@
+.sh-pill.is-pocket{cursor:pointer;background:#204947;box-shadow:inset 0 0 0 2px #628377,0 3px #071519}
+.sh-pill.is-pocket:is(:hover,:focus-visible){color:#ffdc71;outline:2px solid currentColor}
+.pocket97{margin:auto;padding:0;width:min(94vw,990px);max-height:92vh;background:#113a36;color:#fff0c7;font:20px/1.2 Tiny5,monospace;border:5px solid #ac723b;box-shadow:0 10px #412221,0 26px 70px #000b}
+.pocket97::backdrop{background:#060d18ce}
+.pocket97>div{padding:24px;border:2px dashed #d1a256;margin:5px}
+.pocket97 header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+.pocket97 h2,.pocket97 h3{margin:0;font:32px/1 Tiny5,monospace}
+.pocket97 main{display:grid;grid-template-columns:1fr 34%;align-items:center;gap:24px}
+.pocket97 section{min-width:0;display:grid;align-content:center;gap:12px;container-type:inline-size}
+.pocket97 section button{border:0;padding:0;background:none;color:inherit;font:inherit;cursor:pointer}
+.pocket97 .pocket-fan{position:relative;height:69cqw;touch-action:pan-y;user-select:none;transition:translate .18s ease-out}
+.pocket97 .pocket-fan[data-dragging]{transition:none}
+.pocket97 .tm-card{width:67%;position:absolute;left:16.5%;bottom:4%;transition:transform .32s ease;filter:drop-shadow(3px 6px 5px #090f17a6)}
+.pocket97 .pos-0{transform:rotate(-3deg)}
+.pocket97 nav{display:flex;align-items:center;justify-content:center;gap:15px;font-size:17px}
+.pocket97 nav button{color:#f3c477;padding:8px 15px}
+.pocket97 nav button:hover{background:#0b171c}
+.pocket97 button:focus-visible{outline:2px solid #deb462;outline-offset:3px}
+.pocket97 aside{align-self:center;padding:19px;display:grid;gap:14px;font-size:18px}
+.pocket97 aside p{margin:0}
+.pocket97 aside b{padding-block:8px;border-block:2px dashed #9f895b}
+.pocket97 .warning,.pocket97 aside small{color:#9e291c}
+@media (prefers-reduced-motion:reduce){.pocket97 section button{transition:none}}

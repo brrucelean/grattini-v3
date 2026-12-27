@@ -19,7 +19,7 @@ test("UV: nove posizioni, importi milionari sempre falsi, serie e premio coerent
     assert.equal(notes.length,9);
     assert.equal(notes.filter(n=>n.isItem).length,c.cells.filter(n=>n.isItem).length);
     for(const n of notes.filter(n=>!n.isItem)){
-      assert.equal(n.serial.startsWith("97-"),n.real);
+      assert.equal(n.serial.startsWith("AB-"),n.real);
       if(n.real) assert.ok(!n.offset && n.amount<=46);
       if(n.amount>46) assert.equal(n.real,false);
     }

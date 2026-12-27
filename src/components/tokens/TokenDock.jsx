@@ -1,6 +1,7 @@
+import { pouchCapacity } from "../../utils/tokens.js";
 import { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
-import { TOKENS, POUCH_SIZE } from "../../data/tokens.js";
+import { TOKENS } from "../../data/tokens.js";
 import { Pedina } from "../map/Pedina.jsx";
 import { KBtn, KWindow } from "../kit/Kit.jsx";
 import { TokenCard } from "./TokenCard.jsx";
@@ -81,7 +82,7 @@ export function TokenDock({tokens,canSwap=false,onEquip}) {
   return <>
     {drag && createPortal(<div aria-hidden className="sh-loose" style={{left:drag.x,top:drag.y}}><Pedina id={drag.id} size={52}/></div>,document.body)}
     <section className="sh-dock dock97" aria-label="Custodia pedine" data-drag={drag?(drag.over?"over":"active"):undefined}>
-      <div><span className="k-label">Pedine · {ids.length}/{POUCH_SIZE}</span><small>{canSwap?"Trascina sulla mappa":"Custodia"}</small></div>
+      <div><span className="k-label">Pedine · {ids.length}/{pouchCapacity(tokens)}</span><small>{canSwap?"Trascina sulla mappa":"Custodia"}</small></div>
       <div ref={box} className="dock-track" onPointerMove={e=>engine.current?.nudge(e)}>
         {ids.map(id=><button type="button" key={id} data-id={id} aria-pressed={id===tokens.equipped} aria-label={TOKENS[id].name}
           style={{opacity:drag?.id===id?0:1}} onDragStart={e=>e.preventDefault()}

@@ -38,7 +38,7 @@ const Setting = memo(function Setting({id,room,variant}){
       {room==="air"&&<b>● IN ONDA</b>}
     </div>
     {["shelf","cloth","tile"].includes(room)&&<Lamp/>}
-    {variant==="moneta" ? <span className="ev-coin">97</span> :
+    {variant==="moneta" ? <span className="ev-coin">₤</span> :
       <CastPortrait id={portrait} size={500} className={variant==="voce"?"ev-voice":"ev-figure"}/>}
     <div className="ev-light"/>
     <div className="ev-sill"/>
@@ -90,7 +90,7 @@ export function EventStage({ node, ev, cat, typedText, fullText, typingDone, onS
           <p className="k-line"><Typed shown={typedText} text={fullText ?? typedText} /></p>
         </article>
         <section aria-label="Cosa fai?" className={`k-choices${many ? " is-many" : ""}`}>
-          {!typingDone && <button type="button" className="ev-skip" onClick={onSkip}>Salta la battuta　▶</button>}
+          {!typingDone && <button type="button" className="ev-skip" onClick={onSkip}>Leggi tutto　▸</button>}
           {choices.map((ch, i) => {
             const off = ch.isDisabled;
             return (

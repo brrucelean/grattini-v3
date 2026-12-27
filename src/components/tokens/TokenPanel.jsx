@@ -1,5 +1,5 @@
+import { pouchCapacity } from "../../utils/tokens.js";
 import { useState } from "react";
-import { POUCH_SIZE } from "../../data/tokens.js";
 import { canSwapToken, canDiscard } from "../../utils/tokens.js";
 import { KBtn } from "../kit/Kit.jsx";
 import { TokenCard } from "./TokenCard.jsx";
@@ -26,7 +26,7 @@ export function TokenPanel({ tokens, onEquip, onDiscard, onClose, powers = null,
     <div role="dialog" aria-label="Pedina in uso" className="k-window k-pop" style={{ position: "absolute", left: 16, bottom: 16, zIndex: 20, "--w": "450px", width: "min(450px, calc(100% - 32px))", maxHeight: "calc(100% - 32px)", fontFamily: "'Tiny5', monospace" }}>
       <header>
         <h2 className="k-title" style={{ fontSize: 28, flex: 1 }}>Pedina in uso</h2>
-        <span style={{ fontSize: 18 }}>{tokens.pouch.length}/{POUCH_SIZE}</span>
+        <span style={{ fontSize: 18 }}>{tokens.pouch.length}/{pouchCapacity(tokens)}</span>
         <KBtn size="small" kind="plain" onClick={onClose} aria-label="Chiudi">✕</KBtn>
       </header>
       <div className="k-body" style={{ display: "flex", flexDirection: "column", gap: 14, fontSize: 17, lineHeight: 1.25 }}>

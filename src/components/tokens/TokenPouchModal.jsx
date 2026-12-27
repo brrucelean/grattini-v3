@@ -1,6 +1,9 @@
 import { useState } from "react";
 import { canDiscard } from "../../utils/tokens.js";
 import { KBtn, KWindow } from "../kit/Kit.jsx";
+import {TOKENS} from "../../data/tokens.js";
+import {Pedina} from "../map/Pedina.jsx";
+import {Tooltip} from "../Tooltip.jsx";
 import { TokenCard } from "./TokenCard.jsx";
 
 // ─── CUSTODIA PIENA — scelta obbligatoria ────────────────────────
@@ -20,14 +23,17 @@ export function TokenPouchModal({ tokens, newId, canEquip = true, onResolve }) {
       <p style={{ margin: "22px 0 16px", fontSize: 19 }}>
         Scegli quale buttare per farle posto.{!canEquip && " Potrai metterla in uso quando torni sulla mappa."}
       </p>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", gap: 16 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(5,minmax(0,1fr))", gap: 9 }}>
         {tokens.pouch.map(id => {
           const selected = discardId === id, allowed = canDiscard(tokens, id);
+          const t=TOKENS[id];
           return (
-            <button key={id} type="button" disabled={!allowed} onClick={() => setDiscardId(selected ? null : id)} aria-pressed={selected}
-              style={{ padding: 0, border: 0, background: "none", font: "inherit", cursor: allowed ? "pointer" : "default", outline: selected ? "4px solid #e83927" : "none", opacity: allowed ? 1 : 0.5 }}>
-              <TokenCard id={id} compact badge={selected ? "Da buttare" : id === tokens.equipped ? "In uso" : null} />
-            </button>
+            <Tooltip key={id} title={t.name} text={[t.pro,t.contro,t.quando].filter(Boolean).join("\n")}>
+            <button type="button" disabled={!allowed} onClick={() => setDiscardId(selected ? null : id)} aria-pressed={selected}
+              style={{display:"grid",justifyItems:"center",alignContent:"center",gap:3,width:"100%",height:93,padding:4,border:0, background:selected?"#941e1c":"#163b38", font:"16px/1 Tiny5",color:"#ffefbb",boxShadow:selected?"inset 0 0 0 3px #ffd45b":"inset 0 0 0 2px #34605a", opacity:allowed?1:.6}}>
+              <Pedina id={id} size={38}/>{t.name}
+              <small>{selected?"Da buttare":id===tokens.equipped?"In uso":!allowed?"Fissa":""}</small>
+            </button></Tooltip>
           );
         })}
       </div>

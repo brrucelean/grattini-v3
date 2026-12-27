@@ -372,5 +372,5 @@ test("ogni NPC della tabella regala davvero il suo gettone", () => {
   assert.equal(r.tokenId, "dado");
   assert.equal(T.claimNpcGift(r.state, "vecchio", 2).tokenId, null);
   // la valigetta del boss esiste ed è chiamata a fine boss
-  assert.ok(/offerBossBag\?\.\(\)/.test(src("hooks/useNodeHandlers.js")));
+  assert.ok(/offerBossBag\?\.\(state\)/.test(src("hooks/useNodeHandlers.js")));
 });

@@ -9,7 +9,7 @@ function Carmelo({ line }) {
   const { shown, skip } = useTyped(line);
   return (
     <Counter id="vecchio" label="Nonno Carmelo" onSkip={skip}>
-            <div><h2 style={{ marginBottom: 7 }}>Nonno Carmelo</h2><p className="k-line" style={{ fontSize: 22 }}><Typed shown={shown} text={line} /></p></div>
+            <div><h2 style={{ marginBottom: 7 }}>Nonno Carmelo</h2><p className="k-line" ><Typed shown={shown} text={line} /></p></div>
     </Counter>
   );
 }
@@ -20,7 +20,7 @@ export function IntroDesk({ messages, cards, prizes, onScratch, onRefuse, onPock
   const line = messages.slice(choosing ? -2 : -1).map(msgPlainText).join("\n");
   return (
     <div className="tc-felt q-counter-room" style={{ fontFamily: FONT }}>
-      <div className="tc-inner tc-intro">
+      <div className="tc-inner tc-intro" data-deal={prizes.length===0}>
         <Carmelo line={line} />
         {choosing ? (
           <>
@@ -46,7 +46,7 @@ export function IntroDesk({ messages, cards, prizes, onScratch, onRefuse, onPock
             </div>
             <footer className="tc-foot">
               <p>{best > 0 ? "Finisci i tre biglietti per scegliere un premio. Se esci ora, lasci tutto a Carmelo."
-                : "Ogni casella consuma una tacca. Finite le tacche, l’unghia peggiora."}</p>
+                : "Prima di grattare, clicca il Bottone a destra. Salva l’unghia per un biglietto."}</p>
               <KBtn kind="dark" size="small" onClick={onRefuse}>{best > 0 ? "Esci senza premio" : "No grazie, tengo le unghie"}</KBtn>
             </footer>
           </>

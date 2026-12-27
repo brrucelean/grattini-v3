@@ -1,3 +1,4 @@
+import {goldFactor} from "../../utils/gold.js";
 import { memo, useCallback } from "react";
 import { GRATTATORE_DEFS } from "../../data/items.js";
 import { SETTE_PRIZES, ticketGuide } from "../../data/cards.js";
@@ -21,7 +22,7 @@ function RuleRailImpl({ card, player, setHuntHost, intro=false }) {
   return (
     <aside className="st-rail" aria-label="Come si vince">
       <section className="k-sheet st-rule k-drop">
-        <h2>Come si vince</h2>
+        <h2>Come si vince{!intro&&goldFactor(player)>1&&<span style={{color:"#a12f1a",fontSize:16}}> · ORO ×{goldFactor(player)}</span>}</h2>
         <p>{guide.how}</p>
         {guide.risk && <p className="is-risk">{intro && card.malus?.type==="payExtra" ? "Offre Carmelo. Nessun addebito se perdi." : guide.risk}</p>}
         {card.id === "setteEMezzo" && (
@@ -41,7 +42,7 @@ function RuleRailImpl({ card, player, setHuntHost, intro=false }) {
 }
 export const RuleRail = memo(RuleRailImpl);
 
-function ToolTrayImpl({ player, onEquipGrattatore, bare = false }) {
+function ToolTrayImpl({ player, onEquipGrattatore, bare = false, locked = false }) {
   const tools = player.grattatori || [];
   const body = tools.length === 0 ? (
     <div className="k-note" style={{ fontSize: 17 }}>Nessuno: gratti con l'unghia. Si comprano dal tabaccaio.</div>
@@ -52,8 +53,8 @@ function ToolTrayImpl({ player, onEquipGrattatore, bare = false }) {
         const inHand = player.equippedGrattatore?.inventoryIdx === idx;
         const uses = g.usesLeft || 0;
         return (
-          <Tooltip key={idx} text={`${g.name}\n${g.desc || def?.desc || ""}\n${inHand ? "Clicca per posarlo" : "Clicca per usarlo al posto dell'unghia"}`}>
-            <button type="button" className="st-tool k-tilt k-foil" data-tilt="" data-audio="item" data-tool={g.id} onClick={() => onEquipGrattatore?.(idx)}
+          <Tooltip key={idx} text={`${g.name}\n${g.desc || def?.desc || ""}\n${locked ? "Puoi cambiare attrezzo al prossimo biglietto" : inHand ? "Clicca per posarlo" : "Clicca per usarlo al posto dell'unghia"}`}>
+            <button type="button" disabled={locked} className="st-tool k-tilt k-foil" data-tilt="" data-audio="item" data-tool={g.id} onClick={() => onEquipGrattatore?.(idx)}
               aria-pressed={inHand} aria-label={`${g.name}, ${uses} usi, ${inHand ? "in mano" : "nello zaino"}`}>
               <Asset id={`item-${g.id}`} emoji={g.emoji} size={40} />
               <span className="nm">{g.name}</span>
@@ -67,7 +68,7 @@ function ToolTrayImpl({ player, onEquipGrattatore, bare = false }) {
   if (bare) return body;
   return (
     <section aria-label="Grattatori" className="st-tray">
-      <span className="k-label">Grattatori</span>
+      <span className="k-label">{locked && tools.length ? "Scelta fissata" : "Grattatori"}</span>
       {body}
     </section>
   );
@@ -78,13 +79,13 @@ export const Receipt = ReceiptPaper;
 
 // setGameHost: ScratchCardView disegna qui (portal) gli avvisi del biglietto,
 // così il biglietto non cambia mai misura.
-export function RightRail({ player, onEquipGrattatore, log, setGameHost, children }) {
+export function RightRail({ player, onEquipGrattatore, log, setGameHost, children, locked = false }) {
   const hostRef = useCallback((el) => setGameHost?.(el), [setGameHost]);
   return (
     <aside className="st-rail" aria-label="Avvisi e attrezzi">
       <div ref={hostRef} style={{ display: "contents" }} />
       {children}
-      <ToolTray player={player} onEquipGrattatore={onEquipGrattatore} />
+      <ToolTray locked={locked} player={player} onEquipGrattatore={onEquipGrattatore} />
       <div style={{ flex: "1 1 0", minHeight: 90, display: "flex", flexDirection: "column", overflow: "hidden" }}><Receipt log={log} /></div>
     </aside>
   );

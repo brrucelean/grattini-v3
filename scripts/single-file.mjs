@@ -12,7 +12,7 @@ const { output } = [].concat(await build({
   resolve: trial ? {
     alias: { "./scratchlite.jsx": resolve("src/components/"+trial+".jsx") },
   } : undefined,
-  define: { "import.meta.env.VITE_TICKET_LAB": JSON.stringify(process.argv.includes("--banco")) },
+  define: { "import.meta.env.VITE_SHOWCASE": JSON.stringify(process.argv.includes("--scenario")), "import.meta.env.VITE_TICKET_LAB": JSON.stringify(process.argv.includes("--banco")) },
   configFile: false, logLevel: "warn", base: "./", plugins: [react()],
   build: { write: false, assetsInlineLimit: () => true, cssCodeSplit: false, modulePreload: false,
     chunkSizeWarningLimit: 1e6, rollupOptions: { output: { inlineDynamicImports: true } } },

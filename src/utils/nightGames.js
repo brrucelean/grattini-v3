@@ -9,7 +9,7 @@ export function mintNotes(card) {
   return shuffle(amounts.map((amount,i)=>{
     if(i===5 && item) return {...item,kind:"item"};
     const real=(i===2 && !!card.prize) || (i===8 && card.isWinner) || (i===7 && Math.random()<.25);
-    return {amount,real,symbol:"€",serial:(real?"97":"79")+"-"+(3140+i*113),
+    return {amount,real,symbol:"€",serial:(real?"AB":"BA")+"-"+(3140+i*113),
       offset:!real && (i<2 || Math.random()<.35),scratched:false};
   }));
 }

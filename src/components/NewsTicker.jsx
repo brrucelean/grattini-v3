@@ -20,7 +20,7 @@ function NewsTickerImpl({ currentBiome = 0, flat = false }) {
 
   const safeIdx = idx % pool.length;
   const col = flat ? "#ffe5a0" : TICKER_COLORS[safeIdx % TICKER_COLORS.length];
-  const label = flat ? "TG 97" : TICKER_LABELS[safeIdx % TICKER_LABELS.length];
+  const label = flat ? "TG LOCALE" : TICKER_LABELS[safeIdx % TICKER_LABELS.length];
 
   useEffect(() => {
     // Avvia il prossimo leggermente prima che il testo esca — zero gap

@@ -15,22 +15,32 @@ function Face({entry,size}) {
   return <Asset id={"item-"+entry.id} size={size} emoji={entry.emoji}/>;
 }
 
-export function LooseTray({entries,kind,stamp,empty,children}) {
+export function LooseTray({entries,kind,stamp,empty,children,archive=false,help,art,emptyNote,depth=HEIGHT}) {
   const base=useRef(null),engine=useRef(null);
   const calm=useReducedMotion();
-  const [picked,select]=useState(null);
-  const entry=entries.find(e=>e.key===picked);
+  const [picked,select]=useState(archive ? entries[0]?.key : null);
+  const [preview,peek]=useState(null);
+  // L'anteprima sonora non cambia il pezzo sollevato o la reliquia selezionata.
+  const browsable=archive && entries[0]?.catalogue;
+  const browse=(e,i)=>{
+    const step={ArrowLeft:-1,ArrowRight:1,ArrowUp:-5,ArrowDown:5}[e.key];
+    if(!step)return;
+    e.preventDefault();
+    const nodes=base.current.querySelectorAll(".loose-piece");
+    nodes[(i+step+nodes.length)%nodes.length]?.focus();
+  };
+  const entry=entries.find(e=>e.key===(preview??picked)) || (archive?entries[0]:null);
   const signature=JSON.stringify(entries.map(e=>e.key));
   useEffect(()=>{
     const el=base.current;
     const nodes=Array.from(el.querySelectorAll(".loose-piece"));
-    const pieces=bodiesFor(entries,calm);
+    const pieces=bodiesFor(entries,calm,depth);
     let held=null,last=0,frame=0,lastClink=0,until=0,point=null;
     const gravity={x:0,y:0};
     const draw=()=>{
       pieces.forEach((p,i)=>{
         const node=nodes[i];
-        node.style.left=(p.x/WIDTH*100)+"%";node.style.top=(p.y/HEIGHT*100)+"%";
+        node.style.left=(p.x/WIDTH*100)+"%";node.style.top=(p.y/depth*100)+"%";
         node.style.width=(p.r*2/WIDTH*100)+"%";
         node.style.transform=`translate(-50%, -50%) translateY(${-p.z*.2}px) rotate(${p.a}deg) scale(${1+p.z*.003})`;
         node.style.zIndex=p===held?100:Math.round(1+p.z*.4+p.y/50);
@@ -42,7 +52,7 @@ export function LooseTray({entries,kind,stamp,empty,children}) {
       const dt=last?Math.min(.035,(t-last)/1000):.016;last=t;
       if(!calm){
         let force=0;
-        for(let i=0;i<3;i++)force=Math.max(force,settle(pieces,held,dt/3,gravity));
+        for(let i=0;i<3;i++)force=Math.max(force,settle(pieces,held,dt/3,gravity,depth));
         gravity.x*=.93;gravity.y*=.93;
         if(force>128&&t-lastClink>105){AudioEngine.clink(Math.min(1,force/450));lastClink=t}
       }
@@ -50,7 +60,7 @@ export function LooseTray({entries,kind,stamp,empty,children}) {
       if(t<until && !calm)frame=requestAnimationFrame(tick);
     };
     const wake=()=>{until=performance.now()+1650;if(!frame)frame=requestAnimationFrame(tick)};
-    const coords=e=>{const r=el.getBoundingClientRect();return {x:(e.clientX-r.left)*WIDTH/r.width,y:(e.clientY-r.top)*HEIGHT/r.height}};
+    const coords=e=>{const r=el.getBoundingClientRect();return {x:(e.clientX-r.left)*WIDTH/r.width,y:(e.clientY-r.top)*depth/r.height}};
     let active=null;
     engine.current={
       take(e,i){
@@ -61,16 +71,17 @@ export function LooseTray({entries,kind,stamp,empty,children}) {
       stir(e){
         if(!e.isPrimary)return;
         const q=coords(e);
+        if(!calm){el.style.setProperty("--lux",q.x/WIDTH*100+"%");el.style.setProperty("--luy",q.y/depth*100+"%");}
         const dx=q.x-(point?.x??q.x),dy=q.y-(point?.y??q.y);
         point=q;
         if(held){
           held.x=Math.max(held.r,Math.min(WIDTH-held.r,q.x));
-          held.y=Math.max(held.r,Math.min(HEIGHT-held.r,q.y));
+          held.y=Math.max(held.r,Math.min(depth-held.r,q.y));
           held.vx=Math.max(-500,Math.min(500,dx*24));held.vy=Math.max(-500,Math.min(500,dy*24));
           if(!calm)held.a=Math.max(-24,Math.min(24,dx));
         }else if(!calm){
           const speed=Math.min(230,Math.hypot(dx,dy)*11);
-          gravity.x=(q.x/WIDTH-.5)*215;gravity.y=(q.y/HEIGHT-.5)*215;
+          gravity.x=(q.x/WIDTH-.5)*215;gravity.y=(q.y/depth-.5)*215;
           for(const p of pieces){
             const x=p.x-q.x,y=p.y-q.y,d=Math.hypot(x,y)||1;
             // Un passaggio lento lascia il tempo di afferrare l'oggetto.
@@ -95,27 +106,31 @@ export function LooseTray({entries,kind,stamp,empty,children}) {
     const blur=()=>engine.current.release();
     window.addEventListener("blur",blur);
     return ()=>{window.removeEventListener("blur",blur);cancelAnimationFrame(frame);engine.current=null};
-  },[signature,calm]);
+  },[signature,calm,depth]);
   return <div className={"loose97 "+kind}>
     <div>
       <div className="loose-case">
         <div ref={base} className="loose-floor" data-stamp={stamp} onPointerMove={e=>engine.current?.stir(e)}>
           {!entries.length&&<p>{empty}</p>}
           {entries.map((a,i)=><button type="button" className="loose-piece" key={a.key} data-loose={a.key}
-            aria-label={a.name} aria-pressed={a.key===picked} onPointerDown={e=>engine.current?.take(e,i)}
+            aria-label={a.name} aria-pressed={a===entry}
+            data-tool={a.audition?a.id:undefined} data-audition={a.audition?"":undefined}
+            onPointerEnter={browsable?e=>{if(!e.buttons && e.pointerType!=="touch")peek(a.key)}:undefined}
+            onPointerLeave={browsable?()=>peek(null):undefined}
+            onKeyDown={archive?e=>browse(e,i):undefined} onPointerDown={e=>engine.current?.take(e,i)}
             onPointerUp={e=>engine.current?.release(e)} onLostPointerCapture={e=>engine.current?.release(e)}
-            onPointerCancel={e=>engine.current?.release(e)} onFocus={e=>{if(e.target.matches(":focus-visible"))select(a.key)}}
-            onClick={()=>select(a.key)}>
-            <Face entry={a} size={72}/>{a.active&&<b>✓</b>}
+            onPointerCancel={e=>engine.current?.release(e)} onFocus={e=>{if(e.target.matches(":focus-visible")){peek(null);select(a.key)}}}
+            onClick={e=>{select(a.key);if(a.audition && e.detail===0)AudioEngine.toolNote(a.id)}}>
+            {art?art(a):<Face entry={a} size={72}/>}{a.active&&<b>✓</b>}
           </button>)}
         </div>
       </div>
-      <div className="loose-help"><span>{calm?"Scegli un pezzo con Tab o con il mouse.":"Passa il dito per frugare. Tieni premuto per sollevare."}</span>
+      <div className="loose-help"><span>{archive&&!entries.length?"":calm?"Scegli un pezzo con Tab o con il mouse.":help||"Passa il dito per frugare. Tieni premuto per sollevare."}</span>
         {!calm && entries.length>0&&<KBtn size="small" kind="dark" onClick={()=>engine.current?.mix()}>Scuoti</KBtn>}</div>
     </div>
     <aside aria-live="polite">
-      {entry ? children(entry) : <div className="loose-note k-sheet"><small>RICEVITORIA · 097</small>
-        <h3>{stamp}</h3><hr className="k-dash"/><p>{entries.length?"Prendi un pezzo per guardarlo da vicino.":empty}</p></div>}
+      {entry ? children(entry) : <div className="loose-note k-sheet"><small>RICEVITORIA</small>
+        <h3>{stamp}</h3><hr className="k-dash"/><p>{entries.length?"Prendi un pezzo per guardarlo da vicino.":emptyNote||empty}</p></div>}
     </aside>
   </div>;
 }

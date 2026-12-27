@@ -154,7 +154,7 @@ export function useItemHandlers({ player, updatePlayer, addLog }) {
   const handleSaveSmoke = useCallback((itemType) => {
     setSmokeChoiceModal(null);
     updatePlayer(p => p.items.length >= MAX_ITEMS ? p : ({...p, items: [...p.items, itemType]}));
-    addLog(itemType === "sigarettaErba" ? "Sigaretta con erba: nello zaino." : "Sigaretta: nello zaino.", C.dim);
+    addLog(itemType === "sigarettaErba" ? "Canna: nello zaino." : "Sigaretta: nello zaino.", C.dim);
   }, [updatePlayer, addLog]);
 
   const handleUseItem = (itemIdx) => {

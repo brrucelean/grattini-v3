@@ -15,23 +15,23 @@ export function coinPile(money) {
   if(cents) result.push(cents);
   return result;
 }
-export function bodiesFor(entries,still=false) {
+export function bodiesFor(entries,still=false,height=HEIGHT) {
   const count=entries.length;
-  const cols=Math.max(1,Math.ceil(Math.sqrt(count*WIDTH/HEIGHT)));
+  const cols=Math.max(1,Math.ceil(Math.sqrt(count*WIDTH/height)));
   const rows=Math.ceil(count/cols);
-  const r=Math.min(38,WIDTH/(cols*2.35),HEIGHT/(rows*2.35));
+  const r=Math.min(height===HEIGHT?38:32,WIDTH/(cols*2.35),height/(rows*2.35));
   return entries.map((entry,i)=>{
     // Disposizione stabile a movimento ridotto. Altrimenti i pezzi
     // scivolano verso il fondo mentre cadono, poi si urtano fra loro.
     const col=i%cols, row=Math.floor(i/cols);
     const scatter=still?0:.26;
     const wiggle=Math.sin(i*42.77);
-    return {x:(col+.5+scatter*wiggle)*WIDTH/cols,y:(row+.5+scatter*Math.cos(i*13.4))*HEIGHT/rows,
+    return {x:(col+.5+scatter*wiggle)*WIDTH/cols,y:(row+.5+scatter*Math.cos(i*13.4))*height/rows,
       r:r*(entry.coin?.value ? .77:1),vx:still?0:Math.sin(i*9.34+2)*154,vy:still?0:104+Math.cos(i*3.74)*146,z:still?0:45+70*(1+wiggle),vz:0,
       a:wiggle*22,spin:still?0:wiggle*100};
   });
 }
-export function settle(pieces,held,dt,gravity) {
+export function settle(pieces,held,dt,gravity,height=HEIGHT) {
   let impact=0;
   for (const p of pieces) {
     if(p===held)continue;
@@ -62,7 +62,7 @@ export function settle(pieces,held,dt,gravity) {
     }
   }
   for(const p of pieces){
-    for(const [key,limit] of [["x",WIDTH],["y",HEIGHT]]){
+    for(const [key,limit] of [["x",WIDTH],["y",height]]){
       const v="v"+key,original=p[key];
       p[key]=bound(original,p.r,limit-p.r);
       if(original!==p[key]&&(original-p[key])*p[v]>0){

@@ -1,3 +1,4 @@
+import {redeemGold} from "./gold.js";
 import { CARD_BALANCE } from "../data/cards.js";
 import { roundMoney } from "./money.js";
 
@@ -20,7 +21,7 @@ export function recordBalance(prev, next) {
     ? (next.brokerLoan > (prev.brokerLoan || 0) ? "borrowed" : "moneyEarned")
     : ((prev.brokerLoan && !next.brokerLoan) || (prev.bossDebt && !next.bossDebt) ? "repaid" : "moneySpent");
   const ledger = prev.runLedger || openLedger(prev);
-  return {...next, money, runLedger: {...ledger, [field]: roundMoney(ledger[field] + Math.abs(delta))}};
+  return {...next, money, peakMoney:Math.max(prev.peakMoney||0,prev.money,money), runLedger: {...ledger, [field]: roundMoney(ledger[field] + Math.abs(delta))}};
 }
 
 export function recordTicket(stats, won, paid = 0) {
@@ -42,7 +43,7 @@ export function ticketHistory(card, prize) {
 
 export function creditMinigame(player, card, amount) {
   return {
-    ...player, money: roundMoney(player.money + amount),
+    ...redeemGold(player,amount), money: roundMoney(player.money + amount),
     lastWonPrize: amount,
     grattedCards: [...(player.grattedCards || []), ticketHistory(card, amount)],
   };

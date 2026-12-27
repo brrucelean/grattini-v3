@@ -1,4 +1,7 @@
+import {printStock} from "../../utils/shop.js";
 import { Counter } from "../cast/Quinte.jsx";
+import {LooseTray} from "../inventory/LooseTray.jsx";
+import {useSlide} from "./useSlide.js";
 import { useState } from "react";
 import { fmtMoney } from "../../utils/money.js";
 import { MAX_ITEMS } from "../../data/theme.js";
@@ -16,51 +19,56 @@ import "./shop.css";
 function Shelf({ title, stock, size, className, render }) {
   const [page, setPage] = useState(0);
   const { pages, index, shown } = shelfPage(stock, size, page);
-  const turn = step => setPage((index + step + pages) % pages);
+  const {turn,gesture}=useSlide(index,pages,setPage);
   return (
     <section className={className} aria-label={title}>
       <div className="sd-ruling">
         <h3>{title}</h3>
         {pages > 1 && <div className="sd-pages">
           <button type="button" aria-label={title + ", pagina precedente"} data-audio="card" onClick={()=>turn(-1)}>◀</button>
-          <span aria-live="polite">{index + 1} / {pages}</span>
+          <span className="sd-swipe">Trascina per sfogliare</span><span aria-live="polite">{index + 1} / {pages}</span>
           <button type="button" aria-label={title + ", pagina successiva"} data-audio="card" onClick={()=>turn(1)}>▶</button>
         </div>}
       </div>
-      <div className="sd-row" style={{"--size":shown.length || 1}}>{shown.map(render)}</div>
+      <div {...gesture} className="sd-row" style={{"--size":shown.length || 1}}>{shown.map(render)}</div>
     </section>
   );
 }
 
-function Ticket({ card, price, rarity, can, i, onBuy, tooltip }) {
+function Ticket({ card, price, rarity, can, i, onBuy, tooltip, left }) {
   return (
-    <Tooltip text={tooltip}>
-      <button type="button" className="sd-ticket" style={{ "--i": i }} onClick={onBuy} disabled={!can} data-audio="card" data-series={i}
-        aria-label={`Compra ${card.name}, €${fmtMoney(price)}, vinci fino a €${card.maxPrize}`}>
+    <Tooltip title={card.name} text={tooltip+" · "+(left?left===1?"Ultima copia":"Due copie disponibili":"Esaurito in questa ricevitoria")}>
+      <button type="button" className="sd-ticket" data-wear-card={card.id} style={{ "--i": i }} onClick={onBuy} disabled={!can||!left} data-audio="card" data-series={i}
+        aria-label={left?`Compra ${card.name}, €${fmtMoney(price)}, vinci fino a €${card.maxPrize}, copie ${left}`:card.name+" esaurito"}>
         <TicketThumb card={{ ...card, cost: price }} width="100%" />
-        <span className="sd-price">€{fmtMoney(price)}{rarity === "VIP" && <span className="sd-tag">VIP</span>}<small>{can ? "Compra" : "Non bastano"}</small></span>
+        <span className="sd-price">€{fmtMoney(price)}{rarity === "VIP" && <span className="sd-tag">VIP</span>}<small>{!left?"Esaurito":can ? left===1?"Ultimo":"Compra" : "Non bastano"}</small></span>
       </button>
     </Tooltip>
   );
 }
 
-function Goods({ entry, player, onBuy, tool = false }) {
-  const { id, def, price, rarity } = entry;
-  const full = !tool && player.items.length >= MAX_ITEMS;
-  const uses = tool && (def.maxUses === 99 ? "∞" : def.maxUses + (def.maxUses === 1 ? " uso" : " usi"));
-  const label = full ? "Zaino pieno" : "€" + fmtMoney(price);
-  return (
-    <Tooltip text={`${def.name}\n${def.desc || ""}${full ? "\nZaino pieno. Libera un posto per comprarlo." : ""}`}>
-      <button type="button" className="sd-goods" data-tilt="" data-audio="item" data-tool={tool ? id : undefined}
-        disabled={full || player.money < price} onClick={() => onBuy(id)}
-        aria-label={`Compra ${def.name}, ${label}${uses ? ", " + uses : ""}`}>
-        <span className="sd-sprite"><Asset id={"item-" + id} emoji={def.emoji} size={52} /></span>
-        <span className="sd-name">{id === "portaChiavi" ? "Porta-Chiavi" : def.name}</span>
-        <span className="sd-cost">{label}{uses && <small>{uses}</small>}</span>
-        {rarity === "VIP" && <span className="sd-vip">VIP</span>}
-      </button>
-    </Tooltip>
-  );
+function Basket({tools,goods,player,buyTool,buyItem}) {
+  const entries=[...tools,...goods].map(({id,def,price,rarity},i)=>({
+    id,key:id,name:def.name,emoji:def.emoji,desc:def.desc,price,rarity,
+    uses:def.maxUses,tool:i<tools.length,audition:i<tools.length
+  }));
+  return <section className="sd-basket" aria-label="Cesto di grattatori e oggetti">
+    <LooseTray archive kind="market" depth={166} entries={entries} stamp="SOTTOBANCO" help="Scegli un pezzo" empty="Cesto vuoto">
+      {a=>{
+        const full=!a.tool&&player.items.length>=MAX_ITEMS;
+        const poor=player.money<a.price;
+        const price="€"+fmtMoney(a.price);
+        return <div className="sd-tagpaper" key={a.id}>
+          <div className="sd-sample"><Asset id={"item-"+a.id} size={66} emoji={a.emoji}/></div>
+          <div><small>{a.tool?"GRATTATORE":"OGGETTO"}{a.rarity==="VIP"?" · VIP":""}{a.tool?(a.uses>=99?" · ∞":" · "+a.uses+(a.uses===1?" USO":" USI")):""}</small>
+            <h3>{a.name}</h3></div>
+          <p>{a.desc}</p>
+          <KBtn size="small" disabled={full||poor} onClick={()=>a.tool?buyTool(a.id):buyItem(a.id)}
+            aria-label={"Compra "+a.name+" a "+price}>{full?"Zaino pieno":poor?"Non bastano":"Compra"} · {price}</KBtn>
+        </div>
+      }}
+    </LooseTray>
+  </section>;
 }
 
 function Pocket({ pocket, onScratch, onScratchCard }) {
@@ -92,7 +100,7 @@ export function ShopDesk({
   slot, broker, onBuyCard, onBuyItem, onBuyGrattatore, onScratch, onScratchCard, onLeave,
 }) {
   const [service, setService] = useState(null);
-  const { tickets, tools, goods, toolSize, goodsSize } = displayStock({
+  const { tickets, tools, goods } = displayStock({
     cards, vipCards, grattatori, consumabili, vipItems,
   });
   return (
@@ -105,14 +113,9 @@ export function ShopDesk({
           </Counter>
 
           <Shelf title="Biglietti" stock={tickets} size={4} className="sd-tickets"
-            render={(c,i)=><Ticket key={c.card.id} {...c} i={i} can={player.money>=c.price} onBuy={()=>onBuyCard(c.card.id)} />} />
+            render={(c,i)=><Ticket key={c.card.id} {...c} i={i} left={printStock(player,c.card.id)} can={player.money>=c.price} onBuy={()=>onBuyCard(c.card.id)} />} />
 
-          <div className="sd-rack" style={{gridTemplateColumns:`minmax(0,${toolSize}fr) minmax(0,${goodsSize}fr)`}}>
-            <Shelf title="Grattatori" stock={tools} size={toolSize} className="sd-items"
-              render={e=><Goods key={e.id} entry={e} player={player} tool onBuy={onBuyGrattatore} />} />
-            <Shelf title="Oggetti" stock={goods} size={goodsSize} className="sd-items"
-              render={e=><Goods key={e.id} entry={e} player={player} onBuy={onBuyItem} />} />
-          </div>
+          <Basket tools={tools} goods={goods} player={player} buyTool={onBuyGrattatore} buyItem={onBuyItem}/>
 
           <footer className="sd-foot k-paper">
             <SlotMachine {...slot} open={()=>setService("slot")}/>

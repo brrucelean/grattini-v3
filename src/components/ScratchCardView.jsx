@@ -9,7 +9,7 @@ import { CatChoice, CatLeap, CatReceipt } from "./scratch/BlackCat.jsx";
 import { payingCells, ticketSettlement } from "../utils/ticketPlay.js";
 import { collectRisk, STOP_COUNT } from "../utils/collectRisk.js";
 import { createPortal } from "react-dom";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import { NAIL_INFO } from "../data/nails.js";
 import { ITEM_DEFS } from "../data/items.js";
 import { CARD_SYMBOLS, lossLine, ticketGuide } from "../data/cards.js";
@@ -59,7 +59,12 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
   const [nightReason,reason]=useState("");
   const [stake,sign]=useState(card.id==="maledetto"?0:1);
   const [cat,setCat] = useState(null);
-  const [scratched, setScratched] = useState(0);
+  const [scratched, countScratched] = useState(0);
+  // Registra il dito PRIMA che il danno selezioni l'eventuale sostituto.
+  const setScratched = count => {
+    if (count !== 0) onCardActivate?.("started");
+    countScratched(count);
+  };
   const [finished, setFinished] = useState(false);
   // Ref-based guard to prevent double-fire of onDone from rapid clicks / spacebar spam
   // (React state updates are async: two clicks in the same tick both see finished=false).
@@ -136,6 +141,12 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
 
   const totalCells = cells.length;
 
+  // Un uso copre il biglietto intero. La Chiave può già averlo aperto
+  // prima del gesto manuale. Un esito deciso chiude anche il cambio dito.
+  useLayoutEffect(() => {
+    if (winFound || showNoWin) onCardActivate?.("settled");
+  }, [winFound, showNoWin]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Spacebar: gratta prossima cella o incassa vincita (ref pattern — no stale closure)
   const scratchSpaceRef = useRef(null);
   scratchSpaceRef.current = () => {
@@ -177,6 +188,7 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
           setTimeout(() => setRevealMsg(null), 2500);
         }
       }
+      if (dragon && equippedGrattatore?.effect==="revealPath") onCardActivate?.("started");
       setCat(isCat ? catVisits.plan() : null);
       setSaved(0);
       order.current=newCells.flatMap((c,i)=>c.scratched?[i]:[]);
@@ -612,7 +624,7 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
       settle={(amount,text)=>{reason(text);if(amount)declareWin(amount);else stopWithLoss()}}/>
   ) : lane ? (
     <SteadyHand won={!!cells[0].isDoppioWin} closed={locked} paused={lanePaused||askAboutRot}
-      blocked={scratchBlocked} warn={warnBlocked} onHit={()=>onNailDamage?.()} onFinish={()=>doScratch(0)}/>
+      blocked={scratchBlocked} warn={warnBlocked} onStart={()=>onCardActivate?.("started")} onHit={()=>onNailDamage?.()} onFinish={()=>doScratch(0)}/>
   ) : isMinigame ? (
     <div className="k-sheet" style={{ margin: "auto", maxWidth: "86%", fontSize: 18 }}>{guide.how}</div>
   ) : isRuota ? (
@@ -739,7 +751,7 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
 
       {/* ═══ AVVISI NELLA COLONNA DI DESTRA ═══ */}
       {toSide(reducedByRot && !equippedGrattatore && (
-        <div className="st-note is-bad"><b>Unghia marcia</b>Qualunque premio vale solo il 25%. Per vincere tutto usa un'altra unghia o un grattatore.</div>
+        <div className="st-note is-bad"><b>Unghia marcia</b>Qualunque premio vale solo il 25%. Prima di iniziare scegli un dito sano o un grattatore.</div>
       ))}
       {toSide(grattaMania && !finished && (
         <div className="st-note is-bad"><b>GrattaMania</b>Premio doppio. Ma ogni casella consuma un'unghia a caso.</div>

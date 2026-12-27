@@ -152,7 +152,7 @@ export function SlotCabinet({slot,money,close}) {
   return <section ref={host} role="dialog" aria-modal="true" aria-label="Slot Triplo 7" className={"cab"+(turn?" rolling":"")+(won?" won":"")}>
     <div className="cab-bar">
       <button className="k-btn is-dark is-small cab-back" disabled={!!turn} onClick={close}>◀ Al banco</button>
-      <span>TABACCHI CLANDESTINI &nbsp; / &nbsp; SERIE ’97</span>
+      <span>TABACCHI CLANDESTINI &nbsp; / &nbsp; TRIPLO SETTE</span>
       <VolumeControl/>
     </div>
     <div className="cab-floor">

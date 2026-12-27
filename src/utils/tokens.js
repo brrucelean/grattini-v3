@@ -11,7 +11,7 @@
 // fotografato alla scelta del nodo (`tokens.snapshot`), mai quello equipaggiato.
 
 import {
-  TOKENS, TOKEN_RARITY, TOKEN_CAPS, POUCH_SIZE, BASE_TOKEN,
+  TOKENS, TOKEN_RARITY, TOKEN_CAPS, POUCH_SIZES, BASE_TOKEN,
   DANGER_NODES, COMBAT_NODES, NPC_TOKEN_GIFTS, PEDINARO,
 } from "../data/tokens.js";
 import { rng as defaultRng } from "./random.js";
@@ -22,6 +22,7 @@ const num = (id) => TOKENS[id]?.n || {};
 
 export function createTokenState() {
   return {
+    pouchSize: POUCH_SIZES[0],
     equipped: BASE_TOKEN,
     pouch: [BASE_TOKEN],
     charges: {},        // { [biome]: { [tokenId]: usate } }
@@ -62,6 +63,13 @@ export const tokenInfo = (id) => {
 };
 
 // ── Custodia ─────────────────────────────────────────────────
+
+// Una vecchia partita con quattro o cinque pezzi mantiene il portapedine
+// che li contiene. Nessun cambio di quartiere può restringerlo.
+export function pouchCapacity(ts) {
+  const size = Math.max(ts.pouchSize || 0, ts.pouch.length);
+  return POUCH_SIZES.find(n => n >= size) ?? size;
+}
 
 export function canSwapToken(ts) {
   return !ts.snapshot && ts.counters.lockNodes <= 0;
@@ -117,7 +125,7 @@ export function acquireToken(ts, id, { biome = 0 } = {}) {
   if (inPouch(ts, id)) {
     return { state: ts, outcome: "duplicate", money: TOKEN_RARITY[TOKENS[id].rarity].dup };
   }
-  if (ts.pouch.length >= POUCH_SIZE) return { state: ts, outcome: "full", money: 0 };
+  if (ts.pouch.length >= pouchCapacity(ts)) return { state: ts, outcome: "full", money: 0 };
   return { state: markAcquired({ ...ts, pouch: [...ts.pouch, id] }, biome), outcome: "added", money: 0 };
 }
 
@@ -504,16 +512,21 @@ export function claimBigliaTicket(ts, biome) {
   return { state: { ...ts, counters: { ...ts.counters, bigliaBiome: biome } }, give: true };
 }
 
-// Boss battuto: la Sorpresina si apre in un Comune o Raro non posseduto.
-export function onBossDefeated(ts, { rng = defaultRng } = {}) {
-  if (!inPouch(ts, "sorpresina")) return { state: ts, opened: null };
+// Prima si assegna il portapedine, poi si apre l'eventuale Sorpresina.
+// Entrambi i premi rimangono quando si offre una pedina a scelta.
+export function onBossDefeated(ts, { biome = 0, rng = defaultRng } = {}) {
+  const from = pouchCapacity(ts);
+  const to = Math.max(from, POUCH_SIZES[biome + 1] ?? from);
+  const upgrade = to > from ? { from, to } : null;
+  if (ts.pouchSize !== to) ts = {...ts, pouchSize:to};
+  if (!inPouch(ts, "sorpresina")) return { state: ts, opened: null, upgrade };
   const pool = Object.keys(TOKENS).filter(id =>
     ["comune", "raro"].includes(TOKENS[id].rarity) && !inPouch(ts, id));
-  if (!pool.length) return { state: ts, opened: null };
+  if (!pool.length) return { state: ts, opened: null, upgrade };
   const opened = pool[Math.floor(rng() * pool.length)];
   const pouch = ts.pouch.map(t => (t === "sorpresina" ? opened : t));
   const equipped = ts.equipped === "sorpresina" ? opened : ts.equipped;
-  return { state: { ...ts, pouch, equipped }, opened };
+  return { state: { ...ts, pouch, equipped }, opened, upgrade };
 }
 
 

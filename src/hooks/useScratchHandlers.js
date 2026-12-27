@@ -1,3 +1,4 @@
+import {redeemGold} from "../utils/gold.js";
 import { useState } from "react";
 import { C, MAX_ITEMS } from "../data/theme.js";
 import { CARD_BALANCE } from "../data/cards.js";
@@ -73,7 +74,7 @@ export function useScratchHandlers({
       });
     }
     const won = result.win && result.prize > 0;
-    const settlement = ticketSettlement(won ? result.prize : 0, card?.id, {player, currentBiome, returnScreen});
+    const settlement = ticketSettlement(won ? result.prize : 0, card?.id, {player, currentBiome, returnScreen, paid:card?.paid});
     const creditedPrize = settlement.total;
     recordScratch(won);
 
@@ -196,11 +197,14 @@ export function useScratchHandlers({
         setItemFoundModal({ emoji:"🎬", name:`€${creditedPrize}!`, desc:`La clip raddoppia la vincita: era €${streamerMultiplied}.`, subtitle:"Clip Virale" });
       }
       updatePlayer(p => {
-        const newConsec = p.consecutiveWins + 1;
+        const newConsec = settlement.nextWins;
+        p = redeemGold(p,creditedPrize);
         const finalPrize = creditedPrize;
         const newMoney = roundMoney(p.money + finalPrize);
         // Gettone Aura: una bella vincita accende l'aura (+1 Fortuna per 2 nodi)
         if (p.tokens) p = {...p, tokens: onScratchWin(p.tokens, finalPrize)};
+        if (newMoney >= 500) unlockAchievement("rico");
+        if (newMoney >= 1000) unlockAchievement("paperone");
         if (newConsec >= 3 && !p.grattaMania && !p._grattaManiaOffered) {
           // Non attivare automaticamente — offri scelta al giocatore
           setTimeout(() => {
@@ -217,9 +221,6 @@ export function useScratchHandlers({
           return {...p, money: newMoney, consecutiveWins: newConsec, lastWonPrize: finalPrize, _grattaManiaOffered: true};
         }
         if (streakBonus > 0) addLog(`${newConsec} vincite di fila: premio +${Math.round(streakBonus*100)}%.`, C.gold);
-        // Rico / Paperone achievements
-        if (newMoney >= 1000) unlockAchievement("paperone");
-        else if (newMoney >= 500) unlockAchievement("rico");
         // lastWonPrize: premio da raddoppiare col Doppio o Nulla
         return {...p, money: newMoney, consecutiveWins: newConsec, lastWonPrize: finalPrize};
       });

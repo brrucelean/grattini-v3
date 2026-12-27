@@ -24,7 +24,7 @@ const cast={
 function Index({choose}){
   const [actor,setActor]=useState(null);
   return <section className="try-index">
-    <header><span>GRATTINI　/　SERIE ’97</span>
+    <header><span>GRATTINI　/　RETROBOTTEGA</span>
       <button onClick={()=>setActor(actor?null:"vecchio")}>{actor?"I quattro duelli":"Sfoglia il cast"}　▶</button></header>
     {actor?<div className="try-cast">
       <CastPortrait id={actor} size={535} key={actor}/>
