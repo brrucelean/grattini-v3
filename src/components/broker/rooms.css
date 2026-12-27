@@ -128,3 +128,12 @@
 [data-room=drago] .r-panel {color:#f7ce7e;background:#38221b}
 [data-room=drago] .bk-slip {color:#f6e1ba;background:#1a1017}
 [data-room=drago] .bk-order.now {background:#4b2519;box-shadow:inset 3px 0 #ffd686}
+.bk .bk-order.saved .r-instruction span{color:#054f42;background:#9ce4d1;justify-self:start;padding:0 6px;border:1px solid;rotate:-2deg}
+.bk .bk-order.loss .r-instruction span{color:#fff;background:#a92540;justify-self:start;padding:0 6px;border:1px dashed #ffbfbc;rotate:2deg}
+.bk-round[data-room=boss] .bk-order.loss::after{content:"";position:absolute;inset:auto 0 0;height:5px;background:linear-gradient(135deg,transparent 45%,#913140 46% 58%,transparent 59%) 0 0/9px 5px}
+@media(prefers-reduced-motion:no-preference){
+ .bk-round[data-room=boss] .bk-order.loss::after{animation:bk-tear .25s steps(11)}
+ .bk-round[data-room=boss] .bk-order.saved .r-instruction span{animation:bk-stamp .22s ease-out}
+}
+@keyframes bk-tear{from{clip-path:inset(0 100% 0 0)}}
+@keyframes bk-stamp{from{scale:1.55;opacity:0}70%{scale:.88}}

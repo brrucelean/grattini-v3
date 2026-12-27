@@ -34,7 +34,7 @@ export function Booth({hit, focus, speaking}) {
     const start=performance.now();
     const draw=(ctx,t)=>{
       const now=t;
-      const hesitate=now-lastLook>1700 && t%7600>2480 && t%7600<3200;
+      const hesitate=action.current.focus!=="cash" && now-lastLook>1700 && t%7600>2480 && t%7600<3200;
       const dx=hesitate?8:Math.round(x);
       const dy=hesitate?0:Math.round(y);
       const blink=Math.max(0,1-Math.abs(t%4300-2910)/110);
@@ -59,7 +59,7 @@ export function Booth({hit, focus, speaking}) {
       if(now-last<40&&!calm)return;
       last=now;
       const f=action.current.focus;
-      x+=((f?7:tx)-x)*.37; y+=((f?f*2+1:ty)-y)*.38;
+      x+=((f==="cash"?8:f?7:tx)-x)*.37; y+=((f==="cash"?-4:f?f*2+1:ty)-y)*.38;
       wall.style.setProperty("--pan",Math.round(x*.63)+"px");
       draw(a,now-start);
     };

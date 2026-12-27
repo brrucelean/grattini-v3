@@ -24,11 +24,11 @@ const NAIL_ITEMS = {
     log: i => [`Cerotto sull'unghia ${i+1}.`, C.green],
   },
   disinfettante: {
-    modalDesc: "Cura due stati. Un’unghia Nera torna Sana.",
+    modalDesc: "Cura due stati. Un’unghia Nera torna Sana e guadagna una protezione.",
     none: "Nessuna unghia da curare.",
     canUse: n => !!HEAL_ONE_STEP[n.state] || n.state==="unghiaNera",
-    apply: n => ({...n, state: n.state==="unghiaNera"?"sana":NAIL_ORDER[Math.min(NAIL_ORDER.indexOf(n.state) + 2, NAIL_ORDER.indexOf("sana"))], scratchCount: 0}),
-    result: (i, before, after) => `Da ${stateLabel(before.state)} a ${stateLabel(after.state)}.`,
+    apply: n => ({...n, ...(n.state==="unghiaNera"?{cremaHP:(n.cremaHP||0)+1}:{}), state: n.state==="unghiaNera"?"sana":NAIL_ORDER[Math.min(NAIL_ORDER.indexOf(n.state) + 2, NAIL_ORDER.indexOf("sana"))], scratchCount: 0}),
+    result: (i, before, after) => before.state==="unghiaNera"?"Da Nera a Sana · +1 protezione.":"Da "+stateLabel(before.state)+" a "+stateLabel(after.state)+".",
     log: i => [`Disinfettante sull'unghia ${i+1}.`, C.green],
   },
   sieroRicrescita: {

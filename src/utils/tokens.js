@@ -278,6 +278,16 @@ export function rewindCombat(ts, biome, money) {
   return { state: spendCharge(ts, "vhs", biome), cost };
 }
 
+// Il nastro recupera l'ultimo dito, mai spese, premi o protezioni consumati.
+export function rewindPlayer(p,biome){
+  if (!p?.tokens || !p.nails[p.activeNail] || p.nails.some(n=>n.state!=="morta")) return p;
+  const r=rewindCombat(p.tokens,biome,p.money);
+  if(!r)return p;
+  const nails=p.nails.map((n,i)=>i!==p.activeNail?n:{...n,state:"sana",scratchCount:0,
+    implant:null,implantUses:0,cremaHP:0,smalto:0});
+  return {...p,money:p.money-r.cost,tokens:r.state,nails};
+}
+
 // ── Mappa ────────────────────────────────────────────────────
 
 export function secretThreshold(ts, base = 2) {
@@ -464,17 +474,22 @@ export function onNodeResolved(ts, node, { won = ts.snapshot?.won ?? null, biome
   // Ferro da Stiro: nodi consecutivi senza combattere.
   if (COMBAT_NODES.includes(node.type)) counters.calmNodes = 0;
   else counters.calmNodes += 1;
-  if (id === "ferroStiro" && counters.calmNodes > 0 && counters.calmNodes % n.every === 0) {
-    money += n.money; log.push(`Ferro da Stiro: ritira €${n.money}`);
+  const press=id==="ferroStiro" && counters.calmNodes>0 && counters.calmNodes%n.every===0;
+  if (press) {
+    money += n.money; log.push(`Ferro da Stiro · usura parziale azzerata, +€${n.money}`);
   }
 
   // Flipper: serie di nodi dello stesso tipo. Il TILT scatta a 4 e spegne gli
   // effetti per il nodo successivo.
   const tiltWasOn = counters.tilt > 0;
+  const trail=counters.flipperTrail||[];
+  const bounce=trail.length===2 && trail[0]===node.type && trail[1]!==node.type;
+  counters.flipperTrail=id==="flipper" && !tiltWasOn && !bounce ? [...trail.slice(-1),node.type] : [];
   counters.streak = node.type === counters.streakType ? counters.streak + 1 : 1;
   counters.streakType = node.type;
   counters.tilt = 0;
   if (id === "flipper" && !tiltWasOn) {
+    if (bounce) { money += n.money; log.push("Flipper · rimbalzo, +€"+n.money); }
     if (counters.streak === n.comboAt) { money += n.money; log.push(`Flipper: +€${n.money}`); }
     if (counters.streak === n.tiltAt) { counters.tilt = 1; log.push("Flipper: TILT!"); }
   }
@@ -487,7 +502,7 @@ export function onNodeResolved(ts, node, { won = ts.snapshot?.won ?? null, biome
   counters.aura = tick(counters.aura);
   if (counters.prismaCrack > 0 && ts.snapshot?.won !== false) counters.prismaCrack -= 1;
 
-  return { state: { ...ts, counters }, money, log, nailDamage, confetti };
+  return { state: { ...ts, counters }, money, log, nailDamage, confetti, ...(press?{press:true}:{}) };
 }
 
 // Ritorno sulla mappa: si scongela il gettone.

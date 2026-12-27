@@ -36,3 +36,10 @@
  .prep-bin .st-tool{min-height:88px;padding:5px 2px}
  .prep-bin .st-tool img{height:34px!important;width:34px!important}
 }
+.pawn-pocket{display:flex;justify-content:space-between;align-items:center;gap:12px;width:94%;margin:-5px auto 6px;padding:12px 20px;background:linear-gradient(#aed6d9,#e3f7f3);color:#14223a;border-top:2px dashed #315054;box-shadow:0 6px #142334,0 9px #3a848b;font:18px/1.18 Tiny5}
+.pawn-pocket strong{display:block;font:23px/1.15 Tiny5;color:#742444}
+.pawn-pocket button{white-space:nowrap;color:#e8ffff;background:#124a51;padding:10px 16px;font:21px/1 Tiny5;border:0;box-shadow:0 4px #092630}
+.pawn-pocket button:hover:enabled{background:#087567}
+.pawn-pocket button:disabled{opacity:.55}
+@media(prefers-reduced-motion:no-preference){.pawn-pocket{animation:lift-stub .32s ease-out both}}
+@keyframes lift-stub{from{translate:0 17px;opacity:0}}

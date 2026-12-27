@@ -13,7 +13,7 @@ export function openLedger(player) {
   };
 }
 
-export function recordBalance(prev, next) {
+export function recordBalance(prev, next, place) {
   if (next === prev || next.money === prev.money) return next;
   const money = roundMoney(next.money);
   const delta = roundMoney(money - prev.money);
@@ -21,7 +21,9 @@ export function recordBalance(prev, next) {
     ? ((next.pledge && !prev.pledge) || next.brokerLoan > (prev.brokerLoan || 0) ? "borrowed" : "moneyEarned")
     : ((prev.pledge && !next.pledge) || (prev.brokerLoan && !next.brokerLoan) || (prev.bossDebt && !next.bossDebt) ? "repaid" : "moneySpent");
   const ledger = prev.runLedger || openLedger(prev);
-  return {...next, ...(next.sealedFor>money?{sealedFor:0}:{}), money, peakMoney:Math.max(prev.peakMoney||0,prev.money,money), runLedger: {...ledger, [field]: roundMoney(ledger[field] + Math.abs(delta))}};
+  const newPeak = money > Math.max(prev.peakMoney || 0, prev.money);
+  const moment = newPeak && place ? {peakAt:place} : prev.peakAt ? {peakAt:prev.peakAt} : {};
+  return {...next, ...moment, ...(next.sealedFor>money?{sealedFor:0}:{}), money, peakMoney:Math.max(prev.peakMoney||0,prev.money,money), runLedger: {...ledger, [field]: roundMoney(ledger[field] + Math.abs(delta))}};
 }
 
 export function recordTicket(stats, won, paid = 0) {

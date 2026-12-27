@@ -75,3 +75,4 @@
  .win-layout[data-open=true] .win-crown{animation:win-rise .65s ease-out}
  @keyframes win-rise{0%{transform:translateY(12px)}34%{transform:translateY(-13px);filter:drop-shadow(0 0 16px #ffbd52)}}
 }
+.closing-peak{padding:9px 0;font:17px/1.1 Tiny5;border-bottom:1px dashed currentColor}.closing-peak b{color:#145552;font-weight:400;font-size:19px}

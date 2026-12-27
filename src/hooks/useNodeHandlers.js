@@ -225,7 +225,7 @@ export function useNodeHandlers({
     }
     // Grattatori da combattimento (Fascia da Polso, Coltello, Guanti): sul
     // grattino non grattano, la grattata non parte e non si spende nessun uso.
-    // I minigiochi (Labirinto, Combina, Tesoro) non usano grattatori: passano.
+    // I tavoli speciali applicano solo gli attrezzi compatibili.
     const blocked = !MINIGAMES[card?.mechanic] && combatOnlyScratchBlock(player.equippedGrattatore);
     if (blocked) {
       addLog(`${blocked}: funziona solo in combattimento.`, C.red);
@@ -466,6 +466,7 @@ export function useNodeHandlers({
 
   // ─── COMBAT HANDLERS ───────────────────────────────────────
   const handleCombatEnd = (result) => {
+    if (!result.won && tryRewindCombat?.()) return;
     setCombatEnemy(null);
     // Guanto da BOSS: si sgretola SOLO dopo un boss fight (non dopo miniboss/ladri).
     // Altrimenti resta in inventario/equipaggiato per il vero boss.
@@ -627,8 +628,6 @@ export function useNodeHandlers({
         return;
       }
     } else {
-      // Gettone VHS: riavvolge invece di perdere (1 per bioma, €10)
-      if (tryRewindCombat?.()) return;
       endFightGrattatori();
       // Apply damage and money loss in one update to avoid stale state
       updatePlayer(p => {

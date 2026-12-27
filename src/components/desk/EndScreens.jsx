@@ -41,6 +41,7 @@ export function GameOverDesk({ gameStats: s, player, district, boss, onRetry, on
         <section className="closing-printer" aria-label="Scontrino finale">
           <div className="k-paper closing-roll">
             <header><span>SCONTRINO FINALE</span><span className="closing-stamp">PICCO {euro(peak)}</span></header>
+            {player.peakAt && <div className="closing-peak">Hai toccato il picco qui<br/><b>{player.peakAt}</b></div>}
             {pact && <div className="closing-pact">
               <h3>{pact.ended?"Patto fatale":"Ultimo patto"}{pact.name && " · "+pact.name}</h3>
               <Ledger rows={pactRows(pact)} />

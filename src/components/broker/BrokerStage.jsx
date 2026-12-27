@@ -45,9 +45,18 @@ export function BrokerStage({boss,name,phase,turn,enemyHp,enemyMaxHp,enemyShield
   const [jam,setJam]=useState(false);
   const speed=terms.fury?1.7:1;
   const intro=phase==="intro";
+  const [glance,lookAtCash]=useState(false);
+  const theft=boss==="boss" && !intro && phase!=="turnEnd" && phase!=="win"
+    && ["stealMoney","steal"].includes(enemyPlan?.[activeEx]?.effect);
+  useEffect(()=>{
+    lookAtCash(theft);
+    if(!theft)return;
+    const id=setTimeout(()=>lookAtCash(false),640);
+    return ()=>clearTimeout(id);
+  },[theft,activeEx,turn]);
   useEffect(()=>{
     if(intro)return;
-    const ticks=(boss==="boss"?[0,190,380]:[0]).map(t=>setTimeout(()=>AudioEngine.duelCue(boss,speed),t/speed));
+    const ticks=(boss==="boss"?[0,205]:[0]).map(t=>setTimeout(()=>AudioEngine.duelCue(boss,speed),t/speed));
     return ()=>ticks.forEach(clearTimeout);
   },[intro,turn,speed,boss]);
   useEffect(()=>{
@@ -69,7 +78,7 @@ export function BrokerStage({boss,name,phase,turn,enemyHp,enemyMaxHp,enemyShield
 
   return <div data-room={boss} className={"bk-round"+(terms.fury?" fury":"")+(win?" settled":"")} style={{"--feed":(540/speed)+"ms"}}>
     <section className="bk-left">
-      <Room {...{boss,hit,attack}} shield={enemyShield}/>
+      <Room focus={glance?"cash":0} {...{boss,hit,attack}} shield={enemyShield}/>
       <div className="bk-status">
         <div><strong>{name}</strong><span>Scudo {enemyShield}</span><b>Vita {enemyHp}/{enemyMaxHp}</b></div>
         <div className="bk-health"><i style={{width:(100*enemyHp/enemyMaxHp)+"%"}}/></div>

@@ -8,10 +8,10 @@ import { catVisits, quickScratchIndices, openGift } from "../utils/blackCat.js";
 import { CatChoice, CatLeap, CatReceipt } from "./scratch/BlackCat.jsx";
 import {maniaFactor,maniaHits} from "../utils/mania.js";
 import {ticketExtras,petalsPerLoss} from "../utils/ticketExtras.js";
-import {openChances,localPrize,winSequence} from "../utils/ticketBeats.js";
+import {discOffer,openChances,localPrize,winSequence} from "../utils/ticketBeats.js";
 import {LastCall} from "./scratch/LastCall.jsx";
 import { payingCells, ticketSettlement } from "../utils/ticketPlay.js";
-import { collectRisk, STOP_COUNT } from "../utils/collectRisk.js";
+import { collectRisk, boltGuard } from "../utils/collectRisk.js";
 import { createPortal } from "react-dom";
 import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import { NAIL_INFO } from "../data/nails.js";
@@ -111,7 +111,9 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
   const localRef=useRef({prize:0,steps:[]});
   // Carta chiusa: sballo / STOP / nessuna vincita, oppure vincita già decisa su
   // una carta a somma o accumulo (continuare potrebbe solo farla perdere).
-  const locked = !stake || choosingGift || finished || showNoWin || busted || hitStop
+  const [bis,takeBis]=useState(false);
+  const guard=boltGuard(cells,equippedGrattatore,settlement?.player?.tokens);
+  const locked = bis || !stake || choosingGift || finished || showNoWin || busted || hitStop
     || (winFound && (night || NO_MATCH_MECHANICS.has(card.mechanic)));
   // Doppio o Nulla (carta): raddoppia l'ultimo premio, ma mai oltre il premio
   // in palio sul biglietto (CARD_BALANCE). Senza tetto una vincita da €1400
@@ -198,6 +200,7 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
       scratchedWhileMarcia.current = false;
       setWinFound(false); setWinSymbol(null); setWinPrize(0); setWinPrizeFull(0); setCancelled(false);
       runningSumRef.current = 0; setRunningSum(0); setBusted(false);
+      takeBis(false);
       collectedRef.current = 0; setCollected(0); setHitStop(false); setShowNoWin(false);
     }
   }, [card]); // eslint-disable-line react-hooks/exhaustive-deps -- una volta per carta
@@ -405,7 +408,13 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
 
     // ── collect mechanic ──────────────────────────────────────────
     if (card.mechanic === "collect") {
-      if (revealedNow.some(c => c.isStop)) { setHitStop(true); stopWithLoss(); return; }
+      if (revealedNow.some(c => c.isStop)) {
+        if(!guard.left){ setHitStop(true); stopWithLoss(); return; }
+        AudioEngine.paperNote(3);
+        setRevealMsg("Bullone · STOP bloccato");
+        setTimeout(()=>setRevealMsg(null),1200);
+        return;
+      }
       const newCollected = collectedRef.current + revealedNow.reduce((s, c) => s + (c.value || 0), 0);
       collectedRef.current = newCollected;
       setCollected(newCollected);
@@ -565,6 +574,7 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
   const detail = [];
   if(invalid) detail.push(cancelled?"L’unghia ha rovinato il biglietto.":"Biglietto falso. Perdi uno stato dell’unghia.");
   else if(winFound){
+    if(bis) detail.push("Bis del Disco Rotto · metà listino arrotondata per difetto");
     detail.push(...extra.lines);
     if(isCat&&winning.some(i=>cells[i]?.isJolly))detail.push("Tris + jolly");
     if(isSette)detail.push(runningSum===7.5?"7½ esatto":"Banco battuto");
@@ -575,6 +585,7 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
   const close=!locked&&!winFound&&!night&&!casino&&!lane&&!scratchBlocked&&REVEAL_MECHANICS.has(card.mechanic)
     ?openChances(cells,card.matchNeeded):null;
   const showdown=close&&(close.last>=0||(close.targets.length&&cells.length-scratched<=3))&&cat?.phase!=="hunt";
+  const offer=showdown&&!intro?discOffer(card,equippedGrattatore,cells.length-scratched,close.targets):0;
   // La corsia usa tutta la superficie stampata.
   const gridRows = Math.max(1, Math.ceil(cells.length / (card.cols || 1)));
   const gridSize = "100%";
@@ -644,7 +655,7 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
 
   const remaining = totalCells - scratched;
   const doubleCell = equippedGrattatore?.effect === "doubleCell";
-  const risk = card.mechanic === "collect" ? collectRisk(remaining, doubleCell) : 0;
+  const risk = card.mechanic === "collect" ? collectRisk(remaining, doubleCell,guard.stops) : 0;
 
   return (
     <div className="st-play" data-cat-win={isCat && winFound && !invalid ? "" : undefined}>
@@ -656,12 +667,13 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
       )}
       {/* ═══ CONTATORI — quello che devi guardare mentre gratti ═══ */}
       {card.mechanic === "collect" && (
-        <div className="st-strip" data-state={hitStop || (!winFound && risk >= .5) ? "hot" : undefined}>
+        <div className="st-strip" data-state={hitStop || (!winFound && !guard.left && risk >= .5) ? "hot" : undefined}>
           <span>BOTTINO</span><b key={collected} className="k-pop">€{collected}</b>
           <span className="st-say" aria-live="polite">
             {hitStop ? "STOP: hai perso tutto" : winFound ? "Tutte le caselle buone!" :
-              <>{STOP_COUNT} STOP su {remaining} caselle<br/>
-                <span key={remaining} className="st-risk k-pop">Rischio {doubleCell ? "su due caselle" : "al prossimo colpo"} {Math.round(risk * 100)}%</span>
+              <>{guard.stops} STOP su {remaining} caselle<br/>
+                {guard.left?<span className="st-risk">{guard.limit===2?"Bullone + Magnetica":"Bullone"} · blocchi {guard.left} STOP</span>:
+                <span key={remaining} className="st-risk k-pop">Rischio {doubleCell ? "su due caselle" : "al prossimo colpo"} {Math.round(risk * 100)}%</span>}
               </>}
           </span>
           {!hitStop && !winFound && !finished && collected > 0 && <KBtn onClick={() => handleFinish(true)}>Incassa ora</KBtn>}
@@ -709,15 +721,17 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
           <div className="k-meter"><span style={{ width: `${totalCells ? scratched / totalCells * 100 : 0}%` }} /></div>
         </div>}
         {!finished && !showNoWin && !askAboutRot && !winFound && <>
-          {canScratchAll && <KBtn kind="plain" size="small" title={cat?.phase==="hunt"?"Salta la caccia e gratta tutte le caselle con usura normale.":isCat?"Se spunta il gatto, la grattata si ferma per lasciarti scegliere.":precision?"Scopri subito tutte le caselle con usura normale.":undefined} onClick={scratchAll}>{cat?.phase==="hunt"?"Salta e gratta tutto":"Gratta tutto"}</KBtn>}
+          {offer>0 && <KBtn className="disc-offer" size="small" onClick={()=>{takeBis(true);declareWin(offer*stake);}}>Bis · €{offer*stake} base</KBtn>}
+          {!offer && canScratchAll && <KBtn kind="plain" size="small" title={cat?.phase==="hunt"?"Salta la caccia e gratta tutte le caselle con usura normale.":isCat?"Se spunta il gatto, la grattata si ferma per lasciarti scegliere.":precision?"Scopri subito tutte le caselle con usura normale.":undefined} onClick={scratchAll}>{cat?.phase==="hunt"?"Salta e gratta tutto":"Gratta tutto"}</KBtn>}
           {ahead && scratched < totalCells
             ? <><KBtn kind="dark" size="small" onClick={()=>doScratch(cells.findIndex(c=>!c.scratched))}>Pesca ancora</KBtn>
               <KBtn className="k-pop" onClick={() => { AudioEngine.click(); handleFinish(true); }}>Fermati e incassa</KBtn></>
-            : scratched > 0 && <KBtn kind="dark" size="small" onClick={() => handleFinish(false)}>Lascia il biglietto</KBtn>}
+            : !offer && scratched > 0 && <KBtn kind="dark" size="small" onClick={() => handleFinish(false)}>Lascia il biglietto</KBtn>}
         </>}
       </div>}
 
       {/* ═══ AVVISI NELLA COLONNA DI DESTRA ═══ */}
+      {toSide(offer>0 && <div className="st-note luck-slip"><b>Bis · Disco Rotto</b>Ti manca un simbolo. Prendi €{offer} di base o continua a grattare. Valgono i moltiplicatori.</div>)}
       {toSide(!intro && !finished && !winFound && !showNoWin && card.paid>0 && !card.bluffCard && !card.isContrabbando && settlement?.player && petalsPerLoss(settlement.player)>0 && (
         <div className="st-note luck-slip"><b>Fortuna · {settlement.player.petals||0}/4</b>
           {(settlement.player.petals||0)+petalsPerLoss(settlement.player)>=4?"Se perdi recuperi €"+String(Math.min(card.paid,25)).replace(".",",")+".":"Se perdi, +"+petalsPerLoss(settlement.player)+(petalsPerLoss(settlement.player)===1?" petalo.":" petali.")+" A 4 recuperi fino a €25."}

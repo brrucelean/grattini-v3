@@ -36,3 +36,8 @@ export function enterBoss(p){
   if(!p.pledge)return next;
   return {...next,pledge:null,forfeited:[...(p.forfeited||[]),p.pledge.relic]};
 }
+
+export function recoverAtGate(p,minMoney){
+  if(!p.pledge || roundMoney(p.money-p.pledge.due)<minMoney)return p;
+  return recoverRelic(p);
+}

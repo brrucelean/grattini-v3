@@ -1,4 +1,4 @@
-import {useEffect,useRef} from "react";
+import {useLayoutEffect,useRef,useState} from "react";
 import {createPortal} from "react-dom";
 import {Nail} from "./NailArt.jsx";
 
@@ -7,16 +7,30 @@ export function FingerCursor({state="sana",nail,calm=false,side="dx"}) {
   const pointer=useRef(null);
   const reduced=useRef(calm);
   reduced.current=calm;
-  useEffect(()=>{
+  // Un dialogo modale vive sopra ogni z-index del body. Sposta lì l'unico dito.
+  const [host,setHost]=useState(document.body);
+  const position=useRef(null);
+  useLayoutEffect(()=>{
+    const sync=()=>setHost([...document.querySelectorAll("dialog[open]")].at(-1)||document.body);
+    sync();
+    const observer=new MutationObserver(records=>{
+      if(records.some(r=>r.type==="attributes"||!host.isConnected))sync();
+    });
+    observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["open"]});
+    return ()=>observer.disconnect();
+  },[host]);
+  useLayoutEffect(()=>{
     const node=pointer.current;
     let lastX=0,last=0,tilt=0,rest;
     const clear=()=>{
+      position.current=null;
       node.hidden=true;
       document.documentElement.classList.remove("rub97");
       clearTimeout(rest);
     };
     function point(e){
       if(e.pointerType==="touch"){clear();return}
+      position.current={clientX:e.clientX,clientY:e.clientY,buttons:e.buttons};
       const down=!!(e.buttons&1),now=performance.now();
       if(node.hidden){node.hidden=false;document.documentElement.classList.add("rub97");last=0}
       if(!reduced.current && last && now-last<100 && down) {
@@ -30,18 +44,19 @@ export function FingerCursor({state="sana",nail,calm=false,side="dx"}) {
       if(tilt)rest=setTimeout(()=>node.style.setProperty("--bend","0deg"),98);
       lastX=e.clientX;last=now;
     }
+    if(position.current)point(position.current);
     const names=["pointermove","pointerover","pointerdown","pointerup"];
     names.forEach(event=>window.addEventListener(event,point,true));
     document.addEventListener("pointerleave",clear);
     window.addEventListener("pointercancel",clear,true);
     window.addEventListener("blur",clear);
-    return ()=>{clear();names.forEach(event=>window.removeEventListener(event,point,true));
+    return ()=>{const saved=position.current;clear();position.current=saved;names.forEach(event=>window.removeEventListener(event,point,true));
       document.removeEventListener("pointerleave",clear);window.removeEventListener("pointercancel",clear,true);window.removeEventListener("blur",clear)};
-  },[]);
+  },[host]);
   // La punta è l'origine. Specchiando solo il disegno la coordinata non cambia.
   return createPortal(<span ref={pointer} hidden className="finger97" data-side={side} data-calm={calm} aria-hidden>
     <ScratchFinger nail={nail||{state}} toe={side==="piede"}/>
-  </span>,document.body);
+  </span>,host);
 }
 
 export function ScratchFinger({nail,toe=false}){

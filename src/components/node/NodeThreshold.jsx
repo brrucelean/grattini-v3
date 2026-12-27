@@ -1,3 +1,4 @@
+import {availableCash} from "../../utils/counter.js";
 import {printThumbnail} from "../cast/print.js";
 import "./threshold.css";
 import { NODE_ICONS, NODE_TOOLTIPS } from "../../data/map.js";
@@ -40,10 +41,27 @@ function Section({ title, right, children }) {
 }
 const Empty = ({ children }) => <span className="k-note" style={{ fontSize: 17 }}>{children}</span>;
 
-export function NodeThreshold({ node, player, preScratchCount, onPreScratch, onEnter, bossGate, onEquipGrattatore, onUseItem, maxItems }) {
+export function nodeTitle(node){
+  if (!node) return "Mappa";
+  if (node._isVecchio) return "Carmelo";
+  return node.secret ? "Tappa segreta" : node.bossName || NODE_NAMES[node.type] || node.type;
+}
+
+function PawnStub({player,minMoney,onRedeem}){
+  const {relic,due}=player.pledge;
+  const short=Math.max(0, minMoney+due-player.money, due-availableCash(player));
+  return <aside className="pawn-pocket">
+    <div><strong>In pegno · {relic.name}</strong>
+      <span>{player.money>=minMoney?"Se inizi il duello, la perdi.":"Finché resti fuori, il pegno è salvo."}
+      {short>0?" Ti mancano €"+fmtMoney(short)+" per riscattarla ed entrare.":" Dopo il riscatto ti restano €"+fmtMoney(player.money-due)+"."}</span></div>
+    <button type="button" disabled={short>0} onClick={onRedeem}>Riscatta · €{due}</button>
+  </aside>;
+}
+
+export function NodeThreshold({ node, player, preScratchCount, onPreScratch, onEnter, onRedeem, bossGate, onEquipGrattatore, onUseItem, maxItems }) {
   const [tagLabel, tone] = FAMILY_TAG[nodeFamily(node)] || FAMILY_TAG.neutral;
   const isBoss = node.type === "boss";
-  const name = node.secret ? "Tappa segreta" : isBoss ? (node.bossName || "Boss") : (NODE_NAMES[node.type] || node.type);
+  const name = nodeTitle(node);
   const desc = (node.secret ? "Dietro questa porta c'è un regalo raro. Ne scegli uno solo." : (NODE_TOOLTIPS[node.type] || ""))
     .replace(/^\p{Extended_Pictographic}️?\s*/u, "");
   const bossKey = isBoss ? BOSS_SPRITE[node.bossName] : null;
@@ -78,6 +96,7 @@ export function NodeThreshold({ node, player, preScratchCount, onPreScratch, onE
         <KBtn size="big" kind={bossGate && !bossGate.canEnter ? "red" : ""} onClick={onEnter} style={{ alignSelf: "center" }}>Entra</KBtn>
       </article>
 
+      {isBoss && bossGate && player.pledge && <PawnStub player={player} minMoney={bossGate.minMoney} onRedeem={onRedeem}/>}
       <KRuling>Prima di entrare</KRuling>
       <div className="prep-stock">
         <Section title="Biglietti" right={cards.length ? `Ancora ${left} / 3` : null}>

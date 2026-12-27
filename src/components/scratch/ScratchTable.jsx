@@ -1,3 +1,4 @@
+import {boltGuard} from "../../utils/collectRisk.js";
 import {NailIcon,nailLabel} from "../shell/NailArt.jsx";
 import {goldFactor} from "../../utils/gold.js";
 import { memo, useCallback } from "react";
@@ -20,12 +21,13 @@ import "./table.css";
 
 function RuleRailImpl({ card, player, setHuntHost, intro=false }) {
   const guide = ticketGuide(card);
+  const blocks=card.mechanic==="collect"?boltGuard([],player.equippedGrattatore,player.tokens).limit:0;
   return (
     <aside className="st-rail" aria-label="Come si vince">
       <section className="k-sheet st-rule k-drop">
         <h2>Come si vince{!intro&&goldFactor(player)>1&&<span style={{color:"#a12f1a",fontSize:16}}> · ORO ×{goldFactor(player)}</span>}</h2>
-        <p>{guide.how}</p>
-        {guide.risk && <p className="is-risk">{intro && card.malus?.type==="payExtra" ? "Offre Carmelo. Nessun addebito se perdi." : guide.risk}</p>}
+        <p>{blocks?"Il Bullone blocca "+(blocks===2?"i primi due STOP grazie alla Magnetica.":"il primo STOP.")+" Incassa prima del successivo.":guide.how}</p>
+        {guide.risk && <p className="is-risk">{blocks?"Uno STOP senza protezione azzera il bottino. Abbandonare costa €10.":intro && card.malus?.type==="payExtra" ? "Offre Carmelo. Nessun addebito se perdi." : guide.risk}</p>}
         {card.id === "setteEMezzo" && (
           <div className="st-values">
             <b>A</b><span>vale 1</span>

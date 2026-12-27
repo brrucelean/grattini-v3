@@ -46,7 +46,7 @@ export function Forecast({boss,enemyPlan,activeEx,terms,receipt,turn,end,win,jam
     const effect=receipt.rows[i]||lineFor(card,{...terms,firstShield:shieldLeft});
     if(!done&&effect==="Colpo protetto")shieldLeft=false;
     const value=voided?"Annullato":receipt.loss[i]?"−€"+receipt.loss[i]:effect;
-    return <div key={i} className={'bk-order'+(done?' done':i===activeEx?' now':'')+(receipt.loss[i]?' loss':'')} aria-current={!done&&i===activeEx?"step":undefined}>
+    return <div key={i} className={'bk-order'+(done?' done':i===activeEx?' now':'')+(receipt.loss[i]?' loss':effect==='Parata perfetta'?' saved':'')} aria-current={!done&&i===activeEx?"step":undefined}>
       <i aria-hidden>{voided?"–":done?"✓":i===activeEx?"▶":"0"+(i+1)}</i>
       <Sign category={card.category}/>
       <div className="r-instruction"><b>{card.name}</b><span>{value}</span></div>
@@ -55,7 +55,7 @@ export function Forecast({boss,enemyPlan,activeEx,terms,receipt,turn,end,win,jam
   const printer=boss==="boss";
   const taxi=boss==="romanaccio";
   const current=enemyPlan[activeEx];
-  const risk=taxi&&!end&&!win&&current?.effect==="stealMoney"
+  const risk=(taxi||printer)&&!end&&!win&&["stealMoney","steal"].includes(current?.effect)
     ? Math.min(terms.loot,attackTerms(current,terms.fury,terms.elite,terms.theftMultiplier).stealVal) : 0;
   return <div className={"bk-audit"+(jam?" jam":"")} aria-label="Mosse dell'avversario">
     {printer?<Printer jam={jam}/>:<header className="r-panel">
@@ -64,7 +64,7 @@ export function Forecast({boss,enemyPlan,activeEx,terms,receipt,turn,end,win,jam
     </header>}
     <div className="bk-roll">
       <div className="bk-slip" key={turn}>
-        {printer&&<header>ORDINI DI ESECUZIONE <span>N° {String(turn).padStart(3,"0")}</span></header>}
+        {printer&&<header>{risk?"PARA · SALVA €"+risk:"ORDINI DI ESECUZIONE"} <span>N° {String(turn).padStart(3,"0")}</span></header>}
         {rows}
         {boss==="napoletano"&&<footer>4ª dopo la tua terza carta · senza parata</footer>}
         {printer&&<footer><i/> CASSA　•　23.59</footer>}

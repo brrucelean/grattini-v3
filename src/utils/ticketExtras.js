@@ -1,3 +1,4 @@
+import {makeGrattatore} from "../data/items.js";
 import {hasVice} from "./vices.js";
 import {effectiveFortuneOf} from "./fortune.js";
 import {fmtMoney,roundMoney} from "./money.js";
@@ -9,6 +10,10 @@ export function ticketExtras(p,card,amount,{intro=false,abandoned=false}={}) {
   if(!p||!card||intro||card.bluffCard||card.isContrabbando)return out;
   if(amount>0 && card.fortuneHelped) out.lines.push("Grazie alla Fortuna · combinazione vincente");
   if(abandoned||amount>0||!(card.paid>0))return out;
+  if(p.equippedGrattatore?.effect==="revealPath" && card.tier>=3 && ["match","jolly"].includes(card.mechanic)){
+    out.spare="bottone";
+    out.lines.push("Doppio fondo · la Chiave ha trovato un Bottone per lo zaino");
+  }
   if(hasVice(p,"scarto")&&card.paid>=5&&(p.goldStamps||0)<3){
     out.stamp=true;
     out.lines.push("Carta straccia · +1 timbro d’oro");
@@ -25,7 +30,7 @@ export function ticketExtras(p,card,amount,{intro=false,abandoned=false}={}) {
   return out;
 }
 export function creditExtras(p,out){
-  return {...p,...(out.stamp?{goldStamps:Math.max(p.goldStamps||0,Math.min(3,(p.goldStamps||0)+1))}:{}),...(out.petals!=null?{petals:out.petals}:{}),
+  return {...p,...(out.spare?{grattatori:[...(p.grattatori||[]),makeGrattatore(out.spare)]}:{}),...(out.stamp?{goldStamps:Math.max(p.goldStamps||0,Math.min(3,(p.goldStamps||0)+1))}:{}),...(out.petals!=null?{petals:out.petals}:{}),
     ...(out.refund?{money:roundMoney(p.money+out.refund)}:{})};
 }
 

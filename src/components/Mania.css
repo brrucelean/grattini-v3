@@ -70,3 +70,9 @@
  .mania-print .mania-pair,.cf-fingers{margin-block:12px}
  .mania-print footer{margin-top:10px}
 }
+.ink-proof{display:flex;align-items:center;text-align:left;gap:22px;margin:20px auto;background:linear-gradient(105deg,#d9ebec,#b2ded8);color:#182033;padding:18px 26px;border-block:3px dashed #334658;box-shadow:0 6px #160918}
+.ink-proof svg{width:93px;flex-shrink:0;color:#a21c42;transform:rotate(-15deg)}
+.ink-proof strong{display:block;font:28px/1.1 Tiny5;margin:6px 0 10px;color:#07555c}
+.ink-proof small{letter-spacing:2px}
+@media(prefers-reduced-motion:no-preference){.ink-proof svg{animation:ink-touch .27s ease-out both}}
+@keyframes ink-touch{from{opacity:0;scale:1.55}60%{opacity:1;scale:.9}to{scale:1}}

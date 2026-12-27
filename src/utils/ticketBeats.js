@@ -56,6 +56,11 @@ export function localPrize(base,{stake=1,nailMult=1,nailName="Unghia",foot=false
   return {prize,steps};
 }
 
+export function miniPrize(amount,tool,maneki=false){
+  if(!(amount>0))return {prize:0,steps:[]};
+  return localPrize(amount,{tool,maneki});
+}
+
 export function winSequence(local,settled){
   let total=local.prize;
   return [...local.steps,...settled.steps.map(({label,delta,rate})=>{
@@ -63,4 +68,11 @@ export function winSequence(local,settled){
     total+=delta;
     return {from,to:total,label:label.split(" ×")[0],rate};
   })];
+}
+
+// Il Bis si basa solo sui simboli già visibili. Non anticipa mai il risultato.
+export function discOffer(card,tool,remaining,targets){
+  if(tool?.effect!=="doubleCell" || !targets.length || remaining<1 || remaining>3)return 0;
+  if(!(card.paid>0) || card.bluffCard || card.isContrabbando || !(card.matchNeeded>=3))return 0;
+  return Math.floor(card.cost/2);
 }
