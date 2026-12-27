@@ -145,6 +145,24 @@ html.rub97,html.rub97 body,html.rub97 body *{cursor:none!important}
 .finger97[data-side=sx] svg{--hand-dir:-1}
 .finger97[data-down=true]{filter:drop-shadow(1px 2px 0 #21102299)}
 .finger97[data-calm=false][data-down=true]>svg{transform:rotate(calc(var(--bend,0deg) + 3deg * var(--hand-dir,1))) scale(var(--hand-dir,1),.96)}
+/* Il punto di contatto resta sul bordo dello strumento anche durante la pressione. */
+.finger97>.grip-cursor{
+  --x:19%;--y:14%;--angle:0deg;
+  display:block;width:clamp(43px,6.2vh,62px);aspect-ratio:1;object-fit:contain;
+  translate:calc(-1 * var(--x)) calc(-1 * var(--y));transform-origin:var(--x) var(--y);
+  transform:rotate(calc(var(--angle) + var(--bend,0deg))) scale(var(--press,1));
+  filter:drop-shadow(0 1px 1px #0e1129);user-select:none
+}
+.finger97[data-calm=false]>.grip-cursor{transition:transform 78ms ease-out}
+.finger97[data-calm=false][data-down=true]>.grip-cursor{--press:.92}
+.finger97>[data-grip=bullone]{--x:4%;--y:36%;--angle:24deg}
+.finger97>[data-grip=chiaveOttone]{--x:14%;--y:85%;--angle:82deg}
+.finger97>[data-grip=coltelloAffilato]{--x:94%;--y:4%;--angle:180deg}
+.finger97>[data-grip=plettro]{--x:50%;--y:96%;--angle:143deg}
+.finger97>[data-grip=portaChiavi]{--x:27%;--y:39%}
+.finger97>[data-grip=guantoBoss]{--x:32%;--y:88%;--angle:75deg}
+.finger97>[data-grip=monetaCinese]{--x:22%;--y:24%}
+.finger97>[data-grip=moneta_oro]{--x:24%;--y:25%}
 .thumb-tool{margin:0 4px 3px;padding:6px 3px 4px;color:#eff4df;background:#081621;border-top:1px solid #446771;text-align:center}
 .thumb-tool small{font-size:13px;letter-spacing:1px;color:#6ce3ca}
 .thumb-tool div{display:flex;align-items:stretch;margin-top:3px;gap:2px}

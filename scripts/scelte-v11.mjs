@@ -2,7 +2,7 @@
 // L'adattatore traduce il dito in uso per le funzioni di gioco e riporta il
 // risultato sul modello numerico. I danni da Mania non passano al dito vicino.
 import {drawVices,pickVice} from "../src/utils/vices.js";
-import {chooseMania,finishMania,maniaFactor,counterSignState} from "../src/utils/mania.js";
+import {chooseMania,finishMania,maniaFactor,counterSignState,resolveSeal} from "../src/utils/mania.js";
 import {ticketExtras,creditExtras} from "../src/utils/ticketExtras.js";
 import {NAIL_ORDER} from "../src/data/nails.js";
 import {redeemGold} from "../src/utils/gold.js";
@@ -38,11 +38,14 @@ export function collect(p,card,total,nextWins){
   if(activeNail<0)throw Error("Non si può grattare a partita finita");
   const nails=p.nails.map(n=>({state:NAIL_ORDER[n]}));
   const factor=maniaFactor(p);
-  let next=finishMania({...paid,nails,activeNail},{profit:total>card.paid},
+  let next=finishMania({...paid,nails,activeNail},{profit:total>card.paid,receipt:{prize:total}},
     (n,hits)=>({state:NAIL_ORDER[Math.max(0,NAIL_ORDER.indexOf(n.state)-hits)]}));
   let numeric=next.nails.map(n=>NAIL_ORDER.indexOf(n.state));
   const hp=numeric.reduce((sum,n)=>sum+n,0);
-  if(next.maniaOffer!=null && hp){
+  if(next.maniaOffer!=null && hp && p.policy.mania==="sigilli"){
+    next=resolveSeal(next,hp<8?"pass":Math.random()<.5?"win":"hit");
+    numeric=next.nails.map(n=>NAIL_ORDER.indexOf(n.state));
+  }else if(next.maniaOffer!=null && hp){
     const accept=p.policy.mania==="sempre" || (p.policy.mania==="cauto" && hp>=12 && next.maniaOffer===0);
     const candidate=next.nails.reduce((best,n,i)=>counterSignState(next,i) && (best==null||numeric[i]>numeric[best])?i:best,null);
     const gold=((p.policy.mania==="oro"&&next.goldStamps>=3)||(p.policy.mania==="terzo"&&next.goldStamps>=2))&&hp>=8&&candidate!=null;

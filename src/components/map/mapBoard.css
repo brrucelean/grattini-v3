@@ -284,3 +284,21 @@ body:has(.sh-loose) * {cursor:none!important}
 .stage-map .mb-title strong{font-size:clamp(23px,2.9cqw,35px)}
 .stage-map .mb-header small{font-size:14px}
 .stage-map .mb-note{height:25px;font-size:15px}
+
+.mb-tag{position:absolute;width:22px;left:-6px;top:-7px;transform:rotate(-13deg);filter:drop-shadow(0 1px 3px #f4177966)}
+.mb-favors{display:flex;align-items:center;gap:6px;overflow-x:auto;min-width:0;scrollbar-width:thin;padding:0 6px}
+.mb-favors button{font:16px/1 Tiny5;color:#ffcade;border:1px solid #925c87;background:#281937;white-space:nowrap;padding:4px 8px;cursor:pointer}
+.mb-favors button small{color:#fff;font:inherit}
+.mb-favors button:is(:hover,:focus-visible,[aria-pressed=true]){background:#ffbcdd;color:#261538}
+.mb-favors button:is(:hover,:focus-visible,[aria-pressed=true]) small{color:#7d2654}
+.mb-favors .mb-favor-toggle{background:none;color:#ffbcdd;border:none}
+.mb-foot>strong{flex-shrink:0}
+.mb-trail{stroke:#ff98cb;stroke-width:4;stroke-dasharray:10 3;filter:drop-shadow(0 0 3px #ff5ba7ad)}
+.mb-node.on-trail:not(.visited) .mb-face{outline:2px solid #ff9cc9;outline-offset:2px}
+.mb-node.marked .mb-label{background:#ffbcdd;color:#1c1531}
+.mb:has(.mb-node.marked) .mb-note b{color:#ffbcdd}
+@media(prefers-reduced-motion:no-preference){
+ .mb-trail{animation:mbTrace .85s linear infinite}
+ .mb-windows{animation:mbLight 8s steps(2) infinite}
+ @keyframes mbLight{0%,32%,44%,100%{opacity:.9}34%,41%,89%{opacity:.24}}
+}

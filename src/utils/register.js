@@ -19,3 +19,16 @@ export function printKind(beat){
     default:return "normal";
   }
 }
+
+// I tre premi di Carmelo sono alternative. Non sommarli al saldo prima della scelta.
+export function carmeloReceipt(history,card,tool,choice){
+  const entries=history.map(({cardName,prize,toolName},i)=>({
+    id:i, text:`${i+1}/3 · ${cardName} · ${prize>0?"€"+prize:"Nessun premio"} · ${toolName?toolName+" usato":"Unghia"}`
+  }));
+  const outcome=choice?.card===card && choice.settled
+    ? choice.banked?"Gratta il premio":choice.prize>0?"Premio €"+choice.prize:"Nessun premio"
+    : "Gratis";
+  const grip=tool?.name || "Unghia";
+  entries.push({id:"active-"+history.length,text:`${history.length+1}/3 · ${card.name} · ${outcome} · ${grip}`});
+  return entries;
+}

@@ -125,11 +125,12 @@ export function useScratchHandlers({
       setIntroPrizes(prev => {
         // Defensive: if this exact card object was already recorded, skip (double-fire of onDone).
         if (prev.some(p => p._cardRef === card)) return prev;
-        return [...prev, { prize: prizeAmt, cardName: card?.name || "Biglietto", _cardRef: card }];
+        return [...prev, { prize: prizeAmt, cardName: card?.name || "Biglietto", toolName:grattatore?.name, _cardRef: card }];
       });
       const nm = card?.name || "Il biglietto";
-      if (prizeAmt > 0) { addLog(`Biglietto da €${prizeAmt}. Alla fine ne tieni uno.`, C.gold); triggerNpcComment(prizeAmt >= 5 ? "win_big" : "win_small", `${nm}: €${prizeAmt}!`); }
-      else { addLog("Questo biglietto non ha vinto.", C.dim); triggerNpcComment("lose", `${nm}: niente.`); }
+      const stamp = grattatore ? nm+" · "+grattatore.name : nm+" · Unghia";
+      if (prizeAmt > 0) { addLog(`${stamp} · Premio €${prizeAmt}.`, C.gold); triggerNpcComment(prizeAmt >= 5 ? "win_big" : "win_small", `${nm}: €${prizeAmt}!`); }
+      else { addLog(stamp+" · Nessun premio.", C.dim); triggerNpcComment("lose", `${nm}: niente.`); }
     } else if (card?.isContrabbando) {
       // Contrabbando: "vince" sempre ma il premio è... schiaffi!
       const schiaffi = Math.round(100 + rng() * 900); // 100-1000 schiaffi

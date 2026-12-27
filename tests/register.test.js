@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {receiptTier,printKind} from "../src/utils/register.js";
+import {receiptTier,printKind,carmeloReceipt} from "../src/utils/register.js";
 import {localPrize,winSequence} from "../src/utils/ticketBeats.js";
 import {ticketSettlement,payingCells} from "../src/utils/ticketPlay.js";
 
@@ -32,4 +32,19 @@ test("Il conto espone quattro passaggi sul premio da 345 euro, fino a 9108",()=>
 test("Il tipo di suono distingue una decurtazione dal bonus della reliquia",()=>{
   assert.equal(printKind({label:"Maneki Neko",from:10,to:15}),"cat");
   assert.equal(printKind({label:"Limite del piede",from:700,to:500}),"loss");
+});
+
+test("Carmelo distingue il Bottone speso sul perdente dal 7 contro 4½ successivo",()=>{
+  const past=[{cardName:"Puzzle",prize:11},{cardName:"Porta Sfortuna",prize:0,toolName:"Bottone"}];
+  const card={name:"Sette e Mezzo",cost:1};
+  const settled={card,settled:true,prize:1};
+  const entries=carmeloReceipt(past,card,null,settled);
+  assert.match(entries[1].text,/2\/3.*Nessun premio.*Bottone usato/);
+  assert.equal(entries[2].text,"3/3 · Sette e Mezzo · Premio €1 · Unghia");
+  assert.equal(receiptTier(1,0).title,"Hai vinto");
+  assert.match(carmeloReceipt([], {...card},null,settled)[0].text,/Gratis/);
+  const tool={name:"Bottone",effect:"bonusChance",value:.2};
+  const {prize}=localPrize(1,{tool});
+  assert.equal(prize,2);
+  assert.match(carmeloReceipt([],card,tool,{...settled,prize})[0].text,/Premio €2 · Bottone/);
 });

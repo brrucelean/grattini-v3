@@ -94,7 +94,7 @@ export const GRATTATORE_DEFS = {
                     effect:"revealPath", maxUses:1 },
   portaChiavi:    { name:"Porta-Chiavi SCRATCH-LITE", desc:"Non finisce mai, ma si rompe dopo 3 sconfitte di fila.", cost:2000, rarity:"rarissimo", emoji:"🔐",
                     effect:"portaChiavi", maxUses:99 },
-  gettoneLavaggio:{ name:"Gettone Autolavaggio", desc:"Dopo la grattata le unghie vive tornano Sane e GrattaMania finisce. 1 uso.", cost:20, rarity:"rara", emoji:"🪙",
+  gettoneLavaggio:{ name:"Gettone Autolavaggio", desc:"Dopo la grattata le unghie vive tornano Sane e la febbre si azzera. 1 uso.", cost:20, rarity:"rara", emoji:"🪙",
                     effect:"healAll", maxUses:1 },
   monetaCinese:   { name:"Moneta Cinese", desc:"Se vinci, premio ×5 e vai nel Quartiere Cinese.", cost:0, rarity:"rarissimo", emoji:"🀄",
                     effect:"x5teleport", maxUses:1 },

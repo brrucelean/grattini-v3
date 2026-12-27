@@ -12,6 +12,10 @@ import { GRATTATORE_DEFS } from "../../data/items.js";
 export function getStatusChips(player) {
   const out = [];
   const favors=player.npcFavors || {};
+  if(favors.lira)out.push({
+    key:"lira",name:"Mezza lira",label:"Favore",iconId:"item-moneta_argento",color:C.green,
+    tip:"Il Bambino ti dà una Moneta d’Oro. Il Mendicante offre un Bullone e una Chiave d’Ottone. Scegli tu.",
+  });
   if(favors.cero)out.push({
     key:"cero",name:"Cero blu",label:"Favore",iconId:"hud-grattino",color:C.green,
     tip:"L’Anziana può curarti. Lo Stregone offre +2 Fortuna per 5 tappe. Scegli a chi lasciarlo.",
@@ -48,10 +52,10 @@ export function getStatusChips(player) {
     const hits=maniaHits(player);
     out.push({
       key:"grattamania", iconId:"hud-grattamania", emoji:"⚡", color:player.grattaMania?C.red:C.orange,
-      label:player.grattaMania?"×"+maniaFactor(player)+" · −"+hits:(player.fever||0)+"/6",
+      label:player.prizeSeal?"×3":player.grattaMania?"×"+maniaFactor(player)+" · −"+hits:(player.fever||0)+"/6",
       danger:player.grattaMania,
-      tip:player.grattaMania?(player.counterSign?"Controfirma pagata · "+player.counterSign.label+". ":"")+"GrattaMania · prossimo biglietto ×"+maniaFactor(player)+". Il dito in uso subisce "+hits+(hits===1?" danno":" danni")+" anche se perdi. Riposa in locanda per smettere.":
-        "GrattaMania · +1 per biglietto finito, +1 se incassi più del costo. A 6 scegli se rischiare le unghie per premi ×2, ×3 e ×4. Con la controfirma raddoppi il moltiplicatore."+(player.feverProfit?"":" Serve almeno un profitto.")
+      tip:player.prizeSeal?"Il prossimo premio di un biglietto vale ×3. Se perdi, il sigillo resta.":player.grattaMania?(player.counterSign?"Controfirma pagata · "+player.counterSign.label+". ":"")+"GrattaMania · prossimo biglietto ×"+maniaFactor(player)+". Il dito in uso subisce "+hits+(hits===1?" danno":" danni")+" anche se perdi. Riposa in locanda per smettere.":
+        "GrattaMania · +1 per biglietto finito, +1 se incassi più del costo. A 6 puoi passare o grattare uno dei due sigilli. Uno triplica il prossimo premio, l’altro colpisce il dito attivo."+(player.feverProfit?"":" Serve almeno un profitto.")
     });
   }
   const fortune = effectiveFortuneOf(player);

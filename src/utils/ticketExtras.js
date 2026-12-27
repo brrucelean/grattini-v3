@@ -1,3 +1,4 @@
+import {keepFavor} from "./npcFavors.js";
 import {MAX_ITEMS} from "../data/theme.js";
 import {ticketPair,isLinked} from "./ticketSynergies.js";
 import {seriesOffer,earnSeries} from "./cut.js";
@@ -20,6 +21,10 @@ export function ticketExtras(p,card,amount,{intro=false,abandoned=false}={}) {
   if(amount>0 && card.fortuneHelped) out.lines.push("Grazie alla Fortuna · combinazione vincente");
   if(abandoned||amount>0||!(card.paid>0))return out;
   const pair=ticketPair(p,card);
+  if(pair?.id==="lira"){
+    out.lira=true;
+    out.lines.push("Mezza lira · Cerca il Bambino o il Mendicante sulla mappa.");
+  }
   if(pair?.id==="rammendo"){
     if((p.items?.length||0)<MAX_ITEMS){
       out.patch=true;
@@ -47,6 +52,7 @@ export function ticketExtras(p,card,amount,{intro=false,abandoned=false}={}) {
   return out;
 }
 export function creditExtras(p,out){
+  if(out.lira)p=keepFavor(p,"lira",true);
   const patch=out.patch&&(p.items?.length||0)<MAX_ITEMS?{items:[...(p.items||[]),"cerotto"]}:{};
   return {...p,...patch,...(out.cutSeries?earnSeries(out.cutSeries):{}),...(out.spare?{grattatori:[...(p.grattatori||[]),makeGrattatore(out.spare)]}:{}),...(out.stamp?{goldStamps:Math.max(p.goldStamps||0,Math.min(3,(p.goldStamps||0)+1))}:{}),...(out.petals!=null?{petals:out.petals}:{}),
     ...(out.refund?{money:roundMoney(p.money+out.refund)}:{})};

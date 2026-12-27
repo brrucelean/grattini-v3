@@ -90,11 +90,11 @@ test("il malus alla stampa riduce le vincite, lascia un margine e rispetta force
 });
 
 test("la Fortuna si prende il merito solo se ha cambiato l'esito del singolo tiro", () => {
-  const lucky = print(.38, "fortunaFlash", 2, .03);
+  const lucky = print(.48, "fortunaFlash", 2, .03);
   assert.ok(lucky.isWinner && lucky.fortuneHelped);
-  assert.equal(print(.38, "fortunaFlash", 0, .03).isWinner, false);
-  assert.equal(print(.38, "fortunaFlash", 2, .08).fortuneHelped, false);
-  assert.equal(print(.38, "fortunaFlash", 2, 0, true).fortuneHelped, false);
+  assert.equal(print(.48, "fortunaFlash", 0, .03).isWinner, false);
+  assert.equal(print(.48, "fortunaFlash", 2, .08).fortuneHelped, false);
+  assert.equal(print(.48, "fortunaFlash", 2, 0, true).fortuneHelped, false);
   for (const id of ["setteEMezzo","miliardario","ruota","tredici","fintoMilionario","boccaDrago","labirinto","grattaCombina","mappaTesor0"]) {
     assert.ok(!print(.38, id, 5).fortuneHelped, id);
   }

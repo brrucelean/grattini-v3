@@ -67,7 +67,7 @@ function opening(card){
   }
   if(card.mechanic==="setteemezzo"){
     let sum=0;
-    for(const c of card.cells){sum+=c.value;if(sum>7.5)return 0;if(sum>card.bancoTotal)return setteEMezzoPrize(sum)}
+    for(const c of card.cells){sum+=c.value;if(sum>7.5)return 0;if(sum>card.bancoTotal)return setteEMezzoPrize(sum,card.bancoTotal,card.baseAward)}
     return 0;
   }
   if(card.mechanic==="trap"){
@@ -283,7 +283,7 @@ function simulate(seed,strategy,profile){
   const p={seed,strategy,timing:timings[profile],money:Math.max(...intro.map((c,i)=>i?Math.round(opening(c)):buttonPrize(opening(c),button.value))),
     goldStamps:0,goldRedeemed:0,nails:[4,4,4,4,4],wear:[0,0,0,0,0],consecutiveWins:0,balances:[],battles:0,
     items:[],patches:0,tokens:createTokenState(),tickets:0,afterGate:0,cuts:0,tears:0,turns:0,bossTurns:0,active:0,plays:0,nodes:0,retries:0,rounds:[0,0,0,0],
-    policy:extraPolicies.terzo,vices:[],maxMania:0,stampGains:0,refunds:0};
+    policy:{prefer:extraPolicies.terzo.prefer,mania:"sigilli"},vices:[],maxMania:0,stampGains:0,refunds:0};
   for(let i=0;i<12;i++)rub(p);
   for(const [biome,{boss}] of BIOMES.entries()){
     p.biome=biome;
@@ -368,7 +368,7 @@ if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
   console.log("Quartieri e respinti contano le partite che hanno superato o mancato almeno una volta ciascuna soglia. Scarto30 conta i primi rifiuti del Broker per ≤ €30. Tappe escluse le partenze e i rifiuti. Biglietti esclusi i tre iniziali.");
   console.log("Caso sceglie la prima carta disponibile. Rigida tenta Carica/Affondo/Rilancio. Lettura adatta la tecnica al piano. Serie usa anche Taglio, Strappo e varia i grattini oltre soglia.");
   console.log("Prudente si ferma alla soglia. Rammendo usa i cerotti ottenuti con Ottone + Bottone dopo ogni duello o biglietto. Colpo rischia il credito al Banco 13 e cerca il Maledetto oltre soglia. Acquisti con riserva e Bottone, al massimo due per visita.");
-  console.log("Intro stimata con 12 grattate, cinque dita normali, locanda media, Vizi e controfirma da due timbri con almeno otto stati vivi. Tempismo logistico ipotetico.");
+  console.log("Intro stimata con 12 grattate, cinque dita normali, locanda media, Vizi e scelta di un sigillo con almeno otto stati vivi. Tempismo logistico ipotetico.");
   console.log("Limiti tecnici di tre giri per zona e 40 turni per duello. Esclusi altri eventi, equipaggiamento da duello, pedine diverse da Ottone, reliquie, debiti e impianti. Non sono probabilità reali.");
   console.table(compare(n,seed,profile));
 }

@@ -23,7 +23,7 @@ export function GameOverDesk({ gameStats: s, player, district, boss, onRetry, on
   const peak=Math.max(player.peakMoney||0,s.balance||0,s.openingMoney||0);
   const pact=player.lastPact;
   const last=player.grattedCards?.at(-1);
-  const cause=pact?.ended?"La GrattaMania ha preso l’ultima unghia.":"Hai consumato l’ultima unghia.";
+  const cause=player?.sealFatal?"Il sigillo ha preso l’ultima unghia.":pact?.ended?"La GrattaMania ha preso l’ultima unghia.":"Hai consumato l’ultima unghia.";
   return (
     <KScreen className="closing-desk" width={1110}>
       <div className="closing-layout">

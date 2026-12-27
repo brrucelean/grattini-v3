@@ -8,9 +8,10 @@ import {
   COMBINA_COMBO_PRIZE, TESORO_X_PRIZE, TESORO_JACKPOT,
 } from "../src/utils/map.js";
 
-test("P-12: economici al pareggio, medi e cari in attivo", () => {
+test("P-12: Poveraccio al pareggio, premio coperto del Banco e fasce superiori in attivo", () => {
   for (const row of ticketEconomyRows()) {
-    if (row.tier === 1) assert.ok(row.rtp >= 0.95 && row.rtp <= 1.05, `${row.id}: RTP ${row.rtp}`);
+    if (row.id === "setteEMezzo") assert.ok(Math.abs(row.rtp - 1 - CARD_BALANCE.setteEMezzo.evTarget)<0.001);
+    else if (row.tier === 1) assert.ok(row.rtp >= 0.95 && row.rtp <= 1.05, `${row.id}: RTP ${row.rtp}`);
     else assert.ok(row.rtp >= 1.10, `${row.id}: RTP ${row.rtp} sotto 110%`);
   }
 });

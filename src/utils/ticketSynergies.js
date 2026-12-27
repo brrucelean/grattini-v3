@@ -14,6 +14,21 @@ function stampedToken(p) {
 
 const pairs=[
   {
+    id:"tempra",name:"Tempra",tools:["bullone"],token:"ottone",partner:"Gettone d’Ottone",
+    on:c=>c.id==="boccaDrago",
+    tip:"Drago · a 1 fuoco il dente caldo diventa azzurro al tocco. Grattalo per spegnere il fuoco.",
+  },
+  {
+    id:"carbone",name:"Carta carbone",tools:["chiaveOttone"],token:"ottone",partner:"Gettone d’Ottone",
+    on:c=>c.id==="fintoMilionario",
+    tip:"Finto Milionario · alla prima verifica UV controlli gratis anche la cifra opposta, se scoperta.",
+  },
+  {
+    id:"lira",name:"Mezza lira",tools:["moneta_argento"],token:"ficheBlu",partner:"Fiche Blu",
+    on:(c,p)=>c.paid>=5&&p.npcFavors?.lira===undefined,
+    tip:"Se perdi un biglietto da almeno €5, porta la Mezza lira al Bambino o al Mendicante. Una per partita.",
+  },
+  {
     id:"rammendo",name:"Rammendo",tools:["bottone"],token:"ottone",partner:"Gettone d’Ottone",
     on:c=>c.paid>=5,
     tip:"Se perdi un biglietto da almeno €5, trovi un Cerotto. Serve un posto nello zaino.",
@@ -48,7 +63,7 @@ export function ticketPair(p,card,{intro=false,abandoned=false,hint=false}={}){
   if(!p||intro||abandoned||card?.bluffCard||card?.isContrabbando||!(card?.paid>0))return null;
   let suggestion=null;
   for(const pair of pairs){
-    if(!pair.on(card)||!linked(p,pair))continue;
+    if(!pair.on(card,p)||!linked(p,pair))continue;
     if(usable(p.equippedGrattatore)&&pair.tools.includes(p.equippedGrattatore.id))
       return {...pair,active:true,tool:p.equippedGrattatore.id};
     if(hint&&!suggestion){
@@ -62,7 +77,7 @@ export function ticketPair(p,card,{intro=false,abandoned=false,hint=false}={}){
 export function synergyChips(p){
   const rows=[];
   for(const pair of pairs){
-    if(!linked(p,pair))continue;
+    if(!linked(p,pair)||(pair.id==="lira"&&p.npcFavors?.lira!==undefined))continue;
     const active=isLinked(p,pair.id);
     const tool=active?p.equippedGrattatore:p.grattatori?.find(g=>usable(g)&&pair.tools.includes(g.id));
     if(!tool)continue;

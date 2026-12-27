@@ -125,9 +125,9 @@ function RunBarImpl({ player, onDemoCarmelo, onDemoLast, onDemoNails, onDemoPact
           </span>
         </Tooltip>
         <Tooltip text={fever.tip} color={fever.color}>
-          <span tabIndex={0} className="rb-meter rb-fever" aria-label={`${player.grattaMania ? "GrattaMania" : "Febbre"} ${fever.label}`} data-alert={!!player.grattaMania}>
-            <span className="rb-readout"><small>{player.grattaMania ? "Mania" : "Febbre"}</small><b>{fever.label}</b></span>
-            {player.grattaMania ? <Asset id={fever.iconId} size={26} emoji="⚡"/> :
+          <span tabIndex={0} className="rb-meter rb-fever" aria-label={`${(player.prizeSeal||player.grattaMania) ? "GrattaMania" : "Febbre"} ${fever.label}`} data-alert={!!(player.prizeSeal||player.grattaMania)}>
+            <span className="rb-readout"><small>{(player.prizeSeal||player.grattaMania) ? "Mania" : "Febbre"}</small><b>{fever.label}</b></span>
+            {(player.prizeSeal||player.grattaMania) ? <Asset id={fever.iconId} size={26} emoji="⚡"/> :
               <span className="rb-heat">{Array.from({ length: 6 }, (_,i) => <i key={i} data-hit={i < player.fever}/>)}</span>}
           </span>
         </Tooltip>
@@ -142,11 +142,11 @@ function RunBarImpl({ player, onDemoCarmelo, onDemoLast, onDemoNails, onDemoPact
           else if(e.target.value)onDemoBoss(Number(e.target.value));
         }}>
           <option value="" disabled>Prove</option>
-          {onDemoLast&&<><option value="last" disabled={player.grattaMania}>Ultima grattata · Vincita</option>
-          <option value="miss" disabled={player.grattaMania}>Ultima grattata · Perdita</option></>}
+          {onDemoLast&&<><option value="last" disabled={(player.prizeSeal||player.grattaMania)}>Ultima grattata · Vincita</option>
+          <option value="miss" disabled={(player.prizeSeal||player.grattaMania)}>Ultima grattata · Perdita</option></>}
           {onDemoCarmelo&&<option value="carmelo">Incontro · Carmelo</option>}
-          {onDemoNails&&<option value="dita" disabled={player.grattaMania}>Unghie speciali</option>}
-          <option value="patto" disabled={player.grattaMania}>Controfirma · 2 timbri</option>
+          {onDemoNails&&<option value="dita" disabled={(player.prizeSeal||player.grattaMania)}>Unghie speciali</option>}
+          <option value="patto" disabled={(player.prizeSeal||player.grattaMania)}>GrattaMania · due sigilli</option>
           {BIOMES.map((zone,i)=><option key={zone.id} value={i}>{zone.boss}</option>)}
         </select>}
         <button onClick={onDemoFight}>Lotta</button>

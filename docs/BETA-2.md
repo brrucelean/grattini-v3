@@ -66,8 +66,24 @@ Lo scontrino parte dal premio base e stampa una riga per ogni effetto che modifi
 
 I cinque livelli di vincita dipendono dall'importo e dal prezzo pagato. Un recupero parziale o un rimborso ha un messaggio separato.
 
+## Il premio coperto
+
+A Sette e Mezzo puoi grattare la fascia sotto le carte in qualsiasi momento, senza usura. Ogni biglietto ha un premio base fissato alla stampa. Può essere da 1, 2, 3 o 5 €. Appena superi il Banco puoi scegliere **Mi fermo**, anche se restano carte coperte. A pari punti vince il Banco. Se lo superi di mezzo punto quando lui ha 6 o 6½, prendi almeno 2 €. Con 7½ esatto prendi 6 €. I bonus si applicano dopo.
+
+Da Carmelo i biglietti sono gratis. Lo scontrino separa le tre mani e indica dove hai usato il Bottone. Lo strumento sostituisce il dito sullo schermo e dura un biglietto anche se perdi. Al termine scegli un solo premio.
+
+## GrattaMania
+
+A febbre piena puoi passare o grattare uno dei due sigilli. Uno vale ×3 sul prossimo premio di un biglietto, anche dopo più perdite. L’altro infligge subito un colpo al dito indicato. L’anteprima considera le protezioni e segnala il rischio di perdere la partita. Passare azzera la febbre e conserva la serie.
+
+## Piste e nuovi incontri
+
+- **Tempra**. Con Bullone e Gettone d’Ottone, dopo un fuoco cerca il dente che diventa azzurro al tocco per spegnerlo. Senza Tempra il metallo si scalda al passaggio e torna argento quando ti sposti.
+- **Carta carbone**. Con Chiave d’Ottone e Gettone d’Ottone, la prima verifica UV controlla gratis anche la cifra opposta già scoperta.
+- **Mezza lira**. Con Moneta d’Argento e Fiche Blu, una sconfitta su un biglietto pagato almeno 5 € dà un favore una volta per partita. Sulla mappa puoi seguire la pista fino al Bambino o al Mendicante. Spendere il favore chiude entrambe le alternative.
+
 ## Riproducibilità
 
 Eseguire `npm test`, `npm run build` e `node scripts/single-file.mjs /tmp/Grattini-Beta-2.html`. Per confrontare le strategie attuali eseguire `node scripts/simula-attuale.mjs 1000 421 abituale`. La simulazione di ricchezza v7–v12 conserva la pesca storica. Le sue statistiche non misurano il nuovo duello. Risultati e limiti delle verifiche in PLAYTEST-2026-12-27.md.
 
-SHA-256 del file distribuito `1aa9d35b3ff5d0966a16f637df69fb5363bcfd165bb78776f702b82857e165e6`
+SHA-256 del file distribuito `64f5c9b01ae3e3ed91c96b08a8adc46dcda3a3b452d577aabefb950eb282972c`

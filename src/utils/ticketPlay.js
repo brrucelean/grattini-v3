@@ -45,7 +45,7 @@ export function ticketSettlement(prize, id, {player={},currentBiome=0,returnScre
     total = next;
   }
   applyVicePrizes(player,id,total,apply);
-  if(player.grattaMania){
+  if(player.grattaMania || player.prizeSeal){
     const factor=maniaFactor(player)/(player.counterSign?2:1);
     apply("GrattaMania ×"+factor,total*factor,factor);
     if(player.counterSign)apply("Controfirma ×2",total*2,2);

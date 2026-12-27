@@ -1,7 +1,7 @@
 import { Asset } from "../Asset.jsx";
 import {useEffect,useRef,useState} from "react";
 import {AudioEngine} from "../../audio.js";
-import {bite,dragonTeeth,mintNotes,offerings} from "../../utils/nightGames.js";
+import {toothMark,uvLeft,uvTwin,checkNote,bite,dragonTeeth,mintNotes,offerings} from "../../utils/nightGames.js";
 import {ScratchCell} from "../ScratchCell.jsx";
 import {KBtn} from "../kit/Kit.jsx";
 import "./night.css";
@@ -22,7 +22,7 @@ export function Pact({player,onChoose}) {
   </div>;
 }
 
-function Note({cell,chosen,onPick,onCheck,remaining,closed}) {
+function Note({cell,twin,chosen,onPick,onCheck,remaining,closed}) {
   const timer=useRef(null);
   const [lit,light]=useState(false);
   const cancel=()=>{clearTimeout(timer.current);light(false)};
@@ -33,7 +33,7 @@ function Note({cell,chosen,onPick,onCheck,remaining,closed}) {
     light(true);
     timer.current=setTimeout(()=>{light(false);onCheck()},620);
   };
-  return <button className="voucher97" data-lit={lit} aria-pressed={chosen} disabled={closed}
+  return <button className="voucher97" data-twin={twin} data-echo={!!cell.echo} data-lit={lit} aria-pressed={chosen} disabled={closed}
     onClick={onPick} onPointerDown={e=>{if(e.button===0){e.currentTarget.setPointerCapture(e.pointerId);start()}}}
     onKeyDown={e=>{if(!e.repeat && ["Enter","Space"].includes(e.code)){e.preventDefault();start()}}}
     onKeyUp={cancel} onPointerUp={cancel} onLostPointerCapture={cancel} onPointerCancel={cancel} onBlur={cancel}
@@ -49,7 +49,17 @@ const glyphs={
   ruby:<path fill="#d1214a" d="M3 15L11 6H29L37 15L20 35ZM3 15H37M20 35L13 15L20 6L27 15Z"/>,
   incense:<><path fill="#36997b" d="M5 22H35L28 32H12ZM10 34H30"/><path fill="none" d="M20 21C9 10 29 14 20 2M29 19Q25 16 31 11M11 19L6 10"/></>
 };
+// Il calore si diffonde dal primo contatto. Le coordinate restano locali al
+// dente e il movimento del puntatore non provoca render della griglia.
+function warmMetal(e){
+  const el=e.currentTarget, r=el.getBoundingClientRect();
+  el.style.setProperty("--contact-x",((e.clientX-r.left)*100/r.width)+"%");
+  el.style.setProperty("--contact-y",((e.clientY-r.top)*100/r.height)+"%");
+  AudioEngine.ember();
+}
+
 function Tooth({tile}) {
+  if(tile.cooled)return <div className="tooth97 cooled k-pop"><svg viewBox="0 0 40 40"><path fill="none" stroke="currentColor" strokeWidth="4" d="M20 3V37M5 11L35 29M5 29L35 11M13 7L20 13L27 7M13 33L20 27L27 33"/></svg>−1 fuoco</div>;
   return <div className="tooth97 k-pop"><svg viewBox="0 0 40 40" stroke="#48172c" strokeWidth="2.4">{glyphs[tile.kind]}</svg>
     {({fire:"Fuoco",incense:"Incenso",ruby:"×2",gold:"+€"+tile.amount})[tile.kind]}</div>;
 }
@@ -74,7 +84,7 @@ function Mask() {
   </svg>
 }
 
-export function NightGame({card,dragon,closed,tool,relics,wear,block,blocked,ambidestri,onItem,shield,damage,onTooth,win,lose,leave}) {
+export function NightGame({pair,card,dragon,closed,tool,relics,wear,block,blocked,ambidestri,onItem,shield,damage,onTooth,win,lose,leave}) {
   const [tiles,setTiles]=useState(()=>{
     const all=dragon ? dragonTeeth(card,relics.includes("trapToJolly")) : mintNotes(card);
     if(dragon && tool?.effect==="revealPath") all.filter(t=>t.kind==="gold").slice(0,2).forEach(t=>{t.scratched=true});
@@ -85,7 +95,9 @@ export function NightGame({card,dragon,closed,tool,relics,wear,block,blocked,amb
   const [line,say]=useState("");
   const [stamp,stampIt]=useState("");
   const done=useRef(false);
-  const remaining=3-tiles.filter(t=>t.checked).length;
+  const remaining=uvLeft(tiles);
+  const twin=uvTwin(tiles,selected,pair);
+  const ice=pair==="tempra"&&pot.heat===1&&tiles.some(t=>t.smoke&&!t.scratched);
   const chosen=tiles[selected];
   const hot=pot.heat===1 && !closed;
   useEffect(()=>{
@@ -103,7 +115,7 @@ export function NightGame({card,dragon,closed,tool,relics,wear,block,blocked,amb
   };
   const verify=i=>{
     if(closed || done.current) return;
-    setTiles(prev=>prev.filter(t=>t.checked).length>=3 ? prev : prev.map((t,j)=>i===j?{...t,checked:true}:t));
+    setTiles(prev=>checkNote(prev,i,pair));
     AudioEngine.click();
   };
   const reveal=i=>{
@@ -116,14 +128,15 @@ export function NightGame({card,dragon,closed,tool,relics,wear,block,blocked,amb
     let state=pot;
     const logs=[];
     for(const j of rows) {
-      const t=next[j]={...next[j],scratched:true};
+      const cooled=toothMark(next[j],state.heat,pair)==="ice";
+      const t=next[j]={...next[j],scratched:true,...(cooled?{kind:"incense",cooled:true}:{})};
       if(t.isItem) {onItem?.(t.itemId);wear(true,true);continue}
       const fire=t.kind==="fire";
       wear(fire,false);
       if(!dragon){select(j);continue}
       const safe=fire && shield(1)===0;
       state=bite(state,t,safe);
-      logs.push(safe?"Fuoco parato":({gold:"Oro +€"+t.amount,ruby:"Rubino ×2",fire:"Fuoco!",incense:"Incenso"})[t.kind]);
+      logs.push(cooled?"Tempra · fuoco spento":safe?"Fuoco parato":({gold:"Oro +€"+t.amount,ruby:"Rubino ×2",fire:"Fuoco!",incense:"Incenso"})[t.kind]);
       if(state.heat===2) {
         damage?.();AudioEngine.snapJaw();
         settle(0,"Il drago si è svegliato. Bottino perso e unghia danneggiata.");
@@ -158,7 +171,7 @@ export function NightGame({card,dragon,closed,tool,relics,wear,block,blocked,amb
       <div className={"night97 "+(dragon?"dragon97":"bank97")} data-heat={pot.heat} onPointerMove={dragon?follow:undefined}>
         {dragon?<><Mask/><div className="throat97"/><div className="jaw97"/>
           <div className="danger97">BOCCA DEL DRAGO</div>
-          <div className="temp97">{pot.heat===2?"SVEGLIO":hot?"UN ALTRO FUOCO E SI SVEGLIA":closed?"AL SICURO":"DORME"} · {pot.heat}/2</div>
+          <div className="temp97" data-ice={ice&&!closed}>{ice&&!closed?"TEMPRA PRONTA":pot.heat===2?"SVEGLIO":hot?"UN ALTRO FUOCO E SI SVEGLIA":closed?"AL SICURO":"DORME"} · {pot.heat}/2</div>
         </>:<>
           <div className="mint97">IL FINTO MILIONARIO <small>BUONO AL PORTATORE</small></div>
           <div className="uv97" role="status" aria-label={remaining+" verifiche UV rimaste su 3"}>
@@ -169,18 +182,14 @@ export function NightGame({card,dragon,closed,tool,relics,wear,block,blocked,amb
             <small>{remaining?"SERIE AB / B":"ESAURITA"}</small>
           </div>
         </>}
-        <div className="teeth97">{tiles.map((t,i)=><div className="tile97" key={i} data-smoke={!closed&&t.smoke&&!t.scratched} onPointerEnter={()=>{if(!closed&&t.smoke&&!t.scratched)AudioEngine.ember()}}>
-          {!t.scratched?<ScratchCell cell={t} idx={i} onScratch={reveal} blocked={blocked} onBlockedAttempt={block}
+        <div className="teeth97">{tiles.map((t,i)=><div className="tile97" key={i} data-mark={closed?null:toothMark(t,pot.heat,pair)} onPointerEnter={!closed&&t.smoke&&!t.scratched?warmMetal:undefined}>
+          {!t.scratched?<ScratchCell ember={toothMark(t,pot.heat,pair)} cell={t} idx={i} onScratch={reveal} blocked={blocked} onBlockedAttempt={block}
             finished={closed} ambidestri={ambidestri} toolId={tool?.id} fill printSkin/>:
             t.isItem?<Asset id={`item-${t.itemId}`} emoji={t.symbol} alt={t.symbol} size="60%"/>:dragon?<Tooth tile={t}/>:
-              <Note cell={t} chosen={selected===i} closed={closed} remaining={remaining} onPick={()=>select(i)} onCheck={()=>verify(i)}/>}
-          {!closed&&t.smoke&&!t.scratched&&<svg className="tooth-smoke" aria-hidden="true" viewBox="0 0 36 42" fill="none" strokeLinecap="round">
-            <path d="M7 29C15 21 0 18 9 10 M18 29C30 17 9 16 21 4 M28 29C36 21 22 18 30 10" stroke="#ffe0bf" strokeWidth="3.1"/>
-            <path d="M6 36L12 33H24L30 36L24 39H12Z" fill="#ff755f" stroke="#fff4c2" strokeWidth="1.8"/>
-          </svg>}
+              <Note twin={twin===i} cell={t} chosen={selected===i} closed={closed} remaining={remaining} onPick={()=>select(i)} onCheck={()=>verify(i)}/>}
         </div>)}</div>
         <div className="ticker97" aria-live="polite">{dragon && pot.heat===2 ? <><span>BOCCA CHIUSA · BOTTINO PERSO</span><b>€0</b></> : dragon?<><span key={line} className="k-pop">{line||"Gratta un dente"}</span><b>€{pot.gold}{pot.ruby?" × 2":""}</b></>:
-          <><b>UV {remaining}/3</b><span>{closed?"UFFICIO CAMBI · SPORTELLO B":!chosen?"Hai solo 3 verifiche. Gratta una cifra.":remaining?"Tieni premuta una cifra per verificarla":"Lampada esaurita · scegli un titolo"}</span></>}</div>
+          <><b>UV {remaining}/3</b><span>{closed?"UFFICIO CAMBI · SPORTELLO B":!chosen?"Hai solo 3 verifiche. Gratta una cifra.":twin>=0?"Tieni premuto · 2 cifre per 1 verifica":pair==="carbone"&&remaining===3?(selected===4?"Il centro non ha una cifra opposta":"Gratta anche la cifra opposta"):chosen.echo?"Verifica gratis · Carta carbone":remaining?"Tieni premuta una cifra per verificarla":"Lampada esaurita · scegli un titolo"}</span></>}</div>
         {stamp&&<div className="stamp97" data-real={chosen?.real}>{stamp}</div>}
       </div>
     </div>

@@ -1,6 +1,6 @@
 import {printBanco13} from "./banco13.js";
-import { COLLECT_VALUES, STOP_COUNT, CARD_TYPES, CARD_BALANCE, CARD_SYMBOLS, CARD_SUITS, CARD_RANKS, CARD_VAL_MAP, SETTE_BANCO, SETTE_PRIZES, SYMBOLS } from "../data/cards.js";
-import { rng, roll, pick, shuffle } from "./random.js";
+import { COLLECT_VALUES, STOP_COUNT, CARD_TYPES, CARD_BALANCE, CARD_SYMBOLS, CARD_SUITS, CARD_RANKS, CARD_VAL_MAP, SETTE_BANCO, SETTE_AMOUNTS, SETTE_PRIZES, SYMBOLS } from "../data/cards.js";
+import { rng, roll, pick, shuffle, weightedPick } from "./random.js";
 
 export function _makePlayingCard(rank) {
   const suit = pick(CARD_SUITS);
@@ -33,7 +33,7 @@ if (import.meta.env?.DEV && typeof window !== "undefined") {
 // (SETTE_PRIZES), così fermarsi o rischiare è una scelta. Prima l'esito era
 // deciso alla stampa e continuare da avanti era sempre sicuro (MECH-002).
 
-export const setteEMezzoPrize = (total) => (total === 7.5 ? SETTE_PRIZES.exact : SETTE_PRIZES.beat);
+export {setteEMezzoPrize} from "../data/cards.js";
 
 // Banco: 2 carte già scoperte, totale da 4 a 7. Mai 7½: nessuno lo batterebbe.
 function _makeBanco(hard = false) {
@@ -94,7 +94,7 @@ const introTierWeight = (t) =>
   INTRO_TIER_WEIGHTS[CARD_BALANCE[t.id]?.tier ?? t.tier] ?? 0;
 
 // N biglietti distinti, pescati dal pool con i pesi per tier.
-export function generateIntroCards(count = 3, fortune = 0) {
+export function generateIntroCards(count = 3, fortune = 0, balance = CARD_BALANCE) {
   const remaining = introCardPool().filter(t => introTierWeight(t) > 0);
   const picked = [];
   while (picked.length < count && remaining.length > 0) {
@@ -107,7 +107,7 @@ export function generateIntroCards(count = 3, fortune = 0) {
     }
     picked.push(remaining.splice(idx, 1)[0]); // estratto: niente doppioni
   }
-  return picked.map(t => ({ ...generateCard(t.id, fortune), owned: false }));
+  return picked.map(t => ({ ...generateCard(t.id, fortune,0,false,balance), owned: false }));
 }
 
 // ─── VINCITE DA JOLLY (match / jolly / trap) ─────────────────
@@ -141,10 +141,10 @@ export function matchWinSymbol(cells, matchNeeded) {
 
 // Premio normale di un biglietto vincente: tra prizeMin e prizeMax di
 // CARD_BALANCE, mai sotto il costo. Stesso tiro di generateCard.
-export function normalWinPrize(type) {
-  const cb = CARD_BALANCE[type.id];
+export function normalWinPrize(type,cb=CARD_BALANCE[type.id]) {
   const pMin = cb?.prizeMin ?? type.cost;
   const pMax = cb?.prizeMax ?? type.maxPrize;
+  if(cb?.maxChance!=null)return roll(cb.maxChance)?pMax:pMin;
   return Math.max(type.cost, Math.round(pMin + rng() * (pMax - pMin)));
 }
 
@@ -157,11 +157,11 @@ export function matchWinPrize(card) {
   return card.prize > 0 ? card.prize : normalWinPrize(card);
 }
 
-export function generateCard(typeId, fortune=0, relicBonus=0, forceWin=false) {
+export function generateCard(typeId, fortune=0, relicBonus=0, forceWin=false,balance=CARD_BALANCE) {
   const type = CARD_TYPES.find(t => t.id === typeId) || CARD_TYPES[0];
   const totalCells = type.rows * type.cols;
   const cardSymbols = CARD_SYMBOLS[type.id] || SYMBOLS;
-  const cb = CARD_BALANCE[type.id];
+  const cb = balance[type.id];
   const baseWinChance = cb?.winChance ?? 0.18;
   // forceWin = vincita garantita (usata da impianti come Unghia Sacra/Neonato/Marcia/Baddie)
   // Una penalità relativa lascia una possibilità anche ai biglietti rari.
@@ -175,11 +175,10 @@ export function generateCard(typeId, fortune=0, relicBonus=0, forceWin=false) {
     || type.mechanic === "jolly" || type.mechanic === "doppioOnulla";
   const fortuneHelped = directWin && !forceWin && fortune > 0 && isWinner
     && draw >= baseWinChance + relicBonus;
-  // EV-calibrated prize roll — usa prizeMin/prizeMax di CARD_BALANCE (single source of truth).
-  // Fallback a type.cost/type.maxPrize per eventuali carte senza balance entry.
-  const pMin = cb?.prizeMin ?? type.cost;
-  const pMax = cb?.prizeMax ?? type.maxPrize;
-  const rollPrize = () => normalWinPrize(type);
+  // Una sola estrazione. Bonus e vincite garantite usano la fascia ordinaria.
+  const band=cb?.extraBand;
+  const small=band&&!forceWin&&draw>=(baseWinChance-band.chance)*(1-penalty)&&draw<baseWinChance*(1-penalty);
+  const rollPrize=()=>small?band.prize:normalWinPrize(type,cb);
   let cells = [];
   let prize = 0;
   let extra = {};
@@ -194,6 +193,7 @@ export function generateCard(typeId, fortune=0, relicBonus=0, forceWin=false) {
       : _drawHand();
     // isWinner = vincita garantita e annunciata; altrimenti decide chi gratta.
     return { ...type, isWinner: forceWin, sureWin: forceWin, prize: forceWin ? SETTE_PRIZES.exact : 0,
+      baseAward: balance.setteEMezzo.legacy ? 1 : weightedPick(SETTE_AMOUNTS),
       cells: hand, symbols: hand.map(c => c.symbol), scratchCount: 0, bancoCards: banco.cards, bancoTotal: banco.total };
   }
 

@@ -1,13 +1,14 @@
 import {useLayoutEffect,useRef,useState} from "react";
 import {createPortal} from "react-dom";
+import {assetUrl} from "../../assets/registry.js";
 import {Nail} from "./NailArt.jsx";
 
 // Il punto (0,0) sul bordo dell’unghia coincide con il punto di contatto.
-export function FingerCursor({state="sana",nail,calm=false,side="dx"}) {
+export function FingerCursor({state="sana",nail,tool,calm=false,side="dx"}) {
   const pointer=useRef(null);
   const reduced=useRef(calm);
   reduced.current=calm;
-  // Un dialogo modale vive sopra ogni z-index del body. Sposta lì l'unico dito.
+  // Un dialogo modale vive sopra ogni z-index del body. Sposta lì l'unico puntatore.
   const [host,setHost]=useState(document.body);
   const position=useRef(null);
   useLayoutEffect(()=>{
@@ -53,9 +54,11 @@ export function FingerCursor({state="sana",nail,calm=false,side="dx"}) {
     return ()=>{const saved=position.current;clear();position.current=saved;names.forEach(event=>window.removeEventListener(event,point,true));
       document.removeEventListener("pointerleave",clear);window.removeEventListener("pointercancel",clear,true);window.removeEventListener("blur",clear)};
   },[host]);
+  const sprite=tool?.id && (assetUrl("cursor-item-"+tool.id)||assetUrl("item-"+tool.id));
   // La punta è l'origine. Specchiando solo il disegno la coordinata non cambia.
   return createPortal(<span ref={pointer} hidden className="finger97" data-side={side} data-calm={calm} aria-hidden>
-    <ScratchFinger nail={nail||{state}} toe={side==="piede"}/>
+    {sprite ? <img className="grip-cursor" data-grip={tool.id} src={sprite} draggable={false} alt=""/>
+      : <ScratchFinger nail={nail||{state}} toe={side==="piede"}/>}
   </span>,host);
 }
 

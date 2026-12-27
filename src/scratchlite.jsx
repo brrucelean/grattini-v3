@@ -18,7 +18,7 @@ import { useNailHandlers } from "./hooks/useNailHandlers.js";
 import { useItemHandlers } from "./hooks/useItemHandlers.js";
 import { useShopHandlers } from "./hooks/useShopHandlers.js";
 import {Mania} from "./components/Mania.jsx";
-import {finishMania,chooseMania,offerFactor} from "./utils/mania.js";
+import {finishMania,resolveSeal} from "./utils/mania.js";
 import { finishFortuneNode } from "./utils/fortune.js";
 import { combatToolAllowed } from "./utils/grattatore.js";
 import {preparePair} from "./utils/crafting.js";
@@ -48,7 +48,8 @@ import {
 import { S } from "./utils/styles.js";
 import { assetUrl } from "./assets/registry.js";
 import { Purse } from "./components/inventory/Purse.jsx";
-import { handSide,digitLabel } from "./utils/handSide.js";
+import { handSide } from "./utils/handSide.js";
+import { carmeloReceipt } from "./utils/register.js";
 import { FingerCursor } from "./components/shell/FingerCursor.jsx";
 import {stockShowcase,showManicure,lastTicket,readyTill} from "./utils/showcase.js";
 import {TicketPocket} from "./components/shell/TicketPocket.jsx";
@@ -930,6 +931,7 @@ export default function Grattini({ labTicket, backToLab }) {
 
   // ─── RENDER ─────────────────────────────────────────────────
   // Un unico puntatore per tutte le scene, compresi menu e inventario.
+  const cursorTool = ["title","gameOver","victory","cedole"].includes(screen) ? null : visibleTool;
   const cursorNail = screen==="gameOver" ? {state:"morta"} : player?.nails?.[player?.activeNail];
 
   // Neon dimming: glow effects fade when few nails alive
@@ -1035,7 +1037,7 @@ export default function Grattini({ labTicket, backToLab }) {
       ...visualWrapperStyle(activeTokenVisual, reducedMotion, tokenVisualCtx),
     }}>
     {/* I coriandoli dello Spumante sono una raffica al primo nodo del bioma, non uno sfondo fisso */}
-    <FingerCursor nail={cursorNail} side={handSide(cursorNail,player?.activeNail??0)} calm={reducedMotion}/>
+    <FingerCursor tool={cursorTool} nail={cursorNail} side={handSide(cursorNail,player?.activeNail??0)} calm={reducedMotion}/>
     <TokenVisualLayer reducedMotion={reducedMotion} money={player?.money || 0}
       overlay={activeTokenVisual?.overlay === "confetti" && !tokenPreview && !confettiBurst ? null : activeTokenVisual?.overlay} />
     {/* ── STAGE — sempre grafica desktop: almeno 1280×720 virtuali, scalati
@@ -1135,15 +1137,16 @@ export default function Grattini({ labTicket, backToLab }) {
                     addLog("Moneta Cinese: se il prossimo biglietto vince, paga ×5.", C.gold);
                   }
                 }}
-                onCardActivate={(event, cost) => {
-                  if(event==="started" || event==="settled") {
-                    setToolChoice({ card:scratchingCard, nail:player.activeNail, usedTool:!!player.equippedGrattatore, settled:event==="settled" });
+                onCardActivate={(event, value) => {
+                  if(event==="started" || event==="settled" || event==="banked") {
+                    setToolChoice({ card:scratchingCard, nail:player.activeNail, usedTool:!!player.equippedGrattatore, settled:event!=="started", banked:event==="banked", prize:event==="settled"?value:null });
                   }
                   if(event==="goldTooth") {
                     updatePlayer(p=>p.relics.some(r=>r.effect==="goldTooth")?p:{...p,relics:[...p.relics,toothRelic]});
                     addLog("Dente d’oro! "+toothRelic.desc,C.gold);
                   }
-                  if(event==="pact" && cost.length) {
+                  if(event==="pact" && value.length) {
+                    const cost=value;
                     sacrifice.current=true;
                     updatePlayer(p=>({...p,nails:p.nails.map((n,i)=>cost.includes(i)&&i!==p.activeNail?{...n,state:"morta",scratchCount:0}:n)}));
                     addLog("Patto firmato. Moltiplicatore ×"+(cost.length+1),C.red);
@@ -1152,7 +1155,9 @@ export default function Grattini({ labTicket, backToLab }) {
               />
               </Suspense>
             </div>
-            <RightRail locked={toolLocked} player={player} onEquipGrattatore={handleRailEquipGrattatore} log={log} setGameHost={setScratchGameHost} />
+            <RightRail locked={toolLocked} player={player} onEquipGrattatore={handleRailEquipGrattatore} log={returnScreen==="introScratch"
+              ? carmeloReceipt(introPrizes,scratchingCard,player.equippedGrattatore,toolChoice)
+              : log} setGameHost={setScratchGameHost} />
           </div>
         </div>
       )}
@@ -1172,7 +1177,7 @@ export default function Grattini({ labTicket, backToLab }) {
           }:null}
           onDemoNails={import.meta.env.VITE_SHOWCASE?()=>updatePlayer(showManicure):null}
           onDemoPact={import.meta.env.VITE_SHOWCASE ? ()=>{
-            updatePlayer(p=>p.grattaMania?p:{...p,maniaOffer:0,fever:6,feverProfit:true,goldStamps:2});
+            updatePlayer(p=>p.prizeSeal?p:{...p,maniaOffer:0,fever:6,feverProfit:true});
           }:null}
           onDemoBoss={import.meta.env.VITE_SHOWCASE ? zone=>{
             const name=BIOMES[zone].boss;
@@ -1344,6 +1349,7 @@ export default function Grattini({ labTicket, backToLab }) {
           {/* Mappa — occupa tutto lo spazio disponibile */}
           <Suspense fallback={<LazyFallback />}>
           <MapBoard
+            player={player}
             playerMoney={player.money}
             map={map}
             currentRow={currentRow}
@@ -1842,13 +1848,10 @@ export default function Grattini({ labTicket, backToLab }) {
         }}/>}
       {player?.maniaOffer!=null && !nailDeathFlash && !itemFoundModal && !queuedTokenModal && !showInventoryPanel && !purseOpen &&
         ["map","shop","preScratch","selectCard"].includes(screen) && !scratchingCard &&
-        <Mania player={player} step={player.maniaOffer}
-          accept={index=>{
-            updatePlayer(p=>chooseMania(p,true,index));
-            const sign=index==null?"GrattaMania":"Controfirma · "+digitLabel(player.nails,index)+" −1"+((player.goldStamps||0)<3?" · +1 timbro":"");
-            addLog(sign+" · prossimo biglietto ×"+offerFactor(player.maniaOffer,index!=null)+".",C.orange);
-          }}
-          decline={()=>{updatePlayer(p=>chooseMania(p,false));addLog("Ti fermi. Serie e febbre azzerate.",C.cyan)}}/>}
+        <Mania player={player} onResolve={(result,message)=>{
+          updatePlayer(p=>resolveSeal(p,result));
+          addLog("GrattaMania · "+message,result==="hit"?C.orange:C.cyan);
+        }}/>}
       {itemFoundModal && <FoundModal found={itemFoundModal} onClose={() => setItemFoundModal(null)} />}
       {nailEquipModal && player && (
         <NailPickModal item={nailEquipModal} result={nailEquipResult} nails={player.nails} activeNail={player.activeNail}

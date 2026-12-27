@@ -48,7 +48,7 @@ function inkFor(sym = "") {
   return PRINT_INKS[h % PRINT_INKS.length];
 }
 
-export function ScratchCell({ guardNumber=0, finalFoil=false, contender=false, catPrint=false, eyes=null, gift=false, precision=false, pulseIndex=-1, toolId, cell, idx, onScratch, finished, isWinSymbol, isPartialMatch, ambidestri=false, bloodMode=false, isBloody=false, themeColor=null, blocked=false, onBlockedAttempt=null, fill=false, winTier=1, printSkin=false, }) {
+export function ScratchCell({ scratchLabel, ember=null, guardNumber=0, finalFoil=false, contender=false, catPrint=false, eyes=null, gift=false, precision=false, pulseIndex=-1, toolId, cell, idx, onScratch, finished, isWinSymbol, isPartialMatch, ambidestri=false, bloodMode=false, isBloody=false, themeColor=null, blocked=false, onBlockedAttempt=null, fill=false, winTier=1, printSkin=false, }) {
   const canvasRef = useRef(null);
   const rootRef = useRef(null);
   const drawing = useRef(false);
@@ -379,7 +379,7 @@ export function ScratchCell({ guardNumber=0, finalFoil=false, contender=false, c
       {/* Silver canvas overlay */}
       {!cell.scratched && (
         <canvas ref={canvasRef} width={90} height={70} tabIndex={finished?-1:0}
-          role="button" aria-disabled={finished} aria-label={`Gratta casella ${idx+1}${cell.smoke&&!finished?", dente fumante":""}${eyes==="real"?", gatto con occhi verdi":eyes==="echo"?", riflesso viola":""}${precision?". Tieni premuta la freccia destra per il tratto preciso.":""}`}
+          role="button" aria-disabled={finished} aria-label={scratchLabel||`Gratta casella ${idx+1}${ember&&!finished?(ember==="ice"?", Tempra, toglie un fuoco":", metallo caldo, fuoco certo"):""}${eyes==="real"?", gatto con occhi verdi":eyes==="echo"?", riflesso viola":""}${precision?". Tieni premuta la freccia destra per il tratto preciso.":""}`}
           onKeyDown={keyDown} onBlur={keyRelease} onKeyUp={e=>{if(e.code==="ArrowRight")keyRelease()}}
           style={{
             position:"absolute", inset:0, width:"100%", height:"100%",

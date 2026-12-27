@@ -3,7 +3,9 @@ import { addFortune } from "./fortune.js";
 
 // Un solo favore per storia e partita. Il talloncino non occupa lo zaino.
 // Valore assente = mai ottenuto, false = speso in uno dei due incontri.
+export const favorNames={lira:"Mezza lira",scontrino:"Scontrino",cero:"Cero blu",verbale:"Verbale"};
 const hints = {
+  lira:"Mezza lira per il Bambino o il Mendicante.",
   scontrino:"Scontrino per la Guantaia o il Ladro.",
   cero:"Cero blu per l’Anziana o lo Stregone.",
   verbale:"Verbale per lo Streamer o lo Spacciatore.",
@@ -30,6 +32,20 @@ export function favorOffer(player,node) {
     key,text,choice:{action:"favor_"+node.type,label,hint,tag:"Favore"},apply,
   });
   switch(node.type) {
+    case "bambino":
+      if(!player.npcFavors.lira) break;
+      return offer("lira",
+        "La mia è la metà col pesce. Tu hai quella con la coda! Facciamo cambio?",
+        "Completa la sua collezione",
+        "Una Moneta d’Oro per un premio ×4. Rinunci agli attrezzi del Mendicante.",
+        p=>toolCopy(p,"moneta_oro"));
+    case "mendicante":
+      if(!player.npcFavors.lira) break;
+      return offer("lira",
+        "Mezza lira? L’altra metà l’ho già venduta a un ragazzino. Ti do quel che resta nel cassetto.",
+        "Prendi il contenuto del cassetto",
+        "Un Bullone e una Chiave d’Ottone. Il Bambino resterà con mezza moneta.",
+        p=>toolCopy(toolCopy(p,"bullone"),"chiaveOttone"));
     case "guantaio":
       if (!tool) break;
       return offer("scontrino",

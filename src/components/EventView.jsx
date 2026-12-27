@@ -1,5 +1,5 @@
 import { fmtMoney } from "../utils/money.js";
-import { favorHint, favorOffer } from "../utils/npcFavors.js";
+import { favorNames, favorHint, favorOffer } from "../utils/npcFavors.js";
 import { stallFor, collectorQuote, priestOffers } from "../utils/npcEncounters.js";
 import { isToe } from "../utils/wear.js";
 import { MAX_ITEMS } from "../data/theme.js";
@@ -366,7 +366,7 @@ export function EventView({ node, player, onChoice }) {
   const favor = favorOffer(player,node);
   const ev = favor ? {...base,text:favor.text,choices:[favor.choice,...base.choices]} : base;
   const role = node.secret ? { label: "Segreto", icon: "🔮", danger: 0 } : NPC_CAT[node.type] || NPC_CAT.evento;
-  const cat = favor ? {...role,label:{scontrino:"Scontrino",cero:"Cero blu",verbale:"Verbale"}[favor.key]+" · "+role.label} : role;
+  const cat = favor ? {...role,label:favorNames[favor.key]+" · "+role.label} : role;
 
   // Il primo respiro è subito leggibile. Il resto arriva a parole.
   const [typedChars, setTypedChars] = useState(0);

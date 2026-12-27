@@ -1,3 +1,4 @@
+import {favorRoutes} from "../../utils/favorRoutes.js";
 import {brokerOffer} from "../../utils/bossRules.js";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import "./mapBoard.css";
@@ -38,12 +39,13 @@ function useSize(ref) {
   return size;
 }
 
-export function MapBoard({ map, currentRow, visitedNodes, onSelectNode, reachableNodes, currentBiome = 0, playerFortuna = 0, playerMoney = 0, tokens = null, onEquipToken, onDiscardToken, mirror = false, tokenPowers = null }) {
+export function MapBoard({ player, map, currentRow, visitedNodes, onSelectNode, reachableNodes, currentBiome = 0, playerFortuna = 0, playerMoney = 0, tokens = null, onEquipToken, onDiscardToken, mirror = false, tokenPowers = null }) {
   // Dado Scheggiato: modalità "scegli il nuovo percorso"
   const [dadoPicking, setDadoPicking] = useState(false);
   const pedinaId = tokens?.equipped || "ottone";
   const [panelOpen, setPanelOpen] = useState(false);
 
+  const [pinned,pin]=useState(null);
   const [inspected, inspect] = useState(null);
   const boardRef = useRef(null);
   const { w: bw, h: bh } = useSize(boardRef);
@@ -127,6 +129,10 @@ export function MapBoard({ map, currentRow, visitedNodes, onSelectNode, reachabl
     map.connections[preview]?.includes(n.id) && !visitedNodes.includes(n.id) && !hiddenNode(n)
   ).map(n => n.id));
 
+  const routes=dadoPicking||moving?[]:favorRoutes(player,map,reachableNodes,n=>visitedNodes.includes(n.id)||hiddenNode(n));
+  const destination=r=>LABELS[r.node.type]||capital(r.node.type);
+  const route=routes.find(r=>r.node.id===inspected?.id)||routes.find(r=>r.node.id===pinned);
+  const trail=route?[previous?.id,...route.path]:[];
   const minMoney = BOSS_MIN_MONEY[biome.boss];
   const extraHp = brokerOffer(biome.boss,playerMoney);
   const shortfall = Math.max(0, minMoney - playerMoney);
@@ -168,6 +174,7 @@ export function MapBoard({ map, currentRow, visitedNodes, onSelectNode, reachabl
               if (!a || !b) return null;
               const past = visitedNodes.includes(fromId) && visitedNodes.includes(toId);
               const active = previous?.id === fromId && reachableNodes.includes(toId);
+              const onTrail=route&&trail.includes(fromId)&&trail[trail.indexOf(fromId)+1]===toId;
               const ahead = preview === fromId && exits.has(toId);
               const mid = (a.x + b.x) / 2;
               const shortcut = Math.abs(b.x - a.x) > colW * 1.5;
@@ -175,7 +182,7 @@ export function MapBoard({ map, currentRow, visitedNodes, onSelectNode, reachabl
                 ? `M${a.x} ${a.y} Q${mid} ${Math.min(a.y, b.y) - 48} ${b.x} ${b.y}`
                 : `M${a.x} ${a.y} C${mid} ${a.y} ${mid} ${b.y} ${b.x} ${b.y}`;
               return <path key={fromId + "-" + toId} d={d}
-                className={ahead ? "mb-ahead" : undefined}
+                className={onTrail?"mb-trail":ahead ? "mb-ahead" : undefined}
                 stroke={ahead ? "#a5ddff" : past ? "#b7779d" : active ? "#66fbd3" : shortcut ? "#8179b3" : "#547891"}
                 strokeWidth={ahead || active ? 3.5 : past ? 2.5 : 1.75}
                 strokeDasharray={ahead ? "8 5" : past || active ? undefined : "4 4"} />;
@@ -198,12 +205,14 @@ export function MapBoard({ map, currentRow, visitedNodes, onSelectNode, reachabl
               : (elite && node.type !== "tabaccaio" ? "Élite: bottino doppio, nemico più duro. " : "") + (NODE_TOOLTIPS[node.type] || node.type).replace(/^\S+\s+/, "");
             const sprite = isBoss ? BOSS_SPRITE[node.bossName] : node.type;
             const size = isBoss ? Math.min(tile + 14, Math.floor(colW - 8)) : clickable ? tile + 4 : tile - 4;
-            const cls = ["mb-node", family, clickable && "is-active", visited && "visited", hidden && "locked",
+            const stop=routes.find(r=>r.node.id===node.id);
+            const marked=route?.node.id===node.id;
+            const cls = ["mb-node", family, marked&&"marked",trail.includes(node.id)&&"on-trail", clickable && "is-active", visited && "visited", hidden && "locked",
               exits.has(node.id) && "is-exit", elite && "elite", dadoTarget && "dado"].filter(Boolean).join(" ");
             const show = () => inspect({ id: node.id, clickable, tooltip });
             const clear = () => inspect(prev => prev?.id === node.id ? null : prev);
             return (
-              <div key={node.id} className={cls} data-node={node.id}
+              <div key={node.id} className={cls} data-node={node.id} data-favor={stop?.node.type}
                 style={{ left: p.x, top: p.y, "--diam": size + "px", "--width": Math.floor(colW - 3) + "px" }}
                 onMouseEnter={show} onMouseLeave={clear}
                 onTouchStart={show}>
@@ -213,7 +222,7 @@ export function MapBoard({ map, currentRow, visitedNodes, onSelectNode, reachabl
                     else if (clickable) choose(node);
                   }}
                   onFocus={show} onBlur={clear}
-                  aria-description={tooltip}
+                  aria-description={stop?stop.name+" · "+stop.hint:tooltip}
                   aria-label={`${title}${elite ? ", élite" : ""}, ${visited ? "già visitato" : clickable ? "raggiungibile" : hidden ? "segreto bloccato" : "non ancora raggiungibile"}`}>
                   <span className="mb-face" aria-hidden>
                     {hidden ? <svg viewBox="0 0 24 24" width="60%" fill="currentColor">
@@ -222,6 +231,10 @@ export function MapBoard({ map, currentRow, visitedNodes, onSelectNode, reachabl
                       ? <Asset id={`spr-${sprite}`} size={size - 6} />
                       : <Asset id="item-moneta_oro" size={size - 12} />}
                     {MARKS[family] && !visited && <i className="mb-mark">{MARKS[family]}</i>}
+                    {stop&&<svg aria-hidden className="mb-tag" viewBox="0 0 24 24">
+                      <path fill="#ffb5da" stroke="#291739" strokeWidth="2" d="M5 2H19V22L15 19L12 22L9 19L5 22Z"/>
+                      <path stroke="#441540" strokeWidth="2" d="M8 7H16M8 11H14"/>
+                    </svg>}
                     {elite && <i className="mb-star">★</i>}
                     {visited && previous?.id !== node.id && <b className="mb-stamp">VISTO</b>}
                   </span>
@@ -260,16 +273,28 @@ export function MapBoard({ map, currentRow, visitedNodes, onSelectNode, reachabl
         )}
       </div>
       <footer className="mb-foot">
-        <div className="mb-key">
+        {routes.length>0?<nav className="mb-favors" aria-label="Percorsi dei favori">
+          <button type="button" className="mb-favor-toggle" onClick={()=>{
+            const index=routes.findIndex(r=>r.node.id===pinned);
+            pin(routes[index+1]?.node.id??null);
+            AudioEngine.mapTick();
+          }}>{pinned?(routes.at(-1)?.node.id===pinned?"Chiudi pista ×":"Altra pista →"):"Favori · "+routes.length+" "+(routes.length===1?"pista":"piste")+" →"}</button>
+          {routes.map(r=><button type="button" key={r.node.id} aria-pressed={pinned===r.node.id}
+            aria-label={r.name+" · "+destination(r)+". "+r.hint}
+            onClick={()=>{pin(pinned===r.node.id?null:r.node.id);AudioEngine.mapTick()}}>
+            {destination(r)} <small>{serial(r.node.row+1)}</small>
+          </button>)}
+        </nav>:<div className="mb-key">
           {Object.keys(MARKS).map(key => (
             <span key={key} className={key}><i className="mb-mark">{MARKS[key]}</i>{FAMILY[key].label}</span>
           ))}
           <span><i className="mb-star">★</i>Élite</span>
-        </div>
+        </div>}
         <strong>{step === cols ? "Vai dal boss" : exits.size ? (exits.size === 1 ? "1 uscita" : exits.size + " uscite") : "Scegli la tappa"}</strong>
       </footer>
       <div className="mb-note">
-        {inspected?.tooltip || (mod && <><b>{mod.label}</b> {mod.desc.replace("🔮 ", "")}</>)}
+        {route&&(!inspected||inspected.id===route.node.id)?<><b>{route.name}</b> {route.hint}</>:
+          inspected?.tooltip || (mod && <><b>{mod.label}</b> {mod.desc.replace("🔮 ", "")}</>)}
       </div>
     </section>
   );

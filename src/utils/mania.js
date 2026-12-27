@@ -1,4 +1,5 @@
 import {handSide,digitLabel} from "./handSide.js";
+import {degradeNailObj} from "./nail.js";
 import {stampPact} from "./lastReceipt.js";
 // La febbre attraversa le tappe. Un patto è vincolato a un solo biglietto.
 // Il moltiplicatore e il danno sono indipendenti. La controfirma costa
@@ -12,8 +13,20 @@ export function counterSignState(p,index){
 export const addsStamp=p=>(p.goldStamps||0)<3;
 export const maniaHits=p=>p?.grattaMania?1+(p.grattaManiaTurns||0):0;
 export const offerFactor=(step,double=false)=>(step+2)*(double?2:1);
-export const maniaFactor=p=>p?.grattaMania?offerFactor(p.grattaManiaTurns||0,!!p.counterSign):1;
+export const maniaFactor=p=>p?.prizeSeal?3:p?.grattaMania?offerFactor(p.grattaManiaTurns||0,!!p.counterSign):1;
 export const resetFever=p=>({...p,fever:0,feverProfit:false,maniaOffer:null,grattaMania:false,grattaManiaTurns:0,counterSign:null});
+// La beta usa un solo giro. Le vecchie firme rimangono per le simulazioni storiche.
+export function resolveSeal(p,result){
+  if(p.maniaOffer==null || p.prizeSeal || !["pass","win","hit"].includes(result))return p;
+  const cleared=resetFever(p);
+  if(result==="pass")return cleared;
+  if(result==="win")return {...cleared,prizeSeal:true};
+  const nails=p.nails.slice(), index=p.activeNail;
+  nails[index]=degradeNailObj(nails[index]);
+  const next=nails[index].state==="morta"?nails.findIndex(n=>n.state!=="morta"):index;
+  return {...cleared,nails,activeNail:next<0?index:next,sealFatal:next<0};
+}
+
 export function chooseMania(p,accept,index=null){
   if(p.maniaOffer==null||p.grattaMania)return p;
   if(!accept)return {...resetFever(p),consecutiveWins:0};
@@ -29,6 +42,8 @@ export function chooseMania(p,accept,index=null){
   return {...p,nails,counterSign,...(counterSign?.stamp?{goldStamps:(p.goldStamps||0)+1}:{}),grattaMania:true,grattaManiaTurns:p.maniaOffer,maniaOffer:null};
 }
 export function finishMania(p,{profit=false,abandoned=false,wash=false,target=p.activeNail,receipt=null}={},damage){
+  // Una perdita o l’abbandono non bruciano il sigillo. Lo riscuote solo un premio vero.
+  if(p.prizeSeal)return receipt?.prize>0?{...resetFever(p),prizeSeal:false}:p;
   if(p.grattaMania){
     const hits=maniaHits(p);
     const nails=p.nails.slice();

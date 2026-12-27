@@ -30,9 +30,14 @@ export const CARD_SYMBOLS = {
   mappaTesor0:      ["💰","🧭","🗝️","⚓","🦜","💎","🏴‍☠️","🗺️"],
 };
 
-// Sette e Mezzo: €1 se batti il Banco, €6 se fai 7½ esatto. Con questi numeri
-// chi è avanti ha convenienza a rischiare circa 4 volte su 10.
-export const SETTE_PRIZES = { beat: 1, exact: 6 };
+// Il premio di misura vale contro un Banco alto. Il 7½ ha sempre precedenza.
+export const SETTE_PRIZES = { beat: 1, close: 2, exact: 6 };
+export const SETTE_AMOUNTS=[{type:1,w:45},{type:2,w:40},{type:3,w:12},{type:5,w:3}];
+export const setteEMezzoPrize=(total,banco,base=SETTE_PRIZES.beat)=>{
+  if(total>7.5 || total<=banco)return 0;
+  if(total===7.5)return SETTE_PRIZES.exact;
+  return banco>=6 && total===banco+.5 ? Math.max(base,SETTE_PRIZES.close) : base;
+};
 export const SETTE_BANCO = { min: 4, max: 7 };
 
 // Il Miliardario estrae con reinserimento. Listino e stampa usano lo
@@ -49,11 +54,7 @@ export const CARD_TYPES = [
   { id:"setteEMezzo",     name:"Sette e Mezzo",        emoji:"🃏", cost:1,   rows:2, cols:4, matchNeeded:3, maxPrize:6,
     malus:null, desc:"Supera il Banco senza passare 7½. Il 7½ esatto paga di più.", tier:1, mechanic:"setteemezzo",
     theme:{ border:"#ccaa00", bg:"#131000" } },
-  // matchNeeded 4, non 3: con 3 su una griglia 3×3 e il JOLLY che vale come
-  // qualsiasi simbolo, una coppia esiste sempre → coppia + jolly = 3 = vincita,
-  // e la carta pagava il 100% delle volte (RTP 237%). A 4 serve un tris + jolly:
-  // paga nel 30% dei casi, RTP 98%. Stessa meccanica di turistaPerSempre, che
-  // infatti era già in bersaglio proprio perché ha matchNeeded 4.
+  // Quattro simboli, contando il jolly al massimo una volta.
   { id:"portaFortuna",    name:"Porta Sfortuna",       emoji:"🐈‍⬛", cost:2,   rows:3, cols:3, matchNeeded:4, maxPrize:10,
     malus:null, desc:"Trova 4 simboli uguali. C'è un jolly.", tier:2, mechanic:"jolly",
     theme:{ border:"#00bb55", bg:"#0a1510" } },
@@ -119,18 +120,13 @@ export const CARD_TYPES = [
 // ma raggiungere/mantenere F5 richiede eventi rari + reliquie + cedola — è una "lucky window"
 // temporanea, non lo stato normale.
 export const CARD_BALANCE = {
-  // prizeMax 2, non 3: su una carta da €0,50 il premio minimo generabile (€1) è
-  // già il doppio del costo, e con premio medio €2 l'RTP era 128% — farming
-  // lento ma illimitato sulla carta più economica. Con 1-2 la media scende a
-  // €1,50 → RTP 96%, senza toccare la winChance (il 32% di hit rate è voluto).
-  fortunaFlash:    { winChance: 0.32, evTarget: -0.04, prizeMin: 1,   prizeMax: 2,    tier: 1 },
-  // Qui l'esito dipende da quando ti fermi: 37% e -1% sono i valori di chi gioca
-  // bene (setteEMezzoOdds in economy.js), non un tiro fatto alla stampa.
-  setteEMezzo:     { winChance: 0.37, evTarget: -0.01, prizeMin: 1,   prizeMax: 6,    tier: 1 },
-  portaFortuna:    { winChance: 0.30, evTarget:  0.14, prizeMin: 5,   prizeMax: 10,   tier: 2 },
-  // Il premio copre anche il malus medio di €3,50 (70% sconfitte × €5).
-  fintoMilionario: { winChance: 0.30, evTarget:  0.22, prizeMin: 18,  prizeMax: 46,   tier: 2 },
-  puzzle:          { winChance: 0.30, evTarget:  0.26, prizeMin: 24,  prizeMax: 60,   tier: 3 },
+  // Le vincite piccole si aggiungono alla fascia classica. Il Poveraccio
+  // distribuisce un premio da €2 ogni cinque vincite in media.
+  fortunaFlash:    { winChance: 0.42, evTarget: 0.008, prizeMin: 1, prizeMax: 2, maxChance:0.2, tier: 1 },
+  setteEMezzo:     { winChance: 0.37, evTarget: 0.231, prizeMin: 1, prizeMax: 6, tier: 1 },
+  portaFortuna:    { winChance: 0.42, evTarget: 0.305, prizeMin: 5, prizeMax: 10, extraBand:{chance:.12,prize:3}, tier: 2 },
+  fintoMilionario: { winChance: 0.36, evTarget: 0.664, prizeMin: 18, prizeMax: 46, tier: 2 },
+  puzzle:          { winChance: 0.40, evTarget: 0.41, prizeMin: 24, prizeMax: 60, extraBand:{chance:.10,prize:15}, tier: 3 },
   boccaDrago:      { winChance: 0.24, evTarget:  0.26, prizeMin: 55,  prizeMax: 155,  tier: 3 },
   // Budget della simulazione economica e soglia del Retino. La vincita
   // effettiva del Miliardario è la somma delle caselle incassate.
@@ -142,9 +138,9 @@ export const CARD_BALANCE = {
   grattaCombina:   { winChance: 0.28, evTarget:  0.20, prizeMin: 60,  prizeMax: 150,  tier: 3 },
   mappaTesor0:     { winChance: 0.22, evTarget:  0.20, prizeMin: 95,  prizeMax: 260,  tier: 3 },
   doppioOnulla:    { winChance: 0.52, evTarget:  0.20, prizeMin: 34,  prizeMax: 58,   tier: 2 },
-  mahjong:         { winChance: 0.30, evTarget:  0.20, prizeMin: 65,  prizeMax: 135,  tier: 3 },
-  jackpotMix:      { winChance: 0.26, evTarget:  0.30, prizeMin: 70,  prizeMax: 130,  tier: 3 },
-  turistaPerSempre:{ winChance: 0.24, evTarget:  0.20, prizeMin: 120, prizeMax: 280,  tier: 3 },
+  mahjong:         { winChance: 0.39, evTarget: 0.326, prizeMin: 65,  prizeMax: 135,  extraBand:{chance:0.09,prize:35}, tier: 3 },
+  jackpotMix:      { winChance: 0.36, evTarget: 0.45, prizeMin: 70,  prizeMax: 130,  extraBand:{chance:0.10,prize:30}, tier: 3 },
+  turistaPerSempre:{ winChance: 0.34, evTarget: 0.3375, prizeMin: 120, prizeMax: 280,  extraBand:{chance:0.10,prize:55}, tier: 3 },
 };
 
 // ─── BATTUTE DI SCONFITTA PER BIGLIETTO ──────────────────────
@@ -188,7 +184,7 @@ export const TICKET_GUIDE = {
   },
   setteEMezzo: {
     tagline: "Tu contro il Banco, con le carte in mano.",
-    how: "Gratta le tue carte e somma. Vinci se superi il Banco senza passare 7½. A pari punti vince lui.",
+    how: "Appena superi il Banco puoi fermarti. A pari punti vince lui. Gratta il premio prima o dopo le carte.",
     risk: "Oltre 7½ perdi e l'unghia scende di 1 stato.",
   },
   portaFortuna: {
@@ -208,7 +204,7 @@ export const TICKET_GUIDE = {
   boccaDrago: {
     tagline: "Il drago dorme sul tesoro. Non svegliarlo.",
     how: "Oro per il bottino, rubino per raddoppiarlo. Incenso −1, fuoco +1. Incassa quando vuoi.",
-    risk: "A 2 fuochi perdi il bottino e l’unghia scende di uno stato. Evita il dente che fuma.",
+    risk: "A 2 fuochi perdi il bottino e l’unghia scende di uno stato. Sfiora i denti. Quello che si scalda nasconde un fuoco.",
   },
   miliardario: {
     tagline: "Il caveau è aperto. Per ora.",

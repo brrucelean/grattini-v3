@@ -50,3 +50,22 @@ export const toothRelic={id:"denteOro",effect:"goldTooth",name:"Dente d’oro",e
 export function offerings(player) {
   return (player?.nails||[]).flatMap((n,i)=>i!==player.activeNail && n.state!=="morta" && !n.implant && !n.heldItem ? [i] : []).reverse().slice(0,2);
 }
+
+// L’unico dente marchiato è pubblico. Nessun controllo sul resto della dentatura.
+export function toothMark(tile,heat,pair){
+  if(!tile.smoke||tile.scratched)return null;
+  return heat===1&&pair==="tempra"?"ice":"fire";
+}
+
+export function uvTwin(tiles,i,pair){
+  if(pair!=="carbone"||tiles.some(t=>t.checked))return -1;
+  const j=tiles.length-1-i;
+  return j!==i&&tiles[i]?.scratched&&!tiles[i].isItem&&tiles[j]?.scratched&&!tiles[j].isItem?j:-1;
+}
+
+export const uvLeft=tiles=>3-tiles.filter(t=>t.checked&&!t.echo).length;
+export function checkNote(tiles,i,pair){
+  if(!tiles[i]?.scratched||tiles[i].isItem||tiles[i].checked||uvLeft(tiles)<=0)return tiles;
+  const twin=uvTwin(tiles,i,pair);
+  return tiles.map((t,j)=>i===j||j===twin?{...t,checked:true,echo:j===twin}:t);
+}

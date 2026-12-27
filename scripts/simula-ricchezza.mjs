@@ -13,6 +13,7 @@ import {ENEMY_STATS,EFFECT_DAMAGE} from "../src/data/combat.js";
 import {buttonPrize} from "../src/utils/grattatore.js";
 import {GRATTATORE_DEFS} from "../src/data/items.js";
 import {generateMap} from "../src/utils/map.js";
+import {historicBalance} from "./stampa-storica.mjs";
 import {generateCard,generateIntroCards,setteEMezzoPrize} from "../src/utils/card.js";
 import {generateCombatCell,generateEnemyCombatCell} from "../src/utils/combat.js";
 import {resolvePlayerCell,defenseAgainst} from "../src/utils/duelEffects.js";
@@ -221,7 +222,7 @@ function shop(p,row,strategy,fortune){
     p.money=audit?roundMoney(p.money-cost):p.money-cost;
     // Il Bottone è esaurito dopo ciascun biglietto. Acquisto a mani nude,
     // poi lo si impugna per grattare. Le due letture di Scaramanzia differiscono.
-    const card=generateCard(id,fortune+viceFortune(p));
+    const card=generateCard(id,fortune+viceFortune(p),0,false,historicBalance);
     if(current){p.fortune=fortune;p.equippedGrattatore=button;}
     let payout=card.prize;
     if(id==="tredici"){
@@ -261,7 +262,7 @@ function shouldFight(n){
 }
 function simulate(strategy,profile,policy){
   // Intro stimata, il Bottone protegge il biglietto di livello più alto.
-  const cards=generateIntroCards().sort((a,b)=>b.tier-a.tier);
+  const cards=generateIntroCards(3,0,historicBalance).sort((a,b)=>b.tier-a.tier);
   const p={timing:timings[profile],money:Math.max(...cards.map((c,i)=>i ? Math.round(opening(c)) : withButton(opening(c)))),
     goldStamps:0,goldRedeemed:0,nails:[4,4,4,4,4],wear:[0,0,0,0,0],consecutiveWins:0,balances:[],battles:0,empty:0,refused:[]};
   if(current)Object.assign(p,{policy,vices:[],maxMania:0,stampGains:0,refunds:0});

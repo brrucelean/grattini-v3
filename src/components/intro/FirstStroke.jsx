@@ -35,7 +35,7 @@ export function FirstStroke({equipped,calm,onToggle}){
     </div>
     <div className="stroke-copy">
       <strong>Trascina per grattare</strong>
-      <span>{equipped?"Unghia protetta per 1 biglietto":"Il Bottone evita l’usura."}</span>
+      <span>{equipped?"1 biglietto, anche se perdi":"Il Bottone protegge per 1 biglietto."}</span>
       <button type="button" className="stroke-grip" aria-pressed={equipped} onClick={onToggle}>
         <Asset id="item-bottone" size={25}/>{equipped?"Posa il Bottone":"Usa il Bottone"}
       </button>

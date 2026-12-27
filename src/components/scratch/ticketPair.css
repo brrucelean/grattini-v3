@@ -28,3 +28,10 @@
 .st-play .st-banco .st-score>div {min-width:76px;padding-inline:7px}
 .st-play .st-banco .st-ranks {gap:2px}
 .st-play .st-banco .st-ranks span {min-width:0;font-size:17px}
+/* Spazio per il banco alto, i dieci esiti possibili e l'aiuto su una riga. */
+.st-play .st-banco .st-verdict{min-width:0;font:20px/1.05 Tiny5;text-wrap:balance}
+.st-play .st-banco .st-verdict small{font-size:15px;line-height:1.04}
+.st-play .st-banco .st-ranks{margin:7px auto}
+.st-play .st-banco .st-pcard{height:98px;width:70px}
+.st-play .st-banco .st-hand{padding:0 4px 5px}
+.st-play .st-banco h3{font-size:23px}

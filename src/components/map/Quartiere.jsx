@@ -2,7 +2,7 @@ import {memo} from "react";
 
 // Fondale a bassa risoluzione. Non pesca dal generatore della partita.
 export const Quartiere=memo(function Quartiere({zone}){
-  const blocks=[],glass=[],lit=[],lamps=[],sky=[];
+  const blocks=[],glass=[],lit=[],lamps=[],sky=[],night=[];
   let seed=3101+zone*91;
   const rand=()=>((seed=seed*16807%2147483647)/2147483647);
   for(let i=0;i<98;i++) sky.push("M"+Math.floor(rand()*600)+" "+Math.floor(rand()*160)+"h1v1h-1Z");
@@ -17,7 +17,7 @@ export const Quartiere=memo(function Quartiere({zone}){
       }else wall.push(`M${x+3} ${y}v-4h5v4Z`);
       if(row===1)for(let j=y+3;j<220;j+=5)for(let k=x+2;k<x+w-2;k+=4){
         const r=rand();
-        (r<.07?lamps:r<.24?lit:glass).push(`M${k} ${j}h2v2h-2Z`);
+        (r<.022?night:r<.07?lamps:r<.24?lit:glass).push(`M${k} ${j}h2v2h-2Z`);
       }
       x+=w;
     }
@@ -29,6 +29,7 @@ export const Quartiere=memo(function Quartiere({zone}){
     <path d={blocks[1]} fill="#061321"/>
     <path d={glass.join("")} fill="#102535"/>
     <path d={lit.join("")} fill="#24637a"/>
+    <path className="mb-windows" d={night.join("")} fill="#87f7ef"/>
     <path d={lamps.join("")} fill="#bf7663"/>
   </svg>;
 });
