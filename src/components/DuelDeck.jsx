@@ -22,7 +22,7 @@ function Face({cell,index,tactic,used=false,children}) {
   </div>;
 }
 
-export const CARD_READ_MS=750;
+export const CARD_READ_MS=540;
 
 export function DuelDeck({hand,tactics=[],onPreview,nextMove,played,disabled,turn,onPlay,Scratch,nailState,onDeadAttempt}) {
   const [picked,choose]=useState(null);

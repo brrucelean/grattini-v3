@@ -1429,6 +1429,7 @@ export default function Grattini({ labTicket, backToLab }) {
             onEquipGrattatore={handleRailEquipGrattatore}
             enemy={combatEnemy} node={currentNode} biome={currentBiome}
             onCut={()=>updatePlayer({bossCut:false})}
+            onTear={()=>updatePlayer({bossTear:0})}
             player={player}
             onEnd={handleCombatEnd}
             onCellScratch={handleCombatCellScratch}

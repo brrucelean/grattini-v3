@@ -39,7 +39,7 @@ export function EntranceObject({boss}){
   return null;
 }
 
-export function Forecast({boss,enemyPlan,activeEx,terms,receipt,turn,end,win,jam}){
+export function Forecast({tear,boss,enemyPlan,activeEx,terms,receipt,turn,end,win,jam}){
   let shieldLeft=terms.firstShield;
   const rows=enemyPlan.map((card,i)=>{
     const done=end||win||i<activeEx;
@@ -47,9 +47,10 @@ export function Forecast({boss,enemyPlan,activeEx,terms,receipt,turn,end,win,jam
     const forecast=lineFor(card,{...terms,firstShield:shieldLeft});
     const effect=receipt.rows[i]||(forecast==="Colpo protetto" && terms.immune && !shieldLeft ?
       "Guanto · scudo +"+GLOVE_SHIELD : forecast);
-    if(!done&&effect==="Colpo protetto")shieldLeft=false;
-    const value=voided?"Annullato":receipt.loss[i]?"−€"+receipt.loss[i]:effect;
-    return <div key={i} className={'bk-order'+(done?' done':i===activeEx?' now':'')+(receipt.loss[i]?' loss':effect==='Parata perfetta'?' saved':'')} aria-current={!done&&i===activeEx?"step":undefined}>
+    const torn=tear && i===activeEx && !done;
+    if(!torn&&!done&&effect==="Colpo protetto")shieldLeft=false;
+    const value=torn?"Strappo pronto":voided?"Annullato":receipt.loss[i]?"−€"+receipt.loss[i]:effect;
+    return <div key={i} data-tear={torn||effect==="Strappata"} className={'bk-order'+(done?' done':i===activeEx?' now':'')+(receipt.loss[i]?' loss':effect==='Parata perfetta'?' saved':'')} aria-current={!done&&i===activeEx?"step":undefined}>
       <i aria-hidden>{voided?"–":done?"✓":i===activeEx?"▶":"0"+(i+1)}</i>
       {card.category==="DENARO" ? <span className="duel-sign duel-heal">
         <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
@@ -61,7 +62,7 @@ export function Forecast({boss,enemyPlan,activeEx,terms,receipt,turn,end,win,jam
   const printer=boss==="boss";
   const taxi=boss==="romanaccio";
   const current=enemyPlan[activeEx];
-  const risk=(taxi||printer)&&!end&&!win&&["stealMoney","steal"].includes(current?.effect)
+  const risk=!tear&&(taxi||printer)&&!end&&!win&&["stealMoney","steal"].includes(current?.effect)
     ? Math.min(terms.loot,attackTerms(current,terms.fury,terms.elite,terms.theftMultiplier).stealVal) : 0;
   return <div className={"bk-audit"+(jam?" jam":"")} aria-label="Mosse dell'avversario">
     {printer?<Printer jam={jam}/>:<header className="r-panel">

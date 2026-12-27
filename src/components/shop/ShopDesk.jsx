@@ -1,4 +1,4 @@
-import {CUT_HINT,CUT_MIN} from "../../utils/cut.js";
+import {seriesOffer} from "../../utils/cut.js";
 import {CounterVault} from "./CounterVault.jsx";
 import {availableCash} from "../../utils/counter.js";
 import {printStock} from "../../utils/shop.js";
@@ -17,6 +17,16 @@ import { ShopService, SlotMachine } from "./ShopService.jsx";
 import { displayStock, shelfPage } from "./shelves.js";
 import { SlotCabinet } from "./SlotCabinet.jsx";
 import "./shop.css";
+
+function Series({ids}){
+  const count=ids.length;
+  const label=["Taglio","Strappo","Strappo +15","Strappo +15 pronto"][count];
+  return <Tooltip title={"Serie diverse · "+count+"/3"} text="Finisci biglietti diversi da almeno €5, anche perdenti. Con uno sposti la prima mossa del boss, con due puoi anche annullarne una. Con tre fai anche 15 danni.">
+    <span className="sd-series" tabIndex={0} aria-label={"Serie diverse "+count+" su 3. "+(count===3?"":"Prossimo bonus ")+label}>
+      {[0,1,2].map(n=><i key={n} data-stamped={n<count}/>)}{count}/3 {count===3?"·":"→"} {label}
+    </span>
+  </Tooltip>;
+}
 
 function Budget({ biome, money, price }) {
   const { target, balance, gap } = bossBudget(biome, money, price);
@@ -51,8 +61,8 @@ function Shelf({ title, stock, size, className, render, budget }) {
 
 function Ticket({ card, price, rarity, can, i, onBuy, tooltip, left, cut }) {
   return (
-    <Tooltip title={card.name} text={tooltip+(cut?" · Taglio · "+CUT_HINT:"")+" · "+(left?left===1?"Ultima copia":"Due copie disponibili":"Esaurito in questa ricevitoria")}>
-      <button type="button" className="sd-ticket" data-cut={cut&&left>0} data-offer={price} data-wear-card={card.id} style={{ "--i": i }} onClick={onBuy} disabled={!can||!left} data-audio="card" data-series={i}
+    <Tooltip title={card.name} text={tooltip+(cut?" · "+cut.name+" · "+cut.hint:"")+" · "+(left?left===1?"Ultima copia":"Due copie disponibili":"Esaurito in questa ricevitoria")}>
+      <button type="button" className="sd-ticket" data-cut={left>0?cut?.name:undefined} data-offer={price} data-wear-card={card.id} style={{ "--i": i }} onClick={onBuy} disabled={!can||!left} data-audio="card" data-series={i}
         aria-label={left?`Compra ${card.name}, €${fmtMoney(price)}, vinci fino a €${card.maxPrize}, copie ${left}`:card.name+" esaurito"}>
         <TicketThumb card={{ ...card, cost: price }} width="100%" />
         <span className="sd-price">€{fmtMoney(price)}{rarity === "VIP" && <span className="sd-tag">VIP</span>}<small>{!left?"Esaurito":can ? left===1?"Ultimo":"Compra" : "Non bastano"}</small></span>
@@ -141,9 +151,9 @@ export function ShopDesk({
             <KBtn kind="dark" onClick={onLeave}>Esci</KBtn>
           </Counter>
 
-          <Shelf budget={<Budget biome={currentBiome} money={player.money} price={preview}/>}
+          <Shelf budget={<><Budget biome={currentBiome} money={player.money} price={preview}/>{preview===0&&<Series ids={player.cutSeries||[]}/>}</>}
             title="Biglietti" stock={tickets} size={4} className="sd-tickets"
-            render={(c,i)=><Ticket cut={!player.bossCut&&c.price>=CUT_MIN} key={c.card.id} {...c} i={i} left={printStock(player,c.card.id)} can={player.money>=c.price} onBuy={()=>guard(c.price,()=>onBuyCard(c.card.id))} />} />
+            render={(c,i)=><Ticket cut={seriesOffer(player,{id:c.card.id,paid:c.price})} key={c.card.id} {...c} i={i} left={printStock(player,c.card.id)} can={player.money>=c.price} onBuy={()=>guard(c.price,()=>onBuyCard(c.card.id))} />} />
 
           <Basket tools={tools} goods={goods} player={player} buyTool={(id,price)=>guard(price,()=>onBuyGrattatore(id))} buyItem={(id,price)=>guard(price,()=>onBuyItem(id))}/>
 

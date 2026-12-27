@@ -1,5 +1,5 @@
 import {BIOMES} from "../data/biomes.js";
-import {cutPlan} from "../utils/cut.js";
+import {cutPlan,TEAR_DAMAGE} from "../utils/cut.js";
 import {viceCounter,viceAttack} from "../utils/vices.js";
 import {CastPortrait} from "./cast/CastPortrait.jsx";
 import {assetUrl} from "../assets/registry.js";
@@ -195,7 +195,7 @@ function TimingBar({ mode = "attack", risk, speed = 1.5, onResult, perfectWiden 
     else if (p >= GOOD[0] && p <= GOOD[1]) quality = "good";
     AudioEngine.scratch();
     setResult(quality);
-    setTimeout(() => onResult(quality), 650);
+    setTimeout(() => onResult(quality), 425);
   };
 
   useEffect(() => {
@@ -230,10 +230,11 @@ function TimingBar({ mode = "attack", risk, speed = 1.5, onResult, perfectWiden 
 
 // ─── COMBAT COMPONENT — DUELLO HP ────────────────────────────
 // tokenCombat (G-01): { firstHitShield } Goccia di Mercurio · { stealMult } Sassolino
-export function CombatView({ onCut, enemy, node, biome, player, onEnd, onNailDamage, onNailHeal, onCellScratch, onGrattatoreConsumed, onCombo, onEquipGrattatore, onToolLockChange, tokenCombat = {} }) {
+export function CombatView({ onCut, onTear, enemy, node, biome, player, onEnd, onNailDamage, onNailHeal, onCellScratch, onGrattatoreConsumed, onCombo, onEquipGrattatore, onToolLockChange, tokenCombat = {} }) {
   // Nome mostrato all'utente: usa il flavor (displayName) se presente, altrimenti
   // la specie. Le lookup stats/pool/sprite restano su enemy.name (la specie).
   const featured = !!BOSS_SPRITE[enemy.name];
+  const [tear,setTear]=useState(false);
   const [stamp,setStamp]=useState(null);
   const [hoverCard, setHoverCard] = useState(null);
   const latestNails=useRef(player.nails);
@@ -337,7 +338,7 @@ export function CombatView({ onCut, enemy, node, biome, player, onEnd, onNailDam
     // stallo: il Romanaccio arrivava a 83 di scudo al turno 17 e dal boss non si
     // può scappare, quindi la run restava bloccata.
     shieldRef.current = 0; setEnemyShield(0);
-    setHand(generateCombatHand(9));
+    setHand(generateCombatHand(9,playedRef.current.map(i=>hand[i])));
     setHoverCard(null);
     playedRef.current = [];
     setRevealedIdxs([]);
@@ -384,7 +385,7 @@ export function CombatView({ onCut, enemy, node, biome, player, onEnd, onNailDam
       applyPlayerImmediate({loot:-tactic.cost,log:"Rilancio · −€"+tactic.cost+" dal bottino."});
     }
     const r = resolvePlayerCell(cell,{damaged:player.nails.some(isDamagedNail),loot:lootRef.current});
-    const defense=defenseAgainst(r, enemyPlan[exchangeIdx], grEffect==="guaranteedParry" && guaranteedParryLeftRef.current);
+    const defense=defenseAgainst(r, tear ? null : enemyPlan[exchangeIdx], grEffect==="guaranteedParry" && guaranteedParryLeftRef.current);
     const isAttack = cell.category === "COMBATTIMENTO" && r.dmg > 0;
     const use=duelToolUse(gear,{isBoss:enemy.isBoss,attack:isAttack,perfectParry:defense==="perfect"});
     if(use==="duel"&&!committed)setCommitted(gear);
@@ -392,10 +393,20 @@ export function CombatView({ onCut, enemy, node, biome, player, onEnd, onNailDam
     onCellScratch?.(!!use);
     if(use==="card")onGrattatoreConsumed?.({notifyUses:true});
     applyPlayerImmediate(r);
+    if(tear){
+      setTear(false);
+      onTear();
+      const boosted=player.bossTear>1;
+      imprint(enemyPlan[exchangeIdx],"Strappata",boosted?"15 danni diretti":"Mossa annullata","safe");
+      AudioEngine.duelParry(BOSS_SPRITE[enemy.name]);
+      pushLog("Strappo · "+enemyPlan[exchangeIdx].name+" annullata"+(boosted?", 15 danni diretti.":"."));
+      if(boosted)dealDamage(TEAR_DAMAGE,true,true);
+      if(hpRef.current<=0){winNow();return;}
+    }
     if(tactic.active){
       if(tactic.cash) applyPlayerImmediate({loot:tactic.cash,log:"Taglia · +€"+tactic.cash+" dopo Attacco."});
       if(tactic.direct){
-        pushLog("Spina · "+tactic.direct+" danni diretti dopo Parata.");
+        pushLog(tactic.name+" · "+tactic.direct+" danni diretti.");
         dealDamage(tactic.direct,true,true);
       }
       if(tactic.pierce)pushLog("Affondo · ignori lo scudo.");
@@ -435,7 +446,7 @@ export function CombatView({ onCut, enemy, node, biome, player, onEnd, onNailDam
     dmg=adjusted;
     if(tactic.bonus){
       dmg+=tactic.bonus;
-      pushLog((tactic.cost?"Rilancio":"Carica")+" · +"+tactic.bonus+" danni.");
+      pushLog((tactic.source || "Carica")+" · +"+tactic.bonus+" danni.");
     }
     atkDmgRef.current += dmg;
     const isPerfect = quality === "perfect";
@@ -469,6 +480,10 @@ export function CombatView({ onCut, enemy, node, biome, player, onEnd, onNailDam
     }
     if (hpRef.current <= 0) { winNow(); return; }
 
+    if(tear){
+      setTimeout(()=>finishExchange(exchangeIdx,isLast),300);
+      return;
+    }
     const ec = enemyPlan[exchangeIdx];
     const isEnemyAttack = ec && ec.category === "COMBATTIMENTO";
     if (isEnemyAttack) {
@@ -476,14 +491,14 @@ export function CombatView({ onCut, enemy, node, biome, player, onEnd, onNailDam
       if (defense==="guard") {
         imprint(ec,"Bloccato","Fortezza","safe");
         pushLog("La Fortezza ferma il colpo.");
-        setTimeout(() => finishExchange(exchangeIdx, isLast), 450);
+        setTimeout(() => finishExchange(exchangeIdx, isLast), 290);
         return;
       }
       // Guanto di Ferro: la prima parata della fight è automaticamente PERFETTA
       if (defense==="perfect") {
         pushLog("Guanto di Ferro: parata perfetta.");
         applyEnemyAttack(ec, "perfect");
-        setTimeout(() => finishExchange(exchangeIdx, isLast), 550);
+        setTimeout(() => finishExchange(exchangeIdx, isLast), 340);
         return;
       }
       if (defense==="timed") {
@@ -499,17 +514,17 @@ export function CombatView({ onCut, enemy, node, biome, player, onEnd, onNailDam
       } else {
         // Nessuna difesa giocata → l'attacco colpisce pieno, senza minigioco.
         applyEnemyAttack(ec, "miss");
-        setTimeout(() => finishExchange(exchangeIdx, isLast), 550);
+        setTimeout(() => finishExchange(exchangeIdx, isLast), 340);
       }
     } else {
       // Difesa/cura nemico
       if (tactic.cancel) {
         const name = ec.category==="DIFESA" ? "Scudo annullato" : "Cura annullata";
-        imprint(ec,name,"Revoca","safe");
+        imprint(ec,name,tactic.name,"safe");
         AudioEngine.parry?.();
-        pushLog("Revoca · "+name.toLowerCase()+".");
+        pushLog(tactic.name+" · "+name.toLowerCase()+".");
       } else if (ec) applyEnemyNonAttack(ec);
-      setTimeout(() => finishExchange(exchangeIdx, isLast), 450);
+      setTimeout(() => finishExchange(exchangeIdx, isLast), 290);
     }
   };
 
@@ -795,19 +810,19 @@ export function CombatView({ onCut, enemy, node, biome, player, onEnd, onNailDam
     return risk.theft?["Furto","Fino a €"+risk.limit]:["Attacco",risk.full?risk.full+(risk.full===1?" danno":" danni"):"Colpo protetto"];
   };
   const activeEx = currentExchange >= 0 ? currentExchange : revealedIdxs.length;
-  const nextMove = phase === "player" ? enemyPlan[activeEx] : null;
+  const nextMove = phase === "player" && !tear ? enemyPlan[activeEx] : null;
   const available=new Set(hand.filter((_,i)=>!revealedIdxs.includes(i)).map(card=>card.category));
   const tactics=hand.map(card=>previewTactic(card,{
     previous:hand[revealedIdxs.at(-1)], move:nextMove, loot, shield:enemyShield,
     last:activeEx>=2, fury:terms.fury
   }));
-  const advice=duelNotice(nextMove,terms,loot,available,activeEx===3);
-  const revocable=tactics.some((t,i)=>t.cancel&&!revealedIdxs.includes(i));
+  const advice=tear?{headline:"Strappo"+(player.bossTear>1?" · 15 danni":""),reply:"Gioca per annullare la mossa",ink:"safe"}:duelNotice(nextMove,terms,loot,available,activeEx===3);
+  const revocable=tactics.find((t,i)=>t.cancel&&!revealedIdxs.includes(i));
   const preview=!busy && tactics[hoverCard];
-  const displayStamp=!preview && stamp;
+  const displayStamp=!preview && !tear && stamp;
   const slip=displayStamp || advice;
   const slipStep=displayStamp?.index ?? activeEx;
-  const guidance=preview?.text || (revocable && !displayStamp && activeEx<3 ? "Revoca annulla la mossa" : slip?.reply);
+  const guidance=preview?.text || (revocable && !displayStamp && activeEx<3 ? revocable.name+" annulla la mossa" : slip?.reply);
   const alert=slip&&phase==="player"&&(
     <div className="duel-note" data-ink={slip.ink} data-stamp={!!displayStamp} role="status" aria-atomic="true">
       <div key={turn+"-"+slipStep+"-"+!!displayStamp} className="duel-note-line">
@@ -833,14 +848,23 @@ export function CombatView({ onCut, enemy, node, biome, player, onEnd, onNailDam
         <Receipt log={log.map((text, i) => ({ id: i + 1, text }))} />
   </>;
   const cutAvailable=featured && enemy.isBoss && player.bossCut && onCut && phase==="player" && !busy && !revealedIdxs.length;
-  const cut=cutAvailable ? <button className="bk-cut" type="button" data-audio="card"
+  const tearAvailable=featured && enemy.isBoss && player.bossTear>0 && onTear && phase==="player" && !busy && activeEx<3;
+  const cut=(cutAvailable||tearAvailable) ? <section className="bk-slips">
+    {cutAvailable && <button className="bk-cut" type="button" data-audio="card" disabled={tear}
     aria-label="Taglio · sposta in fondo la prima mossa del boss, una volta"
     onClick={()=>{
       if(resolvingRef.current || playedRef.current.length)return;
       setHoverCard(null);
       setEnemyPlan(cutPlan);
       onCut();
-    }}>Taglio <span>Prima mossa in fondo</span></button> : null;
+    }}>Taglio <span>Prima mossa in fondo</span></button>}
+    {tearAvailable && <button className="bk-cut bk-tear" type="button" data-audio="card" aria-pressed={tear}
+      onClick={()=>{
+        if(resolvingRef.current)return;
+        setHoverCard(null);setStamp(null);setTear(v=>!v);
+      }}>{tear?"Annulla":player.bossTear>1?"Strappo +15":"Strappo"}
+      <span>{tear?"Conserva lo Strappo":"Salta la sua mossa"}</span></button>}
+  </section> : null;
   const grid = (
     <div className="cb-grid">
       <DuelDeck key={turn+"-"+!!player.bossCut} tactics={tactics} onPreview={setHoverCard} nextMove={nextMove} hand={hand} played={revealedIdxs} turn={turn} onPlay={onCellRevealed}
@@ -870,7 +894,7 @@ export function CombatView({ onCut, enemy, node, biome, player, onEnd, onNailDam
 
       {featured ? <>
         {effects}
-        <BrokerStage cut={cut} boss={BOSS_SPRITE[enemy.name]} name={enemy.name} {...{phase,turn,enemyHp,enemyMaxHp,enemyShield,enemyPlan,activeEx,terms,receipt,
+        <BrokerStage tear={tear} cut={cut} boss={BOSS_SPRITE[enemy.name]} name={enemy.name} {...{phase,turn,enemyHp,enemyMaxHp,enemyShield,enemyPlan,activeEx,terms,receipt,
           startCombat,nextTurn,grid,tools,loot,log,busy,alert}} hit={enemyHitFlash} furyTurn={FURY_TURN}
           toolName={gear?.name}/>
       </> : <>
@@ -909,7 +933,7 @@ export function CombatView({ onCut, enemy, node, biome, player, onEnd, onNailDam
               <strong>Tre grattate per turno</strong>
               {[["COMBATTIMENTO","Togli vita."],["DIFESA","Ferma il colpo col tempismo."],["DENARO","Incassi se vinci."]].map(([cat,meaning])=>
                 <div key={cat}><Sign category={cat} size={24}/><span>{meaning}</span></div>)}
-              <p>Passa sulle carte per leggere le mosse. In verde vedi i bonus attivi. Scegline tre, una alla volta.</p>
+              <p>In verde vedi i bonus attivi. Scegli tre carte. L’ultima tecnica di ogni tipo riposa un turno.</p>
             </div>
           </section>
         ) : (<>

@@ -2,6 +2,7 @@ import {enterBoss} from "../utils/counter.js";
 import {drawVices} from "../utils/vices.js";
 import { addFortune, loseFortunePoint } from "../utils/fortune.js";
 import {combatFloor,gainStamps,stampLine} from "../utils/gold.js";
+import {resetSeries} from "../utils/cut.js";
 import { useState } from "react";
 import { C } from "../data/theme.js";
 import { NAIL_ORDER } from "../data/nails.js";
@@ -577,7 +578,7 @@ export function useNodeHandlers({
         const nextBiome = currentBiome + 1;
         // Il Vizio del boss finale si sceglie per la prossima partita.
         const viceOffers=drawVices(nextBiome < BIOMES.length ? player : {});
-        updatePlayer(p=>({...p,viceOffers,bossCut:false}));
+        updatePlayer(p=>resetSeries({...p,viceOffers}));
         if (nextBiome < BIOMES.length) {
           // Advance to next biome
           setCurrentBiome(nextBiome);

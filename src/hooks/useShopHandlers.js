@@ -1,4 +1,4 @@
-import {CUT_HINT,CUT_MIN} from "../utils/cut.js";
+import {seriesOffer} from "../utils/cut.js";
 import {availableCash} from "../utils/counter.js";
 import { C, MAX_ITEMS } from "../data/theme.js";
 import { CARD_TYPES } from "../data/cards.js";
@@ -34,11 +34,12 @@ export function useShopHandlers({ player, gameStats, updatePlayer, addLog, setGa
     AudioEngine.purchase();
     const { tag, note } = discountLabels(true);
     const mult = monopolioMult(player, type);
+    const offer=seriesOffer(player,{id:cardId,paid:finalCost});
     const monopolioSuffix = mult > 1 ? ` [monopolio ×${mult}]` : "";
     addLog(`Comprato: ${type.name} (€${fmtMoney(finalCost)}${tag}${monopolioSuffix})`, C.green);
     if (setItemFoundModal) setItemFoundModal({
       emoji: type.emoji || "🎟️", name: type.name,
-      desc: `${type.desc}\nPremio massimo €${type.maxPrize}.`+(!player.bossCut&&finalCost>=CUT_MIN?"\nTaglio · "+CUT_HINT:""),
+      desc: `${type.desc}\nPremio massimo €${type.maxPrize}.`+(offer?"\n"+offer.name+" · "+offer.hint:""),
       subtitle: `Comprato a €${fmtMoney(finalCost)}${note}`,
     });
   };

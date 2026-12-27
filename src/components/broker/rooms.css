@@ -164,3 +164,14 @@
 }
 .bk-desk .bk-cut span {display:block;text-transform:none;font:16px/1 Tiny5;color:#e5fff7;letter-spacing:0}
 .bk-desk .bk-cut:is(:hover,:focus-visible){translate:0 -2px;box-shadow:0 0 13px #47e5bf7d}
+.bk-slips{display:flex;align-items:center;gap:8px}
+.bk-desk .bk-tear{
+  border-color:#e792b2;color:#ffbad1;
+  background:linear-gradient(112deg,#59203c,#1b152c);
+  box-shadow:0 3px #140b19,inset 0 0 0 2px #32142a;
+}
+.bk-desk .bk-tear[aria-pressed=true]{color:white;background:#99295b;box-shadow:0 0 16px #f2569855}
+.bk-desk .bk-cut:disabled{opacity:.42;pointer-events:none}
+.bk-order[data-tear=true] .r-instruction b{text-decoration:line-through 3px #ff6499}
+.bk-order[data-tear=true] .r-instruction span{color:#ffb5d7;background:#521735;padding:1px 5px}
+.bk-slips:has(.bk-tear) .bk-cut{padding:5px 9px;font-size:20px}

@@ -32,14 +32,14 @@ function Entrance({startCombat, furyTurn, boss, name}) {
       {rules?<div className="bk-rules">
         <p>Leggi le mosse {room.plan}. A ogni grattata l’avversario risponde con la riga indicata. {boss==="napoletano"&&"La quarta segue subito la terza e non si può parare."}</p>
         <p><b>Attacco</b> toglie vita. <b>Parata</b> ferma il colpo se centri il verde. Nel rosso fallisce. Con <b>Premio</b> accumuli il bottino da incassare se vinci.</p>
-        <p>Lamina verde, bonus attivo. Prova Carica e poi Affondo per +12 danni. Dal turno {furyTurn} il rivale picchia più forte e smette di curarsi.</p>
+        <p>Verde = bonus attivo. L’ultima tecnica di ogni tipo riposa un turno. Dal turno {furyTurn} il rivale picchia più forte e smette di curarsi.</p>
       </div>:<blockquote aria-label={line} onClick={()=>setLetters(line.length)}><span aria-hidden>{calm?line:line.slice(0,letters)}</span></blockquote>}
       <button {...look(1)} className="bk-sign" onClick={startCombat}><span>{room.action}</span> <span>▶</span></button>
       <button {...look(2)} className="bk-question" aria-expanded={rules} onClick={()=>setRules(!rules)}>{rules?"Torna al dialogo":"Come funziona il duello?"}</button>
     </div>
   </section>;
 }
-export function BrokerStage({cut,boss,name,phase,turn,enemyHp,enemyMaxHp,enemyShield,enemyPlan,activeEx,terms,receipt,hit,
+export function BrokerStage({tear,cut,boss,name,phase,turn,enemyHp,enemyMaxHp,enemyShield,enemyPlan,activeEx,terms,receipt,hit,
   startCombat,nextTurn,grid,tools,loot,log,busy,furyTurn,toolName,alert}) {
   const [drawer,setDrawer]=useState(false);
   const [jam,setJam]=useState(false);
@@ -83,7 +83,7 @@ export function BrokerStage({cut,boss,name,phase,turn,enemyHp,enemyMaxHp,enemySh
         <div><strong>{name}</strong><span>Scudo {enemyShield}</span><b>Vita {enemyHp}/{enemyMaxHp}</b></div>
         <div className="bk-health"><i style={{width:(100*enemyHp/enemyMaxHp)+"%"}}/></div>
       </div>
-      <Forecast {...{boss,enemyPlan,activeEx,terms,receipt,turn,end,win,jam}}/>
+      <Forecast {...{tear,boss,enemyPlan,activeEx,terms,receipt,turn,end,win,jam}}/>
     </section>
     <section className="bk-desk">
       <header><div><small>{terms.fury?"FURIA +"+terms.fury:"FURIA AL TURNO "+furyTurn}</small>Turno {String(turn).padStart(2,"0")}</div>
@@ -93,7 +93,7 @@ export function BrokerStage({cut,boss,name,phase,turn,enemyHp,enemyMaxHp,enemySh
         {end?<button className="bk-next" onClick={()=>{setDrawer(false);nextTurn()}}>Prossimo turno　▶</button>:
         <span>{win?"":busy?move?.name:attack?"Puoi difenderti con Parata.":"Puoi scegliere Attacco o Premio."}</span>}</>}</div>
       {grid}
-      <footer><div aria-live="polite">{log.slice(-2).map((l,i)=><div key={i}>{l}</div>)}{!log.length&&"Gioca 3 carte. Passaci sopra per leggere la mossa."}</div>
+      <footer><div aria-live="polite">{log.slice(-2).map((l,i)=><div key={i}>{l}</div>)}{!log.length&&"Giochi 3 carte. L’ultima tecnica di ogni tipo riposa un turno."}</div>
         <button className="bk-tab" aria-expanded={drawer&&!win} disabled={win} onClick={()=>setDrawer(!drawer)}>{drawer&&!win?"Chiudi ×":toolName||"Attrezzi e registro"}</button></footer>
       {drawer&&!win&&<aside className="st-rail bk-drawer">{tools}</aside>}
     </section>

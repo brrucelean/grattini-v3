@@ -124,8 +124,19 @@
 .sd-budget[data-short="true"] span:last-child { color:#ffcb90; background:#40251c; }
 .sd-budget[data-risk="true"] span:last-child { color:#fff9de; background:#a92d32; }
 @container (width < 940px) { .sd-counter .sd-swipe { display:none; } }
-.sd-ticket[data-cut=true]::after {
-  content:"+ Taglio";position:absolute;bottom:40px;right:3px;pointer-events:none;
-  color:#abffed;background:#0a1d2b;border:1px solid #54beaf;padding:2px 6px;
+.sd-ticket[data-cut]::after {
+  content:"+ " attr(data-cut);position:absolute;bottom:35%;left:50%;transform:translateX(-50%);white-space:nowrap;pointer-events:none;
+  color:#ffdaec;background:#32192d;border:1px solid #ff92bd;padding:3px 8px;
   font:15px/1 Tiny5;letter-spacing:.5px;box-shadow:0 2px #05131e;
 }
+.sd-counter .sd-series {
+  display:flex;gap:3px;white-space:nowrap;align-items:center;font:17px/1 Tiny5;
+  color:#ffcce1;background:#32192d;padding:4px 8px;box-shadow:inset 0 0 0 1px #8e5774;
+}
+.sd-series i{
+  width:12px;height:16px;background:#845668;
+  clip-path:polygon(0 0,100% 0,100% 45%,80% 55%,100% 65%,100% 100%,0 100%,0 65%,20% 55%,0 45%);
+}
+.sd-series i[data-stamped=true]{background:linear-gradient(#ffaccb 52%,#b44870 53% 61%,#ffe4f2 61%)}
+.sd-series i:last-of-type{margin-right:5px}
+.sd-series:focus-visible{outline:2px solid white}

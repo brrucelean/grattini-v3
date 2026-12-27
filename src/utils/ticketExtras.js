@@ -1,4 +1,4 @@
-import {earnsCut} from "./cut.js";
+import {seriesOffer,earnSeries} from "./cut.js";
 import {makeGrattatore} from "../data/items.js";
 import {hasVice} from "./vices.js";
 import {effectiveFortuneOf} from "./fortune.js";
@@ -9,9 +9,10 @@ export const luckHint=p=>"Ogni biglietto pagato perso dà "+petalsPerLoss(p)+" p
 export function ticketExtras(p,card,amount,{intro=false,abandoned=false}={}) {
   const out={lines:[]};
   if(!p||!card||intro||card.bluffCard||card.isContrabbando)return out;
-  if(earnsCut(p,card,{intro,abandoned})){
-    out.bossCut=true;
-    out.lines.push("Taglio · al prossimo boss puoi mandare la prima mossa in fondo");
+  const offer=seriesOffer(p,card,{intro,abandoned});
+  if(offer){
+    Object.assign(out,earnSeries(offer.ids));
+    out.lines.push(offer.name+" · "+offer.tip);
   }
   if(amount>0 && card.fortuneHelped) out.lines.push("Grazie alla Fortuna · combinazione vincente");
   if(abandoned||amount>0||!(card.paid>0))return out;
@@ -35,7 +36,7 @@ export function ticketExtras(p,card,amount,{intro=false,abandoned=false}={}) {
   return out;
 }
 export function creditExtras(p,out){
-  return {...p,...(out.bossCut?{bossCut:true}:{}),...(out.spare?{grattatori:[...(p.grattatori||[]),makeGrattatore(out.spare)]}:{}),...(out.stamp?{goldStamps:Math.max(p.goldStamps||0,Math.min(3,(p.goldStamps||0)+1))}:{}),...(out.petals!=null?{petals:out.petals}:{}),
+  return {...p,...(out.cutSeries?earnSeries(out.cutSeries):{}),...(out.spare?{grattatori:[...(p.grattatori||[]),makeGrattatore(out.spare)]}:{}),...(out.stamp?{goldStamps:Math.max(p.goldStamps||0,Math.min(3,(p.goldStamps||0)+1))}:{}),...(out.petals!=null?{petals:out.petals}:{}),
     ...(out.refund?{money:roundMoney(p.money+out.refund)}:{})};
 }
 

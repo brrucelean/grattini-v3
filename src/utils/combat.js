@@ -1,5 +1,5 @@
 import { PLAYER_COMBAT_CELLS, ENEMY_COMBAT_POOLS } from "../data/combat.js";
-import { markedCards } from "./duelTactics.js";
+import { nextMarks } from "./duelTactics.js";
 import { pick, rng, shuffle } from "./random.js";
 
 export function generateCombatCell() {
@@ -19,12 +19,12 @@ function playerCard(cat) {
   return { ...effect, category: cat, scratched: false };
 }
 
-// Sei mosse sempre disponibili, più tre pescate. La lamina è indipendente
+// Sei mosse diverse in ogni mano, più tre pescate. La lamina è indipendente
 // dal valore nascosto e dalla probabilità di carte a doppio taglio.
-export function generateCombatHand(count = 5) {
+export function generateCombatHand(count = 5, played = []) {
   if(count!==9)return Array.from({ length: count }, generateCombatCell);
-  const marks=markedCards();
-  return shuffle([...marks, pick(marks), pick(marks), pick(marks)])
+  const marks=nextMarks(played,pick);
+  return shuffle([...marks, ...shuffle(marks).slice(0,3)])
     .map(({category,mark})=>({...playerCard(category),mark}));
 }
 
