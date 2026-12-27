@@ -58,10 +58,12 @@ export function WearMeter({nails, activeNail, card, tool, mania, fast, mode}) {
   const nail=nails[activeNail];
   const notice=useWearNotice(nails,activeNail);
   if (!nail) return null;
-  const {limit,left,transition,note}=forecast(nail,card,tool,mania,fast);
+  const {limit,left,transition,note}=import.meta.env.VITE_GOD
+    ? {note:mode==="combat"?"Unghie invincibili · Danni ×3":"Unghie invincibili · Oro ×8"}
+    : forecast(nail,card,tool,mania,fast);
   const unit=mode==="combat" ? ["carta","carte"] : ["grattata","grattate"];
   const warning=left===1;
-  const heading = <small className={notice ? "wear-label wear-notice" : "wear-label"}>{notice || (isToe(nail) ? "ALLUCE · RINFORZATO" : "USURA · DITO "+(activeNail+1))}</small>;
+  const heading = import.meta.env.VITE_GOD ? <small className="wear-label">GOD MODE</small> : <small className={notice ? "wear-label wear-notice" : "wear-label"}>{notice || (isToe(nail) ? "ALLUCE · RINFORZATO" : "USURA · DITO "+(activeNail+1))}</small>;
   return <section className={"wear"+(card?"":" compact")+(warning?" last":"")} aria-label="Usura dell’unghia" role="status" aria-atomic="true">
     {card && <div className="wear-finger">
       <NailIcon nail={nail} size={46}/>

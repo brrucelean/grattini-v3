@@ -72,11 +72,11 @@ export function WinPanel({amountLabel,cost=0,chain=0,detail,onOk,okLabel,aside=n
   const {level,title}=receiptTier(amount,cost,cancelled);
   const big=level>=3;
   const [quick,setQuick]=useState(()=>{
-    try{return localStorage.getItem("grattini.fastReceipt")==="1"}catch{return false}
+    try{return !import.meta.env.VITE_GOD && localStorage.getItem("grattini.fastReceipt")==="1"}catch{return false}
   });
   const [instant]=useState(quick);
   const toggleQuick=()=>{
-    try{localStorage.setItem("grattini.fastReceipt",quick?"0":"1")}catch{/* file locale senza storage */}
+    try{if(!import.meta.env.VITE_GOD)localStorage.setItem("grattini.fastReceipt",quick?"0":"1")}catch{/* file locale senza storage */}
     setQuick(!quick);
   };
   const [burst,setBurst]=useState(false);

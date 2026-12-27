@@ -51,6 +51,7 @@ import { Purse } from "./components/inventory/Purse.jsx";
 import { handSide } from "./utils/handSide.js";
 import { carmeloReceipt } from "./utils/register.js";
 import { FingerCursor } from "./components/shell/FingerCursor.jsx";
+import {stockGod,guardGod,refillGod} from "./utils/godMode.js";
 import {stockShowcase,showManicure,lastTicket,readyTill} from "./utils/showcase.js";
 import {TicketPocket} from "./components/shell/TicketPocket.jsx";
 import { RunBar } from "./components/shell/RunBar.jsx";
@@ -139,6 +140,9 @@ export default function Grattini({ labTicket, backToLab, onPractice }) {
   // ─── GAME STATE ─────────────────────────────────────────────
   const [screen, setScreen] = useState("title");
   const [player, setPlayer] = useState(null);
+  useEffect(()=>{
+    if(import.meta.env.VITE_GOD && screen==="map")setPlayer(refillGod);
+  },[screen,setPlayer]);
   const [map, setMap] = useState(null);
   const [currentRow, setCurrentRow] = useState(0);
   const [visitedNodes, setVisitedNodes] = useState([]);
@@ -220,7 +224,8 @@ export default function Grattini({ labTicket, backToLab, onPractice }) {
   const updatePlayer = useCallback((updates) => {
     const place=placeRef.current;
     setPlayer(p => {
-      let next = recordBalance(p, typeof updates === "function" ? updates(p) : {...p, ...updates}, place);
+      const updated = typeof updates === "function" ? updates(p) : {...p, ...updates};
+      let next = recordBalance(p, import.meta.env.VITE_GOD ? guardGod(p,updated) : updated, place);
       if(next.nails!==p.nails){
         const clean=clearLostNailCoatings(next.nails);
         if(clean!==next.nails)next={...next,nails:clean};
@@ -289,9 +294,10 @@ export default function Grattini({ labTicket, backToLab, onPractice }) {
         addLog(`Cedola attiva: ${cedolaDef.name}.`, C.gold);
       }
     }
-    if(import.meta.env.VITE_SHOWCASE)finalPlayer=stockShowcase(finalPlayer);
-    if(import.meta.env.VITE_SHOWCASE)finalPlayer={...finalPlayer,viceOffers:drawVices(finalPlayer)};
-    setPlayer({...finalPlayer, knownRecipes:getStored(STORAGE_KEYS.recipes,[]), runLedger:openLedger(finalPlayer)});
+    if(import.meta.env.VITE_GOD)finalPlayer=stockGod(finalPlayer);
+    else if(import.meta.env.VITE_SHOWCASE)finalPlayer=stockShowcase(finalPlayer);
+    if(import.meta.env.VITE_SHOWCASE&&!import.meta.env.VITE_GOD)finalPlayer={...finalPlayer,viceOffers:drawVices(finalPlayer)};
+    setPlayer({...finalPlayer, knownRecipes:finalPlayer.knownRecipes??getStored(STORAGE_KEYS.recipes,[]), runLedger:openLedger(finalPlayer)});
     setMinigameResult(null);
     minigame.current = null;
     setNailDeathFlash(false);
@@ -310,7 +316,7 @@ export default function Grattini({ labTicket, backToLab, onPractice }) {
     setTutorialPage(0);
     setScreen(import.meta.env.VITE_SHOWCASE ? "map" : labTicket ? "ticketLab" : "introScratch");
     addLog(`Benvenuto a ${BIOMES[0].name}!`, C.cyan);
-    addLog(import.meta.env.VITE_SHOWCASE?"Scenario · Apri soldi, biglietti e zaino. Ricarica per ricominciare.":labTicket?"Banco di prova · partita indipendente.":"Carmelo ti dà un Bottone. Selezionalo prima di grattare.", C.gold);
+    addLog(import.meta.env.VITE_GOD?"God Mode · Unghie invincibili, danni ×3, Oro ×8. Torna sulla mappa per rifornirti.":import.meta.env.VITE_SHOWCASE?"Scenario · Apri soldi, biglietti e zaino. Ricarica per ricominciare.":labTicket?"Banco di prova · partita indipendente.":"Carmelo ti dà un Bottone. Selezionalo prima di grattare.", C.gold);
   };
 
   const previewStarted=useRef(false);
@@ -1171,7 +1177,8 @@ export default function Grattini({ labTicket, backToLab, onPractice }) {
             setCurrentNode({type:"evento",_isVecchio:true,id:"prova-carmelo",row:0});
             setScreen("event");
           }:null}
-          onDemoLast={import.meta.env.VITE_SHOWCASE?win=>{
+          onRefill={import.meta.env.VITE_GOD?()=>{updatePlayer(refillGod);addLog("God Mode · Scorte ripristinate.",C.cyan)}:null}
+          onDemoLast={import.meta.env.VITE_SHOWCASE&&!import.meta.env.VITE_GOD?win=>{
             updatePlayer(readyTill);
             setReturnScreen("map");
             setScratchingCard(lastTicket(win));
@@ -1451,6 +1458,7 @@ export default function Grattini({ labTicket, backToLab, onPractice }) {
             onCombo={() => { unlockAchievement("combo_master"); setGameStats(s => ({...s, combosFired: (s.combosFired || 0) + 1})); }}
             onNailHeal={(count) => updatePlayer(p => ({ ...p, nails: healDamagedNails(p.nails, count) }))}
             onNailDamage={(count) => {
+              if(player.godMode)return;
               updatePlayer(p => {
                 // Guanto da BOSS (bossShield/guantoBossActive): protegge TUTTE le
                 // dita per l'intera boss-fight, come promette la descrizione.

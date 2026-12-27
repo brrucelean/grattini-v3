@@ -20,6 +20,7 @@ export function useNailHandlers({ player, updatePlayer, triggerNpcComment, scrat
   // Called for EACH individual cell scratch
   const freeScratch = useRef(null);
   const handleCellScratch = useCallback((isProtected) => {
+    if(import.meta.env.VITE_GOD)return;
     if (isProtected) return;
     if (scratchingCard && freeScratch.current!==scratchingCard && playerRelicEffects.includes("goldTooth")) {
       freeScratch.current=scratchingCard;
@@ -51,6 +52,7 @@ export function useNailHandlers({ player, updatePlayer, triggerNpcComment, scrat
 
   // Danno diretto all'unghia attiva (trappole boccaDrago, bust Tredici)
   const handleNailDamage = useCallback(() => {
+    if(import.meta.env.VITE_GOD)return;
     updatePlayer(p => {
       const nails = [...p.nails];
       const active = p.activeNail;
@@ -92,6 +94,7 @@ export function useNailHandlers({ player, updatePlayer, triggerNpcComment, scrat
   }, [player, updatePlayer, notifyGrattatoreGone]);
 
   const handleCombatCellScratch = useCallback((protectedCard=false) => {
+    if(import.meta.env.VITE_GOD)return;
     // Solo CombatView conosce la carta rivelata e il tipo di avversario.
     // Un attrezzo da biglietto resta nello zaino e lascia grattare il dito.
     if(protectedCard)return;

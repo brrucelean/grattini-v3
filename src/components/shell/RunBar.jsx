@@ -74,21 +74,21 @@ function Clover({ petals }) {
   </svg>;
 }
 
-function RunBarImpl({ player, onDemoCarmelo, onDemoLast, onDemoNails, onDemoPact, onDemoBoss, onDemoShop, onDemoCell, onDemoFight, onTickets, onPurse, onSlip, onOpenInventory, inventoryOpen = false, moneyBling = 0, hideInventoryButton = false }) {
+function RunBarImpl({ player, onRefill, onDemoCarmelo, onDemoLast, onDemoNails, onDemoPact, onDemoBoss, onDemoShop, onDemoCell, onDemoFight, onTickets, onPurse, onSlip, onOpenInventory, inventoryOpen = false, moneyBling = 0, hideInventoryButton = false }) {
   const owned = player.scratchCards.filter(c => c.owned).length;
   const bag = (player.items?.length || 0) + (player.grattatori?.length || 0);
   const {ready,factor,reserve,title:gold,count:stamps}=goldReadout(player);
   const chips = getStatusChips(player);
   const luck = chips.find(ch => ch.key === "fortuna"), fever = chips.find(ch => ch.key === "grattamania");
   const extra = chips.filter(ch => ch !== luck && ch !== fever);
-  const money = fmtMoney(player.money);
+  const money = player.godMode ? player.money.toLocaleString("it-IT",{maximumFractionDigits:2}) : fmtMoney(player.money);
   const goldTip = goldHelp({ready,factor,reserve,count:stamps});
   return (
     <div role="region" aria-label="Risorse della partita" className="sh-bar rb" data-demo={!!onDemoShop}>
       <div className="rb-wallet">
         <Tooltip text="Apri il portamonete. Per entrare dal boss devi avere abbastanza soldi.">
           <button type="button" onClick={onPurse} key={moneyBling}
-            className={`sh-pill rb-key is-money${moneyBling > 0 ? " is-hit" : ""}`} aria-label={`Soldi: ${money} euro`}>
+            className={`sh-pill rb-key is-money${moneyBling > 0 && !player.godMode ? " is-hit" : ""}`} aria-label={`Soldi: ${money} euro`}>
             <Asset id="hud-soldi" emoji="💰" size={24} /><b>€{money}</b>
           </button>
         </Tooltip>
@@ -119,24 +119,33 @@ function RunBarImpl({ player, onDemoCarmelo, onDemoLast, onDemoNails, onDemoPact
           </span>
         </Tooltip>
       </div>
-      {onDemoShop && <div className="demo-links">
-        <button onClick={onDemoShop}>Tabaccaio</button><button onClick={onDemoCell}>Cella</button>
+      {onDemoShop && <div className="demo-links" data-god={!!onRefill}>
+        {!onRefill&&<><button onClick={onDemoShop}>Tabaccaio</button><button onClick={onDemoCell}>Cella</button></>}
         {onDemoBoss && <select aria-label="Prove di gioco" value="" onChange={e=>{
-          if(e.target.value==="last"||e.target.value==="miss")onDemoLast(e.target.value==="last");
+          if(e.target.value==="fill")onRefill();
+          else if(e.target.value==="shop")onDemoShop();
+          else if(e.target.value==="cell")onDemoCell();
+          else if(e.target.value==="fight")onDemoFight();
+          else if(e.target.value==="reset")window.location.reload();
+          else if(e.target.value==="last"||e.target.value==="miss")onDemoLast(e.target.value==="last");
           else if(e.target.value==="carmelo")onDemoCarmelo();
           else if(e.target.value==="patto")onDemoPact();
           else if(e.target.value==="dita")onDemoNails();
           else if(e.target.value)onDemoBoss(Number(e.target.value));
         }}>
-          <option value="" disabled>Prove</option>
+          <option value="" disabled>{onRefill?"GOD MODE":"Prove"}</option>
+          {onRefill&&<><option disabled>Invulnerabile · Danni ×3 · Oro ×8</option>
+            <option value="fill">Rifornisci tutto</option><option value="shop">Tabaccaio</option>
+            <option value="fight">Duello · Ladro</option><option value="cell">Cella</option></>}
           {onDemoLast&&<><option value="last" disabled={(player.prizeSeal||player.grattaMania)}>Ultima grattata · Vincita</option>
           <option value="miss" disabled={(player.prizeSeal||player.grattaMania)}>Ultima grattata · Perdita</option></>}
           {onDemoCarmelo&&<option value="carmelo">Incontro · Carmelo</option>}
           {onDemoNails&&<option value="dita" disabled={(player.prizeSeal||player.grattaMania)}>Unghie speciali</option>}
           <option value="patto" disabled={(player.prizeSeal||player.grattaMania)}>GrattaMania · due sigilli</option>
           {BIOMES.map((zone,i)=><option key={zone.id} value={i}>{zone.boss}</option>)}
+          {onRefill&&<option value="reset">Ricomincia da zero</option>}
         </select>}
-        <button onClick={onDemoFight}>Lotta</button>
+        {!onRefill&&<button onClick={onDemoFight}>Lotta</button>}
       </div>}
       <div className="rb-controls">
         <Effects chips={extra} onInventory={hideInventoryButton ? null : onOpenInventory}/>

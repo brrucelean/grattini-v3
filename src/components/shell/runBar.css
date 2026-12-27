@@ -112,3 +112,9 @@ html .sh-bar.rb .rb-key:is(:active,[aria-expanded=true]) {transform:translateY(2
   .rb .demo-links select {height:19px;width:100%;min-width:0}
   .rb .demo-links button {padding:1px 3px!important}
 }
+
+html .sh-bar.rb .demo-links[data-god=true] {display:flex;flex:none}
+html .sh-bar.rb .demo-links[data-god=true] select {width:124px;height:36px;font:17px Tiny5;letter-spacing:0;color:#8effdd;background:#0e3340;border:1px solid #65dfc8;box-shadow:inset 0 -3px #0a1a33,0 0 12px #63ffe421;padding-inline:6px}
+.sh-dock .god-pages {display:flex;gap:8px;align-items:center;font:16px Tiny5;color:#d9ecf4}
+.sh-dock .god-pages button {padding:0 6px;height:23px;border:1px solid #368881;color:#90ffdf;background:#103b45;font-size:13px}
+.sh-dock .god-pages button:hover {background:#206667}

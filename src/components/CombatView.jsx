@@ -736,7 +736,7 @@ export function CombatView({ onCut, onTear, enemy, node, biome, player, onEnd, o
   // Applica danno all'HP nemico (scudo prima, poi HP). Aggiorna gli state per il render.
   // `big` alza il numero fluttuante a taglia "critica" (colpo perfetto / combo).
   const dealDamage = (d, big = false, pierce = false) => {
-    let remaining = d;
+    let remaining = player.godMode ? d*3 : d;
     if (!pierce && shieldRef.current > 0) {
       const absorbed = Math.min(shieldRef.current, remaining);
       shieldRef.current -= absorbed; remaining -= absorbed;

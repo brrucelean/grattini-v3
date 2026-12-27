@@ -13,7 +13,11 @@ export function TokenDock({tokens,canSwap=false,onEquip}) {
   const box=useRef(null),hand=useRef(null),engine=useRef(null),skip=useRef(false);
   const [detail,show]=useState(null), [drag,setDrag]=useState(null);
   const calm=useReducedMotion();
-  const ids=tokens?.pouch||[];
+  const [sheet,setSheet]=useState(0);
+  const all=tokens?.pouch||[];
+  const sheets=all.length>10?Math.ceil(all.length/8):1;
+  const page=Math.min(sheet,sheets-1);
+  const ids=sheets>1?all.slice(page*8,(page+1)*8):all;
   const signature=ids.join(",");
   useEffect(()=>{
     const tray=box.current;
@@ -82,7 +86,12 @@ export function TokenDock({tokens,canSwap=false,onEquip}) {
   return <>
     {drag && createPortal(<div aria-hidden className="sh-loose" style={{left:drag.x,top:drag.y}}><Pedina id={drag.id} size={52}/></div>,document.body)}
     <section className="sh-dock dock97" aria-label="Custodia pedine" data-drag={drag?(drag.over?"over":"active"):undefined}>
-      <div><span className="k-label">Pedine · {ids.length}/{pouchCapacity(tokens)}</span><small>{canSwap?"Trascina sulla mappa":"Custodia"}</small></div>
+      <div><span className="k-label">Pedine · {all.length}{sheets===1&&"/"+pouchCapacity(tokens)}</span>
+        {sheets>1?<nav className="god-pages" aria-label="Pagine pedine">
+          <button aria-label="Pedine precedenti" onClick={()=>setSheet((page+sheets-1)%sheets)}>◀</button>
+          {page+1}/{sheets}
+          <button aria-label="Pedine successive" onClick={()=>setSheet((page+1)%sheets)}>▶</button>
+        </nav>:<small>{canSwap?"Trascina sulla mappa":"Custodia"}</small>}</div>
       <div ref={box} className="dock-track" onPointerMove={e=>engine.current?.nudge(e)}>
         {ids.map(id=><button type="button" key={id} data-id={id} aria-pressed={id===tokens.equipped} aria-label={TOKENS[id].name}
           style={{opacity:drag?.id===id?0:1}} onDragStart={e=>e.preventDefault()}

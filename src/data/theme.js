@@ -135,7 +135,7 @@ export const T = {
   impact:  `${D.base} ${E.impact}`,
 };
 
-export const MAX_ITEMS = 8; // Inventory cap
+export const MAX_ITEMS = import.meta.env?.VITE_GOD ? 48 : 8; // Inventory cap
 
 // ─── LARGHEZZE DI LAYOUT ─────────────────────────────────────
 // Il tetto storico era 900px: su un Mac a schermo intero (1512-2560px)
