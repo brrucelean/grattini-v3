@@ -1,4 +1,6 @@
-const scratchStorage = () => (import.meta.env?.VITE_TICKET_LAB || import.meta.env?.VITE_SHOWCASE) ? null : localStorage;
+let practice=false;
+export const setPractice=value=>{practice=value};
+const scratchStorage = () => (practice || import.meta.env?.VITE_TICKET_LAB || import.meta.env?.VITE_SHOWCASE) ? null : localStorage;
 // ─── LOCALSTORAGE HELPERS ────────────────────────────────────
 // Safe read/write JSON in localStorage. Swallow quota/JSON errors
 // silently — meta progression non è critica, meglio un fallback

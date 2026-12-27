@@ -1,10 +1,9 @@
 import { memo, useEffect, useId, useRef, useState } from "react";
 import { BIOMES } from "../../data/biomes.js";
-import { goldReadout } from "../../utils/gold.js";
+import { goldReadout, goldHelp } from "../../utils/gold.js";
 import { fmtMoney } from "../../utils/money.js";
 import { Tooltip } from "../Tooltip.jsx";
 import { Asset } from "../Asset.jsx";
-import { NailPipRow } from "../NailMeter.jsx";
 import { getStatusChips } from "./statusChips.js";
 import { VolumeControl } from "./VolumeControl.jsx";
 import "./shell.css";
@@ -76,7 +75,6 @@ function Clover({ petals }) {
 }
 
 function RunBarImpl({ player, onDemoCarmelo, onDemoLast, onDemoNails, onDemoPact, onDemoBoss, onDemoShop, onDemoCell, onDemoFight, onTickets, onPurse, onSlip, onOpenInventory, inventoryOpen = false, moneyBling = 0, hideInventoryButton = false }) {
-  const alive = player.nails.filter(n => n.state !== "morta").length;
   const owned = player.scratchCards.filter(c => c.owned).length;
   const bag = (player.items?.length || 0) + (player.grattatori?.length || 0);
   const {ready,factor,reserve,title:gold,count:stamps}=goldReadout(player);
@@ -84,9 +82,7 @@ function RunBarImpl({ player, onDemoCarmelo, onDemoLast, onDemoNails, onDemoPact
   const luck = chips.find(ch => ch.key === "fortuna"), fever = chips.find(ch => ch.key === "grattamania");
   const extra = chips.filter(ch => ch !== luck && ch !== fever);
   const money = fmtMoney(player.money);
-  const life = `Unghie vive · ${alive} su ${player.nails.length}`;
-  const goldTip = ready ? `Il prossimo biglietto vincente paga ×${factor}. Se perdi conservi il bonus.${reserve ? " Dopo l’incasso ti resta un timbro." : ""}`
-    : `Vinci un duello per un timbro, due contro un’élite o un boss. Con tre timbri il prossimo biglietto vincente paga ×${factor}. Puoi salire fino a ×8.`;
+  const goldTip = goldHelp({ready,factor,reserve,count:stamps});
   return (
     <div role="region" aria-label="Risorse della partita" className="sh-bar rb" data-demo={!!onDemoShop}>
       <div className="rb-wallet">
@@ -103,15 +99,6 @@ function RunBarImpl({ player, onDemoCarmelo, onDemoLast, onDemoNails, onDemoPact
         </Tooltip>
       </div>
       <div className="rb-bank">
-        <Tooltip title={life} text="Quando muore l’ultima unghia la partita finisce.">
-          <span tabIndex={0} className="rb-meter rb-life" aria-label={life} data-alert={alive <= 1}>
-            <span className="rb-readout"><small>Vita</small><b>{alive}/{player.nails.length}</b></span>
-            <span className="rb-hands">
-              <NailPipRow nails={player.nails.slice(0, 6)} size="sm" gap={3} />
-              {player.nails.length > 6 && <NailPipRow nails={player.nails.slice(6)} size="sm" gap={3}/>}
-            </span>
-          </span>
-        </Tooltip>
         <Tooltip title={gold} text={goldTip}>
           <span tabIndex={0} className="rb-meter gold-coupon" data-ready={ready} aria-label={gold}>
             <span className="rb-readout"><small>Oro</small><b>{ready?"×"+factor:stamps+"/3"}</b></span>

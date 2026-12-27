@@ -71,13 +71,13 @@ export const CARD_TYPES = [
     malus:{ type:"payExtra", amount:10, desc:"STOP: perdi tutto. Se abbandoni, paghi altri €10." }, desc:"Accumula soldi e incassa prima dello STOP.", tier:3, mechanic:"collect",
     theme:{ border:"#ffdd00", bg:"#141100" } },
   { id:"tredici", name:"Banco 13", emoji:"🎯", cost:50, rows:1, cols:3, matchNeeded:0, maxPrize:560,
-    malus:null, desc:"Incassa il credito o puntalo su uno dei quattro numeri.", tier:4, mechanic:"banco13",
+    malus:null, desc:"Incassa o punta sul colore ×2 o sul numero ×4.", tier:4, mechanic:"banco13",
     theme:{ border:"#e1bc5c", bg:"#114538" } },
   { id:"maledetto",       name:"Il Maledetto",         emoji:"😈", cost:100, rows:4, cols:4, matchNeeded:3, maxPrize:1500,
     malus:null, desc:"Trova un tris. Puoi sacrificare fino a due unghie per moltiplicare il premio.", tier:4, mechanic:"match",
     theme:{ border:"#990000", bg:"#0a0000" } },
   { id:"ruota",           name:"La Ruota",             emoji:"🎡", cost:15,  rows:1, cols:3, matchNeeded:3, maxPrize:75,
-    malus:null, desc:"Ferma i 3 rulli. Vinci con 2 o 3 uguali.", tier:2, mechanic:"ruota",
+    malus:null, desc:"Ferma i rulli e decidi se rischiare la coppia.", tier:2, mechanic:"ruota",
     theme:{ border:"#ff2e88", bg:"#1a0012" } },
   { id:"labirinto", name:"Il Labirinto", emoji:"🌀", cost:15, rows:4, cols:4, matchNeeded:0, maxPrize:182,
     desc:"Segui le frecce e incassa quando vuoi.", mechanic:"labirinto",
@@ -92,11 +92,11 @@ export const CARD_TYPES = [
     malus:null, desc:"Gratta la pista senza toccare il rosso. Doppio o niente.", tier:2, mechanic:"doppioOnulla",
     theme:{ border:"#ff4433", bg:"#1a0705" } },
   { id:"mahjong", name:"Il Mahjong", emoji:"🀄", cost:25, rows:3, cols:3, matchNeeded:3, maxPrize:135,
-    malus:null, desc:"Trova 3 tessere uguali.", tier:3, mechanic:"match",
+    malus:null, desc:"Ricorda le posizioni e abbina 6 coppie.", tier:3, mechanic:"match",
     theme:{ border:"#ff3333", bg:"#1a0000" }, biome:3 },
   { id:"jackpotMix", name:"Lavoro", emoji:"🔧", cost:20, rows:3, cols:3, matchNeeded:3, maxPrize:130,
     malus:{ type:"nailDamage", amount:2, desc:"Se perdi o abbandoni, l'unghia scende di 1 o 2 stati." },
-    desc:"Trova 3 simboli uguali. Ti serve un grattatore.",
+    desc:"Scegli i fusibili e centra la corrente richiesta. Serve un grattatore.",
     tier:3, mechanic:"match", requiresGrattatore:true,
     theme:{ border:"#ffaa00", bg:"#1a1100" } },
   { id:"turistaPerSempre", name:"Turista Per Sempre", emoji:"✈️", cost:40, rows:4, cols:4, matchNeeded:4, maxPrize:280,
@@ -213,7 +213,7 @@ export const TICKET_GUIDE = {
   },
   tredici: {
     tagline: "Un numero, quattro volte la posta.",
-    how: "Gratta il credito. Incassa o punta metà o tutto su un numero. Gratta la ruota. Se indovini, la puntata paga ×4.",
+    how: "Gratta il credito. Incassa o punta metà o tutto. Rosso o nero paga ×2, il numero esatto ×4. Poi gratta la ruota.",
     risk: "Rischi solo la puntata. Il resto del credito è salvo. Premi base prima dei bonus.",
   },
   maledetto: {
@@ -223,7 +223,7 @@ export const TICKET_GUIDE = {
   },
   ruota: {
     tagline: "Una slot machine da tasca.",
-    how: "Ferma i 3 rulli. Con 3 simboli uguali vinci il premio grosso, con 2 vinci €20.",
+    how: "Ferma i rulli. Con una coppia prendi €20 o gratta una riserva per il tris. Senza coppia puoi recuperare €12. Una riserva su tre paga.",
   },
   labirinto: {
     tagline: "Una giungla di frecce e trappole.",
@@ -246,11 +246,12 @@ export const TICKET_GUIDE = {
   },
   mahjong: {
     tagline: "Tessere antiche dal Quartiere Cinese.",
-    how: "Cerca un tris. Una coppia chiama la terza tessera se è ancora coperta.",
+    risk:"Al quarto errore perdi il premio.",
+    how: "Gratta due tessere per volta. Ricorda dove sono. Riaprire una tessera è gratis. Incassa da 3 coppie o completa il tavolo.",
   },
   jackpotMix: {
     tagline: "Officina · Turno di notte",
-    how: "Trova 3 simboli uguali. Il grattatore è obbligatorio e al primo colpo scopre due caselle della stessa colonna.",
+    how: "Usa un grattatore. Scegli un fusibile per colonna. Somma gli ampere per centrare il bersaglio. Dopo due puoi prendere €18 se mancano da 1 a 4 A. Se superi il limite perdi.",
     risk: "Se perdi o abbandoni, l'unghia scende di 1 o 2 stati.",
   },
   turistaPerSempre: {

@@ -299,7 +299,7 @@ export function useScratchHandlers({
       return {...p, scratchCards: newCards};
     });
 
-    const extra=ticketExtras(player,card,creditedPrize,{intro:isIntro,abandoned:result.abandoned});
+    const extra=ticketExtras(player,card,creditedPrize,{intro:isIntro,abandoned:result.abandoned,base:result.base});
 
     if(extra.lines.length){
       updatePlayer(p=>creditExtras(p,extra));

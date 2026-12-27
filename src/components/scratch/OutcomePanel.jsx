@@ -1,3 +1,4 @@
+import {goldTier} from "../../utils/gold.js";
 import {Asset} from "../Asset.jsx";
 import {Centone} from "../inventory/Centone.jsx";
 import {receiptTier,printKind} from "../../utils/register.js";
@@ -82,6 +83,7 @@ export function WinPanel({amountLabel,cost=0,chain=0,detail,onOk,okLabel,aside=n
   const [skip,fast]=useState(false),[open,expand]=useState(false);
   const [frame,setFrame]=useState({index:-1,value:0,done:false});
   const base=beats[0]?.from??amount;
+  const gold=beats.find(b=>b.label==="Oro");
   const sequence=JSON.stringify(beats);
   useEffect(()=>{
     const list=JSON.parse(sequence);
@@ -160,6 +162,7 @@ export function WinPanel({amountLabel,cost=0,chain=0,detail,onOk,okLabel,aside=n
     {done&&open&&<div className="pay-slip k-sheet">
       <header>SCONTRINO <small>{beats.length} {beats.length===1?"effetto":"effetti"}</small></header>
       {detail&&<strong>{detail}</strong>}
+      {gold&&<strong className="pay-gold">Oro · {goldTier(gold.rate)} · 3 timbri</strong>}
       <div>Premio base <b>{money(base)}</b></div>
       {beats.map((b,i)=><div key={i} data-down={b.to<b.from}>
         <Asset id={effectImage(b,tool)} size={24} pixel={false}/><span>{b.label} {b.rate?badge(b):""}</span><em>{delta(b)}</em><b>{money(b.to)}</b>

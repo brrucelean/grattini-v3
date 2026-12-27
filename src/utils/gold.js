@@ -28,3 +28,12 @@ export function stampLine(player,node) {
   if(after>=3)return "Tre timbri! Prossimo premio ×"+nextGold(player)+(after===4?" · 1 timbro in più":"");
   return "Timbri d’oro "+after+"/3 · A tre, premio ×"+nextGold(player);
 }
+
+export const goldTier=factor=>factor===2?"Prima tessera":factor===4?"Seconda tessera":"Dalla terza tessera";
+export function goldHelp({factor,ready,count,reserve}){
+  const source="Un duello vinto dà 1 timbro, un’élite o un boss ne dà 2.";
+  const use=ready
+    ? "Il prossimo premio viene moltiplicato per "+factor+". Se perdi, tieni il bonus."+(reserve?" Ti resta un timbro dopo l’incasso.":"")
+    : "Hai "+count+" timbri su 3. Completa la tessera per moltiplicare il prossimo premio per "+factor+".";
+  return use+"\n"+source+"\nPrima tessera ×2, seconda ×4, poi sempre ×8.";
+}

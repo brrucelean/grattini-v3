@@ -682,13 +682,13 @@ export function useEventHandlers({
       case "teOro": {
         updatePlayer(p => {
           const nails = healAliveNails(p.nails);
-          if (nails[p.activeNail].state !== "morta") {
+          if (!nails[p.activeNail].implant && nails[p.activeNail].state !== "morta") {
             nails[p.activeNail] = {...nails[p.activeNail], smalto: (nails[p.activeNail].smalto || 0) + 3};
           }
           return {...p, money: p.money - 40, nails};
         });
         addLog("Tè imperiale: tutte le unghie vive curate.", C.gold);
-        showItemFound("👑", "Tè imperiale", "Tutte le unghie vive tornano Sane.\nQuella in uso ignora i prossimi 3 danni.", "Il maestro del tè");
+        showItemFound("👑", "Tè imperiale", "Tutte le unghie vive tornano Sane.\nSe naturale, quella in uso ha 3 grattate protette.", "Il maestro del tè");
         setScreen("map"); break;
       }
       case "dragoLore": {
@@ -812,7 +812,7 @@ export function useEventHandlers({
         } else {
           updatePlayer(p => {
             const nails = [...p.nails];
-            nails[p.activeNail] = {...nails[p.activeNail], state:"sana", implant: implId, implantUses: impl.uses, scratchCount: 0};
+            nails[p.activeNail] = {...nails[p.activeNail], state:"sana", implant: implId, implantUses: impl.uses, smalto:0, scratchCount: 0};
             return {...p, money: p.money - impl.cost, nails};
           });
           addLog(`${impl.name} sull'unghia in uso.`, C.cyan);

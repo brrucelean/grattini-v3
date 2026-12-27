@@ -34,8 +34,8 @@
 .throat97{position:absolute;inset:32% 1% 14%;background:radial-gradient(ellipse,#0c0214 29%,#280b1b 65%,#a02424);border-radius:25%;border:6px solid #d47924}
 .dragon97 .teeth97{inset:39% 6% 21%;grid-template-columns:repeat(6,1fr);row-gap:4cqw}
 .dragon97 .tile97{background:#ffecbc;box-shadow:0 4px #a2431f}
-.dragon97 .tile97:nth-child(-n+6),.dragon97 .tile97:nth-child(-n+6)>div{border-radius:5% 5% 50% 50%;overflow:hidden}
-.dragon97 .tile97:nth-child(n+7),.dragon97 .tile97:nth-child(n+7)>div{border-radius:50% 50% 5% 5%;overflow:hidden}
+.dragon97 .tile97:nth-child(-n+6),.dragon97 .tile97:nth-child(-n+6)>div{--tooth-curve:5% 5% 50% 50%;border-radius:var(--tooth-curve);overflow:hidden}
+.dragon97 .tile97:nth-child(n+7),.dragon97 .tile97:nth-child(n+7)>div{--tooth-curve:50% 50% 5% 5%;border-radius:var(--tooth-curve);overflow:hidden}
 .tooth97{background:#ffecbc;color:#4b1322;display:grid;justify-items:center;align-content:center;height:100%;width:100%;font-size:2.4cqw;line-height:1}
 .tooth97 svg{width:7cqw;height:7cqw}
 .jaw97{position:absolute;inset:76% 1% 1%;background:linear-gradient(#ffd14f,#912115);clip-path:polygon(0 0,14% 12%,24% 4%,50% 26%,76% 4%,86% 12%,100% 0,93% 85%,50% 100%,7% 85%)}
@@ -77,19 +77,23 @@
   --core:#ffad77;--metal:#ff4732;--rim:#dc3741;
 }
 .dragon97 .tile97[data-mark=ice]{--core:#c1fff4;--metal:#64dcff;--rim:#4c93ed}
+/* La tinta resta sul profilo del dente. Si allarga il raggio, mai il livello. */
+@property --tooth-radius {
+  syntax:"<percentage>";
+  inherits:false;
+  initial-value:1%;
+}
 .dragon97 .tile97[data-mark]::after{
-  content:"";position:absolute;pointer-events:none;inset:0;z-index:2;
-  background:radial-gradient(ellipse farthest-corner at var(--contact-x,50%) var(--contact-y,50%),
-    var(--core),var(--metal) 46%,var(--rim) 72%,transparent 100%);
-  mix-blend-mode:multiply;opacity:0;scale:.28;
-  transform-origin:var(--contact-x,50%) var(--contact-y,50%);
+  content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;z-index:2;
+  clip-path:inset(0 round var(--tooth-curve));
+  background:radial-gradient(circle farthest-corner at var(--contact-x,50%) var(--contact-y,50%),
+    var(--core) 0%,var(--metal) calc(.43 * var(--tooth-radius)),var(--rim) calc(.7 * var(--tooth-radius)),transparent var(--tooth-radius));
+  opacity:0;
 }
 .dragon97 .tile97[data-mark]:is(:hover,:has(canvas:focus-visible))::after{
-  opacity:1;scale:1.28;
+  opacity:.75;--tooth-radius:140%;
 }
-.dragon97 .tile97[data-mark]:is(:hover,:has(canvas:focus-visible)) canvas{filter:brightness(1.21) saturate(.55)}
 @media(prefers-reduced-motion:no-preference){
- .dragon97 .tile97[data-mark]::after{transition:opacity .42s ease-out,scale .55s ease-out}
- .dragon97 .tile97[data-mark]:is(:hover,:has(canvas:focus-visible))::after{transition:opacity .16s ease-out,scale .43s cubic-bezier(.15,.55,.25,1)}
- .dragon97 .tile97[data-mark] canvas{transition:filter .32s ease-out}
+ .dragon97 .tile97[data-mark]::after{transition:opacity .32s ease-out,--tooth-radius .48s ease-out}
+ .dragon97 .tile97[data-mark]:is(:hover,:has(canvas:focus-visible))::after{transition:opacity .18s ease-out,--tooth-radius .45s cubic-bezier(.15,.55,.25,1)}
 }

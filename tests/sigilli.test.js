@@ -30,7 +30,7 @@ test("Il triplo resta fino al primo premio, senza danni né nuove offerte",()=>{
 test("Il rischio del sigillo considera protezioni, cambio di dito e ultima vita",()=>{
   const hit=(...nails)=>resolveSeal({...ready,nails},"hit");
   assert.equal(hit({state:"sana",cremaHP:1}).nails[0].cremaHP,0);
-  assert.equal(hit({state:"kawaii",smalto:1}).nails[0].state,"sana");
+  assert.equal(hit({state:"kawaii",smalto:1}).nails[0].state,"kawaii");
   assert.equal(hit({state:"sana",implant:"oro",implantUses:1}).nails[0].state,"sana");
   assert.equal(hit({state:"marcia"},{state:"sana"}).activeNail,1);
   assert.equal(hit({state:"marcia"}).sealFatal,true);

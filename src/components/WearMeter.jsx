@@ -20,6 +20,7 @@ export function forecast(nail, card, tool, mania, fast) {
   if (tool) return {note:card && combatOnlyScratchBlock(tool) ? "Posa l’attrezzo da duello." : "Grattatore in uso. Nessuna usura."};
 
   if (hasChirurgoImplant(nail)) return {note:card ? "Impianto · "+nail.implantUses+" "+(nail.implantUses===1?"biglietto":"biglietti") : "Impianto protetto"};
+  if(nail.smalto>0&&!nail.implant)return {note:"Smalto · "+nail.smalto+(nail.smalto===1?" grattata protetta":" grattate protette")};
   const threshold = card ? ticketWear(card.tier, fast) : FIXED_WEAR;
   const limit = wearLimit(nail, threshold);
   const left = remainingWear(nail, threshold);

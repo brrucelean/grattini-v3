@@ -80,7 +80,8 @@ export function readNail(nail) {
 export function nailTitle(nail) {
   const r = readNail(nail);
   const parts = [r.isChirurgo ? `Unghia finta (${nail.implant}), ancora ${nail.implantUses} ${nail.implantUses === 1 ? "biglietto" : "biglietti"}` : r.info.label];
-  const shield = r.smalto + r.cremaHP;
+  const shield = r.cremaHP;
+  if(r.smalto>0)parts.push("Smalto · "+r.smalto+" grattate protette");
   if (!r.isDead && !r.isChirurgo && nail.scratchCount) parts.push("grattate accumulate: " + nail.scratchCount);
   if (shield > 0) parts.push(`ignora ${shield} ${shield === 1 ? "danno" : "danni"}`);
   return parts.join(", ");

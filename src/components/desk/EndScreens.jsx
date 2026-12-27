@@ -43,7 +43,7 @@ export function GameOverDesk({ gameStats: s, player, district, boss, onRetry, on
             <header><span>SCONTRINO FINALE</span><span className="closing-stamp">PICCO {euro(peak)}</span></header>
             {player.peakAt && <div className="closing-peak">Hai toccato il picco qui<br/><b>{player.peakAt}</b></div>}
             {pact && <div className="closing-pact">
-              <h3>{pact.ended?"Patto fatale":"Ultimo patto"}{pact.name && " · "+pact.name}</h3>
+              <h3>{pact.seal?(pact.ended?"Sigillo fatale":"Ultimo sigillo"):pact.ended?"Patto fatale":"Ultimo patto"}{pact.name && " · "+pact.name}</h3>
               <Ledger rows={pactRows(pact)} />
             </div>}
             {!pact && last && <div className="closing-pact">

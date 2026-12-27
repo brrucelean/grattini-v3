@@ -72,7 +72,7 @@ export function favorOffer(player,node) {
         (lost>=0?"Un’unghia morta torna Sana.": "Niente strappo. +1 Smalto su ogni unghia viva.")+" Lo Stregone resta al buio.",
         p=>({...p,anzianaVisits:(p.anzianaVisits||0)+1,nails:p.nails.map((n,i)=>
           lost>=0 ? (lost===i ? {...n,state:"sana",scratchCount:0,implant:null,implantUses:0,smalto:0,cremaHP:0} : n)
-            : {...n,smalto:(n.smalto||0)+1}
+            : n.implant?n:{...n,smalto:(n.smalto||0)+1}
         )}));
     }
     case "stregone":

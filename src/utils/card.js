@@ -1,3 +1,4 @@
+import {arcadeTicket,printArcade} from "./arcadeGames.js";
 import {printBanco13} from "./banco13.js";
 import { COLLECT_VALUES, STOP_COUNT, CARD_TYPES, CARD_BALANCE, CARD_SYMBOLS, CARD_SUITS, CARD_RANKS, CARD_VAL_MAP, SETTE_BANCO, SETTE_AMOUNTS, SETTE_PRIZES, SYMBOLS } from "../data/cards.js";
 import { rng, roll, pick, shuffle, weightedPick } from "./random.js";
@@ -329,8 +330,17 @@ export function generateCard(typeId, fortune=0, relicBonus=0, forceWin=false,bal
     const available = cells.map((c,i) => i).filter(i =>
       !cells[i].isTrap && !cells[i].isJolly && !cells[i].isStop && cells[i].symbol !== winSym
     );
-    if (available.length > 1) cells[pick(available)] = { symbol: itemEmoji, scratched: false, isItem: true, itemId };
+    if (available.length > 1) {
+      const i=pick(available);
+      if(arcadeTicket(type) && !balance.setteEMezzo?.legacy)extra.find={i,itemId};
+      else cells[i] = { symbol: itemEmoji, scratched: false, isItem: true, itemId };
+    }
   }
 
-  return { ...type, ...extra, isWinner, fortuneHelped, prize, cells, symbols: cells.map(c => c.symbol), scratchCount: 0 };
+  const card={ ...type, ...extra, isWinner, fortuneHelped, prize, cells, symbols: cells.map(c => c.symbol), scratchCount: 0 };
+  if(arcadeTicket(card) && !balance.setteEMezzo?.legacy){
+    card.sureWin=forceWin;
+    card.arcade=printArcade(card);
+  }
+  return card;
 }

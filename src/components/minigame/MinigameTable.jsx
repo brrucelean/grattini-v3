@@ -127,7 +127,7 @@ export function MinigameTable({ ticketId, status, hint, children, actions = [], 
 
   return (
     <div style={{ position: "fixed", inset: 0, zIndex: 9000, display: "flex", flexDirection: "column", overflow: "hidden", fontFamily: FONT }}>
-      <TableTopBar onPurse={frame.onPurse} title={card.name} nails={player.nails} activeNail={player.activeNail} money={player.money} />
+      <TableTopBar goldPlayer={player} onPurse={frame.onPurse} title={card.name} nails={player.nails} activeNail={player.activeNail} money={player.money} />
       <div className="st-table">
         <RuleRail card={card} player={player} />
         <div className="st-center"><div className="st-play">

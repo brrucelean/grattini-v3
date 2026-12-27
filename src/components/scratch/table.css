@@ -152,3 +152,12 @@
 .seven-call strong{font:22px/1 Tiny5;color:#94ffdb}
 .seven-slip[data-banked=true] .seven-foil{box-shadow:0 0 0 3px #8df8db,0 0 20px #4fdadf72}
 .seven-slip[data-banked=true] small{color:#8df8db}
+
+.st-bar .st-gold{display:flex;align-items:center;gap:10px;padding:5px 10px;font:20px/1 'Tiny5',monospace;text-transform:uppercase;white-space:nowrap;color:#c1d9e3;background:#091828;border:1px solid #426075}
+.st-bar .st-gold[data-ready=true]{color:#ffdc91;background:linear-gradient(110deg,#3b192b,#201929);border-color:#db9854;box-shadow:inset 0 0 10px #ff8e341c,0 0 12px #fbc26716}
+.st-gold>span{display:flex;gap:4px}
+.st-gold i,.st-gold small{display:grid;place-items:center;width:17px;height:17px;border-radius:50%;border:1px solid currentColor;font:13px/1 sans-serif}
+.st-gold i{color:#4c6475}
+.st-gold i[data-full=true]{background:#ffcf77;color:#67351f;border-color:#fff1b2}
+.st-gold small{font:bold 12px/1 sans-serif}
+.st-bar .st-gold:is(:hover,:focus-visible){outline:2px solid #81fce4;outline-offset:2px}

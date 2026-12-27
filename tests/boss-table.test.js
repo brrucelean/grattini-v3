@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {dealDuelHand} from "../src/utils/combat.js";
+import {dealDuelHand,swapDuelCards} from "../src/utils/combat.js";
 
 const suits=["COMBATTIMENTO","DIFESA","DENARO"];
 function full(hand){
@@ -39,12 +39,29 @@ test("Boss · spendere tutte le parate non ne fa comparire altre",()=>{
   assert.equal(next.some(c=>c?.category==="DIFESA"),false);
 });
 
-test("Duello ordinario · nove nuove carte per turno, la tecnica appena usata riposa",()=>{
-  const hand=dealDuelHand([],[],false);
-  const used=suits.map(s=>hand.findIndex(c=>c.category===s));
-  const next=dealDuelHand(hand,used,false);
+test("Miniboss e duelli ordinari · le carte escono solo dopo l’uso, 9 → 6 → 3 → 9",()=>{
+  let h=dealDuelHand([],[],false);
+  for(const suit of suits)assert.equal(h.filter(c=>c.category===suit).length,3);
+  const old=h;
+  const used=suits.map(s=>h.findIndex(c=>c.category===s));
+  h=dealDuelHand(h,used,false);
+  assert.equal(h.filter(Boolean).length,6);
+  assert.ok(h.every((c,i)=>used.includes(i)?!c:c===old[i]));
+  h=dealDuelHand(h,h.flatMap((c,i)=>c?[i]:[]).slice(0,3),false);
+  assert.equal(h.filter(Boolean).length,3);
+  const next=dealDuelHand(h,h.flatMap((c,i)=>c?[i]:[]),false);
   assert.equal(next.filter(Boolean).length,9);
-  assert.ok(next.every(c=>!hand.includes(c)));
+  assert.ok(next.every(c=>!old.includes(c)));
   assert.equal(new Set(next.map(c=>c.mark)).size,6);
-  for(const i of used)assert.ok(next.every(c=>c.mark!==hand[i].mark));
+});
+test("Scambio carte · conserva valore ed effetto. Giocate e scarti restano fermi",()=>{
+  for(const boss of [true,false]){
+    const h=Object.freeze(dealDuelHand([],[],boss));
+    const a=swapDuelCards(h,[2],0,8);
+    assert.equal(a[0],h[8]);assert.equal(a[8],h[0]);
+    assert.equal(swapDuelCards(a,[2],2,5),a);
+    const b=dealDuelHand(a,[1,2,3],boss);
+    assert.equal(b[0],h[8]);assert.equal(b[8],h[0]);
+    assert.equal(swapDuelCards(b,[],0,1),b);
+  }
 });

@@ -126,3 +126,6 @@
  45%{opacity:1;transform:translate(calc(.74 * var(--x)),calc(-1 * var(--rise))) rotate(var(--spin)) rotateY(35deg);animation-timing-function:ease-in}
  100%{opacity:0;transform:translate(var(--x),1cqw) rotate(calc(1.9 * var(--spin))) rotateY(142deg)}
 }
+
+.pay-slip>strong{display:block;margin:4px 0;line-height:1.15}
+.pay-slip>strong.pay-gold{color:#69450a;font-size:17px}

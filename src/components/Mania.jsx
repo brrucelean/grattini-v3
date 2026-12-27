@@ -61,6 +61,8 @@ export function Mania({player,onResolve}){
   const cost=risk.sealFatal?"Perdi l’ultima unghia e la partita":
     nail.cremaHP>after.cremaHP?"Crema −1":nail.smalto>after.smalto?"Smalto −1":
     nail.state===after.state?"L’impianto assorbe il colpo":nailLabel(nail)+" → "+nailLabel(after);
+  const [ink,stamp]=useState(false);
+  const review=!ink && (!player.sealRead || risk.sealFatal);
   const result=picked===null?"pass":picked===winner?"win":"hit";
   const message=result==="pass"?"Passi. Febbre azzerata.":result==="win"?"Prossimo premio ×3.":digit+" · "+cost;
   useLayoutEffect(()=>{
@@ -84,12 +86,12 @@ export function Mania({player,onResolve}){
       onCancel={e=>{e.preventDefault();close()}} onKeyDown={e=>{e.stopPropagation();if(e.repeat)e.preventDefault()}}>
     <div className="mania-print">
       <header><Seal/><Masthead/><span className="mania-press">Febbre 6/6</span></header>
-      <h2 id="seal-rule" aria-live="polite">{picked===null?"Gratta un solo sigillo":result==="win"?"Il prossimo premio vale il triplo":"Hai preso il colpo"}</h2>
+      <h2 id="seal-rule" aria-live="polite">{review?"Metti in gioco il dito?":picked===null?"Gratta un solo sigillo":result==="win"?"Il prossimo premio vale il triplo":"Hai preso il colpo"}</h2>
       <p>{picked===null?"Uno triplica il prossimo premio. L’altro colpisce il dito.":result==="win"?"Se il biglietto perde, il ×3 resta.":"La febbre si azzera. Tieni i tuoi soldi."}</p>
       <div className="seal-pair">
         {[0,1].map(i=><div key={i} className="seal-ring" data-kind={picked===null?"hidden":i===winner?"win":"hit"} data-muted={picked!==null&&picked!==i}>
           <div className="seal-field">
-            {picked===null?<ScratchCell printSkin fill idx={0} cell={{scratched:false}} scratchLabel={"Gratta il sigillo "+(i===0?"sinistro":"destro")} onScratch={()=>scratch(i)}/>
+            {review?<span className="seal-question">?</span>:picked===null?<ScratchCell printSkin fill idx={0} cell={{scratched:false}} scratchLabel={"Gratta il sigillo "+(i===0?"sinistro":"destro")} onScratch={()=>scratch(i)}/>
               :<strong className="k-pop">{i===winner?"×3":"−1"}</strong>}
           </div>
         </div>)}
@@ -99,6 +101,10 @@ export function Mania({player,onResolve}){
           <NailIcon nail={nail} size={39}/><span>{result==="pass"?"Rischi":"Colpo"} · {digit}</span><b>{cost}</b>
         </>}
       </div>
+      {review&&<button type="button" className="seal-exit seal-ink" onClick={()=>{stamp(true);AudioEngine.cardTap()}}>Lascio l’impronta</button>}
+      {ink&&<svg className="seal-print" aria-label="Impronta" viewBox="0 0 42 54" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round">
+        {[0,1,2,3,4,5].map(j=><path key={j} d={`M${3+j*3} ${36+j*2} q-2 -8 0 -18 a${18-j*3} ${16-j*2.6} 0 0 1 ${36-j*6} 0 q2 15 -7 ${24+Math.min(j*2,8)}`}/>)}
+      </svg>}
       <button type="button" className="seal-exit" onClick={close}>{picked===null?"Passo · azzera la febbre":"Continua"}</button>
     </div>
   </dialog>;

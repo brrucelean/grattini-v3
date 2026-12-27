@@ -10,7 +10,7 @@ const basePetals=p=>Math.max(0,Math.min(4,effectiveFortuneOf(p)));
 export const petalsPerLoss=p=>Math.min(4,basePetals(p)+Number(isLinked(p,"serra")));
 export const luckHint=p=>"Ogni biglietto pagato perso dà "+petalsPerLoss(p)+" petali. A 4 recuperi il prezzo, massimo €25. Non consumi Oro o Clip.";
 // Il visore e la cassa leggono lo stesso esito. Nessun tiro fatto al render.
-export function ticketExtras(p,card,amount,{intro=false,abandoned=false}={}) {
+export function ticketExtras(p,card,amount,{intro=false,abandoned=false,base=amount}={}) {
   const out={lines:[]};
   if(!p||!card||intro||card.bluffCard||card.isContrabbando)return out;
   const offer=seriesOffer(p,card,{intro,abandoned});
@@ -18,7 +18,8 @@ export function ticketExtras(p,card,amount,{intro=false,abandoned=false}={}) {
     Object.assign(out,earnSeries(offer.ids));
     out.lines.push(offer.name+" · "+offer.tip);
   }
-  if(amount>0 && card.fortuneHelped) out.lines.push("Grazie alla Fortuna · combinazione vincente");
+  if(amount>0 && card.fortuneHelped && (!card.arcade || card.arcade.pay===base))
+    out.lines.push(card.arcade?"Grazie alla Fortuna · premio speciale":"Grazie alla Fortuna · combinazione vincente");
   if(abandoned||amount>0||!(card.paid>0))return out;
   const pair=ticketPair(p,card);
   if(pair?.id==="lira"){

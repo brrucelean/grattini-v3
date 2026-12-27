@@ -49,3 +49,8 @@
 .seal-risk[data-danger=true] b{color:#ff6876}
 .seal-exit{margin:16px auto 4px;background:#241126;border:2px solid #cc829d;box-shadow:0 4px #0d0412;padding:10px 24px;color:#fff2ec;font:20px/1 Tiny5}
 .seal-exit:is(:hover,:focus-visible){background:#592040;border-color:#ffc4ce}
+.seal-question{font:clamp(52px,10vh,86px)/1 Tiny5;color:#ffbeac;text-shadow:0 6px #16071a}
+.seal-exit.seal-ink{margin-right:1em;background:#b72144;border-color:#ffc8cc}
+.seal-print{position:absolute;width:6%;right:7%;bottom:4%;color:#e56778;transform:rotate(21deg);pointer-events:none}
+@media(prefers-reduced-motion:no-preference){.seal-print{animation:mark-seal .24s ease-out}}
+@keyframes mark-seal{from{transform:rotate(21deg) scale(1.7);opacity:0}}

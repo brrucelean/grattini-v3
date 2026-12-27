@@ -49,10 +49,6 @@ html .sh-bar.rb .rb-key:is(:active,[aria-expanded=true]) {transform:translateY(2
 .rb .rb-readout {display:grid;align-content:center;gap:1px;line-height:1;text-align:left}
 .rb .rb-readout small {font:13px/1 Tiny5,monospace;text-transform:uppercase;letter-spacing:1px;color:#acccc2}
 .rb .rb-readout b {font:20px/1 Tiny5,monospace;color:inherit}
-.rb .rb-bank .rb-life {color:#ecf5de}
-.rb .rb-hands {display:grid;gap:3px}
-.rb .rb-hands>span:only-child>span {border-radius:4px 4px 1px 1px}
-.rb .rb-hands>span:not(:only-child)>span {height:11px!important}
 .rb .rb-stamps {gap:3px;position:relative}
 .rb .rb-stamps sup {position:absolute;right:-7px;top:-10px;font:14px/1 Tiny5;color:#092332;background:#85ffe2;padding:0 2px;box-shadow:0 1px 3px #010811}
 .rb .gold-coupon i {font:13px/18px sans-serif;width:19px;border:1px solid #735b3c;color:#6b573c;background:#171c1e;box-shadow:inset 0 1px 2px #000b}

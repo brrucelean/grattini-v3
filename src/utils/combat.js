@@ -24,16 +24,25 @@ function playerCard(cat) {
 export function generateCombatHand(count = 5, played = []) {
   if(count!==9)return Array.from({ length: count }, generateCombatCell);
   const marks=nextMarks(played,pick);
-  return shuffle([...marks, ...shuffle(marks).slice(0,3)])
+  const extras=[...new Set(marks.map(m=>m.category))].map(s=>pick(marks.filter(m=>m.category===s)));
+  return shuffle([...marks, ...extras])
     .map(({category,mark})=>({...playerCard(category),mark}));
 }
 
-// Il tavolo del boss conserva posizioni ed effetti nascosti. I vuoti sono
+// Ogni tavolo conserva posizioni ed effetti nascosti. I vuoti sono
 // scarti di turni precedenti, separati dalle tre azioni del turno corrente.
+export function swapDuelCards(hand,played,from,to){
+  if(from===to || !Number.isInteger(from) || !Number.isInteger(to) ||
+    !hand[from] || !hand[to] || played.includes(from) || played.includes(to))return hand;
+  const next=hand.slice();
+  [next[from],next[to]]=[hand[to],hand[from]];
+  return next;
+}
+
 export function dealDuelHand(hand,played,boss){
-  if(!boss)return generateCombatHand(9,played.map(i=>hand[i]).filter(Boolean));
   const kept=hand.map((cell,i)=>played.includes(i)?null:cell);
   if(kept.some(Boolean))return kept;
+  if(!boss)return generateCombatHand(9,played.map(i=>hand[i]).filter(Boolean));
   return shuffle(bossMarks()).map(({category,mark})=>({...playerCard(category),mark}));
 }
 

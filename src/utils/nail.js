@@ -172,10 +172,6 @@ export function degradeNailObj(nail, amount=1) {
     dmg -= absorbed;
   }
   if (dmg <= 0) {
-    // Kawaii revert: se smalto è ora 0 e lo stato è kawaii, torna a sana
-    if (newNail.state === "kawaii" && (!newNail.smalto || newNail.smalto <= 0)) {
-      newNail.state = "sana";
-    }
     return newNail;
   }
   // Piede: al primo danno diventa graffiata (perde x3 ma resta usabile)
@@ -251,6 +247,7 @@ export function findWorstAliveIdx(nails) {
 // Un gesto effettivo. Anche l’anteprima usa questa funzione per distinguere
 // un cambiamento di stato dal consumo di smalto o crema.
 export function scratchNail(nail, threshold) {
+  if(nail.smalto>0 && !nail.implant && nail.state!=="morta")return {...nail,smalto:nail.smalto-1};
   let next = {...nail, scratchCount:(nail.scratchCount || 0) + 1};
   if (next.scratchCount >= wearLimit(nail, threshold)) {
     next = {...degradeNailObj(next), scratchCount:0};

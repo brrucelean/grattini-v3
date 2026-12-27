@@ -130,7 +130,7 @@ const IDLE_SCREENS = new Set(["map", "event", "preScratch", "shop", "locanda", "
 // ═══════════════════════════════════════════════════════════════
 //  MAIN GAME COMPONENT
 // ═══════════════════════════════════════════════════════════════
-export default function Grattini({ labTicket, backToLab }) {
+export default function Grattini({ labTicket, backToLab, onPractice }) {
   // ─── DEV: ?ticket=<cardId> apre la galleria biglietti, saltando il gioco ───
   const devTicket = import.meta.env.DEV
     ? new URLSearchParams(window.location.search).get("ticket")
@@ -1104,7 +1104,7 @@ export default function Grattini({ labTicket, backToLab }) {
            con z-index:500 così sia il DESK che l'intro risultano invisibili sotto. */}
       {scratchingCard && player && (
         <div style={{ position:"fixed", inset:0, zIndex:9000, background:C.bg, display:"flex", flexDirection:"column", overflow:"hidden" }}>
-          <TableTopBar onPurse={()=>openPurse(true)} title={scratchingCard.name} nails={player.nails} activeNail={player.activeNail} money={player.money} />
+          <TableTopBar goldPlayer={returnScreen==="introScratch"?null:player} onPurse={()=>openPurse(true)} title={scratchingCard.name} nails={player.nails} activeNail={player.activeNail} money={player.money} />
           <div className="st-table">
             <RuleRail intro={returnScreen==="introScratch"} setHuntHost={setHuntHost} card={scratchingCard} player={player} />
             <div className="st-center">
@@ -1215,7 +1215,7 @@ export default function Grattini({ labTicket, backToLab }) {
       }}>
 
       {screen === "title" && (
-        <TitleScreen
+        <TitleScreen onPractice={onPractice}
           onStart={startGame}
           activeCedola={activeCedola}
           onRemoveCedola={() => {

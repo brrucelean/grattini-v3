@@ -14,9 +14,9 @@ const firstLook = {
   puzzle: ["Trova 3 forme uguali.", "Se perdi o lasci, subisci 1 o 2 danni."],
   boccaDrago: ["Incassa prima del secondo fuoco.", "Al secondo perdi tutto e subisci 1 danno."],
   miliardario: ["Incassa prima dello STOP.", "STOP azzera il premio. Lasciare costa 10 €."],
-  ruota: ["Ferma almeno 2 simboli uguali."],
+  ruota: ["Ferma i rulli. Incassa la coppia o tenta il tris."],
   doppioOnulla: ["Segui la pista fino alla bandiera.", "Tocchi il rosso? Un danno."],
-  mahjong: ["Trova 3 tessere uguali."],
+  mahjong: ["Fai 6 coppie prima del quarto errore."],
   turistaPerSempre: ["4 uguali oppure 3 uguali e il jolly."],
 };
 const TIER = ["Comune", "Media", "Rara", "Leggendaria"];

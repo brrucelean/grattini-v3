@@ -14,7 +14,7 @@ const HEAL_ONE_STEP = { marcia: "sanguinante", sanguinante: "graffiata", graffia
 // in un grattino e applicati subito finivano in equipItemOnNail, che conosceva
 // solo la Crema: l'oggetto spariva senza curare nulla (e si portava via la
 // copia uguale nello zaino, se c'era).
-const NAIL_ITEMS = {
+export const NAIL_ITEMS = {
   cerotto: {
     modalDesc: "L'unghia sale di 1 stato, fino a Sana.",
     none: "Nessuna unghia da curare.",
@@ -56,13 +56,12 @@ const NAIL_ITEMS = {
     log: i => [`Crema sull'unghia ${i+1}: ignora 3 danni.`, C.green],
   },
   smalto: {
-    modalDesc: "L'unghia diventa Kawaii, premi doppi, e ignora i prossimi 3 danni.",
-    none: "Le unghie vive hanno già lo smalto.",
-    canUse: n => n.state !== "morta" && !(n.smalto > 0),
-    // Piede e Pollice Verde valgono più di Kawaii: prendono lo smalto e basta
-    apply: n => ({...n, smalto: 3, state: healNail(n.state, "kawaii"), scratchCount: 0}),
-    result: (i,before,after) => stateLabel(after.state)+" · ignora i prossimi 3 danni.",
-    log: i => [`Smalto sull'unghia ${i+1}: ignora 3 danni.`, C.pink],
+    modalDesc: "Tre grattate protette. Scegli un’unghia naturale.",
+    none: "Serve un’unghia naturale viva senza smalto.",
+    canUse: n => n.state !== "morta" && !n.implant && !(n.smalto > 0),
+    apply: n => ({...n, smalto:3}),
+    result: (i,before,after) => stateLabel(after.state)+" · 3 grattate protette.",
+    log: i => [`Smalto sul dito ${i+1} · 3 grattate protette.`, C.pink],
   },
 };
 
@@ -100,6 +99,7 @@ export function useItemHandlers({ player, updatePlayer, addLog }) {
       onNailSelect: (nailIdx) => {
         updatePlayer(p => {
           const nails = [...p.nails];
+          if(!nails[nailIdx] || !def.canUse(nails[nailIdx]))return p;
           nails[nailIdx] = def.apply(nails[nailIdx]);
           return {...p, nails, items: fromZaino ? withoutOneItem(p.items, itemId) : p.items};
         });

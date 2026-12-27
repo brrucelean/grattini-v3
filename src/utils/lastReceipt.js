@@ -23,6 +23,8 @@ export function stampPact(prev, next, target, hits, receipt){
 
 const label=state=>NAIL_INFO[state]?.label||"—";
 export function pactRows(pact){
+  if(pact.seal==="win")return [["Sigillo ×3",pact.prize?"Incassato":"Rimasto in tasca"],...(pact.prize?[["Premio finale","€"+fmtMoney(pact.prize)]]:[])];
+  if(pact.seal==="hit")return [["Unghie prima del colpo",String(pact.alive)],["Sigillo −1",pact.shield|| (pact.before===pact.after?"Colpo assorbito":label(pact.before)+" → "+label(pact.after))]];
   return [
     ["Prima del danno",pact.alive===1?"1 unghia viva":pact.alive+" unghie vive"],
     ["Patto accettato","×"+pact.factor],
@@ -36,6 +38,7 @@ export function finalQuote(p,s) {
   const patto=p.lastPact;
   if(patto?.ended){
     if(p.items?.includes("cremaRinforzante"))return "Quella crema nello zaino la tenevi per i nipoti?";
+    if(patto.seal==="hit")return "Un sigillo, un dito. Potevi passare e tenerti la mano.";
     if(patto.prize===0)return "Zero per "+patto.factor+" fa sempre zero. Il dito invece lo paghi.";
     if(patto.prize>0)return "Hai vinto €"+fmtMoney(patto.prize)+". Dimmi un po’ con che dito li conti adesso.";
     return "Il patto lo puoi rifiutare. I soldi già presi restano tuoi.";

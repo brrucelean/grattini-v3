@@ -1,7 +1,7 @@
 import {ticketPair} from "../../utils/ticketSynergies.js";
 import {boltGuard} from "../../utils/collectRisk.js";
 import {NailIcon,nailLabel} from "../shell/NailArt.jsx";
-import {goldFactor} from "../../utils/gold.js";
+import {goldReadout,goldTier,goldHelp} from "../../utils/gold.js";
 import { memo, useCallback } from "react";
 import { GRATTATORE_DEFS } from "../../data/items.js";
 import { SETTE_PRIZES, ticketGuide } from "../../data/cards.js";
@@ -27,7 +27,7 @@ function RuleRailImpl({ card, player, setHuntHost, intro=false }) {
   return (
     <aside className="st-rail" aria-label="Come si vince">
       <section className="k-sheet st-rule k-drop">
-        <h2>Come si vince{!intro&&goldFactor(player)>1&&<span style={{color:"#a12f1a",fontSize:16}}> · ORO ×{goldFactor(player)}</span>}</h2>
+        <h2>Come si vince</h2>
         <p>{blocks?"Il Bullone blocca "+(blocks===2?"i primi due STOP grazie alla Magnetica.":"il primo STOP.")+" Incassa prima del successivo.":guide.how}</p>
         {guide.risk && <p className="is-risk">{tempra?"A 2 fuochi perdi il bottino e danneggi l’unghia. Sfiora i denti. Evita quello che si scalda.":blocks?"Uno STOP senza protezione azzera il bottino. Abbandonare costa €10.":intro && card.malus?.type==="payExtra" ? "Offre Carmelo. Nessun addebito se perdi." : guide.risk}</p>}
         {card.id === "setteEMezzo" && (
@@ -98,10 +98,22 @@ export function RightRail({ player, onEquipGrattatore, log, setGameHost, childre
 }
 
 // ── Barra in alto: biglietto, unghie, soldi ──
-export function TableTopBar({ onPurse, title, nails, activeNail, money, children }) {
+function ScratchGold({player}){
+  const gold=goldReadout(player);
+  const title=goldTier(gold.factor)+" · "+gold.count+"/3 timbri";
+  return <Tooltip title={title} text={goldHelp(gold)} color="#ffcc72">
+    <span className="st-gold" data-ready={gold.ready} tabIndex={0} aria-label={"Oro · "+title+(gold.ready?" · premio ×"+gold.factor:"")}>
+      <span aria-hidden="true">{[1,2,3].map(i=><i key={i} data-full={i<=gold.count}>★</i>)}</span>
+      Oro {gold.ready?"×"+gold.factor:gold.count+"/3"} <small>?</small>
+    </span>
+  </Tooltip>
+}
+
+export function TableTopBar({ goldPlayer, onPurse, title, nails, activeNail, money, children }) {
   return (
     <header className="st-bar">
       <h1>{title}</h1>
+      {goldPlayer&&<ScratchGold player={goldPlayer}/>}
       <span style={{ flex: 1 }} />
       {children}
       <VolumeControl compact />

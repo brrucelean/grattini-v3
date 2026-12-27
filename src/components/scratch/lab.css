@@ -24,3 +24,12 @@
 .lab-controls button {padding:.45em .82em;box-shadow:inset 0 0 0 2px #386353,0 3px #061418;background:#133a36}
 .lab-controls button:is(:hover,:focus-visible){background:#ffcf55;color:#131d33;box-shadow:0 3px #b66a23}
 @media (prefers-reduced-motion:reduce){.lab97 section>button{transition:none}}
+.lab97{background:radial-gradient(ellipse at 40% 15%,#0d3445,#060c20);color:#e0eefe}
+.lab97 .lab-stamp,.lab97 .lab-note,.lab97 small{color:#7df5df}
+.lab97 button.lab-stamp{padding:.32em .7em;border:2px solid #58bbb8}
+.lab97 .lab-stamp:hover{background:#127178}
+.lab97 [data-fresh=true] .lab-strip{background:#124851;color:#c4fff3;box-shadow:inset 0 0 0 2px #52efc0}
+.lab97 [data-fresh=true] .lab-strip b{background:#75ffe1;color:#0a1e2b}
+.lab97 [data-fresh=true] .lab-strip:after{content:"B3";margin-left:auto;margin-right:.45em;color:#fc91bf}
+.lab97 section button:hover .lab-strip{background:#8af9e0;color:#131d33;box-shadow:0 3px #1e7481}
+html .tm-rail button.b3-practice{color:#80ffe4;letter-spacing:.04em;border-bottom:1px dashed #52b7b2}

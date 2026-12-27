@@ -18,13 +18,16 @@ export const resetFever=p=>({...p,fever:0,feverProfit:false,maniaOffer:null,grat
 // La beta usa un solo giro. Le vecchie firme rimangono per le simulazioni storiche.
 export function resolveSeal(p,result){
   if(p.maniaOffer==null || p.prizeSeal || !["pass","win","hit"].includes(result))return p;
-  const cleared=resetFever(p);
+  const cleared={...resetFever(p),sealRead:true};
   if(result==="pass")return cleared;
-  if(result==="win")return {...cleared,prizeSeal:true};
+  const note={seal:result,alive:p.nails.filter(n=>n.state!=="morta").length,before:p.nails[p.activeNail].state};
+  if(result==="win")return {...cleared,prizeSeal:true,lastPact:note};
   const nails=p.nails.slice(), index=p.activeNail;
   nails[index]=degradeNailObj(nails[index]);
   const next=nails[index].state==="morta"?nails.findIndex(n=>n.state!=="morta"):index;
-  return {...cleared,nails,activeNail:next<0?index:next,sealFatal:next<0};
+  return {...cleared,nails,activeNail:next<0?index:next,sealFatal:next<0,
+    lastPact:{...note,after:nails[index].state,ended:next<0,
+      shield:p.nails[index].cremaHP>nails[index].cremaHP?"Crema":p.nails[index].smalto>nails[index].smalto?"Smalto":null}};
 }
 
 export function chooseMania(p,accept,index=null){
@@ -43,7 +46,8 @@ export function chooseMania(p,accept,index=null){
 }
 export function finishMania(p,{profit=false,abandoned=false,wash=false,target=p.activeNail,receipt=null}={},damage){
   // Una perdita o l’abbandono non bruciano il sigillo. Lo riscuote solo un premio vero.
-  if(p.prizeSeal)return receipt?.prize>0?{...resetFever(p),prizeSeal:false}:p;
+  if(p.prizeSeal)return receipt?.prize>0?{...resetFever(p),prizeSeal:false,
+    lastPact:{...p.lastPact,seal:"win",name:receipt.name,prize:receipt.prize}}:p;
   if(p.grattaMania){
     const hits=maniaHits(p);
     const nails=p.nails.slice();

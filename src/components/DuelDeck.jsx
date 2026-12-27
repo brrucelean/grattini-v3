@@ -1,4 +1,5 @@
 import {useEffect,useRef,useState} from "react";
+import {AudioEngine} from "../audio.js";
 import {PixelIcon,CATEGORY_ICON,SIGNS} from "./PixelIcon.jsx";
 
 // Un solo indice per volta. Sul tavolo non esiste la faccia nascosta:
@@ -24,9 +25,42 @@ function Face({cell,index,tactic,used=false,children}) {
 
 export const CARD_READ_MS=540;
 
-export function DuelDeck({hand,cutKey,tactics=[],onPreview,nextMove,played,disabled,turn,onPlay,Scratch,nailState,onDeadAttempt}) {
+export function DuelDeck({hand,onSwap,cutKey,tactics=[],onPreview,nextMove,played,disabled,turn,onPlay,Scratch,nailState,onDeadAttempt}) {
   const [picked,choose]=useState(null);
   const buttons=useRef([]);
+  const drag=useRef(null),suppress=useRef(false);
+  useEffect(()=>{
+    if(hand.length!==9)return;
+    const timer=setTimeout(()=>AudioEngine.dealCards(9),0);
+    return ()=>clearTimeout(timer);
+  },[hand.length]);
+  const clearDrag=()=>{
+    const d=drag.current;
+    if(!d)return;
+    d.node.removeAttribute("data-drag");
+    d.node.style.removeProperty("--dx");
+    d.node.style.removeProperty("--dy");
+    d.target?.removeAttribute("data-drop");
+    drag.current=null;
+  };
+  useEffect(()=>{if(disabled)clearDrag();return clearDrag},[disabled,turn]);
+  const move=e=>{
+    const d=drag.current;
+    if(!d || d.pointer!==e.pointerId)return;
+    const x=e.clientX-d.x,y=e.clientY-d.y;
+    if(!suppress.current && Math.hypot(x,y)<7)return;
+    if(!suppress.current){onPreview?.(null);AudioEngine.cardTap()}
+    suppress.current=true;
+    d.node.dataset.drag="true";
+    d.node.style.setProperty("--dx",x+"px");
+    d.node.style.setProperty("--dy",y+"px");
+    const target=document.elementsFromPoint(e.clientX,e.clientY).find(n=>n!==d.node && n.matches("button.felt-card:enabled"));
+    if(d.target!==target){
+      d.target?.removeAttribute("data-drop");
+      d.target=target;
+      if(target)target.dataset.drop="true";
+    }
+  };
   useEffect(()=>choose(null),[turn,cutKey]);
   const pickedCell=hand[picked];
   const pickedTactic=tactics[picked];
@@ -43,21 +77,27 @@ export function DuelDeck({hand,cutKey,tactics=[],onPreview,nextMove,played,disab
     return ()=>clearTimeout(timer);
   },[reveal]);
   const navigate=(e,index)=>{
-    const step={ArrowLeft:-1,ArrowRight:1,ArrowUp:-4,ArrowDown:4}[e.key];
+    const step={ArrowLeft:-1,ArrowRight:1,ArrowUp:-1,ArrowDown:1}[e.key];
     if(!step)return;
     e.preventDefault();
     let i=(index+step+hand.length)%hand.length;
     for(let n=0;n<hand.length;n++){
-      if(hand[i] && !played.includes(i)){buttons.current[i]?.focus();return}
+      if(hand[i] && !played.includes(i)){
+        if(e.shiftKey && !disabled && picked===null){onSwap(index,i);AudioEngine.cardTap()}
+        buttons.current[i]?.focus();return
+      }
       i=(i+Math.sign(step)+hand.length)%hand.length;
     }
   };
+  const seats=hand.flatMap((card,i)=>card && !played.includes(i)?[i]:[]);
+  const back=seats.length>6?Math.ceil(seats.length/2):0;
   return <>
-    <div className="bank-fan" data-lifted={!!pickedCell} aria-label="Carte sul tavolo" role="group">
+    <div data-size={seats.length} className="bank-fan" data-lifted={!!pickedCell} aria-label="Carte sul tavolo" role="group">
       {hand.map((cell,i)=>{
-        const rear=i<5, seat=rear?i-2:i-6.5;
-        const position={"--seat":seat,"--arc":seat*seat,"--row":rear?"27%":"69%","--delay":i*30+"ms"};
-        if(!cell)return <span key={i} className="felt-card bank-empty" style={position} aria-hidden="true"/>;
+        const pos=seats.indexOf(i);
+        if(pos<0)return null;
+        const rear=pos<back, seat=rear?pos-(back-1)/2:pos-back-(seats.length-back-1)/2;
+        const position={"--seat":seat,"--arc":seat*seat,"--row":!back?"46%":rear?"27%":"69%","--delay":i*74+"ms"};
         const used=played.includes(i);
         const tactic=tactics[i];
         const see=()=>{if(!pickedCell&&!disabled&&!used)onPreview?.(i)};
@@ -68,13 +108,27 @@ export function DuelDeck({hand,cutKey,tactics=[],onPreview,nextMove,played,disab
           tabIndex={pickedCell?-1:0}
           style={position}
           onPointerEnter={see} onFocus={see} onPointerLeave={leave} onBlur={leave}
+          onPointerDown={e=>{
+            if(e.button!==0 || !e.isPrimary || disabled || pickedCell)return;
+            suppress.current=false;
+            e.currentTarget.setPointerCapture(e.pointerId);
+            drag.current={node:e.currentTarget,pointer:e.pointerId,x:e.clientX,y:e.clientY};
+          }}
+          onPointerCancel={clearDrag} onLostPointerCapture={clearDrag}
+          onPointerUp={e=>{
+            if(drag.current?.pointer!==e.pointerId)return;
+            const target=drag.current.target;
+            clearDrag();
+            if(target && !disabled){onSwap(i,buttons.current.indexOf(target));AudioEngine.cardTap()}
+          }}
           onPointerMove={e=>{
+            if(drag.current)return move(e);
             if(e.buttons||window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
             const r=e.currentTarget.getBoundingClientRect();
             e.currentTarget.style.setProperty("--light-x",(e.clientX-r.left)*100/r.width+"%");
             e.currentTarget.style.setProperty("--light-y",(e.clientY-r.top)*100/r.height+"%");
           }}
-          onClick={()=>{if(pickedCell)return; leave(); choose(i)}}
+          onClick={e=>{if(pickedCell || (e.detail && suppress.current))return; leave(); choose(i)}}
           onKeyDown={e=>navigate(e,i)}>
           <Face cell={cell} index={i} used={used} tactic={tactic}/>
         </button>

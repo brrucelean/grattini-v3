@@ -11,7 +11,7 @@ import { ENEMY_STATS, DEFAULT_ENEMY_STATS } from "../data/combat.js";
 import { previewTactic, gloveShield } from "../utils/duelTactics.js";
 import { resolvePlayerCell, defenseAgainst } from "../utils/duelEffects.js";
 import { isDamagedNail, degradeNailObj } from "../utils/nail.js";
-import { dealDuelHand, generateCombatCard } from "../utils/combat.js";
+import { swapDuelCards, dealDuelHand, generateCombatCard } from "../utils/combat.js";
 import { BOSS_SPRITE } from "../data/biomes.js";
 import { AudioEngine, ParticleSystem } from "../audio.js";
 import { hasRelic } from "../utils/hasRelic.js";
@@ -909,7 +909,11 @@ export function CombatView({ onCut, onTear, enemy, node, biome, player, onEnd, o
   </section> : null;
   const grid = (
     <div className="cb-grid">
-      <DuelDeck key={enemy.isBoss?Math.floor((turn-1)/3):turn+"-"+!!player.bossCut} cutKey={player.bossCut} tactics={tactics} onPreview={setHoverCard} nextMove={nextMove} hand={hand} played={revealedIdxs} turn={turn} onPlay={onCellRevealed}
+      <DuelDeck key={Math.floor((turn-1)/3)} onSwap={(from,to)=>{
+        if(phase!=="player" || busy || resolvingRef.current || playedRef.current.length>=3)return;
+        setHand(swapDuelCards(hand,playedRef.current,from,to));
+        setHoverCard(null);
+      }} cutKey={player.bossCut} tactics={tactics} onPreview={setHoverCard} nextMove={nextMove} hand={hand} played={revealedIdxs} turn={turn} onPlay={onCellRevealed}
         disabled={phase!=="player" || revealedIdxs.length>=3 || busy}
         Scratch={CombatCardScratch} nailState={activeNailState} onDeadAttempt={warnDeadNail}/>
       {deadNailWarn && <div className="cb-center" style={{ pointerEvents: "none" }}><div className="st-block k-pop" style={{ position: "static" }}>Quest'unghia è morta. Scegline un'altra a sinistra.</div></div>}
@@ -950,7 +954,7 @@ export function CombatView({ onCut, onTear, enemy, node, biome, player, onEnd, o
           </div>
           <div style={{ minWidth: 0 }}>
             <div className="k-spread">
-              <h2>{enemyLabel}</h2>
+              <h2 className={enemyLabel.length>20?"long-rival":""}>{enemyLabel}</h2>
               <span className="k-row" style={{ flexWrap: "nowrap", gap: 10 }}>
                 {isEliteFight && <span className="k-chip" style={{ "--tone": "#ffcf38" }}>Élite</span>}
                 <span className="k-chip">Turno {turn}</span>
@@ -975,7 +979,7 @@ export function CombatView({ onCut, onTear, enemy, node, biome, player, onEnd, o
               <strong>Tre grattate per turno</strong>
               {[["COMBATTIMENTO","Togli vita."],["DIFESA","Ferma il colpo col tempismo."],["DENARO","Incassi se vinci."]].map(([cat,meaning])=>
                 <div key={cat}><Sign category={cat} size={24}/><span>{meaning}</span></div>)}
-              <p>In verde vedi i bonus attivi. Scegli tre carte. L’ultima tecnica di ogni tipo riposa un turno.</p>
+              <p>Trascina per riordinare. Clicca per grattare. Le carte rimaste si stringono. Dopo la nona ne peschi altre nove.</p>
             </div>
           </section>
         ) : (<>
@@ -1003,7 +1007,7 @@ export function CombatView({ onCut, onTear, enemy, node, biome, player, onEnd, o
             {coins.map(c => <span key={c.id} style={{ position: "absolute", left: "50%", top: 0, animation: "coinFly 1s ease-out forwards", "--dx": `${c.dx}px`, "--dy": `${c.dy}px`, "--rot": `${c.rot}deg`, fontSize: 18, pointerEvents: "none" }}>🪙</span>)}
           </span>
           {phase === "intro" && <KBtn kind="red" size="big" onClick={startCombat}>Combatti</KBtn>}
-          {phase === "turnEnd" && <KBtn onClick={nextTurn}>Prossimo turno</KBtn>}
+          {phase === "turnEnd" && <KBtn onClick={nextTurn}>{reserve.length?"Prossimo turno":"Pesca 9 carte"}</KBtn>}
         </footer>
       </div>
 

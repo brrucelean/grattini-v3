@@ -66,9 +66,13 @@ export function Nail({nail}){
     <path fill={dark?"#ffede580":"#ffdfaf"} d="M-4-2v-2l2-1h5l1 3-3-1h-3zm1 2h1v2h-1zm1 4h4v1h-4Z"/>
     <Detail kind={kind}/>
     {["oro","kawaii","sacra","baddie"].includes(kind)&&<path className="nail-glint" fill="#ffffec" d="M2-6h1v2h2v1H3v2H2v-2H0v-1h2Z"/>}
-    {kind!=="morta"&&nail.smalto>0&&<g data-polish={nail.smalto}>
-      {[-3,0,3].slice(0,nail.smalto).map((x,i)=><g key={x} transform={`translate(${x} ${x===0?5:4})`}>
-        <path d="M0-1.6 1.55 0 0 1.6-1.55 0Z" fill={nail.smalto-i>3?"#fff1ae":"#7ffff2"} stroke="#12394b" strokeWidth=".58"/>
+    {kind!=="morta"&&!nail.implant&&nail.smalto>0&&<g data-polish={nail.smalto}>
+      <path d="M-4-3l2-2h5l1 2v6L2 5h-4l-2-2Z" fill="#c01654" opacity={kind==="kawaii"?.38:.86}/>
+      <path d="M-3 -2 L-2 -4 H2 L0 -3 H-2 V0 H-3Z M1 4 L3 2 V3 L2 4Z" fill="#ffb6ca"/>
+    </g>}
+    {kind==="kawaii"&&<g data-pearls="">
+      {[-3,0,3].map(x=><g key={x} transform={`translate(${x} ${x===0?5:4})`}>
+        <path d="M0-1.6 1.55 0 0 1.6-1.55 0Z" fill={x===0?"#fff1ae":"#7ffff2"} stroke="#12394b" strokeWidth=".58"/>
       </g>)}
     </g>}
     {kind!=="morta"&&<Cream hp={nail.cremaHP}/>}

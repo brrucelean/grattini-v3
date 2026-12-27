@@ -19,7 +19,7 @@ export const priestOffers = {
   dona30: {cost:30, fortune:3, turns:8, name:"Grazia divina"},
 };
 export function blessingTargets(player, action) {
-  const living = player.nails.map((_, i) => i).filter(i => player.nails[i].state !== "morta");
+  const living = player.nails.map((_, i) => i).filter(i => player.nails[i].state !== "morta" && !player.nails[i].implant);
   if (action === "dona5") return living.includes(player.activeNail) ? [player.activeNail] : living.slice(0,1);
   if (action === "dona15") return living.sort((a,b) => (player.nails[a].smalto || 0) - (player.nails[b].smalto || 0)).slice(0,2);
   return living;

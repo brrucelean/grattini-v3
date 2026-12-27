@@ -237,7 +237,7 @@ export function EventView({ node, player, onChoice }) {
       choices: [
         ...Object.entries(priestOffers).map(([action, offer], i) => ({
           label:["Una moneta","Un'offerta vera","Un'offerta che si vede"][i],
-          hint:`+${offer.fortune} Fortuna per ${offer.turns} tappe. +3 Smalto ${["sul dito in uso",alive > 1 ? "sulle 2 unghie meno protette" : "sull’unghia viva","su ogni unghia viva"][i]}.`,
+          hint:`+${offer.fortune} Fortuna per ${offer.turns} tappe. +3 Smalto ${["su un dito naturale",alive > 1 ? "sulle 2 unghie meno protette" : "sull’unghia viva","su ogni unghia naturale"][i]}.`,
           action, ...pay(offer.cost),
         })),
         leave("Non sono credente"),
@@ -326,7 +326,7 @@ export function EventView({ node, player, onChoice }) {
       choices: [
         { label: "Tè verde", hint: "Cura l'unghia peggiore. +1 Fortuna per 3 tappe.", action: "teVerde", ...pay(5) },
         { label: "Tè del drago", hint: "Cura 2 unghie. +2 Fortuna per 5 tappe.", action: "teDrago", ...pay(15) },
-        { label: "Tè imperiale", hint: "Cura tutte le unghie vive. Quella in uso ignora 3 danni.", action: "teOro", ...pay(40) },
+        { label: "Tè imperiale", hint: "Cura tutte le unghie vive. Se naturale, quella in uso ha 3 grattate protette.", action: "teOro", ...pay(40) },
         { label: "Chiedi del Drago d'Oro", hint: "Un consiglio per battere il boss di questo quartiere.", action: "dragoLore", tag: "Gratis" },
         leave("Non ho sete"),
       ],

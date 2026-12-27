@@ -325,6 +325,13 @@ export const AudioEngine = (() => {
       playTone(p.f * 1.5 * detune, .025, "sine", .013, .008);
       playNoise({duration:.02, volume:.011, frequency:p.noise, q:.9});
     },
+    dealCards: count => {
+      for(let i=0;i<count;i++){
+        const at=.06+i*.074;
+        playNoise({duration:.049,volume:.063,frequency:1800+(i%3)*250,q:.67,startTime:at});
+        playTone(235+i*7,.043,"triangle",.047,at+.013);
+      }
+    },
     cardTap: () => {
       if (!mayPlay("card", 55)) return;
       playNoise({duration:.06, volume:.027, frequency:1150 + Math.random()*260, q:.55});

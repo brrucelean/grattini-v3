@@ -11,7 +11,7 @@ export const ITEM_DEFS = {
   cappelloSbirro:{ name:"Cappello Sbirro", desc:"Se lo indossi scaccia una volta poliziotto, ladro o spacciatore. Attira guai.", cost:15, rarity:"rara", emoji:"🎩", global:true },
   sieroRicrescita:{ name:"Siero Ricrescita", desc:"Un'unghia Morta torna Sana.", cost:25, rarity:"rara", emoji:"💉", nailEquip:true },
 
-  smalto:      { name:"Smalto", desc:"L'unghia diventa Kawaii e ignora i prossimi 3 danni.", cost:25, rarity:"rara", emoji:"💅", nailEquip:true },
+  smalto:      { name:"Smalto", desc:"Protegge un’unghia naturale per 3 grattate. Ogni colpo diretto consuma uno strato.", cost:25, rarity:"rara", emoji:"💅", nailEquip:true },
   benda:{name:"Benda al gel",desc:"Cura un dito di uno stato e assorbe 4 danni su quel dito, anche in GrattaMania.",cost:0,rarity:"media",emoji:"🩹",nailEquip:true},
   timbroVincente:{ name:"Timbro VINCENTE", desc:"Aggiunge una combinazione vincente ai biglietti a simboli in tasca. Esclusi falsi e Finto Milionario.", cost:0, rarity:"rarissimo", emoji:"🏆", global:true },
   clipVirale:  { name:"Clip Virale", desc:"La prossima vincita vale il doppio.", cost:0, rarity:"rara", emoji:"🎬", global:true },

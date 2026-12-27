@@ -79,7 +79,7 @@ function Fan() {
 }
 
 export function TitleScreen({
-  onStart,
+  onStart,onPractice,
   activeCedola,
   onRemoveCedola,
   achievements,
@@ -112,7 +112,7 @@ export function TitleScreen({
     <main inert={tools ? "" : undefined} className="tm" style={{fontFamily:FONT}} aria-label="Grattini">
       <header className="tm-rail">
         <span><b>T</b> TABACCHI CLANDESTINI</span>
-        <span>RICEVITORIA DELLA FORTUNA</span>
+        <span>{onPractice?<button className="b3-practice" onClick={onPractice}>BANCO DI PROVA · 17 BIGLIETTI</button>:"RICEVITORIA DELLA FORTUNA"}</span>
         <button type="button" onClick={onOpenSettings} aria-label="Impostazioni e azzeramento progressi">IMPOSTAZIONI</button>
       </header>
       <div className="tm-main">

@@ -2,6 +2,8 @@ import { Asset } from "./Asset.jsx";
 import { PrintMark } from "./PrintMark.jsx";
 import { Banco13 } from "./scratch/Banco13.jsx";
 import { SteadyHand } from "./scratch/SteadyHand.jsx";
+import {ArcadeGame} from "./scratch/ArcadeGame.jsx";
+import {arcadeTicket} from "../utils/arcadeGames.js";
 import { NightGame, Pact } from "./scratch/NightGames.jsx";
 import { catMiss } from "../utils/nightGames.js";
 import { catVisits, quickScratchIndices, openGift } from "../utils/blackCat.js";
@@ -53,7 +55,9 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
   const casino=card.id==="tredici";
   const lane=card.mechanic==="doppioOnulla";
   const dragon = card.id==="boccaDrago";
-  const night = dragon || (card.id==="fintoMilionario" && !card.bluffCard && !card.isContrabbando);
+  const arcade=arcadeTicket(card);
+  const Board=arcade?ArcadeGame:NightGame;
+  const night = arcade || dragon || (card.id==="fintoMilionario" && !card.bluffCard && !card.isContrabbando);
   const [nightReason,reason]=useState("");
   const [stake,sign]=useState(card.id==="maledetto"?0:1);
   const [cat,setCat] = useState(null);
@@ -138,7 +142,7 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
       : []
   );
   useEffect(() => {
-    if (card.mechanic !== "ruota" || finished) return;
+    if (arcade || card.mechanic !== "ruota" || finished) return;
     const id = setInterval(() => {
       setReelSpinSyms(prev =>
         prev.map((s, i) => cells[i]?.scratched ? s : pick(RUOTA_SYMS))
@@ -532,7 +536,7 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
       onDone({
         bluffFailed: bluff.current, win: !cancelled && winPrize > 0, prize: cancelled ? 0 : winPrize,
         cellsScratched: scratched, message: cancelled ? CANCELLED_MSG : undefined,
-        localSteps: cancelled ? [] : localRef.current.steps,
+        base:winBaseRef.current, localSteps: cancelled ? [] : localRef.current.steps,
       });
       return;
     }
@@ -586,7 +590,7 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
   const invalid = cancelled || bluff.current || card.isContrabbando;
   const winning = winFound && !invalid && !night && !casino ? payingCells(cells,card,winSymbol,order.current) : [];
   const payout = ticketSettlement(invalid?0:winPrize,card.id,settlement);
-  const extra=ticketExtras(settlement?.player,card,payout.total,{intro});
+  const extra=ticketExtras(settlement?.player,card,payout.total,{intro,base:winBaseRef.current});
   const detail = [];
   if(invalid) detail.push(cancelled?"L’unghia ha rovinato il biglietto.":"Biglietto falso. Perdi uno stato dell’unghia.");
   else if(winFound){
@@ -595,7 +599,7 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
     if(card.mechanic==="jolly"&&winning.some(i=>cells[i]?.isJolly))detail.push("Tris + jolly");
     if(burned!==null)detail.push("Carta bruciata · sballo evitato");
     if(isSette)detail.push(runningSum===7.5?"7½ esatto":card.bancoTotal>=6 && runningSum===card.bancoTotal+.5 && (card.baseAward??1)<2?"Di misura · mezzo punto sopra il Banco":"Banco battuto");
-    if(casino)detail.push(nightReason);
+    if(casino||arcade)detail.push(nightReason);
     if(intro)detail.push("Alla fine scegli un premio");
   }
   const beats=winFound&&!invalid?winSequence(localRef.current,payout):[];
@@ -707,7 +711,7 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
         </div>
       )}
 
-      {night ? <NightGame pair={pair?.active?pair.id:null} card={card} dragon={dragon} closed={locked} tool={equippedGrattatore}
+      {night ? <Board pair={pair?.active?pair.id:null} card={card} dragon={dragon} closed={locked} tool={equippedGrattatore}
         relics={relicEffects} block={warnBlocked} blocked={scratchBlocked} ambidestri={ambidestri}
         wear={(skip,item)=>{
           setScratched(n=>n+1);
@@ -715,7 +719,7 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
           if(!skip) onCellScratch(!!equippedGrattatore);
         }}
         onItem={onItemFound} shield={shieldTraps} damage={onNailDamage}
-        onTooth={()=>onCardActivate?.("goldTooth")} win={declareWin}
+        onTooth={()=>onCardActivate?.("goldTooth")} win={arcade?(amount,text)=>{reason(text);declareWin(amount)}:declareWin}
         lose={msg=>{reason(msg);stopWithLoss()}} leave={()=>handleFinish(false)}/> : <>
       {stake>1 && <div className="st-strip"><span>Patto firmato</span><b>×{stake}</b><span>Premio massimo €{stake*card.maxPrize}</span></div>}
       <div className="st-stage">

@@ -32,6 +32,7 @@ export function useNailHandlers({ player, updatePlayer, triggerNpcComment, scrat
       const active = p.activeNail;
 
       const threshold = ticketWear(scratchingCard?.tier, p.fastNailDegradeMeta);
+      const initial=nails[active].state;
       const nail = scratchNail(nails[active], threshold);
       nails[active] = nail;
       let newActive = active;
@@ -39,7 +40,7 @@ export function useNailHandlers({ player, updatePlayer, triggerNpcComment, scrat
         const next = nails.findIndex((n, i) => i !== active && n.state !== "morta");
         if (next >= 0) newActive = next;
         setTimeout(() => triggerNpcComment("nail_morta"), 200);
-      } else if (nail.scratchCount === 0 && nail.state !== "sana" && nail.state !== "kawaii") {
+      } else if (initial!==nail.state && nail.scratchCount === 0 && nail.state !== "sana" && nail.state !== "kawaii") {
         // appena degradata
         const cat = nail.state === "sanguinante" ? "nail_sanguinante" : "nail_graffiata";
         setTimeout(() => triggerNpcComment(cat), 200);

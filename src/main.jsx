@@ -5,6 +5,7 @@ import ReactDOM from "react-dom/client";
 import "@fontsource/tiny5/400.css";
 import "./components/kit/kit.css";
 import { TicketLab } from "./components/scratch/TicketLab.jsx";
+import {setPractice} from "./utils/storage.js";
 import Grattini from "./scratchlite.jsx";
 import "./components/notte.css";
 import { installTilt } from "./utils/tilt.js";
@@ -17,9 +18,20 @@ installTilt();
 const rootEl = document.getElementById("root");
 rootEl.addEventListener("scroll", () => { rootEl.scrollLeft = 0; rootEl.scrollTop = 0; }, { passive: true });
 
+function Cabinet(){
+  const [lab,show]=React.useState(false);
+  const change=value=>{
+    setPractice(value);
+    document.title=value?"Grattini · Banco di prova":"Grattini · Beta 3";
+    show(value);
+  };
+  if(import.meta.env.VITE_TICKET_LAB)return <TicketLab Game={Grattini}/>;
+  if(lab)return <TicketLab Game={Grattini} onExit={()=>change(false)}/>;
+  return <Grattini onPractice={import.meta.env.VITE_SHOWCASE?null:()=>change(true)}/>;
+}
 ReactDOM.createRoot(rootEl).render(
   <React.StrictMode>
-    {import.meta.env.VITE_TICKET_LAB ? <TicketLab Game={Grattini}/> : <Grattini />}
+    <Cabinet/>
   </React.StrictMode>
 );
 

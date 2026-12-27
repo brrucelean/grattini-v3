@@ -40,7 +40,7 @@ const pairs=[
   },
   {
     id:"latoB",name:"Lato B",tools:["discoRotto"],token:"retino",partner:"Retino Tipografico",
-    on:c=>["jolly","match"].includes(c.mechanic)&&c.id!=="fintoMilionario"&&c.matchNeeded>=3,
+    on:c=>["jolly","match"].includes(c.mechanic)&&!["fintoMilionario","jackpotMix","mahjong"].includes(c.id)&&c.matchNeeded>=3,
     tip:"Su tris e poker il Bis si apre già a 5 caselle dalla fine, se manca un simbolo.",
   },
   {
