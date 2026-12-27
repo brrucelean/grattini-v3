@@ -7,7 +7,7 @@ import { Asset } from "./Asset.jsx";
 import "./wear.css";
 
 const SPECIAL = {
-  doppioOnulla: "Il rosso fa perdere uno stato. Puoi mollare e riprendere dal cerchio.",
+  doppioOnulla: "Il rosso fa perdere uno stato. Puoi riprendere dalla tacca gialla.",
   labirinto: "Il teschio danneggia l’unghia.",
   grattaCombina: "Le coppie non consumano l’unghia.",
   mappaTesor0: "La bomba danneggia l’unghia.",

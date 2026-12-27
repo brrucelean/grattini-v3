@@ -62,6 +62,8 @@ test("acquisizione: aggiunta, duplicato in denaro, custodia piena", () => {
   assert.equal(r.outcome, "duplicate");
   assert.equal(r.money, TOKEN_RARITY.comune.dup);
   ts = acquireToken(ts, "santino").state;
+  ts = acquireToken(ts, "monetaVicolo").state;
+  ts = acquireToken(ts, "telefono").state;
   assert.equal(ts.pouch.length, POUCH_SIZE);
   r = acquireToken(ts, "dado");
   assert.equal(r.outcome, "full");
@@ -69,16 +71,16 @@ test("acquisizione: aggiunta, duplicato in denaro, custodia piena", () => {
 });
 
 test("custodia piena: rifiuta, conserva buttando l'Ottone, equipaggia", () => {
-  const full = withPouch(["ottone", "ficheBlu", "santino"]);
+  const full = withPouch(["ottone", "ficheBlu", "santino", "monetaVicolo", "telefono"]);
   assert.equal(resolveFullPouch(full, "dado", { choice: "refuse" }).state, full);
 
   const kept = resolveFullPouch(full, "dado", { choice: "keep", discardId: "ottone" }).state;
-  assert.deepEqual(kept.pouch, ["ficheBlu", "santino", "dado"]);
+  assert.deepEqual(kept.pouch, ["ficheBlu", "santino", "monetaVicolo", "telefono", "dado"]);
   assert.equal(kept.equipped, "ficheBlu", "buttato l'equipaggiato → primo rimasto");
 
   const eq = resolveFullPouch(full, "dado", { choice: "equip", discardId: "santino" }).state;
   assert.equal(eq.equipped, "dado");
-  assert.equal(eq.pouch.length, 3);
+  assert.equal(eq.pouch.length, POUCH_SIZE);
 });
 
 test("non si butta l'ultimo gettone", () => {

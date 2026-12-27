@@ -67,3 +67,47 @@
 .sh-volume::-webkit-slider-thumb{appearance:none;width:11px;height:17px;background:#ffcf38;border-top:3px solid #fff1ca;box-shadow:0 3px #93511e}
 .sh-volume::-moz-range-thumb{width:11px;height:15px;border:0;border-radius:0;background:#ffcf38;box-shadow:0 3px #93511e}
 .sh-volume:focus-visible{outline:2px solid #fff1ca;outline-offset:5px}
+.sh-dock.dock97{height:61px;gap:14px;padding:4px 12px;font:15px Tiny5}
+.dock97 small{display:block;color:#a6cfc0;font:14px Tiny5}
+.dock97 .k-label{font-size:14px}
+.dock-track{position:relative;flex:1;min-width:256px;height:50px;background:repeating-linear-gradient(#50261630 0 1px,#ffca7209 1px 3px),#50322c;border:3px solid #af7640;box-shadow:inset 0 5px 8px #170e1b,inset 0 -3px #8e5331,0 2px #031918}
+.dock-track button{position:absolute;top:2px;display:grid;place-items:center;touch-action:none;width:40px;height:40px;border:0;padding:0;background:none;filter:drop-shadow(1px 3px 1px #110c1680)}
+.dock-track button[aria-pressed=true]{border-radius:100%;outline:2px solid #ffdc65}
+.dock-track button:is(:hover,:focus-visible){filter:brightness(1.28) drop-shadow(2px 6px 1px #10071c88);outline:2px dashed #ffe295}
+.dock-track svg{pointer-events:none}
+.dock-name{width:160px;color:#ffe4a3;background:transparent;border:none;font:16px Tiny5;text-align:left}
+.stage-map .sh-bar{height:46px;font-size:15px}
+.stage-map .sh-bar .sh-pill{height:31px;font-size:16px;padding-inline:9px}
+.stage-map .sh-bar .is-money{font-size:21px;min-width:108px}
+.stage-map .sh-bar .k-btn{font-size:15px;padding:6px 12px}
+.stage-map .sh-ticker{height:22px}
+.stage-map .sh-rail{width:182px}
+.stage-map .sh-rail .k-label{font-size:14px}
+.stage-map .sh-rail>header{padding-inline:10px}
+.stage-map .pk{padding:4px 12px 7px}
+.stage-map .pk button{height:33px;font-size:14px}
+.stage-map .sh-last{font-size:15px}
+html.rub97 body *{cursor:none!important}
+.finger97{position:fixed;left:0;top:0;width:68px;height:68px;pointer-events:none;z-index:200001;will-change:transform}
+.finger97 img{width:100%;height:100%;transform-origin:50% 3%;transform:rotate(calc(-15deg + var(--bend,0deg)));transition:transform 75ms ease-out,filter .09s;filter:drop-shadow(3px 6px 2px #16091872);animation:nail-change .23s ease-out}
+.finger97[data-down=true] img{transform:rotate(calc(-22deg + var(--bend,0deg))) scale(1.05,.86);filter:drop-shadow(1px 2px #22142b77) brightness(1.08)}
+@keyframes nail-change{40%{translate:0 -4px;filter:brightness(1.45)}}
+.hand97{padding:10px 10px 12px;flex:1;min-height:0;overflow:auto;scrollbar-width:thin}
+.hand-print{width:min(100%,26vh);max-width:178px;aspect-ratio:178/264;position:relative;margin:0 auto 15px;filter:drop-shadow(4px 7px #03141788)}
+.hand-print>svg{position:absolute;width:100%;height:100%;inset:0;z-index:1;pointer-events:none}
+.digit97{position:absolute;translate:-50% 0;transform-origin:50% 85%;background:linear-gradient(90deg,#ae5545 0 11%,#e89970 12% 83%,#b76147 83%);border:2px solid #2b1923;border-radius:20px 20px 0 0;transition:scale .16s ease,filter .14s;padding:0}
+.digit97:after{content:"";position:absolute;bottom:14%;left:10%;width:72%;height:10%;border-top:2px solid #9b443a88;border-bottom:1px solid #a85842}
+.digit97 span{position:absolute;top:-3%;width:231%;aspect-ratio:1;left:50%;translate:-50%;pointer-events:none;mask-image:linear-gradient(#000 84%,transparent 100%)}
+.digit97 b{position:absolute;top:-17px;left:50%;translate:-50%;color:#96b9aa;font:14px Tiny5;line-height:1}
+.digit97:is(:hover,:focus-visible){scale:1.04 1.07;filter:brightness(1.14);z-index:1}
+.digit97[aria-pressed=true]{filter:drop-shadow(0 -3px 1px #ffcf38) brightness(1.08)}
+.digit97[aria-pressed=true] b{color:#151c30;background:#ffd24a;top:-21px;padding:1px 4px}
+.digit97:active{scale:1 .96}
+.digit-info{background:#123733;border-block:2px dashed #315950;display:grid;justify-items:center;gap:6px;padding:12px 4px;margin:0 0 11px;font-size:16px;text-align:center}
+.digit-info strong{font:21px/1 Tiny5}.digit-info small{color:#ffdc76;text-transform:uppercase;letter-spacing:1px}
+.hand97 .wear{padding:10px 8px;font-size:15px}
+@media(prefers-reduced-motion:reduce){.digit97{transition:none}}
+.wear-guide{padding:7px 10px;font:15px Tiny5;background:#0a1e22;color:#e5eedc}
+.wear-guide small{display:block;color:#a7c7bb;margin-bottom:6px;letter-spacing:1px}
+.wear-guide div{display:flex;justify-content:space-between;margin:3px 0}
+.wear-guide b{color:#ffd358}

@@ -11,7 +11,7 @@ export function TokenPouchModal({ tokens, newId, canEquip = true, onResolve }) {
   const pick = !!discardId && canDiscard(tokens, discardId);
 
   return (
-    <KWindow title="Hai già 3 pedine" width={1000} z={99996} footer={<>
+    <KWindow title={`Hai già ${tokens.pouch.length} pedine`} width={1000} z={99996} footer={<>
       <KBtn kind="dark" onClick={() => onResolve({ choice: "refuse" })}>Lascia la nuova</KBtn>
       <KBtn kind="plain" disabled={!pick} onClick={() => onResolve({ choice: "keep", discardId })}>Tienila di riserva</KBtn>
       <KBtn disabled={!pick || !canEquip} onClick={() => onResolve({ choice: "equip", discardId })}>Usala subito</KBtn>
@@ -20,7 +20,7 @@ export function TokenPouchModal({ tokens, newId, canEquip = true, onResolve }) {
       <p style={{ margin: "22px 0 16px", fontSize: 19 }}>
         Scegli quale buttare per farle posto.{!canEquip && " Potrai metterla in uso quando torni sulla mappa."}
       </p>
-      <div style={{ display: "grid", gridTemplateColumns: `repeat(${tokens.pouch.length}, minmax(0,1fr))`, gap: 16 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(3,minmax(0,1fr))", gap: 16 }}>
         {tokens.pouch.map(id => {
           const selected = discardId === id, allowed = canDiscard(tokens, id);
           return (

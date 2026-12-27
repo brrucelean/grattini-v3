@@ -1,3 +1,4 @@
+import { expectedCredit } from "./banco13.js";
 import { CARD_BALANCE, CARD_RANKS, CARD_TYPES, CARD_VAL_MAP, SETTE_BANCO, SETTE_PRIZES } from "../data/cards.js";
 import { PLAYER_COMBAT_CELLS } from "../data/combat.js";
 
@@ -44,6 +45,7 @@ export function setteEMezzoOdds(strategy = "best", nailCost = 0.3) {
 export function configuredTicketRtp(type, balance = CARD_BALANCE[type.id]) {
   if (!type || !balance || !type.cost) return 0;
   if (type.mechanic === "setteemezzo") return setteEMezzoOdds().payout / type.cost;
+  if (type.mechanic === "banco13") return expectedCredit(balance.winChance) / type.cost;
   if (TARGET_DRIVEN.has(type.mechanic)) return 1 + balance.evTarget;
   const meanPrize = (balance.prizeMin + balance.prizeMax) / 2;
   let payout = balance.winChance * meanPrize;

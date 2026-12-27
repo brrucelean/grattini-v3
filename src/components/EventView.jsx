@@ -233,7 +233,7 @@ export function EventView({ node, player, onChoice }) {
             { label: "Scambia un biglietto", hint: "Ne prende uno a caso e te ne dà uno raro.", action: "bambinoSwap1", cost: "1 biglietto" },
             { label: "Scambia due biglietti", hint: "Ti dà un Maledetto in edizione limitata: se vince, paga metà in più.", action: "bambinoSwap2", cost: "2 biglietti", condition: n >= 2, disabledNote: "Ne hai solo uno" },
           ] : []),
-          { label: "Compra un biglietto raro", hint: "Bocca di Drago, Miliardario, Tredici o Ruota.", action: "bambinoBuy", ...pay(30) },
+          { label: "Compra un biglietto raro", hint: "Bocca di Drago, Miliardario, Banco 13 o Ruota.", action: "bambinoBuy", ...pay(30) },
           leave("Ciao, piccolo"),
         ],
       };

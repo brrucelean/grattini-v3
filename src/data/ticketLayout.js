@@ -37,7 +37,7 @@ export const SERIES = {
   puzzle:          ["05", "#b82866", "#5ae7e4", "PUZZLE"],
   boccaDrago:      ["06", "#ae241b", "#ffae25", "BOCCA DEL|DRAGO"],
   miliardario:     ["07", "#1749a4", "#ffd04a", "IL|MILIARDARIO"],
-  tredici:         ["08", "#205932", "#c8ed4b", "TREDICI"],
+  tredici:         ["08", "#134c3b", "#ffcb41", "BANCO 13"],
   maledetto:       ["09", "#411d4b", "#ff7351", "IL|MALEDETTO"],
   ruota:           ["10", "#0c5896", "#fc8760", "LA RUOTA"],
   labirinto:       ["11", "#353992", "#70dadd", "IL|LABIRINTO"],

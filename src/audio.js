@@ -190,6 +190,18 @@ export const AudioEngine = (() => {
       playTone(783.99,.18,"sine",.038,.073);
     },
     toolNote: (id, pan = 0) => strike(toolSounds[id], pan),
+    clink: strength=>{
+      if(!masterVolume || !mayPlay("pocket",90))return;
+      strike({hz:620+strength*510,family:"coin"},0,.14+strength*.26);
+    },
+    catArrive: column => {
+      if (!masterVolume) return;
+      const pan=(column-1)*.65;
+      strike({hz:570, family:"paper"},pan,.56);
+      playNoise({duration:.16,volume:.026,frequency:1740,q:.55});
+      playTone(1040,.11,"sine",.043,.08);
+      playTone(1390,.21,"sine",.039,.18);
+    },
     catStep: (caught, column) => {
       if (!masterVolume) return;
       const pan=(column-1)*.65;

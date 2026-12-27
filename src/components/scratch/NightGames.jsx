@@ -171,7 +171,6 @@ export function NightGame({card,dragon,closed,tool,relics,wear,block,blocked,amb
         </>}
         <div className="teeth97">{tiles.map((t,i)=><div className="tile97" key={i} data-smoke={t.smoke&&!t.scratched} onPointerEnter={()=>{if(!closed&&t.smoke&&!t.scratched)AudioEngine.ember()}}>
           {!t.scratched?<ScratchCell cell={t} idx={i} onScratch={reveal} blocked={blocked} onBlockedAttempt={block}
-            underprint={t.isItem?null:dragon?<Tooth tile={t}/>:<span className="imprint97">€{t.amount.toLocaleString("it-IT")}</span>}
             finished={closed} ambidestri={ambidestri} toolId={tool?.id} fill printSkin/>:
             t.isItem?<Asset id={`item-${t.itemId}`} emoji={t.symbol} alt={t.symbol} size="60%"/>:dragon?<Tooth tile={t}/>:
               <Note cell={t} chosen={selected===i} closed={closed} remaining={remaining} onPick={()=>select(i)} onCheck={()=>verify(i)}/>}

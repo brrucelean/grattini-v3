@@ -7,7 +7,7 @@ import {AudioEngine} from "../../audio.js";
 const notes = {
   fortunaFlash:"Tratto preciso", setteEMezzo:"Sfida il banco", portaFortuna:"Gatto di passaggio",
   fintoMilionario:"3 verifiche UV", puzzle:"Pezzo gemello", boccaDrago:"Denti d’oro", miliardario:"Rischio STOP",
-  tredici:"Somma esatta", maledetto:"Patto di sangue", ruota:"Ferma i rulli", labirinto:"Passaggio segreto",
+  tredici:"Punta sul numero", maledetto:"Patto di sangue", ruota:"Ferma i rulli", labirinto:"Passaggio segreto",
   grattaCombina:"Scambio", mappaTesor0:"Caccia al tesoro", doppioOnulla:"Mano ferma",
   mahjong:"Tessere gemelle", jackpotMix:"Grattatore incluso", turistaPerSempre:"Passaporto",
 };
@@ -18,7 +18,7 @@ export function TicketLab({Game}) {
   const back=()=>select(null);
   useEffect(()=>{
     document.title="Grattini · Banco di prova";
-    const esc=e=>{if(e.key==="Escape") back()};
+    const esc=e=>{if(e.key==="Escape" && !document.querySelector('[aria-modal="true"]')) back()};
     window.addEventListener("keydown",esc);
     return ()=>window.removeEventListener("keydown",esc);
   },[]);

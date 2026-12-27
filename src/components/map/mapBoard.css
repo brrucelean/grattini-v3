@@ -242,7 +242,14 @@
   color: white;
   white-space: nowrap;
 }
-.mb-drop { inset: 0; transform: none; background: #161d38cc; display: grid; place-items: center; pointer-events: none; }
+.mb-drop { display:none; pointer-events:none; }
+body:has(.sh-dock[data-drag="over"]) .mb-drop {
+  display:block; top:8px; left:50%; transform:translateX(-50%); background:#142039ed;
+  color:#fff1b7; border:2px solid #ffc844; padding:6px 15px; font-size:17px;
+}
+body:has(.sh-dock[data-drag="over"]) .mb-board { outline:4px solid #e29a19; outline-offset:-4px; }
+.sh-loose {position:fixed;pointer-events:none;z-index:200000;translate:-50% -50%;rotate:-8deg;filter:drop-shadow(3px 7px 2px #1f122877)}
+body:has(.sh-loose) * {cursor:none!important}
 .mb-dado button { margin-left: 15px; border: 0; font: inherit; background: var(--yellow); }
 
 .mb-foot, .mb-key, .mb-key span, .mb-note {
@@ -263,3 +270,7 @@
   .mb-ahead { animation: mbTrace .58s linear infinite; }
   @keyframes mbTrace { to { stroke-dashoffset: -13; } }
 }
+.stage-map .mb-header{height:63px}
+.stage-map .mb-title strong{font-size:clamp(23px,2.9cqw,35px)}
+.stage-map .mb-header small{font-size:14px}
+.stage-map .mb-note{height:25px;font-size:15px}

@@ -9,7 +9,7 @@ import { VolumeControl } from "./VolumeControl.jsx";
 import "./shell.css";
 
 // ─── RUN BAR — soldi, biglietti, unghie vive, stati attivi, zaino ─
-function RunBarImpl({ player, onOpenInventory, inventoryOpen = false, moneyBling = 0, hideInventoryButton = false }) {
+function RunBarImpl({ player, onPurse, onSlip, onOpenInventory, inventoryOpen = false, moneyBling = 0, hideInventoryButton = false }) {
   const alive = player.nails.filter(n => n.state !== "morta").length;
   const owned = player.scratchCards.filter(c => c.owned).length;
   const bag = (player.items?.length || 0) + (player.grattatori?.length || 0);
@@ -18,10 +18,10 @@ function RunBarImpl({ player, onOpenInventory, inventoryOpen = false, moneyBling
 
   return (
     <div role="region" aria-label="Risorse della partita" className="sh-bar">
-      <Tooltip text="I tuoi soldi. Per entrare dal boss devi averne abbastanza.">
-        <span key={moneyBling} className={`sh-pill is-money${moneyBling > 0 ? " is-hit" : ""}`} aria-label={`Soldi: ${fmtMoney(player.money)} euro`}>
+      <Tooltip text="Apri il portamonete. Per entrare dal boss devi avere abbastanza soldi.">
+        <button type="button" onClick={onPurse} style={{fontFamily:"inherit",border:0}} key={moneyBling} className={`sh-pill is-money${moneyBling > 0 ? " is-hit" : ""}`} aria-label={`Soldi: ${fmtMoney(player.money)} euro`}>
           <Asset id="hud-soldi" emoji="💰" size={24} />€{fmtMoney(player.money)}
-        </span>
+        </button>
       </Tooltip>
       <Tooltip text="Biglietti in tasca. Si comprano dal tabaccaio.">
         <span className="sh-pill" aria-label={`Biglietti: ${owned}`}><Asset id="hud-grattino" emoji="🎫" size={22} />{owned}</span>
@@ -43,6 +43,7 @@ function RunBarImpl({ player, onOpenInventory, inventoryOpen = false, moneyBling
         ))}
       </div>
 
+      {onSlip&&<KBtn kind="plain" size="small" onClick={onSlip}>Scontrino</KBtn>}
       <VolumeControl />
       {onOpenInventory && !hideInventoryButton && (
         <KBtn kind={inventoryOpen ? "red" : ""} size="small" data-audio="none" onClick={onOpenInventory} style={{ marginTop: -5 }}

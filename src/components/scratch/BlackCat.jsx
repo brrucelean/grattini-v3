@@ -30,12 +30,12 @@ function Combination({cells,symbol,won}) {
 
 export function CatReceipt({cat,cells,won,symbol}) {
   const {phase,hits,turns,caught,choice}=cat;
-  if(phase==="absent") return <section className="cat-receipt" aria-label="Combinazione" role="status">
+  if(phase==="absent" || phase==="waiting") return <section className="cat-receipt" aria-label="Combinazione" role="status">
     <header><span>COMBINAZIONE</span><span>4 UGUALI</span></header>
     <Combination cells={cells} won={won} symbol={symbol}/>
   </section>;
   const text = won ? "Quattro simboli! Ritira il premio." : phase==="hunt" ? [
-    "Gratta gli occhi verdi due volte in tre mosse.",
+    "È spuntato! Gratta gli occhi verdi 2 volte in 3 mosse.",
     caught ? "Preso! Sfiora le ombre e cerca gli occhi verdi." : "Mancato. Sfiora le ombre e cerca gli occhi verdi.",
     "Ultima mossa. Sfiora le ombre e cerca gli occhi verdi."
   ][turns] : phase==="gone" ? "È scappato. Puoi ancora vincere con i simboli."
@@ -90,7 +90,7 @@ export function CatEyes({real}) {
 export function CatLeap({cat}) {
   if (cat.phase!=="hunt" || cat.previous<0) return null;
   const x=i=>i%3*34+16, y=i=>Math.floor(i/3)*34+16;
-  return <div key={cat.turns} aria-hidden="true" className="cat-leap" style={{
+  return <div key={cat.turns} aria-hidden="true" className={cat.turns?"cat-leap":"cat-leap cat-entry"} style={{
     "--x0":x(cat.previous)+"%","--y0":y(cat.previous)+"%","--x1":x(cat.target)+"%","--y1":y(cat.target)+"%",
     "--facing":x(cat.target)<x(cat.previous)?-1:1}}>
     <svg viewBox="0 0 90 40" fill="#17132d" shapeRendering="crispEdges">

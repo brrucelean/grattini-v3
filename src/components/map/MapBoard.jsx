@@ -41,7 +41,7 @@ export function MapBoard({ map, currentRow, visitedNodes, onSelectNode, reachabl
   const [dadoPicking, setDadoPicking] = useState(false);
   const pedinaId = tokens?.equipped || "ottone";
   const [panelOpen, setPanelOpen] = useState(false);
-  const [tokenDropActive, setTokenDropActive] = useState(false);
+
   const [inspected, inspect] = useState(null);
   const boardRef = useRef(null);
   const { w: bw, h: bh } = useSize(boardRef);
@@ -147,22 +147,8 @@ export function MapBoard({ map, currentRow, visitedNodes, onSelectNode, reachabl
           <div className="mb-bust"><Asset id={`spr-${BOSS_SPRITE[biome.boss]}`} size={54} /></div>
         </div>
       </header>
-      <div ref={boardRef} className="mb-board"
-        onDragEnter={e => { if (tokens && Array.from(e.dataTransfer.types).includes("text/token")) setTokenDropActive(true); }}
-        onDragOver={e => {
-          if (!tokens || !Array.from(e.dataTransfer.types).includes("text/token")) return;
-          e.preventDefault();
-          e.dataTransfer.dropEffect = "move";
-          setTokenDropActive(true);
-        }}
-        onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget)) setTokenDropActive(false); }}
-        onDrop={e => {
-          e.preventDefault();
-          setTokenDropActive(false);
-          const id = e.dataTransfer.getData("text/token");
-          if (id && id !== pedinaId) onEquipToken?.(id);
-        }}>
-        {tokenDropActive && <div className="mb-drop">Lasciala qui</div>}
+      <div ref={boardRef} className="mb-board">
+        <div className="mb-drop">Lasciala qui</div>
         {bw > 0 && <>
           <div className="mb-strip" aria-hidden style={{ width: colW, left: colW * activeColumn }} />
           <div aria-hidden className="mb-steps" style={{ flexDirection: mirror ? "row-reverse" : "row" }}>

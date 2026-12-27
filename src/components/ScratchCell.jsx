@@ -48,7 +48,7 @@ function inkFor(sym = "") {
   return PRINT_INKS[h % PRINT_INKS.length];
 }
 
-export function ScratchCell({ underprint=null, catPrint=false, eyes=null, gift=false, precision=false, peek=false, pulseIndex=-1, toolId, cell, idx, onScratch, finished, isWinSymbol, isPartialMatch, ambidestri=false, bloodMode=false, isBloody=false, themeColor=null, blocked=false, onBlockedAttempt=null, fill=false, winTier=1, printSkin=false, onFirstTouch=null }) {
+export function ScratchCell({ catPrint=false, eyes=null, gift=false, precision=false, pulseIndex=-1, toolId, cell, idx, onScratch, finished, isWinSymbol, isPartialMatch, ambidestri=false, bloodMode=false, isBloody=false, themeColor=null, blocked=false, onBlockedAttempt=null, fill=false, winTier=1, printSkin=false, }) {
   const canvasRef = useRef(null);
   const rootRef = useRef(null);
   const drawing = useRef(false);
@@ -58,7 +58,6 @@ export function ScratchCell({ underprint=null, catPrint=false, eyes=null, gift=f
   const keyTimer = useRef(null);
   const rubbed = useRef(false);
   useEffect(()=>()=>clearTimeout(keyTimer.current),[]);
-  const touched = useRef(false); // primo tocco già segnalato a onFirstTouch
   const [winAnim, setWinAnim] = useState(false); // glow burst al reveal vincente
   const [burst, setBurst] = useState(null);      // coriandoli localizzati sulla cella
   const prevScratched = useRef(cell.scratched);
@@ -163,7 +162,6 @@ export function ScratchCell({ underprint=null, catPrint=false, eyes=null, gift=f
   const doScratch = (e) => {
     if (blocked) { onBlockedAttempt?.(); return; }
     if (finished || revealed.current || cell.scratched) return;
-    if (!touched.current) { touched.current = true; onFirstTouch?.(idx); }
     const canvas = canvasRef.current;
     if (!canvas) return;
     const rect = canvas.getBoundingClientRect();
@@ -297,8 +295,8 @@ export function ScratchCell({ underprint=null, catPrint=false, eyes=null, gift=f
       {cell.scratched && isCard && cell.rank && (
         <PlayingCardFace rank={cell.rank} suit={cell.suit} isRed={cell.isRed} />
       )}
-      {/* L'argento copre la stampa anche a grattata parziale. */}
-      {(cell.scratched || peek) && !(isCard && cell.rank) && (
+      {/* Prima del conteggio resta solo carta neutra, anche nelle fessure. */}
+      {cell.scratched && !(isCard && cell.rank) && (
         <div style={{
           position:"absolute", inset:0, display:"flex", alignItems:"center", justifyContent:"center",
           fontSize:symFontSize, fontWeight:"bold", color, pointerEvents:"none",
@@ -312,7 +310,6 @@ export function ScratchCell({ underprint=null, catPrint=false, eyes=null, gift=f
               </span>}
         </div>
       )}
-      {underprint && !cell.scratched && <div aria-hidden="true" style={{position:"absolute",inset:0,pointerEvents:"none"}}>{underprint}</div>}
       {/* ASCII texture underneath canvas */}
       {!cell.scratched && !printSkin && (
         <div style={{

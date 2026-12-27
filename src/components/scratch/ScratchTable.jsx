@@ -91,7 +91,7 @@ export function RightRail({ player, onEquipGrattatore, log, setGameHost, childre
 }
 
 // ── Barra in alto: biglietto, unghie, soldi ──
-export function TableTopBar({ title, nails, activeNail, money, children }) {
+export function TableTopBar({ onPurse, title, nails, activeNail, money, children }) {
   return (
     <header className="st-bar">
       <h1>{title}</h1>
@@ -101,9 +101,9 @@ export function TableTopBar({ title, nails, activeNail, money, children }) {
       <div role="list" aria-label="Unghie" style={{ display: "flex", gap: 7, alignItems: "center" }}>
         {nails.map((n, i) => <NailChip key={i} n={n} i={i} active={i === activeNail} />)}
       </div>
-      <span aria-label={`Soldi: ${fmtMoney(money)} euro`} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 28, color: "#ffcf38" }}>
+      <button type="button" onClick={onPurse} disabled={!onPurse} title="Apri il portamonete" aria-label={`Soldi: ${fmtMoney(money)} euro`} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 28, color: "#ffcf38", background:"none",border:0,fontFamily:"inherit" }}>
         <Asset id="hud-soldi" emoji="💰" size={26} />€{fmtMoney(money)}
-      </span>
+      </button>
     </header>
   );
 }

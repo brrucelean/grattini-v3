@@ -79,3 +79,10 @@
   .q-counter-room .tc-display>*,.q-offers .tk-card .pic>*,.q-offers .tk-card .pic::after {transition:none}
   .q-counter-room .tc-display>:is(:hover,:focus-within) {translate:none}
 }
+.q-vecchio .q-wing{overflow:visible;mask-image:none;right:76%;left:0;inset-block:0 6px}
+.q-vecchio .q-wing .q-figure{left:50%;top:7%;height:86%!important;max-width:96%;box-shadow:0 0 0 3px #191523,0 0 0 5px #bf9551,4px 8px #110c14;overflow:hidden}
+.q-vecchio .q-wing .q-figure canvas{translate:none!important}
+.q-vecchio .q-wing :is(.q-cabinet,.q-lamp),.q-vecchio .q-wing::before,.q-vecchio .q-wing::after{display:none}
+.q-vecchio.q-counter{grid-template-columns:24% 1fr}
+.tc-intro .q-counter.q-vecchio{min-height:145px}
+.tc-intro .q-vecchio .q-dialog{padding-block:10px}

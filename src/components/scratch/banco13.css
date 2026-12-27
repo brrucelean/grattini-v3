@@ -1,0 +1,23 @@
+.casino97{width:100%;height:100%;display:grid;grid-template-columns:25fr 40fr 35fr;grid-template-rows:minmax(0,1fr) 15%;gap:1%;padding:.9%;color:#fff3c9;background:repeating-linear-gradient(45deg,#0001 0 1px,transparent 1px 5px),#114538;font:3.2cqw/1 Tiny5}
+.casino97 section{display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:4%;padding:5%;border:2px solid #d5ab61;min-width:0}
+.casino97 header{color:#ffdc76;font-size:2.8cqw;letter-spacing:.04em}
+.casino97 button{font:inherit;border:0;cursor:pointer;background:#f9dd96;color:#132039;box-shadow:0 .6cqh #995c2e;padding:0}
+.casino97 button:enabled:is(:hover,:focus-visible){filter:brightness(1.16);outline:2px solid white}
+.casino97 button[aria-pressed=true]:enabled,.casino97[data-phase="done"] button[aria-pressed=true]{color:#252134;background:#ffca30;outline:3px solid #fff3ae}
+.casino97 button:disabled:not([aria-pressed=true]){opacity:.64}
+.bank-credit{width:100%;flex:1;display:grid;place-items:center;min-height:0;background:#0b2b29;font-size:7cqw}
+.bank-credit strong{font-weight:400;color:#ffd65a}
+.casino97 .bank-take{width:100%;height:23%;background:#ffcb3c}
+.numbers97{flex:1;display:grid;grid-template-columns:1fr 1fr;width:100%;gap:5%;font-size:5.2cqw}
+.numbers97 button{background:#a42626;color:#fff4d8;box-shadow:inset 0 0 0 2px #e6b273}
+.numbers97 button:nth-child(2),.numbers97 button:nth-child(3){background:#16162e}
+.stake97{display:flex;gap:6%;height:21%;width:100%;font-size:2.73cqw}
+.stake97 button{flex:1}
+.wheel97{position:relative;width:min(100%,51cqh);aspect-ratio:1;margin:auto;display:grid;place-items:center}
+.wheel97:before{content:"";position:absolute;z-index:2;top:-6%;width:18%;height:17%;background:#ffdf49;clip-path:polygon(0 0,100% 0,50% 100%)}
+.wheel-face{position:absolute;inset:0;border-radius:50%;background:repeating-conic-gradient(from -45deg,#ab2826 0 90deg,#18142d 90deg 180deg);box-shadow:0 0 0 3px #ffd363,0 0 0 6px #64331e;transition:transform 1s cubic-bezier(.15,.55,.18,1)}
+.wheel-face b{position:absolute;inset:0;display:block;text-align:center;padding:6% 0;font:4.5cqw Tiny5}
+.wheel-cap{height:46%;width:46%;border-radius:50%;overflow:hidden;position:relative;display:grid;place-items:center;background:#ffcb41;color:#18152b;box-shadow:0 0 0 3px #dfa542;font:5.5cqw Tiny5}
+.casino97 footer{grid-column:1/-1;background:#0e2024;display:flex;align-items:center;justify-content:space-between;padding:0 2%;font-size:3.1cqw}
+.casino97 footer span{color:#ffce41}
+@media(prefers-reduced-motion:reduce){.wheel-face{transition:none}}

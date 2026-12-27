@@ -12,9 +12,37 @@ function hide(cells, hits, turns, previous = -1, caught = null) {
   return {phase:target==null ? "gone" : "hunt", target, decoy, hits, turns, previous, caught};
 }
 
-export const CAT_CHANCE = .4;
-export function catVisit(cells,draw=Math.random()) {
-  return draw<CAT_CHANCE ? startCat(cells) : {phase:"absent",turns:0,hits:0};
+// Il primo incontro è garantito. Poi una moneta, con recupero dopo un'assenza.
+// Conta solo i biglietti giocati in questa scheda, anche nel banco di prova.
+export const CAT_CHANCE = .5;
+export function createCatVisits() {
+  let guaranteed = true;
+  return {
+    plan(draw=Math.random(), timing=Math.random()) {
+      const visits = guaranteed || draw < CAT_CHANCE;
+      return {phase:visits ? "waiting" : "absent", after:visits ? 1+Math.floor(timing*3) : null, turns:0, hits:0};
+    },
+    advance(cat, cells, index) {
+      if (cat.phase==="absent") { guaranteed=true; return cat; }
+      if (cat.phase!=="waiting") return chaseCat(cat,cells,index);
+      // Non consumare il recupero se il giocatore lascia il biglietto prima del salto.
+      guaranteed=true;
+      if (cells.filter(c=>c.scratched).length < cat.after) return cat;
+      const arrival = startCat(cells);
+      if (arrival.phase==="hunt") guaranteed=false;
+      return {...arrival, previous:index};
+    },
+  };
+}
+
+export const catVisits = createCatVisits();
+
+// Anche la scopertura rapida si ferma al primo incontro. Un secondo clic
+// conclude il biglietto. L'ordine della griglia non dipende dai simboli.
+export function quickScratchIndices(cells,cat) {
+  const hidden=cells.flatMap((c,i)=>c.scratched ? [] : [i]);
+  if (cat?.phase!=="waiting") return hidden;
+  return hidden.slice(0, Math.max(1,cat.after-(cells.length-hidden.length)));
 }
 
 export function startCat(cells) {

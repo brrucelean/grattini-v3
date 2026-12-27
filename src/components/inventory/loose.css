@@ -1,0 +1,35 @@
+.loose97{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(295px,1fr);gap:30px;align-items:center;padding:8px 6px;font:18px/1.2 Tiny5}
+.loose-case{position:relative;padding:15px 19px 20px;background:#be8b59;border:3px solid #422820;box-shadow:inset 0 0 0 3px #f4cd91,inset 0 -12px #825235,0 6px #482821,6px 12px 0 #020d1466}
+.loose-floor{position:relative;isolation:isolate;aspect-ratio:660/390;background:repeating-linear-gradient(87deg,#59290e08 0 1px,#fff0cf09 1px 3px),radial-gradient(ellipse,#dcad76,#a57045);box-shadow:inset 0 0 0 2px #50311f,inset 8px 20px 21px #46240c85,inset -5px -5px 9px #48191075;touch-action:none;user-select:none;display:grid;place-items:center}
+.loose-floor::before{content:attr(data-stamp);font:32px Tiny5;position:absolute;top:20%;transform:rotate(-9deg);color:#54261166;outline:3px double currentColor;padding:5px 12px;letter-spacing:3px}
+.loose-floor>p{position:absolute;inset:56% 8% auto;text-align:center;color:#402214}
+.loose-piece{position:absolute;grid-template: minmax(0,1fr) / minmax(0,1fr);margin:0;padding:0;aspect-ratio:1;display:grid;place-items:center;background:none;border:0;touch-action:none;color:#fff4b9}
+.loose-piece>*{width:100%!important;height:100%!important;pointer-events:none;object-fit:contain}
+.loose-piece:is(:focus-visible,[aria-pressed=true]){outline:2px dashed #ffe279;outline-offset:3px;border-radius:50%}
+.loose-piece:hover{filter:brightness(1.16) drop-shadow(2px 6px 2px #25111288)!important}
+.loose-piece>b{position:absolute;right:0;top:0;width:19px!important;height:19px!important;background:#ffce42;color:#0c1a22}
+.loose-help{display:flex;align-items:center;justify-content:space-between;margin-top:22px;gap:12px;color:#c5ddca;font-size:16px}
+.loose-note{padding:21px 23px;text-align:center;display:grid;gap:12px}
+.loose-note small{letter-spacing:2px;color:#a52a1a}
+.loose-note h3,.loose-note p{margin:0;font-weight:400}.loose-note h3{font-size:28px}
+.loose-note hr{width:100%;margin:1px 0}.loose-note .k-btn{margin:5px auto}
+.inspect97{display:grid;place-items:center;background:repeating-conic-gradient(#154638 0 10deg,#153733 10deg 22deg);padding:10px;border:3px solid #19223a}
+.loose97 .tk-card{display:flex;flex-direction:column;text-align:center;align-items:center;padding:22px;gap:12px}
+.loose97 .tk-card .pic{width:100%;height:100px}
+.loose97 .tk-card .pic svg{width:88px;height:88px}
+.loose97 .tk-card dl{gap:10px;margin-top:14px}
+.satchel .loose-case,.purse .loose-case{padding:29px 27px 35px;border-radius:12% 12% 20% 20%;background:repeating-linear-gradient(6deg,#fff1b910 0 1px,#2518200c 1px 3px),#73513a;box-shadow:inset 0 0 0 5px #452c23,inset 0 0 0 9px #996448,inset 0 -20px #34201f,7px 10px 0 #03121a66;outline:2px dashed #ce9c62;outline-offset:-14px}
+.satchel .loose-floor,.purse .loose-floor{border-radius:8% 8% 14% 14%;background:repeating-linear-gradient(42deg,#0002 0 1px,transparent 1px 4px),radial-gradient(ellipse,#604a3c,#2a1b22);box-shadow:inset 0 12px 25px #0f1019}
+.satchel .loose-floor::before,.purse .loose-floor::before{color:#fff5cb30}
+.satchel .loose-floor>p,.purse .loose-floor>p{color:#f4d492}
+.satchel .loose-case:after{content:"";position:absolute;top:10px;left:10%;width:80%;height:9px;background:repeating-linear-gradient(90deg,#272125 0 3px,#cca965 3px 6px);border-block:3px solid #352423}
+.purse .loose-case{border-radius:30px 30px 80px 80px;background:#7a3428}
+.purse .loose-floor{background:repeating-linear-gradient(46deg,#12071935 0 1px,transparent 1px 3px),radial-gradient(ellipse,#743531,#351821)}
+.purse .loose-case:before{content:"";position:absolute;inset:-9px 5% auto;height:20px;background:linear-gradient(#ffeb97,#ac6a23 50%,#753c20);border:3px solid #341c1e;box-shadow:0 3px #241718}
+.cash97{aspect-ratio:1;display:grid;place-items:center;border-radius:50%;background:#ffc454;border:3px solid #8a4319;box-shadow:inset 0 0 0 3px #ffffb0,inset 0 0 0 5px #ce8720,0 4px #834116;color:#883a13;font:28px Tiny5;text-shadow:1px 1px #fff3a1}
+.cash97[data-copper=true]{background:#e79257;border-color:#873f2a}
+.loose-piece .cash97{font-size:clamp(12px,1.3vw,20px)!important}
+@media(prefers-reduced-motion:no-preference){
+ .loose-case{animation:unfold97 .36s ease-out both;transform-origin:50% 95%}
+ @keyframes unfold97{from{transform:perspective(800px) rotateX(29deg) scaleY(.72);opacity:.2}to{transform:none;opacity:1}}
+}

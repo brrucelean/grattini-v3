@@ -96,7 +96,7 @@ const PAGES = [
       "Hai 5 unghie. Se muoiono tutte, hai perso.",
       "Ogni casella consuma una tacca. Dopo 4, 3 o 2 tacche l’unghia peggiora.",
       "Se un'unghia muore passi alla prossima, e il biglietto continua.",
-      "Un grattatore gratta al posto suo. Cerotti e locanda la curano.",
+      "Ti regalo un Bottone. Selezionalo tra i grattatori per salvare le unghie. Vale un biglietto.",
     ],
   },
   {

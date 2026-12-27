@@ -85,7 +85,7 @@ export const GRATTATORE_DEFS = {
                     effect:"doublePrize", maxUses:2 },
   moneta_oro:     { name:"Moneta d'Oro", desc:"Premio ×4. 1 uso.", cost:55, rarity:"rara", emoji:"🥇",
                     effect:"quadPrize", maxUses:1 },
-  discoRotto:     { name:"Disco Rotto", desc:"Scopri 2 caselle alla volta. Non funziona su Tredici. 1 uso.", cost:22, rarity:"rara", emoji:"💿",
+  discoRotto:     { name:"Disco Rotto", desc:"Scopri 2 caselle alla volta. Non funziona su Banco 13. 1 uso.", cost:22, rarity:"rara", emoji:"💿",
                     effect:"doubleCell", maxUses:1 },
   chiaveOttone:   { name:"Chiave d'Ottone", desc:"Parti con 2 caselle già scoperte sui biglietti a simboli più cari. 1 uso.", cost:18, rarity:"rara", emoji:"🔑",
                     effect:"revealPath", maxUses:1 },

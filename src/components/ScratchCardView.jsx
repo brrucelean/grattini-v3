@@ -1,9 +1,10 @@
 import { Asset } from "./Asset.jsx";
 import { PrintMark } from "./PrintMark.jsx";
+import { Banco13 } from "./scratch/Banco13.jsx";
 import { SteadyHand } from "./scratch/SteadyHand.jsx";
 import { NightGame, Pact } from "./scratch/NightGames.jsx";
 import { catMiss } from "../utils/nightGames.js";
-import { catVisit, chaseCat, openGift } from "../utils/blackCat.js";
+import { catVisits, quickScratchIndices, openGift } from "../utils/blackCat.js";
 import { CatChoice, CatLeap, CatReceipt } from "./scratch/BlackCat.jsx";
 import { payingCells, ticketSettlement } from "../utils/ticketPlay.js";
 import { collectRisk, STOP_COUNT } from "../utils/collectRisk.js";
@@ -31,7 +32,7 @@ const CANCELLED_MSG = "L'unghia ha rovinato il biglietto: vincita annullata.";
 // questa vista le mostra comunque (galleria dev), con matchNeeded 0 la prima
 // cella sarebbe già una "vincita".
 const MINIGAME_MECHANICS = new Set(["labirinto", "combina", "tesoro"]);
-const NO_MATCH_MECHANICS = new Set(["sum13", "collect", "setteemezzo", "ruota", "doppioOnulla", "labirinto", "combina", "tesoro"]);
+const NO_MATCH_MECHANICS = new Set(["banco13", "sum13", "collect", "setteemezzo", "ruota", "doppioOnulla", "labirinto", "combina", "tesoro"]);
 // Solo qui la Chiave d'Ottone rivela celle: altrove (somme, accumulo) una cella
 // segnata come grattata senza passare da doScratch andrebbe semplicemente persa.
 const REVEAL_MECHANICS = new Set(["match", "jolly", "trap"]);
@@ -51,6 +52,7 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
   const cardId = useRef(null);
   const [cells, setCells] = useState(card.cells.map(c => ({...c})));
   const isCat = card.id==="portaFortuna";
+  const casino=card.id==="tredici";
   const lane=card.mechanic==="doppioOnulla";
   const dragon = card.id==="boccaDrago";
   const night = dragon || (card.id==="fintoMilionario" && !card.bluffCard && !card.isContrabbando);
@@ -91,20 +93,6 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
   const firstHitUsed = useRef(false); // Reliquia Occhio di Tigre
   // Mechanic-specific state
   const runningSumRef = useRef(0);
-  // Tredici: ogni cella prende il numero vero al primo tocco, nell'ordine
-  // della sequenza stampata (card.sum13Plan, vedi _sum13Plan in card.js).
-  const sum13Ref = useRef({ pos: 0, claimed: new Set() });
-  const claimSum13 = (arr, idx) => {
-    const plan = card.sum13Plan;
-    const st = sum13Ref.current;
-    if (!plan || st.claimed.has(idx) || arr[idx].scratched || arr[idx].isItem || st.pos >= plan.length) return arr;
-    st.claimed.add(idx);
-    const v = plan[st.pos++];
-    const next = [...arr];
-    next[idx] = { ...next[idx], value: v, symbol: String(v) };
-    return next;
-  };
-  const onFirstTouch = card.sum13Plan ? (idx) => setCells(prev => claimSum13(prev, idx)) : undefined;
   const [runningSum, setRunningSum] = useState(0);
   const [busted, setBusted] = useState(false);
   const collectedRef = useRef(0);
@@ -155,7 +143,7 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
     if (ahead && !winFound) { handleFinish(true); return; }
     if (winFound) { handleFinish(true); return; }
     if (showNoWin) { handleFinish(false); return; }
-    if(night||lane) return;
+    if(night||lane||casino) return;
     const nextIdx = cells.findIndex(c => !c.scratched);
     if (nextIdx >= 0) doScratch(nextIdx);
   };
@@ -189,7 +177,7 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
           setTimeout(() => setRevealMsg(null), 2500);
         }
       }
-      setCat(isCat ? catVisit(newCells) : null);
+      setCat(isCat ? catVisits.plan() : null);
       setSaved(0);
       order.current=newCells.flatMap((c,i)=>c.scratched?[i]:[]);
       bluff.current=null;
@@ -297,7 +285,7 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
 
   const lossReason = () => {
     if (card.mechanic === "doppioOnulla") return "Doppio o Nulla: è uscito nulla.";
-    if (busted) return card.mechanic === "setteemezzo" ? "Hai superato 7 e mezzo: sballato." : "Hai superato 13: sballato.";
+    if (busted) return "Hai superato 7 e mezzo.";
     if (hitStop) return "STOP: il bottino è perso.";
     if (nightReason) return nightReason;
     if (isCat && scratched>=totalCells) return catMiss(cells);
@@ -323,9 +311,11 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
   };
 
   const advanceCat = (next,idx) => {
-    if (cat?.phase!=="hunt" || winFound) return;
-    const move = chaseCat(cat,next,idx);
-    AudioEngine.catStep(move.caught,(move.target ?? idx)%3);
+    if (!cat || winFound) return;
+    const move = catVisits.advance(cat,next,idx);
+    if (move===cat) return;
+    if (cat.phase==="waiting") AudioEngine.catArrive(move.target%3);
+    else AudioEngine.catStep(move.caught,(move.target ?? idx)%3);
     setCat(move);
   };
 
@@ -376,9 +366,9 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
       return;
     }
 
-    // Disco Rotto: 2 celle per click (non su Tredici: la somma esatta va scelta)
+    // Disco Rotto: due celle per gesto.
     const indicesToScratch = [idx];
-    if (equippedGrattatore?.effect === "doubleCell" && card.mechanic !== "sum13" && card.mechanic !== "doppioOnulla") {
+    if (equippedGrattatore?.effect === "doubleCell" && card.mechanic !== "doppioOnulla") {
       const unscratched = cells.map((c,i) => ({c,i})).filter(x => !x.c.scratched && x.i !== idx && !x.c.isItem);
       if (unscratched.length > 0) {
         indicesToScratch.push(pick(unscratched).i);
@@ -388,7 +378,7 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
     }
 
     // "Gratta tutto" e la barra spaziatrice non passano dal primo tocco
-    const newCells = [...(card.sum13Plan ? claimSum13(cells, idx) : cells)];
+    const newCells = [...cells];
     indicesToScratch.forEach(i => { newCells[i] = {...newCells[i], scratched: true}; });
     // Gli aiuti scoprono solo inchiostro già stampato. Non creano un tris.
     let help=null;
@@ -425,16 +415,6 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
       setSaved(n=>n+1);
       AudioEngine.paperNote(3);
     } else if(!lane) revealedNow.filter(c => !c.isTrap).forEach(() => onCellScratch(!!equippedGrattatore));
-
-    // ── sum13 mechanic ────────────────────────────────────────────
-    if (card.mechanic === "sum13") {
-      const newSum = runningSumRef.current + (revealedNow[0].value || parseInt(revealedNow[0].symbol) || 0);
-      runningSumRef.current = newSum;
-      setRunningSum(newSum);
-      if (newSum === 13) { declareWin(card.prize); }
-      else if (newSum > 13) { setBusted(true); onNailDamage?.(); stopWithLoss(); }
-      return;
-    }
 
     // ── collect mechanic ──────────────────────────────────────────
     if (card.mechanic === "collect") {
@@ -487,10 +467,14 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
   const scratchAll = () => {
     if (NO_MATCH_MECHANICS.has(card.mechanic) || locked) return;
     if (scratchBlocked) { warnBlocked(); return; }
+    const opening = quickScratchIndices(cells,cat);
+    if (!opening.length) return;
+    const newCells = [...cells];
+    opening.forEach(i=>{newCells[i]={...cells[i],scratched:true};});
+    order.current.push(...opening);
+    const fresh = opening.map(i=>newCells[i]);
     if (cat?.phase==="hunt") setCat({...cat,phase:"skipped"});
-    const newCells = cells.map(c => ({...c, scratched: true}));
-    order.current.push(...cells.flatMap((c,i)=>c.scratched?[]:[i]));
-    const fresh = newCells.filter((c, i) => !cells[i].scratched);
+    else advanceCat(newCells,opening.at(-1));
     setCells(newCells);
     if (!equippedGrattatore && nailState === "marcia") scratchedWhileMarcia.current = true;
     // Macchia TUTTE le celle appena grattate SOLO se l'unghia è marcia (rosso).
@@ -498,7 +482,7 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
     if (!equippedGrattatore && nailState === "marcia") {
       setBloodyCells(prev => {
         const next = new Set(prev);
-        cells.forEach((c, i) => { if (!c.scratched) next.add(i); });
+        opening.forEach(i=>next.add(i));
         return next;
       });
     }
@@ -506,7 +490,8 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
     const trapHits = shieldTraps(fresh.filter(c => c.isTrap).length);
     for (let t = 0; t < trapHits; t++) onNailDamage?.();
     fresh.filter(c => !c.isTrap && !c.isItem).forEach(() => { AudioEngine.scratch(); onCellScratch(!!equippedGrattatore); });
-    setScratched(newCells.length);
+    setScratched(scratched+opening.length);
+    if (scratched+opening.length < newCells.length) return;
     const sym = checkWin(newCells);
     if (sym && !winFound) { declareWin(matchWinPrize(card)*stake, sym); }
     else if (!sym && !winFound) stopWithLoss();
@@ -586,7 +571,7 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
   const bancoTotal = card.bancoTotal || 0;
   const ahead = isSette && !busted && runningSum > bancoTotal;
   const invalid = cancelled || bluff.current || card.isContrabbando;
-  const winning = winFound && !invalid && !night ? payingCells(cells,card,winSymbol,order.current) : [];
+  const winning = winFound && !invalid && !night && !casino ? payingCells(cells,card,winSymbol,order.current) : [];
   const payout = ticketSettlement(invalid?0:winPrize,card.id,settlement);
   const intro = settlement?.returnScreen==="introScratch";
   const detail = stake>1 ? ["Patto ×"+stake] : [];
@@ -599,7 +584,7 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
     const implant = IMPLANT_PRIZE_MULT[nailImplant];
     if (isCat && winning.some(i=>cells[i]?.isJolly)) detail.push("Tris + jolly");
     if (isSette) detail.push(runningSum===7.5?"7½ esatto":"Banco battuto");
-    if (card.mechanic==="sum13") detail.push("Tredici esatto");
+    if (casino) detail.push(nightReason);
     if (intro) detail.push("Alla fine scegli un premio");
     detail.push("Base €"+winBaseRef.current);
     if (nail) detail.push(nail.label+" ×"+nail.percent+"%");
@@ -617,7 +602,15 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
   const askAboutRot = !finished && !winFound && !nailAdviceDismissed && !showFirstWarning
     && (nailState === "marcia" || scratchedWhileMarcia.current)
     && Object.values(revealedCounts).some(v => v >= 2);
-  const playContent = lane ? (
+  const playContent = casino ? (
+    <Banco13 card={card} tool={equippedGrattatore} closed={locked} blocked={scratchBlocked} warn={warnBlocked}
+      wear={()=>{
+        setScratched(n=>n+1);
+        if(!equippedGrattatore&&nailState==="marcia") scratchedWhileMarcia.current=true;
+        onCellScratch(!!equippedGrattatore);
+      }}
+      settle={(amount,text)=>{reason(text);if(amount)declareWin(amount);else stopWithLoss()}}/>
+  ) : lane ? (
     <SteadyHand won={!!cells[0].isDoppioWin} closed={locked} paused={lanePaused||askAboutRot}
       blocked={scratchBlocked} warn={warnBlocked} onHit={()=>onNailDamage?.()} onFinish={()=>doScratch(0)}/>
   ) : isMinigame ? (
@@ -649,10 +642,10 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
         const matchCount = revealedCounts[cell.symbol] || 0;
         return (
           <ScratchCell catPrint={isCat} gift={cat?.opened?.includes(idx)}
-            eyes={cat?.phase==="hunt" ? idx===cat.target ? "real" : idx===cat.decoy ? "echo" : null : null}
-            precision={precision} pulseIndex={winning.indexOf(idx)} peek={card.mechanic==="match" || card.mechanic==="jolly"}
+            eyes={!winFound && cat?.phase==="hunt" ? idx===cat.target ? "real" : idx===cat.decoy ? "echo" : null : null}
+            precision={precision} pulseIndex={winning.indexOf(idx)}
             toolId={equippedGrattatore?.id} key={idx} cell={cell} idx={idx}
-            onScratch={doScratch} finished={locked} onFirstTouch={onFirstTouch}
+            onScratch={doScratch} finished={locked}
             isWinSymbol={winning.includes(idx)}
             isPartialMatch={cell.scratched && !winFound && matchCount >= 2 && matchCount < card.matchNeeded}
             bloodMode={nailState === "marcia"} isBloody={bloodyCells.has(idx)}
@@ -662,13 +655,13 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
             winTier={tier} />
         );
       })}
-      {cat && <CatLeap cat={cat}/>}
+      {cat && !winFound && <CatLeap cat={cat}/>}
     </div>
   );
 
   const reducedByRot = !finished && (nailState === "marcia" || scratchedWhileMarcia.current);
   const canScratchAll = !locked && !winFound && scratched < totalCells && !NO_MATCH_MECHANICS.has(card.mechanic);
-  const missing = 13 - runningSum;
+
   const remaining = totalCells - scratched;
   const doubleCell = equippedGrattatore?.effect === "doubleCell";
   const risk = card.mechanic === "collect" ? collectRisk(remaining, doubleCell) : 0;
@@ -682,13 +675,6 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
           doubleCell={doubleCell} busted={busted} ahead={ahead} sure={!!card.sureWin} closed={locked} />
       )}
       {/* ═══ CONTATORI — quello che devi guardare mentre gratti ═══ */}
-      {card.mechanic === "sum13" && (
-        <div className="st-strip" data-state={busted || runningSum >= 10 ? "hot" : undefined}>
-          <span>SOMMA</span><b key={runningSum} className="k-pop">{runningSum}</b>
-          <span className="st-say">{busted ? "Hai superato 13" : runningSum === 13 ? "Tredici esatto!"
-            : `Ti ${missing === 1 ? "manca" : "mancano"} ${missing} per fare 13`}</span>
-        </div>
-      )}
       {card.mechanic === "collect" && (
         <div className="st-strip" data-state={hitStop || (!winFound && risk >= .5) ? "hot" : undefined}>
           <span>BOTTINO</span><b key={collected} className="k-pop">€{collected}</b>
@@ -735,15 +721,15 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
 
       {/* ═══ SOTTO IL BIGLIETTO — a che punto sei e cosa puoi fare ═══ */}
       {choosingGift && <CatChoice cells={cells} choose={chooseGift}/>}
-      {!night && !lane && !!stake && !choosingGift && !winFound && !showNoWin && <div className="st-dock">
+      {!night && !lane && !casino && !!stake && !choosingGift && !winFound && !showNoWin && <div className="st-dock">
         <div className="st-progress">
           <span className="k-spread"><span>{isRuota ? "Rulli fermati" : "Caselle grattate"} {scratched} / {totalCells}</span>
             <span style={{ color: equippedGrattatore ? "#6fdccb" : "#ffcf38" }}>
-              {cat?.phase==="hunt" ? (cat.turns ? "Sfiora le ombre" : "Segui gli occhi verdi") : cat?.phase==="helped" ? "Aiuto ricevuto" : isRuota ? "Clicca un rullo per fermarlo" : equippedGrattatore ? "Gratti col grattatore: l'unghia è salva" : precision ? saved ? "Usura risparmiata "+saved : "Segui la fascia o tieni premuta la freccia destra" : ahead ? "Un’altra carta può farti sballare" : "Trascina per grattare"}</span></span>
+              {cat?.phase==="hunt" ? (cat.turns ? "Sfiora le ombre" : "È qui! Gratta gli occhi verdi") : cat?.phase==="helped" ? "Aiuto ricevuto" : isRuota ? "Clicca un rullo per fermarlo" : equippedGrattatore ? "Gratti col grattatore: l'unghia è salva" : precision ? saved ? "Usura risparmiata "+saved : "Segui la fascia o tieni premuta la freccia destra" : ahead ? "Un’altra carta può farti sballare" : "Trascina per grattare"}</span></span>
           <div className="k-meter"><span style={{ width: `${totalCells ? scratched / totalCells * 100 : 0}%` }} /></div>
         </div>
         {!finished && !showNoWin && !askAboutRot && !winFound && <>
-          {canScratchAll && <KBtn kind="plain" size="small" title={cat?.phase==="hunt"?"Salta la caccia e gratta tutte le caselle con usura normale.":precision?"Scopri subito tutte le caselle con usura normale.":undefined} onClick={scratchAll}>Gratta tutto</KBtn>}
+          {canScratchAll && <KBtn kind="plain" size="small" title={cat?.phase==="hunt"?"Salta la caccia e gratta tutte le caselle con usura normale.":isCat?"Se spunta il gatto, la grattata si ferma per lasciarti scegliere.":precision?"Scopri subito tutte le caselle con usura normale.":undefined} onClick={scratchAll}>{cat?.phase==="hunt"?"Salta e gratta tutto":"Gratta tutto"}</KBtn>}
           {ahead && scratched < totalCells
             ? <><KBtn kind="dark" size="small" onClick={()=>doScratch(cells.findIndex(c=>!c.scratched))}>Pesca ancora</KBtn>
               <KBtn className="k-pop" onClick={() => { AudioEngine.click(); handleFinish(true); }}>Fermati e incassa</KBtn></>

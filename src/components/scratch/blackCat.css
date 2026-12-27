@@ -29,6 +29,17 @@
 .cat-board .cat-gift { animation:giftStamp .55s both }
 .cat-board .cat-gift:before { content:""; position:absolute; inset:0; box-shadow:inset 0 0 0 4px #6d3399; pointer-events:none; z-index:2 }
 .cat-board .st-lit.cat-gift:before { box-shadow:none }
+@media (prefers-reduced-motion:no-preference) {
+ .cat-board:not(.tracking) .cat-eyes.real { animation:catLands .56s ease-out both,catSignal 1.8s .56s ease-in-out infinite }
+ .cat-entry,.cat-entry svg { animation-duration:.55s }
+ .cat-entry { width:32% }
+}
+@keyframes catLands {
+  0%,38% {opacity:0;transform:scale(.62)}
+  78% {opacity:1;transform:scale(1.09)}
+  100% {opacity:1;transform:scale(1)}
+}
+@keyframes catSignal { 50% { box-shadow:inset 0 0 0 3px #c9ff5b,inset 0 0 15px #8dcc3a88 } }
 @keyframes catArrive { 0%,55% { opacity:0; transform:scale(.6) } 95% {transform:scale(1.04)} }
 @keyframes catJump { from { left:var(--x0);top:var(--y0);opacity:0 } 22%,75% { opacity:.87 } to {left:var(--x1);top:var(--y1);opacity:0} }
 @keyframes catArc { 50% { transform:translateY(-32%) } }

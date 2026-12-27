@@ -1,3 +1,4 @@
+import {printBanco13} from "./banco13.js";
 import { STOP_COUNT } from "./collectRisk.js";
 import { CARD_TYPES, CARD_BALANCE, CARD_SYMBOLS, CARD_SUITS, CARD_RANKS, CARD_VAL_MAP, SETTE_BANCO, SETTE_PRIZES, SYMBOLS } from "../data/cards.js";
 import { rng, roll, pick, shuffle } from "./random.js";
@@ -25,41 +26,6 @@ if (import.meta.env?.DEV && typeof window !== "undefined") {
     console.log(`simEV(${cardTypeId}, ${runs}): EV = ${ev.toFixed(2)} | EV% = ${((ev/ct.cost)*100).toFixed(1)}%`);
     return ev;
   };
-}
-
-// Generate a scratch card instance
-// Helper: two pairs of numbers that sum to 13, plus low-value fillers
-export function _sum13WinnerNums(totalCells) {
-  const validPairs = [[4,9],[5,8],[6,7]];
-  const p1 = pick(validPairs);
-  const p2 = pick(validPairs.filter(p => p[0] !== p1[0]));
-  const fill = Array.from({length: totalCells - 4}, () => pick([1,2,3,4,5,6]));
-  return shuffle([...p1, ...p2, ...fill]);
-}
-
-// Tredici — BAL-001. Le celle sono coperte: con i numeri fissati in anticipo
-// arrivare a 13 esatto dipendeva dall'ordine di grattata (vincenti vinte solo
-// nel 24% dei casi, RTP 25%). Ora, come nei gratta e vinci veri, l'esito è
-// deciso alla stampa: ogni cella riceve il suo numero quando la si inizia a
-// grattare, seguendo questa sequenza. Vincente: i parziali toccano 13 esatto.
-// Perdente: i parziali saltano il 13 e sballano.
-export function _sum13Plan(isWinner) {
-  const d9 = () => 1 + Math.floor(rng() * 9);
-  const plan = [];
-  let sum = 0;
-  if (isWinner) {
-    while (sum < 13) {
-      const v = 1 + Math.floor(rng() * Math.min(9, 13 - sum));
-      plan.push(v); sum += v;
-    }
-    return plan;
-  }
-  while (sum <= 13) {
-    let v = d9();
-    while (sum + v === 13) v = d9();
-    plan.push(v); sum += v;
-  }
-  return plan;
 }
 
 // ─── SETTE E MEZZO ───────────────────────────────────────────
@@ -117,7 +83,7 @@ export function introCardPool() {
 // tabaccaio ti apre già 16 carte su 17 e tutti i grattatori: non resta niente
 // da desiderare. A questi pesi la media scende a €29 (12 carte su 17: devi
 // scegliere) e le partenze sopra €200 passano dal 10,6% al 2,9%.
-//   • tier 4 escluso — Tredici e Maledetto sono le carte-obiettivo, e sono loro
+//   • tier 4 escluso — Banco 13 e Maledetto sono le carte-obiettivo, e sono loro
 //     a produrre la coda da €1400: regalarne una al minuto zero brucia sia la
 //     scoperta sia l'economia;
 //   • tier 3 raro — è il "oh, è uscita la Bocca del Drago" che rende
@@ -222,19 +188,14 @@ export function generateCard(typeId, fortune=0, relicBonus=0, forceWin=false) {
       cells: hand, symbols: hand.map(c => c.symbol), scratchCount: 0, bancoCards: banco.cards, bancoTotal: banco.total };
   }
 
-  // ── sum13 mechanic (Tredici) ─────────────────────────────────
-  if (type.mechanic === "sum13") {
-    // Winner: cells with 2 guaranteed winning pairs + low fillers
-    // Loser: all 7-9 → any 2 scratches sum ≥14 → always bust
-    // I numeri stampati qui sono solo segnaposto: la cella prende il valore
-    // vero da sum13Plan quando la si inizia a grattare (vedi _sum13Plan).
-    const nums = Array.from({length: totalCells}, () => 1 + Math.floor(rng() * 9));
-    cells = nums.map(n => ({ symbol: String(n), scratched: false, value: n }));
-    prize = isWinner ? Math.max(type.cost * 2, rollPrize()) : 0;
-    extra.sum13Plan = _sum13Plan(isWinner);
+  if (type.mechanic==="banco13") {
+    const table13=printBanco13(isWinner);
+    const cells=[{scratched:false},{scratched:false}];
+    return {...type,table13,cells,symbols:[table13.credit,...table13.numbers,table13.draw],isWinner,prize:table13.credit,scratchCount:0};
+  }
 
   // ── collect mechanic (Miliardario) ──────────────────────────
-  } else if (type.mechanic === "collect") {
+  if (type.mechanic === "collect") {
     // P-12: il rischio resta identico, ma i valori salgono. Il grattino deve
     // produrre denaro piu' in fretta del combattimento quando si osa incassare.
     const valuePool = [8, 15, 20, 35, 55, 110];
@@ -345,8 +306,8 @@ export function generateCard(typeId, fortune=0, relicBonus=0, forceWin=false) {
     }
   }
 
-  // ── Item cells nascosti (tier 2+, non su collect/sum13) ──────
-  if (type.tier >= 2 && roll(0.25) && type.mechanic !== "collect" && type.mechanic !== "sum13") {
+  // ── Item cells nascosti (tier 2+, non su collect) ──────
+  if (type.tier >= 2 && roll(0.25) && type.mechanic !== "collect") {
     const itemsByTier = {
       2: [["bottone","🔘"],["bullone","🔩"],["cerotto","🩹"]],
       3: [["cremaRinforzante","🧴"],["unghiaFinta","💅"]],

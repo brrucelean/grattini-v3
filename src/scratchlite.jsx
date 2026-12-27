@@ -34,9 +34,11 @@ import {
 
 import { S } from "./utils/styles.js";
 import { assetUrl } from "./assets/registry.js";
+import { Purse } from "./components/inventory/Purse.jsx";
+import { FingerCursor } from "./components/shell/FingerCursor.jsx";
 import { RunBar } from "./components/shell/RunBar.jsx";
 import { NailRail } from "./components/shell/NailRail.jsx";
-import { LogColumn } from "./components/shell/LogColumn.jsx";
+import { LogColumn, ReceiptPaper } from "./components/shell/LogColumn.jsx";
 import { TickerRow } from "./components/shell/TickerRow.jsx";
 import { RuleRail, RightRail, TableTopBar } from "./components/scratch/ScratchTable.jsx";
 import { NodeThreshold } from "./components/node/NodeThreshold.jsx";
@@ -46,7 +48,7 @@ import { SelectCardDesk } from "./components/desk/SelectCardDesk.jsx";
 import { GameOverDesk, VictoryDesk, CedoleDesk } from "./components/desk/EndScreens.jsx";
 import { MinigameTable, CoverCell, MazeGlyph } from "./components/minigame/MinigameTable.jsx";
 import { CellDesk } from "./components/desk/CellDesk.jsx";
-import { KBtn, KScreen } from "./components/kit/Kit.jsx";
+import { KBtn, KScreen, KWindow } from "./components/kit/Kit.jsx";
 import { Pocket } from "./components/map/Pocket.jsx";
 import { FoundModal, NailPickModal, NailLostModal, SmokeModal, SmokeCloud, DreamModal, StampOverlay, TrophyToast, TrophiesModal, RelicsModal, StatsModal } from "./components/modals/GameModals.jsx";
 import { Backpack } from "./components/inventory/Backpack.jsx";
@@ -61,7 +63,7 @@ import { TokenDebug, TokenPreviewBar } from "./components/tokens/TokenDebug.jsx"
 import { TokenVisualLayer } from "./components/tokens/TokenVisualLayer.jsx";
 import { TOKEN_VISUAL_CSS, visualOf, visualWrapperStyle, playLiquidPulse } from "./components/tokens/tokenVisuals.js";
 import { onFx } from "./utils/fx.js";
-import { TOKENS, TOKEN_RARITY, TOKEN_RELEASE, PEDINARO, NPC_GIFT_CHANCE } from "./data/tokens.js";
+import { TOKENS, POUCH_SIZE, TOKEN_RARITY, TOKEN_RELEASE, PEDINARO, NPC_GIFT_CHANCE } from "./data/tokens.js";
 import {
   createTokenState, acquireToken, resolveFullPouch, equipToken, discardToken,
   canSwapToken, onNodeResolved, returnToMap, onNegativeEvent, theftMult,
@@ -159,6 +161,8 @@ export default function Grattini({ labTicket, backToLab }) {
   const [huntHost, setHuntHost] = useState(null);
   const [scratchGameHost, setScratchGameHost] = useState(null); // colonna "sul tavolo" della grattata desktop
   const [labirintoState, setLabirintoState] = useState(null); // {pos, revealed, prize, grid, done}
+  const [showSlip,openSlip]=useState(false);
+  const [purseOpen,openPurse]=useState(false);
   const [showPedine, setShowPedine] = useState(false); // G-01: collezione pedine (Archivio della home)
   const [showResetProgress, setShowResetProgress] = useState(false); // Impostazioni → azzera progressi
   const [combinaState, setCombinaState] = useState(null); // gratta & combina
@@ -204,7 +208,7 @@ export default function Grattini({ labTicket, backToLab }) {
       nails: Array(5).fill(null).map(() => ({ state: "sana", scratchCount: 0, implant: null, implantUses: 0, stats: { fortuna: 0, potenza: 0, resilienza: 0 }, heldItem: null, cremaHP: 0 })),
       activeNail: 0,
       items: [],
-      grattatori: [], // { id, name, emoji, effect, usesLeft }
+      grattatori: [makeGrattatore("bottone")], // regalo di Carmelo, una volta per partita
       equippedGrattatore: null,
       scratchCards: generateIntroCards(3),
       fortune: 0,
@@ -239,7 +243,6 @@ export default function Grattini({ labTicket, backToLab }) {
     if (labTicket) {
       newPlayer.money = 100;
       newPlayer.scratchCards = [{...generateCard(labTicket),owned:true}];
-      newPlayer.grattatori = [makeGrattatore("bottone")];
       if (labTicket === "jackpotMix") newPlayer.equippedGrattatore = {...newPlayer.grattatori[0], inventoryIdx:0};
     }
     discoverToken("ottone");
@@ -263,7 +266,7 @@ export default function Grattini({ labTicket, backToLab }) {
     setCurrentRow(0);
     setVisitedNodes([]);
     setLog([]);
-    setCarmeloLog([`Eh figliolo... settant'anni di tabaccheria e adesso non ci vedo più niente.\nHo questi tre biglietti: me li gratti tu?\nUn premio te lo tieni. Uno solo, però.`]);
+    setCarmeloLog(["Grattami questi tre. Ti tieni un premio solo.\nPrendi il mio Bottone. Cliccalo a destra prima di grattare e risparmi le unghie per un biglietto."]);
     setPreScratchCount(0);
     setIntroCardsLeft(3);
     setIntroPrizes([]);
@@ -273,7 +276,7 @@ export default function Grattini({ labTicket, backToLab }) {
     setTutorialPage(0);
     setScreen(labTicket ? "ticketLab" : "tutorialNails");
     addLog(`Benvenuto a ${BIOMES[0].name}!`, C.cyan);
-    addLog(labTicket?"Banco di prova · partita indipendente.":"Nonno Carmelo ha tre biglietti. Gratti tu.", C.gold);
+    addLog(labTicket?"Banco di prova · partita indipendente.":"Carmelo ti dà un Bottone. Selezionalo prima di grattare.", C.gold);
   };
 
   // Fine dell'intro di Nonno Carmelo. Il grattino del Tacchino di Natale arriva
@@ -581,7 +584,7 @@ export default function Grattini({ labTicket, backToLab }) {
   const handlePedinaroBuy = (id) => {
     const price = TOKEN_RARITY[TOKENS[id].rarity].price;
     if (player.money < price) { AudioEngine.error(); return; }
-    const full = player.tokens.pouch.length >= 3;
+    const full = player.tokens.pouch.length >= POUCH_SIZE;
     grantToken(id, { source: "Comprato dal Pedinaro", withModal: false, pay: { money: price } });
     addLog(`Comprato dal Pedinaro: ${TOKENS[id].name} (€${price}).`, C.gold);
     if (!full) pedinaroDone(id, PEDINARO_LINES.buy);
@@ -603,7 +606,7 @@ export default function Grattini({ labTicket, backToLab }) {
   };
   const handlePedinaroBarterTickets = (wantId) => {
     if (player.scratchCards.length < PEDINARO.barterTickets) { AudioEngine.error(); return; }
-    const full = player.tokens.pouch.length >= 3;
+    const full = player.tokens.pouch.length >= POUCH_SIZE;
     grantToken(wantId, { source: "Barattato dal Pedinaro", withModal: false, pay: { tickets: PEDINARO.barterTickets } });
     addLog(`Dai ${PEDINARO.barterTickets} biglietti e prendi ${TOKENS[wantId].name}.`, C.gold);
     if (!full) pedinaroDone(wantId, PEDINARO_LINES.barter);
@@ -943,12 +946,13 @@ export default function Grattini({ labTicket, backToLab }) {
       ...visualWrapperStyle(activeTokenVisual, reducedMotion, tokenVisualCtx),
     }}>
     {/* I coriandoli dello Spumante sono una raffica al primo nodo del bioma, non uno sfondo fisso */}
+    <FingerCursor state={globalNailState} off={reducedMotion || !!player?.equippedGrattatore || !player}/>
     <TokenVisualLayer reducedMotion={reducedMotion} money={player?.money || 0}
       overlay={activeTokenVisual?.overlay === "confetti" && !tokenPreview && !confettiBurst ? null : activeTokenVisual?.overlay} />
     {/* ── STAGE — sempre grafica desktop: almeno 1280×720 virtuali, scalati
          per stare nella finestra (hooks/useIsMobile.js). A scala 1 riempie
          esattamente il viewport come prima. ── */}
-    <div style={{...S.container, cursor: globalNailCursor,
+    <div className={screen==="map"?"stage-map":undefined} style={{...S.container, cursor: globalNailCursor,
       width: `${vw}px`,
       height: `${stageH}px`,
       flexShrink: 0,
@@ -1011,14 +1015,14 @@ export default function Grattini({ labTicket, backToLab }) {
            con z-index:500 così sia il DESK che l'intro risultano invisibili sotto. */}
       {scratchingCard && player && (
         <div style={{ position:"fixed", inset:0, zIndex:9000, background:C.bg, display:"flex", flexDirection:"column", overflow:"hidden" }}>
-          <TableTopBar title={scratchingCard.name} nails={player.nails} activeNail={player.activeNail} money={player.money} />
+          <TableTopBar onPurse={()=>openPurse(true)} title={scratchingCard.name} nails={player.nails} activeNail={player.activeNail} money={player.money} />
           <div className="st-table">
             <RuleRail intro={returnScreen==="introScratch"} setHuntHost={setHuntHost} card={scratchingCard} player={player} />
             <div className="st-center">
               <Suspense fallback={<LazyFallback />}>
               <ScratchCardView
                 card={scratchingCard}
-                lanePaused={nailDeathFlash || !!itemFoundModal}
+                lanePaused={purseOpen || nailDeathFlash || !!itemFoundModal}
                 settlement={{player,currentBiome,returnScreen}}
                 finalIntroTicket={returnScreen === "introScratch" && player.scratchCards.length === 1}
                 gameHost={scratchGameHost} huntHost={huntHost}
@@ -1066,14 +1070,14 @@ export default function Grattini({ labTicket, backToLab }) {
 
       {/* ── HUD PERSISTENTE (tutte le screen tranne title e tutorial) ── */}
       {inRun && (
-        <RunBar player={player} onOpenInventory={toggleInventoryPanel} inventoryOpen={showInventoryPanel} moneyBling={moneyBling} />
+        <RunBar onSlip={screen==="map"?()=>openSlip(true):null} onPurse={()=>openPurse(true)} player={player} onOpenInventory={toggleInventoryPanel} inventoryOpen={showInventoryPanel} moneyBling={moneyBling} />
       )}
       {inRun && screen === "map" && <TickerRow currentBiome={currentBiome} />}
 
       <div style={{flex:1, width:"100%", display:"flex", overflow:"hidden", minHeight:0}}>
 
       {inRun && (
-        <NailRail wearMode={screen === "combat" || screen === "cella" ? screen : null} nails={player.nails} activeNail={player.activeNail} onSelectNail={handleSelectNail} locked={!!scratchingCard} equippedGrattatore={player.equippedGrattatore} />
+        <NailRail fast={player.fastNailDegradeMeta} wearMode={screen === "combat" || screen === "cella" ? screen : null} nails={player.nails} activeNail={player.activeNail} onSelectNail={handleSelectNail} locked={!!scratchingCard} equippedGrattatore={player.equippedGrattatore} />
       )}
 
       {/* ── DESK — area di gioco centrale, scrollabile ── */}
@@ -1231,7 +1235,7 @@ export default function Grattini({ labTicket, backToLab }) {
           />
           </Suspense>
 
-          <TokenDock tokens={player.tokens} canSwap={canSwapToken(player.tokens)} />
+          <TokenDock onEquip={handleEquipToken} tokens={player.tokens} canSwap={canSwapToken(player.tokens)} />
 
           <Pocket player={player} onEquip={equipGrattatore} onUse={handleUseItem} />
         </div>
@@ -1464,7 +1468,7 @@ export default function Grattini({ labTicket, backToLab }) {
               const targetSeen = inGrid && ls.revealed.has(`${tr},${tc}`);
               return (
             <MinigameTable result={minigameResult} onContinue={closeMinigame} ticketId="labirinto" maze={ls} onScout={consumeGrattatore} accent="#1f7a4a"
-              frame={{ player, gameStats, biome: BIOMES[currentBiome], log, onEquipGrattatore: handleRailEquipGrattatore }}
+              frame={{ player, onPurse:()=>openPurse(true), gameStats, biome: BIOMES[currentBiome], log, onEquipGrattatore: handleRailEquipGrattatore }}
               status={[["BOTTINO", `€${ls.prize}`], ["A CASELLA", `€${CELL_PRIZE}`]]}
               hint={!inGrid ? "La freccia porta fuori: incassa." : targetSeen ? "Torni su una casella già vista: non paga." : jump ? "Segui la freccia o salta una casella senza riscuotere i suoi €8." : "Gratta la casella indicata dalla freccia"}
               actions={[
@@ -1575,7 +1579,7 @@ export default function Grattini({ labTicket, backToLab }) {
           return (
             <div style={{ flex:1, minHeight:0, width:"100%", display:"flex" }}>
               <MinigameTable result={minigameResult} onContinue={closeMinigame} ticketId="grattaCombina" accent="#9a2a66"
-                frame={{ player, gameStats, biome: BIOMES[currentBiome], log, onEquipGrattatore: handleRailEquipGrattatore }}
+                frame={{ player, onPurse:()=>openPurse(true), gameStats, biome: BIOMES[currentBiome], log, onEquipGrattatore: handleRailEquipGrattatore }}
                 status={[["BOTTINO", `€${cs.prize}`], ["COMBO", `${cs.combos}/3`]]}
                 hint="Le ultime due scoperte, A e B, devono essere uguali"
                 actions={[
@@ -1650,7 +1654,7 @@ export default function Grattini({ labTicket, backToLab }) {
           return (
             <div style={{ flex:1, minHeight:0, width:"100%", display:"flex" }}>
               <MinigameTable result={minigameResult} onContinue={closeMinigame} ticketId="mappaTesor0" accent="#8a5a12"
-                frame={{ player, gameStats, biome: BIOMES[currentBiome], log, onEquipGrattatore: handleRailEquipGrattatore }}
+                frame={{ player, onPurse:()=>openPurse(true), gameStats, biome: BIOMES[currentBiome], log, onEquipGrattatore: handleRailEquipGrattatore }}
                 status={[["BOTTINO", `€${ts.prize}`], ["DIAMANTI", `${ts.foundTreasures}/2`]]}
                 hint="Il numero dice a quanti passi è il diamante più vicino"
                 actions={[
@@ -1761,6 +1765,7 @@ export default function Grattini({ labTicket, backToLab }) {
       {dreamModal && <DreamModal dream={dreamModal} onWake={() => { dreamModal.onConfirm?.(); setDreamModal(null); setScreen("map"); }} />}
 
       {/* ═══ INVENTARIO SLIDE-IN — usabile in qualsiasi momento ═══ */}
+      {purseOpen && player && <Purse player={player} onClose={()=>openPurse(false)}/>}
       {showInventoryPanel && player && (
         <Backpack
           player={player} maxItems={MAX_ITEMS}
@@ -1830,7 +1835,11 @@ export default function Grattini({ labTicket, backToLab }) {
 
       </div>{/* fine DESK */}
 
-      {shellLog && <LogColumn log={log} />}
+      {shellLog && screen!=="map" && <LogColumn log={log} />}
+      {showSlip && screen==="map" && <KWindow title="Registro" width={480} z={99000} onClose={()=>openSlip(false)}
+        headRight={<KBtn size="small" onClick={()=>openSlip(false)}>Chiudi</KBtn>}>
+        <div style={{display:"flex",height:"55vh"}}><ReceiptPaper log={log}/></div>
+      </KWindow>}
 
       </div>{/* fine 3-column */}
 

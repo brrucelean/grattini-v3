@@ -3,7 +3,7 @@
 // logica sta in src/utils/tokens.js, così nessun componente deve sapere cosa
 // fa un gettone. Design completo: docs/G-01-MAP-TOKENS.md.
 
-export const POUCH_SIZE = 3;
+export const POUCH_SIZE = 5;
 export const BASE_TOKEN = "ottone";
 
 // Gettoni ottenibili nel gioco (Pedinaro, zaini, boss). Da quando tutti gli

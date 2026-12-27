@@ -25,3 +25,9 @@ export function hasAsset(id) {
   return !!assetUrl(id);
 }
 
+
+// La sagoma delle dita è condivisa anche dal puntatore nativo.
+import {fingerSprite,fingers} from "./fingerArt.js";
+for (const state of fingers) {
+  ASSETS["nail-"+state]=ASSETS["cursor-"+state]=fingerSprite(state);
+}
