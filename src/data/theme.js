@@ -1,15 +1,15 @@
 // ─── THEME V3 — TABACCHI TERMINALE / STAMPA FUORI REGISTRO ───
 export const C = {
-  bg:      "#0b2326",
-  card:    "#0d2a2c",
-  cardHi:  "#194d44",
+  bg:      "#0a1127",
+  card:    "#0c142d",
+  cardHi:  "#162550",
   text:    "#fff1ca",
   bright:  "#fffaf0",
-  dim:     "#a6cfc0",
-  green:   "#74e07c",
+  dim:     "#a3bad2",
+  green:   "#90bdeb",
   red:     "#ff6a50",
   gold:    "#ffcf38",
-  cyan:    "#6fdccb",
+  cyan:    "#8ab9e7",
   // Era #ff00ff (magenta CGA puro, tinta 300° = viola pieno): stonava con la
   // dominante ciano/oro della UI ed era la macchia viola dell'HUD. Spostato a
   // 340°, cioè rosa-rosso: stesso ruolo semantico (effetti speciali, reliquie,
@@ -25,18 +25,18 @@ export const C = {
   // critici per schermata (l'azione principale, il pericolo imminente);
   // "…Mid" è il livello di default per tutto ciò che è informativo e presente
   // ma non urgente; "…Low" è per stati inerti / disabilitati / decorativi.
-  greenMid:   "#35b35c",  greenLow:   "#1e6b38",
+  greenMid:   "#4087ce",  greenLow:   "#1a2f6f",
   redMid:     "#b34040",  redLow:     "#6b2a2a",
   goldMid:    "#b39b2e",  goldLow:    "#6b5d1f",
-  cyanMid:    "#35a8b3",  cyanLow:    "#1f666b",
+  cyanMid:    "#4087ce",  cyanLow:    "#1b366f",
   magentaMid: "#b34a70",  magentaLow: "#6b2f47",
   orangeMid:  "#b3653a",  orangeLow:  "#6b3d22",
   blueMid:    "#4a6fb3",  blueLow:    "#2e446b",
   pinkMid:    "#b35a94",  pinkLow:    "#6b3759",
   // Neutri di supporto: grigi leggibili su fondo nero (il vecchio #202030
   // sul bg #080812 dava ~1.15:1 di contrasto, cioè invisibile).
-  dimMid:     "#7fa598",  // grigio medio — label di elementi bloccati/inerti (validato ~4.7:1 sulla velatura scura dell'etichetta nodo mappa)
-  dimLow:     "#2b5951",  // bordi di elementi inerti
+  dimMid:     "#7b92a9",  // grigio medio — label di elementi bloccati/inerti (validato ~4.7:1 sulla velatura scura dell'etichetta nodo mappa)
+  dimLow:     "#28355c",  // bordi di elementi inerti
 };
 
 // Vista "per famiglia" della gerarchia tonale: comoda quando il colore

@@ -1,6 +1,5 @@
 import {brokerOffer} from "../../utils/bossRules.js";
 import {availableCash} from "../../utils/counter.js";
-import {printThumbnail} from "../cast/print.js";
 import "./threshold.css";
 import { NODE_ICONS, NODE_TOOLTIPS } from "../../data/map.js";
 import { BOSS_SPRITE } from "../../data/biomes.js";
@@ -14,7 +13,6 @@ import { Tooltip } from "../Tooltip.jsx";
 import { ToolTray } from "../scratch/ScratchTable.jsx";
 import { nodeFamily } from "../map/mapTheme.js";
 import { KBtn, KRuling, KScreen } from "../kit/Kit.jsx";
-import broker from "../broker/broker.webp";
 import { StagePortrait } from "../desk/StagePortrait.jsx";
 
 // ─── LA SOGLIA — sosta prima di entrare in una tappa ─────────────
@@ -28,8 +26,8 @@ const NODE_NAMES = {
   maestroTe: "Maestro del Tè", guantaio: "Guantaia", pedinaro: "Il Pedinaro", start: "Inizio",
 };
 const FAMILY_TAG = {
-  danger: ["Pericolo", "#c42f1f"], safe: ["Sicuro", "#1f7a52"], neutral: ["Affari", "#5a4aa8"],
-  event: ["Evento", "#8e2f78"], secret: ["Segreto", "#3e4c5c"], boss: ["Boss", "#c42f1f"], start: ["Inizio", "#1f7a52"],
+  danger: ["Pericolo", "#c42f1f"], safe: ["Sicuro", "#1b3a7e"], neutral: ["Affari", "#5a4aa8"],
+  event: ["Evento", "#8e2f78"], secret: ["Segreto", "#3e4c5c"], boss: ["Boss", "#c42f1f"], start: ["Inizio", "#1b3a7e"],
 };
 
 function Section({ title, right, children }) {
@@ -77,10 +75,7 @@ export function NodeThreshold({ node, player, preScratchCount, onPreScratch, onE
   return (
     <KScreen className="prep97" width={1136}>
       <article aria-label={`Prossima tappa: ${name}`} className="prep-scene k-drop" data-boss={isBoss} style={{"--family":tone}}>
-        <div className="prep-wing">{isBoss && name==="Il Broker" ?
-          <div aria-hidden className="prep-broker">
-            <img src={broker} onLoad={printThumbnail} alt="" />
-          </div> : <StagePortrait spriteId={spriteId} accent={tone} icon={icon} size={180} />}</div>
+        <div className="prep-wing"><StagePortrait spriteId={spriteId} accent={tone} icon={icon} size={180} /></div>
         <div style={{ minWidth: 0 }}>
           <div className="k-row" style={{ marginBottom: 7 }}>
             <span className="k-stamp" style={{ "--tone": tone }}>{tagLabel}</span>
@@ -89,7 +84,7 @@ export function NodeThreshold({ node, player, preScratchCount, onPreScratch, onE
           <h2>{name}</h2>
           {!extraHp && <p className="prep-line">{desc}</p>}
           {bossGate && (
-            <p className="prep-gate" style={{color:bossGate.canEnter?"#99e0bc":"#ff9872"}}>
+            <p className="prep-gate" style={{color:bossGate.canEnter?"#b4d0eb":"#ff9872"}}>
               Ingresso €{bossGate.minMoney} · Hai €{fmtMoney(player.money)}. {" "}
               {bossGate.canEnter ? "Devi solo mostrarli." : extraHp ? "Ogni euro che manca dà 1 vita al Broker. Puoi anche ripartire dal via." : "Se entri adesso torni all'inizio della mappa."}
             </p>

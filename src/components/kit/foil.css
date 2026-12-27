@@ -1,0 +1,25 @@
+/* La lamina si muove in direzione opposta alla figura. */
+.security{
+ --shift:calc(var(--tx,0) * 36% + var(--ty,0) * 15%);
+ --foil:var(--iridescence);
+ --edge:8px;
+ clip-path:polygon(var(--edge) 0,100% 0,100% calc(100% - var(--edge)),calc(100% - var(--edge)) 100%,0 100%,0 var(--edge));
+ background:linear-gradient(112deg,#0d2538,#090e25 70%) padding-box,var(--foil) calc(50% - var(--shift)) 0 / 300% 100% border-box;
+ border:2px solid transparent;color:#effcff;
+}
+.security .seal{position:relative;display:grid;place-items:center;isolation:isolate}
+.security .seal::before{
+ content:"";position:absolute;z-index:-1;pointer-events:none;
+ width:var(--diameter);aspect-ratio:1;
+ background:var(--foil) calc(50% + var(--shift)) 0/270% 100%;
+ mask:var(--rosette) center/contain no-repeat;opacity:calc(.58 + var(--tl,0)*.35);
+ transform:rotate(calc(var(--tx,0)*26deg)) translateX(calc(var(--tx,0)*-4px))
+}
+.seal .relief{display:grid;place-items:center;transform:translate(calc(var(--tx,0)*5px),calc(var(--ty,0)*4px));filter:drop-shadow(1px 5px 3px #01061ed4)}
+@media(prefers-reduced-motion:no-preference){
+ .security .seal::before{animation:foil-turn 38s linear infinite}
+ .seal .relief{animation:foil-float 4s ease-in-out infinite alternate}
+}
+@keyframes foil-turn{to{rotate:1turn}}
+@keyframes foil-float{from{translate:0 2px}to{translate:0 -3px}}
+body:has(.thumb-tool:hover,.md-buttons:hover) .finger97>svg{scale:.57;opacity:.76}

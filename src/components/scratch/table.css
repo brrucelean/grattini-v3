@@ -1,8 +1,8 @@
 /* ═══ IL TAVOLO — grattata, minigiochi e duello ═══ */
 .st-table { flex: 1; min-height: 0; display: flex; gap: 18px; padding: 16px 18px 14px; color: var(--k-cream); font: 16px/1.3 'Tiny5', monospace;
-  position: relative; isolation: isolate; overflow: hidden; background: var(--k-felt); box-shadow: inset 0 0 0 4px #0a2628, inset 0 0 0 6px var(--k-line); }
+  position: relative; isolation: isolate; overflow: hidden; background: var(--k-felt); box-shadow: inset 0 0 0 4px #091129, inset 0 0 0 6px var(--k-line); }
 .st-table::before { content: ""; position: absolute; z-index: -1; inset: 0;
-  background: repeating-conic-gradient(from var(--spin) at 50% 46%, #1b524873 0 8deg, transparent 8deg 18deg); animation: kSpin 8s steps(48) infinite; }
+  background: repeating-conic-gradient(from var(--spin) at 50% 46%, #18275573 0 8deg, transparent 8deg 18deg); animation: kSpin 8s steps(48) infinite; }
 .st-rail { width: 256px; flex-shrink: 0; min-height: 0; display: flex; flex-direction: column; gap: 16px; }
 .st-center { flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 
@@ -29,7 +29,7 @@
 .st-ticket { width: min(100cqw, calc(100cqh * 4 / 3)); animation: kDeal .5s cubic-bezier(.2, .9, .28, 1.2) both; }
 .st-outcome { position: absolute; left: 50%; bottom: 3%; transform: translateX(-50%); width: min(94%, 620px); z-index: 30; display: flex; flex-direction: column; gap: 10px; align-items: center; }
 .st-outcome > * { max-width: 100%; }
-.st-toast { font-size: 24px; line-height: 1.1; letter-spacing: 1px; padding: 12px 22px 10px; color: var(--k-ink); background: var(--k-yellow); box-shadow: 0 4px 0 #18787e, 4px 9px 0 var(--k-shade); }
+.st-toast { font-size: 24px; line-height: 1.1; letter-spacing: 1px; padding: 12px 22px 10px; color: var(--k-ink); background: var(--k-yellow); box-shadow: 0 4px 0 #143782, 4px 9px 0 var(--k-shade); }
 .st-block { position: absolute; z-index: 40; top: 40%; max-width: 80%; text-align: center; font-size: 22px; line-height: 1.2; padding: 16px 24px; color: #fff4d6; background: #c42f1f; box-shadow: 0 4px 0 #7d1c12, 5px 10px 0 var(--k-shade); }
 .st-dock { flex-shrink: 0; min-height: 50px; display: flex; align-items: center; gap: 18px; }
 .st-progress { flex: 1; font-size: 17px; line-height: 1.2; }
@@ -55,7 +55,7 @@
 .st-score { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; text-align: center; }
 .st-score > div { min-width: 92px; padding: 8px 10px 7px; color: var(--k-ink); background: var(--k-paper); box-shadow: 0 3px 0 #57839c, 3px 6px 0 #2a0806; font-size: 16px; line-height: 1; letter-spacing: 1px; }
 .st-score b { display: block; font-weight: 400; font-size: 46px; line-height: 1; margin-top: 4px; letter-spacing: 0; }
-.st-score .is-lead { background: var(--k-yellow); box-shadow: 0 3px 0 #18787e, 3px 6px 0 #2a0806; }
+.st-score .is-lead { background: var(--k-yellow); box-shadow: 0 3px 0 #143782, 3px 6px 0 #2a0806; }
 .st-score .is-bust { background: #161d38; color: #ff8a73; box-shadow: 0 3px 0 #05070f, 3px 6px 0 #2a0806; }
 
 /* ── La Ruota ── */
@@ -68,16 +68,16 @@
 .st-reel-key { background: var(--k-yellow); padding: 12px 0 10px; letter-spacing: 2px; border-top: 3px solid var(--k-ink); }
 .st-reel:hover:enabled .st-reel-key { background: var(--k-red); color: #eefaff; }
 .st-reel.is-still .st-reel-key { background: #c9b98a; }
-.st-reel.is-win .st-reel-key { background: #2f8f55; color: #eefaff; }
+.st-reel.is-win .st-reel-key { background: #335bb2; color: #eefaff; }
 @keyframes stReel { from { translate: 0 -12%; } to { translate: 0 12%; } }
 
 /* ── Esito ── */
 .st-result { position: relative; width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 22px; align-items: center; padding: 16px 34px 20px; animation: kPop .34s cubic-bezier(.2, .9, .3, 1.5) both; }
-.st-result .amount { font-size: 56px; line-height: .95; color: #12634e; }
+.st-result .amount { font-size: 56px; line-height: .95; color: #0f2566; }
 .st-result.is-lost .amount { font-size: 32px; line-height: 1; color: #b32917; }
 .st-result .why { font-size: 18px; line-height: 1.22; text-wrap: pretty; }
 .st-result.is-won::after { content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(112deg, transparent 42%, #fffbdc99 42% 46%, #a7f5ff66 46% 50%, transparent 50%) 160% 0 / 260% 100% no-repeat; animation: kShine 3s steps(24) infinite; }
+  background: linear-gradient(112deg, transparent 42%, #fffbdc99 42% 46%, #a7d3ff66 46% 50%, transparent 50%) 160% 0 / 260% 100% no-repeat; animation: kShine 3s steps(24) infinite; }
 .st-result .k-btn { position: relative; z-index: 2; }
 
 /* ── Grattatori ── */
@@ -86,17 +86,17 @@
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
   position:relative;cursor:pointer;width:100%;height:100%;padding:9px 5px;
   font:16px/1.04 Tiny5,monospace;text-align:center;border:0;
-  background:#0b292c;color:var(--k-cream);
-  box-shadow:inset 0 0 0 2px #38645f,inset 0 5px #061e22,0 3px #081e21;
+  background:#0a132d;color:var(--k-cream);
+  box-shadow:inset 0 0 0 2px #354567,inset 0 5px #050c23,0 3px #070e22;
 }
 .st-tool:disabled{cursor:default}
 .st-tool:disabled[aria-pressed=false]{opacity:.56}
-.st-tool img{filter:drop-shadow(2px 3px 0 #03191b99)}
-.st-tool:is(:hover,:focus-visible){background:#1b5148;box-shadow:inset 0 0 0 2px #87b4a1,0 3px #07191d}
+.st-tool img{filter:drop-shadow(2px 3px 0 #02091c99)}
+.st-tool:is(:hover,:focus-visible){background:#182754;box-shadow:inset 0 0 0 2px #839db8,0 3px #060c1e}
 .st-tool:focus-visible{outline:2px solid var(--k-cream);outline-offset:1px}
 .st-tool .nm { min-height: 2.04em; display: grid; place-items: center; }
 .st-tool .us {font-size:15px;color:var(--k-mint)}
-.st-tool[aria-pressed=true] {background:#205847;box-shadow:inset 0 0 0 3px var(--k-yellow),0 4px #062023}
+.st-tool[aria-pressed=true] {background:#1d2d5b;box-shadow:inset 0 0 0 3px var(--k-yellow),0 4px #050d24}
 .st-tool[aria-pressed=true] .us {color:var(--k-yellow);letter-spacing:1px}
 
 @media (prefers-reduced-motion: reduce) {
@@ -115,16 +115,16 @@
 
 /* Filo di sicurezza del Poveraccio, inciso da una punta all'altra. */
 .st-lane {position:absolute;inset:35% 0;pointer-events:none;display:flex;align-items:center;justify-content:space-between;
-  background:linear-gradient(180deg,#c7fce216,#d3fcff34);border-block:2px dashed #116352ae}
-.st-lane i {width:12%;height:64%;background:#116352;clip-path:polygon(0 0,45% 0,45% 25%,72% 25%,72% 40%,100% 40%,100% 60%,72% 60%,72% 75%,45% 75%,45% 100%,0 100%)}
+  background:linear-gradient(180deg,#c5e1fe16,#d3e9ff34);border-block:2px dashed #0e2466ae}
+.st-lane i {width:12%;height:64%;background:#0e2466;clip-path:polygon(0 0,45% 0,45% 25%,72% 25%,72% 40%,100% 40%,100% 60%,72% 60%,72% 75%,45% 75%,45% 100%,0 100%)}
 .st-lane i+i {scale:-1 1}
 .st-ticket canvas:focus-visible {outline:4px solid #ffd757;outline-offset:-5px}
 .st-ticket canvas.st-hold {animation:stHold .62s steps(14) both}
 @keyframes stHold {from {clip-path:inset(0)} to {clip-path:inset(0 0 0 100%)}}
-.st-lit::after {content:"";position:absolute;inset:0;pointer-events:none;z-index:5;box-shadow:inset 0 0 0 3px #ffd85c,inset 0 0 0 5px #146a4a;animation:stRead .39s calc(min(var(--lit),7) * 85ms) steps(6) both}
+.st-lit::after {content:"";position:absolute;inset:0;pointer-events:none;z-index:5;box-shadow:inset 0 0 0 3px #ffd85c,inset 0 0 0 5px #11286d;animation:stRead .39s calc(min(var(--lit),7) * 85ms) steps(6) both}
 @keyframes stRead {0%{opacity:0}33%{background:#ffffd0cc;opacity:1}70%{background:#fffad53d}100%{opacity:1}}
 .st-ranks {display:flex;justify-content:center;gap:3px;margin:9px auto 8px;line-height:1}
-.st-ranks span {min-width:16px;flex:0 1 24px;padding:4px 0;background:#fff2c9;color:#14282c;box-shadow:0 3px #b09967;font-size:19px}
+.st-ranks span {min-width:16px;flex:0 1 24px;padding:4px 0;background:#fff2c9;color:#13192d;box-shadow:0 3px #b09967;font-size:19px}
 .st-ranks [data-rank=bust] {background:#450e13;color:#ff9a7a;box-shadow:0 2px #c34a37;text-decoration:line-through}
 .st-ranks [data-rank=exact] {background:#ffcf3b;box-shadow:0 3px #d7821e}
 .st-play>.st-result,.st-dock>.st-result {flex-shrink:0;margin-bottom:7px;padding:12px 27px 14px}
@@ -132,26 +132,26 @@
 @media(prefers-reduced-motion:reduce){
   .st-lit::after,.st-ticket canvas.st-hold {animation:none!important}
 }
-.st-result.is-saved .amount{font-size:clamp(22px,1.9vw,34px);line-height:1.05;color:#065941}
-.st-result.is-saved{box-shadow:inset 0 0 0 4px #75d7a5,0 4px 0 #176247,0 0 26px #45e69966}
-.st-result .st-acts{color:#185340;font-size:19px}
-.st-note.luck-slip{background:#0b352d;color:#ddf0c4;border-color:#76dfac}
-.st-note.luck-slip b{color:#86efaa}
+.st-result.is-saved .amount{font-size:clamp(22px,1.9vw,34px);line-height:1.05;color:#03195c}
+.st-result.is-saved{box-shadow:inset 0 0 0 4px #8fb9e3,0 4px 0 #142865,0 0 26px #62a9f066}
+.st-result .st-acts{color:#152556;font-size:19px}
+.st-note.luck-slip{background:#091537;color:#c2daf2;border-color:#92beea}
+.st-note.luck-slip b{color:#a5cef6}
 
 /* Talloncino del Banco. Il premio è una quinta lamina indipendente dalla mano. */
 .seven-slip{display:flex;align-items:center;gap:14px;padding:8px 14px;min-height:77px;box-sizing:border-box;flex:none;margin:0 2px 6px;
-  color:#e4f8fc;background:linear-gradient(112deg,#302137,#161727 44%,#101728);
+  color:#e3f0fd;background:linear-gradient(112deg,#302137,#161727 44%,#101728);
   box-shadow:inset 0 0 0 2px #ad6071, inset 0 0 0 5px #1a111e,0 5px #060f1d;font:18px/1.05 Tiny5}
 .seven-stub{padding:3px 14px 3px 0;border-right:2px dashed #aa7b86}
 .seven-stub small{display:block;color:#ff9e92;font:23px/1.2 Tiny5;letter-spacing:2px}
 .seven-stub span{font-size:15px}
-.seven-foil{width:clamp(124px,12vw,175px);height:52px;box-shadow:0 0 0 2px #d99487,0 0 0 4px #0f0b20;background:#d3fbf9}
+.seven-foil{width:clamp(124px,12vw,175px);height:52px;box-shadow:0 0 0 2px #d99487,0 0 0 4px #0f0b20;background:#d2e7fc}
 .seven-foil strong{display:grid;place-items:center;height:100%;font:40px/1 Tiny5;color:#11152b}
 .seven-call{flex:1;display:flex;justify-content:flex-end;align-items:center;gap:13px;text-align:right}
 .seven-call button{white-space:nowrap;margin-bottom:4px;padding-inline:14px}
-.seven-call strong{font:22px/1 Tiny5;color:#94ffdb}
-.seven-slip[data-banked=true] .seven-foil{box-shadow:0 0 0 3px #8df8db,0 0 20px #4fdadf72}
-.seven-slip[data-banked=true] small{color:#8df8db}
+.seven-call strong{font:22px/1 Tiny5;color:#bbddff}
+.seven-slip[data-banked=true] .seven-foil{box-shadow:0 0 0 3px #afd6fd,0 0 20px #6baaea72}
+.seven-slip[data-banked=true] small{color:#afd6fd}
 
 .st-bar .st-gold{display:flex;align-items:center;gap:10px;padding:5px 10px;font:20px/1 'Tiny5',monospace;text-transform:uppercase;white-space:nowrap;color:#c1d9e3;background:#091828;border:1px solid #426075}
 .st-bar .st-gold[data-ready=true]{color:#ffdc91;background:linear-gradient(110deg,#3b192b,#201929);border-color:#db9854;box-shadow:inset 0 0 10px #ff8e341c,0 0 12px #fbc26716}
@@ -160,4 +160,4 @@
 .st-gold i{color:#4c6475}
 .st-gold i[data-full=true]{background:#ffcf77;color:#67351f;border-color:#fff1b2}
 .st-gold small{font:bold 12px/1 sans-serif}
-.st-bar .st-gold:is(:hover,:focus-visible){outline:2px solid #81fce4;outline-offset:2px}
+.st-bar .st-gold:is(:hover,:focus-visible){outline:2px solid #a5d2ff;outline-offset:2px}

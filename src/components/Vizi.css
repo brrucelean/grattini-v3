@@ -5,7 +5,7 @@
   scrollbar-color:#866748 #130f17
 }
 .viz-negozio::backdrop{
-  background:radial-gradient(ellipse at 32% 38%,#174b47aa,transparent 58%),
+  background:radial-gradient(ellipse at 32% 38%,#15234daa,transparent 58%),
     radial-gradient(ellipse at 72% 45%,#5f2129bb,transparent 52%),#050a14ed;
   backdrop-filter:blur(4px)
 }
@@ -25,7 +25,7 @@
 .viz-negozio button{font:inherit; cursor:pointer; color:inherit}
 .viz-negozio button:focus-visible{outline:3px solid #fff3ae; outline-offset:6px}
 .viz-negozio .viz-carta{
-  --ground:#092d32; --haze:#27876d; --lip:#7cd3ac; --lean:-1.6deg;
+  --ground:#071234; --haze:#23448b; --lip:#96bbe0; --lean:-1.6deg;
   position:relative; isolation:isolate; display:flex; flex-direction:column; align-items:center;
   padding:15px 25px 20px; color:#fff1cc; border:3px solid #e6bb76; border-radius:11px;
   background:repeating-linear-gradient(45deg,#150c260e 0 1px,transparent 1px 3px),

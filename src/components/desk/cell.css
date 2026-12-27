@@ -21,7 +21,7 @@
 .cell97-count i[data-out=true]{background:#ffde98;box-shadow:0 2px #291b18,0 0 5px #ffbf6788}
 .cell97-note{inset:auto 0 0;display:grid;justify-items:center;gap:1.3cqh;text-align:center;padding:6cqh 3cqw 5cqh;background:linear-gradient(transparent,#050811c9 33%,#050910);font-size:clamp(19px,3.3cqw,40px)}
 .cell97-note small{color:#d5c9b9;font-size:clamp(15px,2.1cqw,24px)}
-.cell97-note strong{color:#9fe0c8;font-size:clamp(17px,2.3cqw,27px);font-weight:400;border-top:2px dashed #837762;padding:1.4cqh 2cqw 0}
+.cell97-note strong{color:#bad3ec;font-size:clamp(17px,2.3cqw,27px);font-weight:400;border-top:2px dashed #837762;padding:1.4cqh 2cqw 0}
 .cell97-note strong[data-warn=true]{color:#ff9367}
 .cell97-crumble{pointer-events:none}
 .cell97-crumble i{position:absolute;width:14%;height:31%;background:#915f42;box-shadow:inset 2px 3px #c38b65,4px 5px #20141d;clip-path:polygon(5% 13%,80% 0,100% 70%,28% 100%);animation:cell-fall .53s ease-in both}

@@ -1,12 +1,12 @@
 /* Quadro in bachelite. Le chiavi sporgono, gli strumenti restano incassati. */
 html .sh-bar.rb {
   container: quadro / inline-size; --gap:7px;
-  --trim:#5e806e;
+  --trim:#5a6784;
   height:56px; padding:0 12px; gap:var(--gap);
   justify-content:space-between; color:#effaff;
   background:repeating-linear-gradient(90deg,transparent 0 3px,#07091614 3px 4px),
-    linear-gradient(#1b3941,#102832 40%,#0b1c25 87%,#13292c);
-  border-bottom:2px solid #296376; box-shadow:inset 0 1px #71908659,inset 0 -2px #031016;
+    linear-gradient(#1b3941,#102832 40%,#0b1c25 87%,#12192d);
+  border-bottom:2px solid #296376; box-shadow:inset 0 1px #6c809559,inset 0 -2px #031016;
   font:17px/1 Tiny5,monospace;
 }
 .rb .rb-wallet,.rb .rb-controls,.rb .rb-bank,.rb .rb-meter,.rb .rb-heat,.rb .rb-stamps,.rb .demo-links {
@@ -14,19 +14,19 @@ html .sh-bar.rb {
 }
 .rb .rb-wallet,.rb .rb-controls,.rb .demo-links {flex:none}
 .rb button {cursor:pointer;font:inherit;color:inherit}
-.rb :is(button,[tabindex]):focus-visible {outline:2px solid #7af6da;outline-offset:2px}
+.rb :is(button,[tabindex]):focus-visible {outline:2px solid #9bcbfc;outline-offset:2px}
 html .sh-bar.rb .rb-key,html .sh-bar.rb .sh-pill.rb-key {
   display:inline-flex; align-items:center; justify-content:center; height:36px; margin:-2px 0 0;
-  white-space:nowrap; padding:0 10px; gap:6px; border:1px solid #45656a;
+  white-space:nowrap; padding:0 10px; gap:6px; border:1px solid #414f6e;
   border-radius:3px; font:17px/1 Tiny5,monospace; color:#eefaff;
   background:linear-gradient(#254650,#18343f 54%,#142b35);
-  box-shadow:inset 0 1px #8fbcbd58,inset 0 -1px #06141c,0 3px #040d13,0 4px #6695993d;
+  box-shadow:inset 0 1px #8ba6c158,inset 0 -1px #06141c,0 3px #040d13,0 4px #617f9e3d;
   text-shadow:0 1px #031017;
 }
-.rb .rb-key strong {font-weight:400;color:#a6fff1;font-size:19px}
+.rb .rb-key strong {font-weight:400;color:#a6d2ff;font-size:19px}
 html .sh-bar.rb .sh-pill.is-money {
-  min-width:106px; font-size:23px; color:#78f6d5; border-color:#926e36;
-  background:linear-gradient(115deg,#41312960,#161d1e),#151f25;
+  min-width:106px; font-size:23px; color:#99cafc; border-color:#926e36;
+  background:linear-gradient(115deg,#41312960,#15171f),#151f25;
   box-shadow:inset 0 1px #f4d28b44,inset 0 -1px #060e15,0 3px #040e13,0 4px #d2974836;
 }
 .rb .is-money b {font-weight:400}
@@ -38,24 +38,24 @@ html .sh-bar.rb .rb-key:is(:active,[aria-expanded=true]) {transform:translateY(2
 .rb .rb-bank {
   flex:1 0 auto; justify-content:space-evenly; gap:0; max-width:790px;
   height:43px; border-radius:4px; background:linear-gradient(#03141c,#081e26);
-  box-shadow:inset 0 2px 5px #0009,inset 0 0 0 1px #05131a,0 1px #64817b91;
+  box-shadow:inset 0 2px 5px #0009,inset 0 0 0 1px #05131a,0 1px #60728591;
 }
 .rb .rb-bank>span {flex:1 0 auto;position:relative}
-.rb .rb-bank>span+span:before {content:"";position:absolute;left:0;top:3px;bottom:3px;width:1px;background:#345052;box-shadow:1px 0 #020e15}
+.rb .rb-bank>span+span:before {content:"";position:absolute;left:0;top:3px;bottom:3px;width:1px;background:#313a55;box-shadow:1px 0 #020e15}
 .rb .rb-bank .rb-meter {
   height:36px;justify-content:center;gap:11px;padding:0 13px;
   color:#ffe999;white-space:nowrap;border:0;box-shadow:none;background:none;cursor:help
 }
 .rb .rb-readout {display:grid;align-content:center;gap:1px;line-height:1;text-align:left}
-.rb .rb-readout small {font:13px/1 Tiny5,monospace;text-transform:uppercase;letter-spacing:1px;color:#acccc2}
+.rb .rb-readout small {font:13px/1 Tiny5,monospace;text-transform:uppercase;letter-spacing:1px;color:#a9bccf}
 .rb .rb-readout b {font:20px/1 Tiny5,monospace;color:inherit}
 .rb .rb-stamps {gap:3px;position:relative}
-.rb .rb-stamps sup {position:absolute;right:-7px;top:-10px;font:14px/1 Tiny5;color:#092332;background:#85ffe2;padding:0 2px;box-shadow:0 1px 3px #010811}
+.rb .rb-stamps sup {position:absolute;right:-7px;top:-10px;font:14px/1 Tiny5;color:#092332;background:#acd5ff;padding:0 2px;box-shadow:0 1px 3px #010811}
 .rb .gold-coupon i {font:13px/18px sans-serif;width:19px;border:1px solid #735b3c;color:#6b573c;background:#171c1e;box-shadow:inset 0 1px 2px #000b}
 .rb .gold-coupon i[data-hit=true] {border-color:#ffd767;background:linear-gradient(130deg,#fff1a7,#f3ae36 68%,#af6020);color:#773513;box-shadow:inset 0 0 0 1px #ffe2a591,0 0 5px #ffa9273d}
 .rb .gold-coupon[data-ready=true] .rb-readout {text-shadow:0 0 8px #f9b33199}
 .rb .gold-coupon[data-ready=true] small {color:#ffd467}
-.rb .rb-bank .rb-luck {color:#86ef9e}
+.rb .rb-bank .rb-luck {color:#a5cef6}
 .rb .rb-bank .rb-fever {color:#ffc185}
 .rb .rb-bank .rb-meter[data-alert=true],.rb .rb-meter[data-alert=true] small,.rb .rb-key[data-alert=true] strong {color:#ff8266}
 .rb .rb-heat {gap:2px;transform:skewX(-10deg)}
@@ -64,8 +64,8 @@ html .sh-bar.rb .rb-key:is(:active,[aria-expanded=true]) {transform:translateY(2
 .rb .rb-heat i:nth-child(n+3)[data-hit=true] {background:#ff922b}
 .rb .rb-heat i:nth-child(n+5)[data-hit=true] {background:#f44e36}
 .rb .demo-links {gap:1px}
-.rb .demo-links select {background:#332124;color:#78f6d5;border:1px solid #a87b4d;font:15px Tiny5;width:61px;height:30px;cursor:pointer}
-.rb .demo-links button {font:15px Tiny5; padding:6px; border-color:#456169; background:#0b2732; color:#bfddd5}
+.rb .demo-links select {background:#332124;color:#99cafc;border:1px solid #a87b4d;font:15px Tiny5;width:61px;height:30px;cursor:pointer}
+.rb .demo-links button {font:15px Tiny5; padding:6px; border-color:#456169; background:#0b2732; color:#bdcedf}
 .rb .demo-links button:hover {background:#284e5a;color:#ddedf6}
 .rb .rb-effects {position:relative}
 .rb .rb-effects i {border:4px solid transparent;border-top:5px solid #e8ca85;border-bottom:0}
@@ -77,19 +77,19 @@ html .sh-bar.rb .rb-key:is(:active,[aria-expanded=true]) {transform:translateY(2
   padding:12px 14px;cursor:default;
 }
 .rb-drawer header,.rb-drawer h4 {display:flex;align-items:center;justify-content:space-between}
-.rb-drawer header {font:24px Tiny5;border-bottom:1px solid #65817b;padding-bottom:7px}
-.rb-drawer header button {font:22px/1 Tiny5;border:1px solid #65817b;background:#0d222e;width:29px;height:29px}
+.rb-drawer header {font:24px Tiny5;border-bottom:1px solid #617385;padding-bottom:7px}
+.rb-drawer header button {font:22px/1 Tiny5;border:1px solid #617385;background:#0d222e;width:29px;height:29px}
 .rb-drawer header button:hover {background:#6f332c}
 .rb-drawer .rb-roll {max-height:calc(100dvh - 185px);overflow-y:auto;overscroll-behavior:contain;scrollbar-color:#b18752 #071721;padding-right:6px}
 .rb-drawer h4 {color:#ffcd69;font:16px/1 Tiny5;text-transform:uppercase;letter-spacing:1px;margin:14px 0 2px}
 .rb-drawer .rb-item {padding:11px 1px;width:100%;text-align:left;display:grid;grid-template-columns:37px 1fr;gap:9px;align-items:center;background:none;border:0}
-.rb-drawer .rb-item+.rb-item {border-top:1px dashed #39605e}
+.rb-drawer .rb-item+.rb-item {border-top:1px dashed #364463}
 .rb-drawer .rb-item b {font:19px/1 Tiny5;color:#ffefc9}
-.rb-drawer .rb-item em {float:right;font:16px Tiny5;color:#92e6ae}
+.rb-drawer .rb-item em {float:right;font:16px Tiny5;color:#afcff0}
 .rb-drawer .rb-item[data-alert=true] em {color:#ff9870}
-.rb-drawer .rb-item span span,.rb-drawer .rb-roll p {display:block;white-space:pre-line;font:16px/1.17 Tiny5;margin-top:5px;color:#c0d8cb}
+.rb-drawer .rb-item span span,.rb-drawer .rb-roll p {display:block;white-space:pre-line;font:16px/1.17 Tiny5;margin-top:5px;color:#beccda}
 .rb-drawer .rb-item u {display:inline-block;margin-top:6px;color:#ffd675}
-.rb-drawer button.rb-item:hover {background:#24444b}
+.rb-drawer button.rb-item:hover {background:#212c4e}
 @container quadro (max-width:1460px) {
   .rb[data-demo=true] .rb-slip span {display:none}
   .rb[data-demo=true] .rb-bank .rb-meter {gap:7px;padding:0 9px}
@@ -114,7 +114,7 @@ html .sh-bar.rb .rb-key:is(:active,[aria-expanded=true]) {transform:translateY(2
 }
 
 html .sh-bar.rb .demo-links[data-god=true] {display:flex;flex:none}
-html .sh-bar.rb .demo-links[data-god=true] select {width:124px;height:36px;font:17px Tiny5;letter-spacing:0;color:#8effdd;background:#0e3340;border:1px solid #65dfc8;box-shadow:inset 0 -3px #0a1a33,0 0 12px #63ffe421;padding-inline:6px}
+html .sh-bar.rb .demo-links[data-god=true] select {width:124px;height:36px;font:17px Tiny5;letter-spacing:0;color:#b5daff;background:#0e3340;border:1px solid #81b5ea;box-shadow:inset 0 -3px #0a1a33,0 0 12px #8ac4ff21;padding-inline:6px}
 .sh-dock .god-pages {display:flex;gap:8px;align-items:center;font:16px Tiny5;color:#d9ecf4}
-.sh-dock .god-pages button {padding:0 6px;height:23px;border:1px solid #368881;color:#90ffdf;background:#103b45;font-size:13px}
-.sh-dock .god-pages button:hover {background:#206667}
+.sh-dock .god-pages button {padding:0 6px;height:23px;border:1px solid #3c5ea9;color:#b7dbff;background:#103b45;font-size:13px}
+.sh-dock .god-pages button:hover {background:#1d306a}

@@ -8,12 +8,12 @@
 .loose-piece:is(:focus-visible,[aria-pressed=true]){outline:2px dashed #ffe279;outline-offset:3px;border-radius:50%}
 .loose-piece:hover{filter:brightness(1.16) drop-shadow(2px 6px 2px #25111288)!important}
 .loose-piece>b{position:absolute;right:0;top:0;width:19px!important;height:19px!important;background:#ffce42;color:#0c1a22}
-.loose-help{display:flex;align-items:center;justify-content:space-between;margin-top:22px;gap:12px;color:#c5ddca;font-size:16px}
+.loose-help{display:flex;align-items:center;justify-content:space-between;margin-top:22px;gap:12px;color:#c3d1df;font-size:16px}
 .loose-note{padding:21px 23px;text-align:center;display:grid;gap:12px}
 .loose-note small{letter-spacing:2px;color:#a52a1a}
 .loose-note h3,.loose-note p{margin:0;font-weight:400}.loose-note h3{font-size:28px}
 .loose-note hr{width:100%;margin:1px 0}.loose-note .k-btn{margin:5px auto}
-.inspect97{display:grid;place-items:center;background:repeating-conic-gradient(#154638 0 10deg,#153733 10deg 22deg);padding:10px;border:3px solid #19223a}
+.inspect97{display:grid;place-items:center;background:repeating-conic-gradient(#132048 0 10deg,#131d39 10deg 22deg);padding:10px;border:3px solid #19223a}
 .loose97 .tk-card{display:flex;flex-direction:column;text-align:center;align-items:center;padding:22px;gap:12px}
 .loose97 .tk-card .pic{width:100%;height:100px}
 .loose97 .tk-card .pic svg{width:88px;height:88px}

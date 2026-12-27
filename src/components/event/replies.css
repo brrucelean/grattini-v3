@@ -1,6 +1,6 @@
 /* Matrici incise a sinistra, talloncino staccabile a destra. */
 .ev-room .ev-answer {
-  --ink:#84ffe1; --wash:#0e514f;
+  --ink:#abd5ff; --wash:#0b1d54;
   min-width:0; filter:drop-shadow(0 5px 0 #020914a8);
 }
 .ev-answer[data-kind=danger] {--ink:#ff9d93;--wash:#702634}
@@ -18,7 +18,7 @@
   transition:box-shadow .16s,background-color .16s;
 }
 .ev-ticket::before,.ev-ticket::after {content:"";position:absolute;pointer-events:none}
-.ev-ticket::before {inset:0;background:linear-gradient(118deg,transparent 11%,#eeffff0c 11% 18%,transparent 18% 80%,#eeffff08 80%)}
+.ev-ticket::before {inset:0;background:linear-gradient(118deg,transparent 11%,#eef6ff0c 11% 18%,transparent 18% 80%,#eef6ff08 80%)}
 .ev-ticket::after {top:8px;bottom:8px;left:1px;width:3px;background:var(--ink);box-shadow:0 0 13px var(--ink)}
 .ev-print {position:relative;display:grid;place-items:center;flex:0 0 83px;color:var(--ink);margin:7px;isolation:isolate;overflow:hidden}
 .ev-print::before {content:"";position:absolute;inset:0;z-index:-1;background:repeating-radial-gradient(ellipse at center,var(--ink) 0 1px,transparent 1.4px 4px);opacity:.2;mask-image:radial-gradient(ellipse,black 5%,transparent 83%)}
@@ -69,7 +69,7 @@
    al contrario della rosetta dietro l'oggetto. */
 .ev-ticket{
   --shift:calc(var(--tx,0) * 39% + var(--ty,0) * 18%);
-  --foil:linear-gradient(112deg,#71ffe2 12%,#739aff 22%,#ed93ff 31%,#ffbda5 39%,#ecfff7 45%,#69ffdb 52%,#6dbaff 58%,#b5a0ff 65%,#ffadd8 73%,#ffe4b9 83%,#55f9fa 95%);
+  --foil:var(--iridescence);
 }
 .ev-ticket .ev-thread {
   position:absolute;pointer-events:none;inset:2px;opacity:calc(.36 + var(--tl,0) * .64);

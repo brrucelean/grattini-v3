@@ -30,7 +30,7 @@ export function duelNotice(card,terms,loot,available,extra=false){
   }
   const headline=risk.theft?"Furto fino a €"+risk.limit+" · ora €"+risk.full
     :risk.full?"Unghie · "+risk.full+(risk.full===1?" danno":" danni"):"Colpo protetto";
-  const reply=extra?"Senza parata":!defend?"Nessuna Parata":risk.full===0&&!risk.theft?"Para per contrattaccare":"Parata · mira al verde";
+  const reply=extra?"Senza parata":!defend?"Nessuna Parata":risk.full===0&&!risk.theft?"Para per contrattaccare":"Parata · mira al blu";
   return {headline,reply,ink:risk.full||risk.theft?"red":"blue"};
 }
 

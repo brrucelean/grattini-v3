@@ -102,14 +102,14 @@
       html.crt-glitch #root { animation:crtFrameJitter .42s steps(1) 1; }
       html.crt-glitch #root::after { animation:crtSyncTear .52s steps(5) 1; }
       body::after {
-        content: ""; position: fixed; inset: -8%; pointer-events: none; z-index: 2147483647;
-        /* soft film grain: grana fine e organica, luce E ombra (overlay), quasi
-           impercettibile. Prima era più grossa (80px) e solo chiara (screen). */
-        background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.25' numOctaves='2' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1.6 -.55'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-        background-size:160px 160px;
-        mix-blend-mode:overlay; opacity:.16;
+        content:""; position:fixed; inset:0; pointer-events:none; z-index:2147483647;
+        background-image:var(--grain); background-size:155px 155px;
+        mix-blend-mode:overlay; opacity:.17;
         animation:gameGrainStep .5s steps(1) infinite;
       }
+      html[data-film="rough"] body::after {background-size:230px 230px;opacity:.27}
+      html[data-film="off"] body::after {display:none}
+      html[data-film]:not([data-film="off"]) body::before {opacity:.22}
       @media (prefers-reduced-motion: reduce) {
         body::before, body::after, #root::before { animation:none !important; }
         body::before { opacity:.48; }

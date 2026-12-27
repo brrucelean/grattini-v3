@@ -16,6 +16,8 @@ import { Asset } from "../Asset.jsx";
 import { TicketThumb } from "../TicketThumb.jsx";
 import { TokenCard } from "../tokens/TokenCard.jsx";
 import { KBtn } from "../kit/Kit.jsx";
+import {rosette} from "../event/securityPrint.js";
+import "../kit/foil.css";
 import "./modals.css";
 
 // ─── FINESTRE DEL GIOCO ─────────────────────────────────────────
@@ -23,19 +25,27 @@ import "./modals.css";
 // una frase, i bottoni. Lo stato resta in scratchlite.
 
 const RARITY = {
-  comune: ["Comune", "#e6d6a8"], media: ["Non comune", "#9fd8c4"], rara: ["Raro", "#8fc4ff"], epica: ["Epico", "#ffb08a"],
+  comune: ["Comune", "#e6d6a8"], media: ["Non comune", "#b8cfe5"], rara: ["Raro", "#8fc4ff"], epica: ["Epico", "#ffb08a"],
   rarissimo: ["Rarissimo", "#ffcf38"], rarissima: ["Rarissimo", "#ffcf38"], leggendaria: ["Leggendario", "#ffcf38"],
 };
 
-function Notice({ label, title, tone = "#1f7a52", figure, children, buttons, width = 480, z = 99998, shine = false }) {
+function Notice({label,title,tone,figure,children,buttons,width=480,z=99998,shine=false,stat}) {
+  const horizontal=!!figure && width<650;
+  const accent=tone==="#a8281a"?"#ff807f":shine?"#ffc4ff":"#9eceff";
   return (
-    <div className="k-veil" role="dialog" aria-modal="true" aria-label={title} style={{ zIndex: z }}>
-      <section className="k-paper md-card k-pop" style={{ "--w": `${width}px`, "--tone": tone }}>
-        {figure && <div className={`md-pic k-tilt k-foil${shine ? " k-shine" : ""}`} data-tilt=""><span>{figure}</span></div>}
-        {label && <span className="k-stamp md-label">{label}</span>}
-        <h2>{title}</h2>
-        {children}
-        <div className="md-buttons">{buttons}</div>
+    <div className="k-veil" role="dialog" aria-modal="true" aria-label={title} style={{zIndex:z}}>
+      <section className="md-card md-night security" data-wide={horizontal}
+        style={{"--w":(horizontal?738:width)+"px","--tint":accent,"--rosette":rosette}}>
+        {figure&&<div className="md-emblem seal k-tilt" data-tilt="">
+          <span className="relief">{figure}</span>
+          {stat&&<span className="md-stat">{stat}</span>}
+        </div>}
+        <article>
+          {label&&<span className="md-label">{label}</span>}
+          <h2>{title}</h2>
+          {children}
+          <div className="md-buttons">{buttons}</div>
+        </article>
       </section>
     </div>
   );
@@ -50,17 +60,10 @@ export function FoundModal({ found, onClose }) {
     ? choices.map((ch, i) => <KBtn key={i} kind={i ? "plain" : ""} onClick={() => { ch.action?.(); onClose(); }}>{ch.label}</KBtn>)
     : <KBtn onClick={onClose} autoFocus>{buttonLabel || "Ok"}</KBtn>;
   if (found.portrait) return (
-    <div className="k-veil" role="dialog" aria-modal="true" aria-label={name} style={{zIndex:99998}}>
-      <section className="md-encounter k-pop">
-        <div className="md-portrait"><CastPortrait id={found.portrait} size={258} alt={name}/></div>
-        <article>
-          <small>{subtitle}</small>
-          <h2>{name}</h2>
-          <Lines text={desc}/>
-          <div className="md-buttons">{buttons}</div>
-        </article>
-      </section>
-    </div>
+    <Notice label={subtitle} title={name} tone={tone} stat={found.stat} buttons={buttons}
+      figure={<CastPortrait id={found.portrait} size={252} alt={name}/>}>
+      <div className="md-text"><Lines text={desc}/></div>
+    </Notice>
   );
   if (found.pouchReward) {
     const {from,to} = found.pouchReward;
@@ -79,7 +82,7 @@ export function FoundModal({ found, onClose }) {
     </Notice>
   );
   return (
-    <Notice label={subtitle || "Hai trovato"} title={name} tone={tone || (/💀|🩸|🚫|🤡|👋|💥/u.test(emoji || "") ? "#a8281a" : "#1f7a52")} shine={!!rarityTone && rarity !== "comune"} buttons={buttons}
+    <Notice label={subtitle || "Hai trovato"} title={name} tone={tone || (/💀|🩸|🚫|🤡|👋|💥/u.test(emoji || "") ? "#a8281a" : "#1b3a7e")} shine={!!rarityTone && rarity !== "comune"} buttons={buttons}
       figure={found.toe ? <NailIcon nail={{state:"piede"}} size={108}/> : ticket ? <TicketThumb card={ticket} width={150} /> : (assetId || assetIdByName(name)) ? <Asset id={assetId || assetIdByName(name)} emoji={emoji} size={100} /> : null}>
       {rarityWord && <span className="k-chip" style={{ "--tone": rarityTone }}>{rarityWord}</span>}
       <div className="md-text"><Lines text={desc} /></div>
@@ -124,7 +127,7 @@ export function SmokeModal({ type, player, onSmoke, onKeep }) {
   const { weed, count, fifth, ticks, bonus } = smokePreview(player || {}, type);
   const full = !player || player.items.length >= MAX_ITEMS;
   return (
-    <Notice label="Hai trovato" title={weed ? "Canna" : "Sigaretta"} tone={weed ? "#1f7a52" : "#58616b"} z={99999} width={540}
+    <Notice label="Hai trovato" title={weed ? "Canna" : "Sigaretta"} tone={weed ? "#1b3a7e" : "#58616b"} z={99999} width={540}
       figure={<Asset id={weed ? "item-sigarettaErba" : "item-sigaretta"} emoji={weed ? "🌿" : "🚬"} size={92} />}
       buttons={<><KBtn onClick={onSmoke}>Fumala ora</KBtn><KBtn kind="plain" onClick={onKeep} disabled={full}>{full ? "Zaino pieno" : "Nello zaino"}</KBtn></>}>
       <div className="md-text">
@@ -140,7 +143,7 @@ export function SmokeModal({ type, player, onSmoke, onKeep }) {
 
 export function DreamModal({ dream, onWake }) {
   return (
-    <Notice label="Stai sognando" title="Un sogno strano" tone="#5a4aa8" z={99999} width={540} figure={<span style={{ fontSize: 84 }} className="k-sway">{dream.emoji}</span>} buttons={<KBtn onClick={onWake}>Svegliati</KBtn>}>
+    <Notice label="Stai sognando" title="Un sogno strano" tone="#5a4aa8" z={99999} width={540} figure={<span style={{ fontSize: 84 }} className="k-sway"><PrintMark symbol={dream.emoji}/></span>} buttons={<KBtn onClick={onWake}>Svegliati</KBtn>}>
       <div className="md-text"><Lines text={dream.text} />{dream.effect && <p className="md-effect">{dream.effect}</p>}</div>
     </Notice>
   );

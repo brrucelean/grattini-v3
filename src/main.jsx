@@ -8,11 +8,13 @@ import { TicketLab } from "./components/scratch/TicketLab.jsx";
 import {setPractice} from "./utils/storage.js";
 import Grattini from "./scratchlite.jsx";
 import "./components/notte.css";
+import {installFilm} from "./components/cast/film.js";
 import { installTilt } from "./utils/tilt.js";
 import { AudioEngine } from "./audio.js";
 
 // #root non deve mai scorrere (vedi overflow:clip in index.html): riserva per
 // i browser senza "clip", dove il focus di un pulsante lo spostava di lato.
+installFilm();
 installTilt();
 
 const rootEl = document.getElementById("root");

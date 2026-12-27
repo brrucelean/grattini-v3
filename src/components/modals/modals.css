@@ -1,8 +1,5 @@
 .md-card { width: min(100%, var(--w, 480px)); max-height: 100%; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 26px 44px 34px; text-align: center; }
 .md-card h2 { margin: 0; font: 400 34px/1.05 'Tiny5', monospace; text-wrap: balance; }
-.md-pic { flex-shrink: 0; width: 220px; height: 150px; margin-bottom: 6px; --deg: 12; background: repeating-conic-gradient(from 6deg at 50% 50%, var(--tone) 0 9deg, color-mix(in srgb, var(--tone), #161d38 32%) 9deg 20deg); box-shadow: 0 0 0 4px var(--k-cream), 0 0 0 6px var(--k-ink), 0 11px 0 5px #57839c; }
-.md-pic > span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 80px; line-height: 1; translate: calc(var(--tx, 0) * 7px) calc(var(--ty, 0) * 7px); filter: drop-shadow(3px 5px 0 #0007); }
-.md-label { --tone: inherit; margin-top: 4px; }
 .md-text { font-size: 20px; line-height: 1.27; text-wrap: pretty; } .md-text p { margin: 0 0 7px; } .md-text p:last-child { margin: 0; }
 .md-text .is-bad { color: #a8281a; } .md-text .md-effect { color: var(--tone); font-size: 23px; }
 .md-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; margin-top: 10px; }
@@ -31,11 +28,11 @@
 }
 .pk button {
   display:flex;align-items:center;justify-content:center;gap:5px;width:158px;padding:5px 7px;
-  border:0;background:#113937;color:inherit;box-shadow:inset 0 0 0 2px #28544c,0 3px #04191a;cursor:pointer;font:inherit;
+  border:0;background:#0f1a3b;color:inherit;box-shadow:inset 0 0 0 2px #253257,0 3px #03091b;cursor:pointer;font:inherit;
 }
 .pk button span {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pk-compact button {width:60px;padding-inline:1px;gap:3px}
-.pk button:is(:hover,:focus-visible) {background:#205847;translate:0 -2px;outline:2px solid var(--k-mint)}
+.pk button:is(:hover,:focus-visible) {background:#1d2d5b;translate:0 -2px;outline:2px solid var(--k-mint)}
 .pk small {font-size:15px;color:var(--k-yellow)}
 .pk-pages {display:flex;align-items:center;gap:9px}
 .pk-pages button {width:34px;height:36px;color:var(--k-yellow)}
@@ -46,3 +43,36 @@
 .md-pouch i{width:32px;height:32px;border-radius:50%;background:#281922;box-shadow:inset 0 4px 5px #000b,0 2px #b27949}
 .md-pouch i[data-new=true]{outline:2px solid #ffd36d;display:grid;place-items:center}
 .md-pouch i[data-new=true]::after{content:"+";font:24px/1 Tiny5;color:#ffdd65}
+
+.md-night{
+ --edge:17px;position:relative;padding:22px 26px 30px;gap:14px;
+ font:20px/1.2 Tiny5;box-shadow:inset 0 0 0 5px #090e23,inset 0 0 0 6px #9acaef44;
+}
+.md-night::before,.md-night::after{content:"";position:absolute;pointer-events:none}
+.md-night::before{inset:0;background:radial-gradient(ellipse at 12% 78%,color-mix(in srgb,var(--tint) 20%,transparent),transparent 55%),repeating-linear-gradient(130deg,#ffffff06 0 1px,transparent 1px 5px)}
+.md-night::after{inset:12px 12px auto auto;width:64px;height:13px;background:var(--foil);mask:repeating-linear-gradient(90deg,black 0 1px,transparent 1px 3px,black 3px 6px,transparent 6px 8px,black 8px 10px,transparent 10px 11px)}
+.md-night[data-wide=true]{display:grid;grid-template-columns:264px minmax(0,1fr);padding:16px 31px 16px 16px;gap:23px;text-align:left}
+.md-night article{position:relative;width:100%;display:flex;flex-direction:column;align-items:center;gap:12px;overflow-wrap:anywhere}
+.md-night[data-wide=true] article{align-items:flex-start;padding:21px 0}
+.md-night h2{color:#f3fbff;font-size:39px}
+.md-night .md-label{display:flex;align-items:center;gap:9px;color:var(--tint);font:16px/1 Tiny5;letter-spacing:2px;text-transform:uppercase}
+.md-label::before{content:"";width:12px;height:12px;rotate:45deg;background:var(--foil);box-shadow:0 0 11px var(--tint)}
+.md-night .md-text{color:#d6e8fc}
+.md-night .md-text p+p{border-top:1px dashed #7eb8de88;padding-top:10px}
+.md-night :is(.md-ask,.md-text .md-effect){color:#a9d4ff}
+.md-night .md-text .is-bad{color:#ff968a}
+.md-night .md-emblem{--deg:5;--diameter:147px;min-height:110px;width:100%}
+.md-night[data-wide=true] .md-emblem{--diameter:282px;align-self:stretch;min-height:264px;background:radial-gradient(ellipse,#19265466,#071229b3);border:1px solid #96d7ee4d;overflow:hidden}
+.md-night .md-emblem:has(.cast-actor){align-items:end}
+.md-night .md-emblem:has(.cast-actor)::before{align-self:center}
+.md-emblem .cast-actor{mask-image:linear-gradient(black 80%,transparent 100%)}
+.md-night .md-stat{position:absolute;bottom:15px;left:15px;rotate:-6deg;color:#070e20;font:39px/.92 Tiny5;padding:7px 12px;background:var(--tint);outline:2px solid #091330;box-shadow:0 5px #03071d}
+.md-night[data-wide=true] .md-buttons{justify-content:flex-start}
+.md-night .md-buttons{padding-bottom:6px;gap:14px}
+.md-night .md-buttons .k-btn{font-size:19px}
+@media(prefers-reduced-motion:no-preference){
+ .md-night{animation:deliver .36s cubic-bezier(.15,.83,.3,1.14)}
+ .md-night .md-stat{animation:signet .25s .21s both}
+}
+@keyframes deliver{from{transform:perspective(950px) rotateX(-13deg) rotateZ(-3deg) translateY(36px) scale(.91);opacity:0}}
+@keyframes signet{from{scale:1.55;opacity:0}70%{scale:.93;opacity:1}}

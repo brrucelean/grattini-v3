@@ -4,7 +4,7 @@
 .cb .cb-grid {gap:14px; container-type:size}
 .cb .cb-grid .cb-card {
   background:#faeac2;display:grid;grid-template-columns:1fr;grid-template-rows:clamp(30px,9.5cqh,39px) minmax(0,1fr);
-  border:3px solid #f4e3b9;box-shadow:0 3px #ab8a51,3px 7px #031918c4;
+  border:3px solid #f4e3b9;box-shadow:0 3px #ab8a51,3px 7px #02081ac4;
   min-width:0;touch-action:none
 }
 .cb .cb-grid .cb-card:focus-visible {outline:3px solid #ffcb41;outline-offset:3px}
@@ -19,7 +19,7 @@
 .cb .cb-grid .cb-card canvas {box-shadow:0 0 0 1px #705f4b77,inset 0 1px #fffa;position:absolute;inset:0;width:100%;height:100%}
 .cb .cb-grid .cb-card .duel-under {position:absolute;opacity:.62;pointer-events:none}
 .duel-progress {height:3px;position:absolute;left:0;bottom:-1px;width:var(--progress,0);background:var(--tone);pointer-events:none}
-.cb .cb-grid .is-open.cb-card {border-color:#ffdb6f;box-shadow:0 3px #966930,0 0 0 2px #3a241c,3px 7px #0a1616}
+.cb .cb-grid .is-open.cb-card {border-color:#ffdb6f;box-shadow:0 3px #966930,0 0 0 2px #3a241c,3px 7px #090d17}
 .cb .cb-grid .is-open .body {background:repeating-linear-gradient(0deg,#dbc78f44 0 1px,transparent 1px 4px);color:#222032}
 .cb .cb-grid .cb-card .duel-reveal {display:block;font-size:clamp(14px,4cqh,18px)}
 .cb .cb-grid .cb-card .duel-reveal b {font-size:clamp(17px,5.3cqh,23px);margin-bottom:3px}
@@ -46,7 +46,7 @@
 .bk .bk-order.loss {color:#a0221e;background:#d931111c}
 .bk .bk-order.done .duel-sign {opacity:.76}
 .bk .bk-slip footer {padding-top:5px}
-.bk .bk-audit.jam .bk-order.done {box-shadow:inset 3px 0 #208949}
+.bk .bk-audit.jam .bk-order.done {box-shadow:inset 3px 0 #1b408e}
 .bk .bk-status strong {white-space:nowrap}
 .bk .bk-status>div:first-child {gap:11px}
 .bk .bk-status {padding:23px 15px 13px}
@@ -98,7 +98,7 @@
 }
 .bk-round[data-room=romanaccio] .r-actor:after {
   content:"";position:absolute;inset:0;pointer-events:none;border-radius:13px;
-  background:linear-gradient(114deg,#e1faff20,transparent 26% 76%,#81cbff12);
+  background:linear-gradient(114deg,#e1f0ff20,transparent 26% 76%,#81cbff12);
   box-shadow:inset 0 0 0 2px #c6e7ff36,inset 0 -12px 26px #050f243b;
 }
 .bk-round[data-room=romanaccio] .r-meter,.bk-round[data-room=romanaccio] .r-taxi {display:none}
@@ -111,8 +111,8 @@
 .bk-round:is([data-room=romanaccio],[data-room=drago]) .bk-order.loss {color:#ff8964}
 [data-room=romanaccio] .bk-desk {background:radial-gradient(ellipse,#203c57,#0b172a)}
 /* Napoli. La quarta carta sporge sotto il panno. */
-.bk-intro[data-room=napoletano] {background:radial-gradient(ellipse at 40% 50%,#103e40,#151323 68%)}
-[data-room=napoletano] .r-far {background:repeating-linear-gradient(90deg,transparent 0 38px,#101b2080 39px 42px),repeating-linear-gradient(0deg,#152225 0 4px,transparent 4px 38px),linear-gradient(120deg,#0d1822,#397262 70%,#1d2131)}
+.bk-intro[data-room=napoletano] {background:radial-gradient(ellipse at 40% 50%,#0e1b42,#151323 68%)}
+[data-room=napoletano] .r-far {background:repeating-linear-gradient(90deg,transparent 0 38px,#101b2080 39px 42px),repeating-linear-gradient(0deg,#152225 0 4px,transparent 4px 38px),linear-gradient(120deg,#0d1822,#354a76 70%,#1d2131)}
 .r-felt {inset:93% 0 0;background:repeating-conic-gradient(#4c1920 0 25%,#561c23 0 50%) 0 0/6px 6px;border-top:5px solid #b09968}
 .r-extra {position:absolute;bottom:-3%;left:7%;display:grid;place-items:center;height:19%;aspect-ratio:.69;border:7px double #f4e5bd;color:#ffebc1;background:repeating-conic-gradient(#8f151f 0 25%,#b22d32 0 50%) 0 0/9px 9px;box-shadow:6px 7px #170e1a;rotate:-17deg;font-size:44px}
 .r-shadow {inset:74% auto auto 6%;rotate:-32deg}
@@ -147,7 +147,7 @@
 [data-room=drago] .r-panel {color:#f7ce7e;background:#38221b}
 [data-room=drago] .bk-slip {color:#f6e1ba;background:#1a1017}
 [data-room=drago] .bk-order.now {background:#4b2519;box-shadow:inset 3px 0 #ffd686}
-.bk .bk-order.saved .r-instruction span{color:#054f42;background:#9ce4d1;justify-self:start;padding:0 6px;border:1px solid;rotate:-2deg}
+.bk .bk-order.saved .r-instruction span{color:#021652;background:#b8d3ef;justify-self:start;padding:0 6px;border:1px solid;rotate:-2deg}
 .bk .bk-order.loss .r-instruction span{color:#fff;background:#a92540;justify-self:start;padding:0 6px;border:1px dashed #ffbfbc;rotate:2deg}
 .bk-round[data-room=boss] .bk-order.loss::after{content:"";position:absolute;inset:auto 0 0;height:5px;background:linear-gradient(135deg,transparent 45%,#913140 46% 58%,transparent 59%) 0 0/9px 5px}
 @media(prefers-reduced-motion:no-preference){
@@ -158,12 +158,12 @@
 @keyframes bk-stamp{from{scale:1.55;opacity:0}70%{scale:.88}}
 .bk-desk .bk-cut {
   flex:0 1 auto;padding:5px 13px;font:22px/1 Tiny5;text-transform:uppercase;
-  color:#90ffe8;background:linear-gradient(115deg,#113740,#082530);
-  border:1px solid #61cabd;box-shadow:0 3px #041220,inset 0 0 0 2px #0f222f;
+  color:#b7dbff;background:linear-gradient(115deg,#113740,#082530);
+  border:1px solid #7aa9d8;box-shadow:0 3px #041220,inset 0 0 0 2px #0f222f;
   text-shadow:1px 2px #080f18;letter-spacing:1px;
 }
-.bk-desk .bk-cut span {display:block;text-transform:none;font:16px/1 Tiny5;color:#e5fff7;letter-spacing:0}
-.bk-desk .bk-cut:is(:hover,:focus-visible){translate:0 -2px;box-shadow:0 0 13px #47e5bf7d}
+.bk-desk .bk-cut span {display:block;text-transform:none;font:16px/1 Tiny5;color:#e5f2ff;letter-spacing:0}
+.bk-desk .bk-cut:is(:hover,:focus-visible){translate:0 -2px;box-shadow:0 0 13px #64a9ef7d}
 .bk-slips{display:flex;align-items:center;gap:8px}
 .bk-desk .bk-tear{
   border-color:#e792b2;color:#ffbad1;
@@ -177,12 +177,12 @@
 .bk-slips:has(.bk-tear) .bk-cut{padding:5px 9px;font-size:20px}
 
 /* Regola della sala e sequenza giocata. Il rombo è distinto dalla lamina verde. */
-.bk-law-intro {max-width:38ch;color:#acede0;font-size:clamp(16px,2.4cqh,25px);margin:-.2em 0 1.15em;line-height:1.15}
+.bk-law-intro {max-width:38ch;color:#a9ccf0;font-size:clamp(16px,2.4cqh,25px);margin:-.2em 0 1.15em;line-height:1.15}
 .bk-round .bk-desk{gap:9px;padding-top:15px}
 .bk-round .bk-desk > footer{min-height:60px}
 .bk-round .bk-action{min-height:54px;margin-bottom:0}
 .bk-law{
- --accent:#8effdb;display:flex;align-items:center;gap:12px;
+ --accent:#b5daff;display:flex;align-items:center;gap:12px;
  background:linear-gradient(100deg,#05141aee,#07182399);
  padding:5px 9px;border-left:3px solid var(--accent);min-height:42px;
  font:17px/1.05 Tiny5;color:#f0f3f5;box-shadow:0 2px #070d1573
@@ -193,11 +193,11 @@
 .bk-law strong{text-transform:uppercase;max-width:24%;font-weight:400;letter-spacing:.8px;color:var(--accent)}
 .bk-law span{flex:1}
 .bk-path{display:flex;gap:4px}
-.bk-path i{display:grid;place-items:center;box-sizing:border-box;width:26px;height:29px;font-style:normal;border:1px dashed #79918a;color:#a6bbb9}
+.bk-path i{display:grid;place-items:center;box-sizing:border-box;width:26px;height:29px;font-style:normal;border:1px dashed #748596;color:#a3b0be}
 .bk-path i[data-goal=true]{border:1px solid var(--accent);box-shadow:0 0 10px #eeba6559}
-.bk-path i[data-set=true]{background:#24404c;border:1px solid #6faca7}
+.bk-path i[data-set=true]{background:#24404c;border:1px solid #6a8db1}
 .felt-card[data-rule] .bank-serial{color:transparent;text-shadow:none}
-.felt-card[data-rule] .bank-serial:after{content:"◆";color:#9ffbff;position:absolute;inset:0;text-shadow:0 0 5px #46e9f9}
+.felt-card[data-rule] .bank-serial:after{content:"◆";color:#9fcfff;position:absolute;inset:0;text-shadow:0 0 5px #67b3ff}
 .felt-card[data-rule=risk] .bank-serial:after{content:"!";color:#ffca81}
-.bank-hint .duel-cue{color:#86f5ff}
+.bank-hint .duel-cue{color:#add6ff}
 .bank-hint .duel-cue[data-risk=true]{color:#ffb882}

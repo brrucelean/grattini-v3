@@ -3,7 +3,7 @@
 .pairstrip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
 .pairstrip article{--ink:#6b261f;--felt:#44202a;padding:17px 16px 21px;display:flex;flex-direction:column;position:relative;background:repeating-linear-gradient(#2715150b 0 1px,transparent 1px 3px),linear-gradient(115deg,#e1cc99,#fff0c7 45%,#e0c58f);color:#25192a;box-shadow:0 5px #90693d,4px 11px #040d16;transition:transform .18s}
 .pairstrip article:nth-child(2){--ink:#23445d;--felt:#15283c}
-.pairstrip article:last-child{--ink:#0d534d;--felt:#08352e}
+.pairstrip article:last-child{--ink:#0a1d56;--felt:#061237}
 .pairstrip header,.pairstrip footer{display:flex;justify-content:space-between;align-items:center;gap:6px;color:var(--ink)}
 .pairstrip header{border-bottom:2px dashed #58412788;padding-bottom:8px;font-size:17px;letter-spacing:1px;text-transform:uppercase}
 .pairstrip header b{transform:rotate(-4deg);padding:3px 6px;border:2px solid;font-weight:400}

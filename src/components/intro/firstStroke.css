@@ -14,8 +14,8 @@
 .stroke-copy strong{font:22px/1.02 Tiny5;color:#effaff}
 .stroke-grip{display:flex;align-items:center;justify-content:center;gap:9px;margin-top:3px;padding:4px 8px;background:#ffcd52;box-shadow:0 3px #a55927;color:#211b2e;border:0;cursor:pointer;font:19px/1 Tiny5}
 .stroke-grip:hover{filter:brightness(1.13)}
-[data-tool=true] .stroke-grip{background:#153633;color:#c4ffde;box-shadow:0 3px #082125,inset 0 0 0 1px #4ba995}
-.first-stroke[data-tool=true] .stroke-copy{color:#8cf6bc}
+[data-tool=true] .stroke-grip{background:#131c38;color:#c4e1ff;box-shadow:0 3px #070f26,inset 0 0 0 1px #5c8dbe}
+.first-stroke[data-tool=true] .stroke-copy{color:#add4fb}
 .first-stroke[data-calm=true] .sample-tip,.first-stroke[data-calm=true] .sample-cut{animation:none}
 .first-stroke[data-calm=true] .sample-tip{offset-distance:65%}
 .first-stroke[data-calm=true] .sample-cut{stroke-dashoffset:35}

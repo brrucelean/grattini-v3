@@ -66,7 +66,7 @@ export const ALL_IMPLANTS_META = [
 export const RELIC_DEFS = {
   malocchio:    { name:"Malocchio",        emoji:"🧿", desc:"Nella Bocca del Drago due fuochi diventano incenso.", effect:"trapToJolly",   rarity:"rara" },
   cornetto:     { name:"Cornetto Rosso",   emoji:"🌶️", desc:"La Fortuna non scende mai sotto 1.",  effect:"minFortune1",   rarity:"rara" },
-  manekiNeko:   { name:"Maneki Neko",      emoji:"🐱", desc:"Vincite +10%. In combattimento la zona verde è più larga.", effect:"globalWinBoost", rarity:"epica" },
+  manekiNeko:   { name:"Maneki Neko",      emoji:"🐱", desc:"Vincite +10%. In combattimento la zona blu è più larga.", effect:"globalWinBoost", rarity:"epica" },
   occhioTigre:  { name:"Occhio di Tigre",  emoji:"🐯", desc:"Ignora il primo fuoco di ogni biglietto e il primo colpo di ogni scontro.", effect:"firstHitShield", rarity:"epica" },
   dadoTruccato: { name:"Dado Truccato",    emoji:"🎲", desc:"Quando rischi una vincita raddoppi al 65%, non al 50%.", effect:"riggedDice",    rarity:"rara" },
 };
@@ -104,7 +104,7 @@ export const GRATTATORE_DEFS = {
   // ─── GRATTATORI DA COMBATTIMENTO (effetto solo dentro CombatView) ───
   coltelloAffilato:{ name:"Coltello Affilato", desc:"Solo in combattimento: il prossimo Attacco fa +50% di danno. 1 uso.", cost:18, rarity:"media", emoji:"🔪",
                     effect:"atkBoost", value:0.5, maxUses:1 },
-  fasciaPolso:    { name:"Fascia da Polso", desc:"Solo in combattimento: la zona verde è larga il doppio. Dura uno scontro.", cost:28, rarity:"rara", emoji:"🥊",
+  fasciaPolso:    { name:"Fascia da Polso", desc:"Solo in combattimento: la zona blu è larga il doppio. Dura uno scontro.", cost:28, rarity:"rara", emoji:"🥊",
                     effect:"widePerfect", value:0.06, maxUses:1 },
   guantoFerro:    { name:"Guanto di Ferro", desc:"Solo in combattimento: la prima Parata è perfetta da sola. 1 uso.", cost:35, rarity:"rara", emoji:"🧤",
                     effect:"guaranteedParry", maxUses:1 },

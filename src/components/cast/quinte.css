@@ -1,7 +1,7 @@
 /* Quinte degli sportelli. Il banco continua da un lato all'altro del palco. */
 .q-counter {
   --room: #152546;
-  --trim: #a3edef;
+  --trim: #c2dcf7;
   display: grid;
   position: relative;
   isolation: isolate;
@@ -31,7 +31,7 @@
 .q-vecchio .q-dialog { padding-left:0 }
 .tu .q-counter { min-height:145px; grid-template-columns:24% 1fr; }
 .tu .q-wing { right:66%; }
-.q-tabaccaio { --room:#0a3b36; --trim:#75f5db; min-height:96px; padding-right:18px; grid-template-columns:19% minmax(0,1fr); }
+.q-tabaccaio { --room:#08153d; --trim:#96c8fb; min-height:96px; padding-right:18px; grid-template-columns:19% minmax(0,1fr); }
 .q-tabaccaio .q-wing { right:73%; }
 .q-tabaccaio .q-wing .q-figure { left:44%; height:128%!important; }
 .q-tabaccaio .q-cabinet { grid-template-columns:repeat(8,1fr); gap: 5px 1px; }
@@ -60,7 +60,7 @@
 .q-bourse.k-felt { background:radial-gradient(ellipse at 50% 88%,#2d3843,#17171d 72%); }
 .q-bourse .k-column { gap:16px; }
 .q-offers .tk-card .pic { position:relative; background:#192534; box-shadow:inset 0 0 0 3px #58476a; }
-.q-offers .tk-card .pic::after {content:"";position:absolute; inset:-4px; border-radius:50%; box-shadow:inset 0 0 0 3px #efce86,inset 0 0 0 6px #4e3229,3px 4px #05070e66; background:linear-gradient(128deg,#d9fff163 22%,transparent 22% 26%,#fff5 26% 28%,transparent 28%); opacity:0; }
+.q-offers .tk-card .pic::after {content:"";position:absolute; inset:-4px; border-radius:50%; box-shadow:inset 0 0 0 3px #efce86,inset 0 0 0 6px #4e3229,3px 4px #05070e66; background:linear-gradient(128deg,#d9ecff63 22%,transparent 22% 26%,#fff5 26% 28%,transparent 28%); opacity:0; }
 .q-offers .tk-card .pic>*,.q-offers .tk-card .pic::after { transition:scale .18s ease,opacity .18s ease; }
 .q-offers section:is(:hover,:focus-within) .tk-card .pic>* { scale:1.24; }
 .q-offers section:is(:hover,:focus-within) .tk-card .pic::after {opacity:1;scale:1.15;}
@@ -69,7 +69,7 @@
 .q-counter-room:has(.tc-display>:last-child:is(:hover,:focus-within):not(:only-child)){--light:80%}
 .q-counter-room .tc-display {position:relative}
 .q-counter-room .tc-display>* { transition:translate .18s ease,filter .18s ease; }
-.q-counter-room .tc-display>:is(:hover,:focus-within) {translate:0 -6px; filter:drop-shadow(0 5px 10px #57ffd655)}
+.q-counter-room .tc-display>:is(:hover,:focus-within) {translate:0 -6px; filter:drop-shadow(0 5px 10px #7ebeff55)}
 .q-counter-room .tc-ruling {font-size:20px;letter-spacing:1px}
 .q-counter-room .tc-foot {margin:0; padding-top:8px}
 .q-counter-room .tc-foot p {margin:0}

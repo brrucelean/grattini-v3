@@ -81,7 +81,7 @@ export function useEventHandlers({
       case "fight": {
         const type = currentNode.type;
         const isMiniboss = type === "miniboss";
-        const MINIBOSS_NAMES = ["Enzo il Tabaccaio Rinnegato","Carmela la Grattona","Don Pasquale del Gratta","Mamma Rosaria","Franco il Cinquina"];
+        const MINIBOSS_NAMES = ["Vera Doppio Colpo","Carmela la Grattona","Lidia la Mancina","Mamma Rosaria","Rita la Cinquina"];
         const SFIDANTE_NAMES = ["Gennaro del Bar Sport","Tonino Tre Gratta","Peppe il Fortunello","Salvatore con la Sigaretta","Concetta la Scaltra","Mimmo Sfidante","Il Cognato di Tutti"];
         const LADRO_NAMES = ["il Borseggiatore di Porta Nuova","il Ladro dei Gratta","il Finto Turista","lo Scippatore del Lungomare"];
         // SPECIE = chiave reale per ENEMY_STATS/pool. Ogni tipo di nodo MANTIENE la
@@ -573,7 +573,7 @@ export function useEventHandlers({
             nails: p.nails.map(n => n.state === "morta" ? n : {...n, state: ONE_UP[n.state] || healNail(n.state, "sana")}),
           }));
           addLog("L'anziana guarisce: tutte le unghie salgono di 1 stato.", C.green);
-          showItemFound("👵", "Oggi ha il tocco buono", "Tutte le unghie vive salgono di 1 stato.", "L'anziana");
+          setItemFoundModal({portrait:"anziana",stat:"+1",name:"Oggi ha il tocco buono",desc:"Tutte le unghie vive salgono di 1 stato.",subtitle:"L'anziana"});
           if (giftFromNpc?.("anziana")) addLog("L'anziana ti lascia anche una pedina.", C.green);
         } else if (tokenBlocksNegative?.("maledizione")) {
           addLog("L'anziana ti maledice, ma il Santino ti protegge.", C.green);
@@ -583,7 +583,7 @@ export function useEventHandlers({
             nails: p.nails.map((n, i) => i === p.activeNail && n.state !== "morta" ? {...n, state: "marcia"} : n),
           }));
           addLog("L'anziana ti maledice: l'unghia in uso è Marcia.", C.red);
-          setItemFoundModal({ emoji:"🩸", name:"Ti ha maledetto", desc:"L'unghia in uso è diventata Marcia: i premi valgono solo il 25%.", subtitle:"L'anziana", buttonLabel:"Mannaggia" });
+          setItemFoundModal({ portrait:"anziana", tone:"#a8281a", stat:"25%", name:"Ti ha maledetto", desc:"L’unghia in uso è Marcia. Con quel dito incassi solo il 25% del premio.", subtitle:"L'anziana", buttonLabel:"Mannaggia" });
         }
         setScreen("map");
         break;

@@ -33,7 +33,7 @@ import { lineFor } from "./broker/ledger.js";
 
 // Tre categorie, tre nomi, tre colori: gli stessi sulle tue carte e sulle mosse del nemico.
 // Colori delle scritte che volano sul panno scuro
-const FX = { good: "#7fe08f", bad: "#ff7a5f", gold: "#ffcf38", block: "#8fc4ff", white: "#fff9db" };
+const FX = { good: "#9bc3eb", bad: "#ff7a5f", gold: "#ffcf38", block: "#8fc4ff", white: "#fff9db" };
 
 // Sprite ASCII del nemico (schermo "mostro" sopra le barre — come da bozza)
 function enemySpriteKey(enemy) {
@@ -155,13 +155,13 @@ export function CombatCardScratch({ cell, index = 0, onRevealed, disabled, nailS
 const FURY_TURN = 3; // dal turno 3 il nemico va in FURIA (enrage): +danno, niente cura
 
 // ─── TIMING BAR: minigioco tempismo (attacco / parata) ───────
-// Un cursore oscilla su una barra; zona verde = PERFETTO, gialla = BUONO.
+// Un cursore oscilla su una barra; zona blu = PERFETTO, gialla = BUONO.
 // Premi (click/spazio/tap) per fermarlo. onResult riceve "perfect"|"good"|"miss".
 function TimingBar({ mode = "attack", risk, speed = 1.5, onResult, perfectWiden = 0 }) {
   const isAttack = mode === "attack";
   const theft=risk?.theft;
   const price=n=>!n?"nessuna perdita":theft?"−€"+n:n+(n===1?" danno":" danni");
-  // zone (0..1) — perfectWiden allarga la zona verde (Fascia da Polso)
+  // zone (0..1) — perfectWiden allarga la zona blu (Fascia da Polso)
   const PERFECT = [0.44 - perfectWiden, 0.56 + perfectWiden];
   const GOOD = [0.26, 0.74];
 
@@ -210,17 +210,17 @@ function TimingBar({ mode = "attack", risk, speed = 1.5, onResult, perfectWiden 
   const z = (n) => `${(n * 100).toFixed(1)}%`;
   return (
     <div className="cb-timing" onPointerDown={lock} role="dialog" aria-label={isAttack ? "Colpisci" : "Para"}
-      style={{ "--tone": result ? (result === "miss" ? "#b32917" : "#12634e") : isAttack ? "#b32917" : "#2b4d9c" }}>
+      style={{ "--tone": result ? (result === "miss" ? "#b32917" : "#0f2566") : isAttack ? "#b32917" : "#2b4d9c" }}>
       <div className="k-paper k-pop">
         <h2 key={result || "go"} className={result ? "k-pop" : undefined}>{said || (isAttack ? "Colpisci!" : theft ? "Ferma il furto!" : "Para il colpo!")}</h2>
-        <p>Ferma il cursore nel verde.</p>
-        <div className="cb-track" style={{ background: `linear-gradient(90deg, #c42f1f ${z(GOOD[0])}, #ffcf38 ${z(GOOD[0])} ${z(PERFECT[0])}, #3fae6a ${z(PERFECT[0])} ${z(PERFECT[1])}, #ffcf38 ${z(PERFECT[1])} ${z(GOOD[1])}, #c42f1f ${z(GOOD[1])})` }}>
+        <p>Ferma il cursore nel blu.</p>
+        <div className="cb-track" style={{ background: `linear-gradient(90deg, #c42f1f ${z(GOOD[0])}, #ffcf38 ${z(GOOD[0])} ${z(PERFECT[0])}, #4d8ac6 ${z(PERFECT[0])} ${z(PERFECT[1])}, #ffcf38 ${z(PERFECT[1])} ${z(GOOD[1])}, #c42f1f ${z(GOOD[1])})` }}>
           <i style={{ left: z(pos) }} />
         </div>
         <div className="cb-legend">
           <span>Rosso · {isAttack ? "metà danno" : price(risk.full)}</span>
           <span>Giallo · {isAttack ? "danno pieno" : price(risk.partial)}</span>
-          <span>Verde · {isAttack ? "+40% danno" : "pari e contrattacchi"}</span>
+          <span>Blu · {isAttack ? "+40% danno" : "pari e contrattacchi"}</span>
         </div>
         <span className="k-btn is-red" style={{ visibility: result ? "hidden" : "visible" }}>Fermalo <span className="k-tear">spazio</span></span>
       </div>
@@ -921,7 +921,7 @@ export function CombatView({ onCut, onTear, enemy, node, biome, player, onEnd, o
         <div className="cb-center">
           <section className="k-paper k-pop k-shine" style={{ position: "relative", padding: "24px 54px 30px", textAlign: "center", minWidth: 420 }}>
             <h2 className="k-title">{featured ? "Saldo finale" : "Hai vinto!"}</h2>
-            <div style={{ fontSize: 64, lineHeight: 1, color: "#12634e", margin: "10px 0 6px" }}>€{fmtMoney(victoryTotal)}</div>
+            <div style={{ fontSize: 64, lineHeight: 1, color: "#0f2566", margin: "10px 0 6px" }}>€{fmtMoney(victoryTotal)}</div>
             <div style={{ fontSize: 18, lineHeight: 1.3, marginBottom: 18 }}>
               {victoryTotal !== victoryBase && <div>Bottino €{fmtMoney(victoryBase)}{isEliteFight ? ", doppio perché era élite" : ""}{victoryTokenMult !== 1 ? `, pedina ${victoryTokenMult > 1 ? "+" : "−"}${Math.round(Math.abs(victoryTokenMult - 1) * 100)}%` : ""}</div>}
               {victoryBase>loot && <div>Premio minimo del duello €{victoryBase}</div>}

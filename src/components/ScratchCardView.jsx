@@ -758,7 +758,7 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
       {!isSette && !night && !lane && !casino && !!stake && !choosingGift && !winFound && !showNoWin && <div className="st-dock">
         {showdown ? <LastCall chances={close} tourist={card.id==="turistaPerSempre"} remaining={remaining} paused={lanePaused||askAboutRot}/> : <div className="st-progress">
           <span className="k-spread"><span>{isRuota ? "Rulli fermati" : "Caselle grattate"} {scratched} / {totalCells}</span>
-            <span style={{ color: equippedGrattatore ? "#6fdccb" : "#ffcf38" }}>
+            <span style={{ color: equippedGrattatore ? "#8ab9e7" : "#ffcf38" }}>
               {cat?.phase==="hunt" ? (cat.turns ? "Sfiora le ombre" : "È qui! Gratta gli occhi verdi") : cat?.phase==="helped" ? "Aiuto ricevuto" : isRuota ? "Clicca un rullo per fermarlo" : equippedGrattatore ? "Gratti col grattatore: l'unghia è salva" : precision ? saved ? "Usura risparmiata "+saved : "Segui la fascia o tieni premuta la freccia destra" : "Trascina per grattare"}</span></span>
           <div className="k-meter"><span style={{ width: `${totalCells ? scratched / totalCells * 100 : 0}%` }} /></div>
         </div>}

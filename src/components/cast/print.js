@@ -1,5 +1,6 @@
 import {getStored,setStored,STORAGE_KEYS} from "../../utils/storage.js";
 
+import {expose} from "./film.js";
 export const prints={original:"Originale",soft:"Pixel fine",arcade:"Pixel marcato"};
 const saved=getStored(STORAGE_KEYS.portraits,"original");
 let current=Object.hasOwn(prints,saved)?saved:"original";
@@ -35,7 +36,7 @@ function nearest(r,g,b){
 // muoversi sulla stessa griglia, senza rileggere i pixel durante il gioco.
 const cache=new Map();
 export function printPortrait(img,mode,small=false){
-  if(mode==="original")return img;
+  if(mode==="original")return small?img:expose(img);
   const w=mode==="arcade"?(small?40:72):(small?68:128);
   const key=img.src+"#"+w;
   if(cache.has(key))return cache.get(key);

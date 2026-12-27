@@ -18,7 +18,7 @@ import { isSecretOpen, secretThreshold as tokenSecretThreshold } from "../../uti
 import { FAMILY, nodeFamily } from "./mapTheme.js";
 import { Skyline } from "./Skyline.jsx";
 
-const ACCENTS = ["#18757b", "#9d3462", "#ac4524", "#ae202f"];
+const ACCENTS = ["#14367f", "#9d3462", "#ac4524", "#ae202f"];
 const LABELS = { guantaio: "Guantaia", start: "Via", maestroTe: "Maestro Tè", spacciatore: "Spaccio", miniboss: "Mini boss" };
 const capital = (w) => w[0].toUpperCase() + w.slice(1);
 const MARKS = { danger: "▲", safe: "+", event: "?", secret: "◆", neutral: "●" };
@@ -183,7 +183,7 @@ export function MapBoard({ player, map, currentRow, visitedNodes, onSelectNode, 
                 : `M${a.x} ${a.y} C${mid} ${a.y} ${mid} ${b.y} ${b.x} ${b.y}`;
               return <path key={fromId + "-" + toId} d={d}
                 className={onTrail?"mb-trail":ahead ? "mb-ahead" : undefined}
-                stroke={ahead ? "#a5ddff" : past ? "#b7779d" : active ? "#66fbd3" : shortcut ? "#8179b3" : "#547891"}
+                stroke={ahead ? "#a5ddff" : past ? "#b7779d" : active ? "#89c4ff" : shortcut ? "#8179b3" : "#547891"}
                 strokeWidth={ahead || active ? 3.5 : past ? 2.5 : 1.75}
                 strokeDasharray={ahead ? "8 5" : past || active ? undefined : "4 4"} />;
             })}

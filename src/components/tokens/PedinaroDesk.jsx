@@ -1,65 +1,75 @@
-import { pouchCapacity } from "../../utils/tokens.js";
-import { TOKENS, TOKEN_RARITY, PEDINARO } from "../../data/tokens.js";
-import { canBarterWith, barterNeed, barterValue } from "../../utils/tokens.js";
-import { KBtn, KRuling, KScreen, Typed, useTyped } from "../kit/Kit.jsx";
-import { Counter } from "../cast/Quinte.jsx";
-import { Pedina } from "../map/Pedina.jsx";
-import { TokenCard } from "./TokenCard.jsx";
+import {useState} from "react";
+import {pouchCapacity,canBarterWith,barterNeed,barterValue,canSwapToken} from "../../utils/tokens.js";
+import {TOKENS,TOKEN_RARITY,PEDINARO} from "../../data/tokens.js";
+import {KBtn,Typed,useTyped} from "../kit/Kit.jsx";
+import {CastPortrait} from "../cast/CastPortrait.jsx";
+import {rosette} from "../event/securityPrint.js";
+import {Pedina} from "../map/Pedina.jsx";
+import "./pedinaro.css";
 
-// ─── IL PEDINARO — vende e scambia pedine ────────────────────────
-// Due pedine a visita: una in vendita, una da scambiare (con una tua pedina
-// che valga almeno il 60%, oppure 2 biglietti). Alla prima visita, se hai solo
-// l'Ottone, una è in regalo. Tutte le regole stanno in utils/tokens.js.
-function Offer({ id, mode, i, visit, tokens, money, tickets, onBuy, onBarterToken, onBarterTickets, onGift }) {
-  const price = TOKEN_RARITY[TOKENS[id].rarity].price;
-  const owned = tokens.pouch.includes(id);
-  const gone = !!visit.done[id] || owned;
-  const givers = tokens.pouch.filter(g => g !== tokens.equipped && canBarterWith(g, id));
-  const need = PEDINARO.barterTickets;
-
-  return (
-    <section className="k-deal" data-audio="coin" style={{ "--i": i, display: "flex", flexDirection: "column", gap: 16, minWidth: 0 }}>
-      <TokenCard id={id} badge={gone ? "Presa" : visit.gift ? "In regalo" : mode === "sale" ? `€${price}` : "Scambio"} />
-      {gone ? <div style={{ textAlign: "center", fontSize: 18 }}>{owned ? "È tra le tue pedine." : "L'hai già presa."}</div>
-        : visit.gift ? <KBtn onClick={() => onGift(id)}>Prendila gratis</KBtn>
-        : mode === "sale" ? <KBtn disabled={money < price} onClick={() => onBuy(id)}>{money >= price ? `Compra €${price}` : `Ti mancano €${Math.ceil(price - money)}`}</KBtn>
-        : (
-          <div style={{ display: "flex", flexDirection: "column", gap: 13, fontSize: 18, lineHeight: 1.25 }}>
-            <span>Vuole una tua pedina di riserva da almeno €{barterNeed(id)}, oppure {need} biglietti.</span>
-            {givers.map(g => (
-              <KBtn key={g} size="small" onClick={() => onBarterToken(g, id)}><Pedina id={g} size={24} />Dai {TOKENS[g].name} (€{barterValue(g)})</KBtn>
-            ))}
-            <KBtn size="small" kind="plain" disabled={tickets < need} onClick={() => onBarterTickets(id)}>{tickets < need ? `Hai solo ${tickets} ${tickets === 1 ? "biglietto" : "biglietti"}` : `Dai ${need} biglietti`}</KBtn>
-          </div>
-        )}
-    </section>
-  );
+function Offer({id,mode,i,visit,tokens,money,tickets,onBuy,onBarterToken,onBarterTickets,onGift,onEquip}){
+  const [offset,setOffset]=useState(0);
+  const piece=TOKENS[id], rarity=TOKEN_RARITY[piece.rarity];
+  const owned=tokens.pouch.includes(id), active=tokens.equipped===id;
+  const givers=tokens.pouch.filter(g=>g!==tokens.equipped&&canBarterWith(g,id));
+  const give=givers[offset%Math.max(1,givers.length)], need=PEDINARO.barterTickets;
+  const label=mode==="collection"?"Collezione":owned||visit.done[id]?"Presa":visit.gift?"In regalo":mode==="sale"?"Vendita":"Baratto";
+  return <section className="pd-offer k-deal" style={{"--i":i}}>
+    <article className="security k-tilt" data-tilt="" style={{"--deg":4,"--rosette":rosette}}>
+      <header><span>{label}</span><span>{rarity.label}</span></header>
+      <div className="seal"><div className="relief"><Pedina id={id} size={86}/></div></div>
+      <h3>{piece.name}</h3>
+      <dl>
+        {piece.pro&&<div><dt>Vantaggio</dt><dd>{piece.pro}</dd></div>}
+        {piece.contro&&<div className="pd-cost"><dt>Rischio</dt><dd>{piece.contro}</dd></div>}
+        {piece.quando&&<div><dt>Quando</dt><dd>{piece.quando}</dd></div>}
+      </dl>
+    </article>
+    <footer>
+      {mode==="collection"?<KBtn disabled={active||!canSwapToken(tokens)} onClick={()=>onEquip(id)}>{active?"In uso":canSwapToken(tokens)?"Usa sulla mappa":"Bloccata"}</KBtn>
+      :owned||visit.done[id]?<strong>{owned?"Nella custodia":"Già presa"}</strong>
+      :visit.gift?<KBtn onClick={()=>onGift(id)}>Prendila gratis</KBtn>
+      :mode==="sale"?<KBtn disabled={money<rarity.price} onClick={()=>onBuy(id)}>{money>=rarity.price?"Compra €"+rarity.price:"Ti mancano €"+Math.ceil(rarity.price-money)}</KBtn>
+      :<>
+        <KBtn kind="plain" size="small" disabled={tickets<need} onClick={()=>onBarterTickets(id)}>
+          {tickets<need?"Biglietti "+tickets+"/"+need:"Dai "+need+" biglietti"}
+        </KBtn>
+        {give?<div className="pd-swap">
+          {givers.length>1&&<button aria-label="Riserva precedente" onClick={()=>setOffset((offset+givers.length-1)%givers.length)}>◀</button>}
+          <KBtn size="small" onClick={()=>onBarterToken(give,id)}><Pedina id={give} size={23}/>Dai {TOKENS[give].name} (€{barterValue(give)})</KBtn>
+          {givers.length>1&&<button aria-label="Riserva successiva" onClick={()=>setOffset((offset+1)%givers.length)}>▶</button>}
+        </div>:<small>Oppure una pedina di riserva da almeno €{barterNeed(id)}.</small>}
+      </>}
+    </footer>
+  </section>;
 }
 
-export function PedinaroDesk({ visit, line, tokens, onLeave, ...deal }) {
-  const { shown, skip } = useTyped(line);
-  const offers = [visit.sale && { id: visit.sale.id, mode: "sale" }, visit.barter && { id: visit.barter.id, mode: "barter" }].filter(Boolean);
-
-  return (
-    <KScreen width={1000} className="q-bourse">
-      <Counter id="pedinaro" label="Il Pedinaro" onSkip={skip}>
-        <div style={{ minWidth: 0 }}>
-          <div className="k-spread" style={{ marginBottom: 12, paddingBottom: 10, borderBottom: "2px dashed #aa83ab" }}>
-            <h2>Il Pedinaro</h2>
-            <span className="k-row" style={{ gap: 7, fontSize: 18 }}>Le tue {tokens.pouch.length}/{pouchCapacity(tokens)}
-              {tokens.pouch.map(id => <Pedina key={id} id={id} size={tokens.pouch.length > 5 ? 23 : 32} />)}
-              <KBtn size="small" kind="plain" onClick={onLeave} style={{ marginLeft: 12 }}>Esci</KBtn></span>
-          </div>
-          <p className="k-line"><Typed shown={shown} text={line} /></p>
-        </div>
-      </Counter>
-      <KRuling>Oggi sul banco</KRuling>
-      {offers.length ? (
-        <div className="q-offers" style={{ display: "grid", gridTemplateColumns: `repeat(${offers.length}, minmax(0,1fr))`, gap: 28, alignItems: "start" }}>
-          {offers.map((o, i) => <Offer key={o.id} {...o} i={i} visit={visit} tokens={tokens} {...deal} />)}
-        </div>
-      ) : <div style={{ textAlign: "center", fontSize: 20 }}>Il banco è vuoto: hai già tutte le sue pedine.</div>}
-      <div className="k-note" style={{ fontSize: 17, textAlign: "center", paddingBottom: 8 }}>Per usare una pedina nuova trascinala sulla mappa.</div>
-    </KScreen>
-  );
+export function PedinaroDesk({visit,line,tokens,onLeave,...deal}){
+  const [page,setPage]=useState(0);
+  const collection=!visit.sale&&!visit.barter;
+  const pages=Math.ceil(tokens.pouch.length/2);
+  const {shown,skip}=useTyped(line);
+  const offers=collection?tokens.pouch.slice(page*2,page*2+2).map(id=>({id,mode:"collection"})):
+    [visit.sale&&{id:visit.sale.id,mode:"sale"},visit.barter&&{id:visit.barter.id,mode:"barter"}].filter(Boolean);
+  return <section className="pd-desk" aria-label="Il Pedinaro">
+    <div className="pd-host">
+      <CastPortrait id="pedinaro" size="100%"/>
+      <div onClick={skip}><h2>Il Pedinaro</h2><Typed shown={shown} text={line}/></div>
+    </div>
+    <main>
+      <header>
+        <span>Custodia　{tokens.pouch.length}/{pouchCapacity(tokens)}</span>
+        {collection&&pages>1&&<div className="pd-pages">
+          <button aria-label="Pedine precedenti" onClick={()=>setPage((page+pages-1)%pages)}>◀</button>
+          {page+1}/{pages}
+          <button aria-label="Pedine successive" onClick={()=>setPage((page+1)%pages)}>▶</button>
+        </div>}
+        <KBtn size="small" kind="dark" onClick={onLeave}>Esci</KBtn>
+      </header>
+      <div className="pd-pair">
+        {offers.map((offer,i)=><Offer key={offer.id} {...offer} i={i} visit={visit} tokens={tokens} {...deal}/>)}
+      </div>
+      <small>{collection?"Sono già tutte tue. Scegli quale usare.":visit.gift?"Scegli una delle due in regalo.":"Per usare una pedina trascinala sulla mappa."}</small>
+    </main>
+  </section>;
 }

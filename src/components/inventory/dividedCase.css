@@ -1,6 +1,6 @@
 /* Cromatura sui bordi, tappetini antiurto colorati. */
 html :is(.tin,.apothecary,.market) .loose-case {
-  --chrome:linear-gradient(112deg,#42738c,#e4faff 8%,#7facc1 15%,#f3ffff 30%,#6794a9 48%,#c2faff 71%,#648694 84%,#d1fff9);
+  --chrome:linear-gradient(112deg,#42738c,#e4faff 8%,#7facc1 15%,#f3f9ff 30%,#6794a9 48%,#c2e0ff 71%,#648694 84%,#d1e8ff);
   position:relative;border:2px solid #031923;border-radius:4px;
   background:var(--chrome);padding:14px 15px 18px;
   box-shadow:inset 0 3px 1px #fff9,inset 0 -5px #25495f,inset 0 -7px #7bbdcd,0 5px 0 #031524,0 10px 14px #0005;
@@ -11,7 +11,7 @@ html .loose-case .loose-floor.storage-base{
 }
 .storage-base:before{display:none}
 .storage-bay{
-  --edge:#19d8bd;--gloss:#afffec;--dark:#095a60;--pad:#107e7b;--well:#063e48;
+  --edge:#2a8cee;--gloss:#afd7ff;--dark:#061d63;--pad:#0c3182;--well:#04154a;
   flex:1;min-width:0;display:flex;flex-direction:column;position:relative;
   border-radius:3px;box-shadow:inset 0 2px var(--gloss),inset 0 -3px var(--dark),0 0 0 2px #0f3040;
   background:linear-gradient(118deg,transparent 11%,#fff5 var(--shine,35%),transparent 82%),var(--edge);
@@ -24,16 +24,16 @@ html .loose-case .loose-floor.storage-base{
 .storage-bay h4:before,.storage-bay h4:after{content:"";width:13%;height:4px;border-block:1px solid currentColor;opacity:.5}
 .storage-grid{
   margin:0 5px 6px;flex:1;min-height:0;
-  background-color:var(--pad);background-image:linear-gradient(130deg,#a8fff51a,transparent 58%);
+  background-color:var(--pad);background-image:linear-gradient(130deg,#a8d3ff1a,transparent 58%);
   padding:4px;box-shadow:inset 1px 3px 3px #03172799,0 1px 0 var(--gloss);
   border-radius:2px;display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-template-rows:repeat(var(--rows),minmax(0,1fr));gap:4px;
 }
 .storage-socket{
   position:relative;min-width:0;min-height:0;
   border-radius:1px;background:
-   radial-gradient(#ceffff16 1px,transparent 1px) center /4px 4px,
+   radial-gradient(#cee6ff16 1px,transparent 1px) center /4px 4px,
    radial-gradient(ellipse at 60% 120%,var(--pad),transparent 80%),var(--well);
-  box-shadow:inset 2px 4px #020e22ae,0 2px 0 #ebfff280,inset 0 0 0 1px #0004;
+  box-shadow:inset 2px 4px #020e22ae,0 2px 0 #ebf5ff80,inset 0 0 0 1px #0004;
 }
 .storage-socket:has([aria-pressed=true]){
   background:radial-gradient(ellipse at center,#fbbe3a52,transparent),var(--dark);
@@ -62,9 +62,9 @@ html .loose-case .loose-floor.storage-base{
 .market .storage-spare img {object-fit:contain;filter:brightness(0) drop-shadow(0 1px #a5e5f544);opacity:.37}
 .market .storage-socket:has(.storage-spare) {
   background:linear-gradient(145deg,#00101f6b,transparent),var(--well);
-  box-shadow:inset 1px 3px 4px #01081799,0 1px #c2ffff4d;
+  box-shadow:inset 1px 3px 4px #01081799,0 1px #c2e0ff4d;
 }
 .market .storage-socket:has([aria-pressed=true]){
-  background:radial-gradient(ellipse,#adfff96b,transparent),var(--dark);
-  box-shadow:inset 0 0 0 2px var(--gloss),inset 0 0 14px #78fff559,0 0 6px #74edff59;
+  background:radial-gradient(ellipse,#add6ff6b,transparent),var(--dark);
+  box-shadow:inset 0 0 0 2px var(--gloss),inset 0 0 14px #9fcfff59,0 0 6px #9bcdff59;
 }

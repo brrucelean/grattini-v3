@@ -33,7 +33,7 @@ function Entrance({extraHp, startCombat, furyTurn, boss, name}) {
       <h1>{name}</h1>
       {rules?<div className="bk-rules">
         <p>Leggi le mosse {room.plan}. A ogni grattata l’avversario risponde con la riga indicata. {boss==="napoletano"&&"Per annullare la quarta usa tre tipi diversi."}</p>
-        <p><b>Attacco</b> toglie vita. <b>Parata</b> ferma il colpo se centri il verde. Nel rosso fallisce. Con <b>Premio</b> accumuli il bottino da incassare se vinci.</p>
+        <p><b>Attacco</b> toglie vita. <b>Parata</b> ferma il colpo se centri il blu. Nel rosso fallisce. Con <b>Premio</b> accumuli il bottino da incassare se vinci.</p>
         <p>Trascina per riordinare. Gioca 3 carte per turno. Dopo la nona ne peschi 9 nuove. Dal turno {furyTurn} il rivale picchia più forte e smette di curarsi.</p>
       </div>:<blockquote aria-label={line} onClick={()=>setLetters(line.length)}><span aria-hidden>{calm?line:line.slice(0,letters)}</span></blockquote>}
       {!rules&&<div className="bk-law-intro">{extraHp>0 && <strong>Scoperto · +{extraHp} vita al Broker. </strong>}{bossRule(name,[],1,1,1)?.text}</div>}

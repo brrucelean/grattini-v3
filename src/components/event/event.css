@@ -15,7 +15,7 @@
 .ev-back {background-position:center;background-size:cover}
 .ev-stage .q-lamp {width:27%;left:5%;top:0;z-index:1}
 .ev-street .ev-back {background:linear-gradient(#080b19,transparent 72%); display:flex;gap:8px; align-items:end}
-.ev-street .ev-back i {width:24%;height:62%;background:repeating-linear-gradient(90deg,#0c1020 0 11px,transparent 11px 22px),repeating-linear-gradient(#12131f 0 16px,#c48544 16px 27px,#101021 27px 70px,#485a59 70px 82px);box-shadow:0 -8px #11101e}
+.ev-street .ev-back i {width:24%;height:62%;background:repeating-linear-gradient(90deg,#0c1020 0 11px,transparent 11px 22px),repeating-linear-gradient(#12131f 0 16px,#c48544 16px 27px,#101021 27px 70px,#454d5d 70px 82px);box-shadow:0 -8px #11101e}
 .ev-street .ev-back i:nth-child(odd) {height:80%}
 .ev-street .ev-back i:nth-child(3) {height:73%}
 .ev-street .ev-back:after {content:"";position:absolute;inset:-70px 0;background:repeating-linear-gradient(104deg,transparent 0 25px,#b7e9ff2b 25px 27px,transparent 27px 67px); mask:repeating-linear-gradient(2deg,#111 0 18px,transparent 18px 65px);animation:ev-rain .95s linear infinite}
@@ -27,8 +27,8 @@
 .ev-arch .ev-back i {height:70%;width:29%;border-radius:98% 98% 0 0;box-shadow:0 0 0 8px #0e101d,0 0 0 11px #70563f,inset 0 0 45px #090e14;background:repeating-linear-gradient(45deg,transparent 0 23px,#1c1622 23px 27px),repeating-linear-gradient(-45deg,#461b32 0 20px,#251626 20px 24px,#254561 24px 44px,#191320 44px 48px,var(--glow) 48px 83px)}
 .ev-arch .ev-back i:nth-child(2){height:93%;filter:brightness(1.7)}
 .ev-blind .ev-back {background:repeating-linear-gradient(90deg,#180e19 0 9px,transparent 9px 104px),repeating-linear-gradient(#ffcf7221 0 29px,#250e16 29px 37px),radial-gradient(ellipse at 20% 30%,#bb4920,#25121c 68%)}
-.ev-tile .ev-back {background:repeating-linear-gradient(90deg,#060d17a1 0 4px,transparent 4px 65px),repeating-linear-gradient(#131721 0 4px,transparent 4px 65px),linear-gradient(#abc7ad96,transparent 67%)}
-.ev-tile .q-lamp{filter:hue-rotate(95deg) drop-shadow(0 3px 20px #acf9ff)}
+.ev-tile .ev-back {background:repeating-linear-gradient(90deg,#060d17a1 0 4px,transparent 4px 65px),repeating-linear-gradient(#131721 0 4px,transparent 4px 65px),linear-gradient(#a8b9ca96,transparent 67%)}
+.ev-tile .q-lamp{filter:hue-rotate(95deg) drop-shadow(0 3px 20px #acd5ff)}
 .ev-cloth .ev-back {background:linear-gradient(#10091170,transparent 30%,#09071177),repeating-linear-gradient(90deg,#130d16 0,var(--glow) 34px,#331322 55px,#160b11 82px)}
 .ev-shelf .ev-back {background:repeating-linear-gradient(#060d19 0 7px, transparent 7px 19px,#7b4a2d 19px 25px,#150c19 25px 34px,transparent 34px 86px),repeating-linear-gradient(90deg,#643727 0 27px,#190f1c 27px 30px,#a68445 30px 56px,#110f17 56px 66px);opacity:.52}
 .ev-air .ev-back {background:repeating-linear-gradient(#0d1226 0 3px,transparent 3px 7px),repeating-linear-gradient(90deg,#191531 0 9px,transparent 9px 97px)}

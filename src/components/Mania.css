@@ -41,7 +41,7 @@
 .seal-ring[data-kind=hidden]:hover{box-shadow:0 0 0 3px #ffd4be,0 0 24px #ff3c75}
 .seal-ring:focus-within{outline:3px solid #fff;outline-offset:6px}
 .seal-ring[data-muted=true]{opacity:.36}
-.seal-ring[data-kind=win] .seal-field{background:radial-gradient(#155356,#031f32);color:#89ffe4}
+.seal-ring[data-kind=win] .seal-field{background:radial-gradient(#122459,#031f32);color:#b0d7ff}
 .seal-ring[data-kind=hit] .seal-field{background:radial-gradient(#821628,#2d061b);color:#ffb1b8}
 .seal-field strong{font:clamp(50px,10vh,78px)/1 Tiny5;text-shadow:0 5px #140721}
 .seal-risk{min-height:48px;display:flex;align-items:center;justify-content:center;gap:14px;background:#120916;border-block:1px dashed #7b4159;color:#fff2ee}

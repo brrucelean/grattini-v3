@@ -120,7 +120,7 @@ export function TitleScreen({
           <div className="tm-stamp">APERTO 24 ORE</div>
           <h1 aria-label="Grattini">
             <svg viewBox="0 0 640 160" aria-hidden="true">
-              {[["#080f20",13,11],["#652ae0",9,7],["#13aeae",5,3],["#e2fffa",0,0]].map(([fill,x,y])=>
+              {[["#080f20",13,11],["#652ae0",9,7],["#104fd8",5,3],["#e2f0ff",0,0]].map(([fill,x,y])=>
                 <text key={fill} x={x+12} y={y+121} fontSize="158" textLength="600" lengthAdjust="spacingAndGlyphs"
                   fill={fill} stroke={x === 13 ? "#080f20" : fill} strokeWidth={x === 13 ? 12 : 2}
                   strokeLinejoin="bevel">GRATTINI</text>)}

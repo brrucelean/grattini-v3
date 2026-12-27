@@ -1,6 +1,6 @@
 import {currentPrint,printPortrait} from "../cast/print.js";
 import { useEffect, useRef } from "react";
-import portrait from "./broker.webp";
+import portrait from "../../assets/img/spr-boss.webp";
 import { useReducedMotion } from "../../hooks/useReducedMotion.js";
 
 // Disegno nel riferimento a 768 px. La maschera delle palpebre resta sul
@@ -40,17 +40,14 @@ export function Booth({hit, focus, speaking}) {
       const blink=Math.max(0,1-Math.abs(t%4300-2910)/110);
       ctx.clearRect(0,0,768,768);
       ctx.drawImage(img,0,0,768,768);
-      eye(ctx,img,326,247,dx*.65,dy*.58,blink);
-      eye(ctx,img,444,242,dx*.65,dy*.58,blink);
+      eye(ctx,img,335,203,dx*.65,dy*.58,blink);
+      eye(ctx,img,493,198,dx*.65,dy*.58,blink);
       // Il bordo dell'anello intercetta la luce del terminale.
       if(!calm && t%6500>3010 && t%6500<3330) {
         const d=Math.round(5*Math.sin(Math.PI*(t%6500-3010)/320));
         ctx.fillStyle="#fff6bb";
-        ctx.fillRect(166-d,696,2*d+2,2);
-        ctx.fillRect(166,696-d,2,2*d+2);
-      }
-      if(action.current.speaking && Math.sin(t*.032)>0) {
-        ctx.fillStyle="#29111499";ctx.beginPath();ctx.ellipse(388,378,22,1.8,-.03,0,Math.PI*2);ctx.fill();
+        ctx.fillRect(403-d,469,2*d+2,2);
+        ctx.fillRect(403,469-d,2,2*d+2);
       }
     };
     const frame=now=>{
@@ -60,6 +57,7 @@ export function Booth({hit, focus, speaking}) {
       last=now;
       const f=action.current.focus;
       x+=((f==="cash"?8:f?7:tx)-x)*.37; y+=((f==="cash"?-4:f?f*2+1:ty)-y)*.38;
+      face.style.setProperty("--voice",action.current.speaking&&!calm?Math.round(-2+1.6*Math.sin(now*.012))+"px":"0px");
       wall.style.setProperty("--pan",Math.round(x*.63)+"px");
       draw(a,now-start);
     };

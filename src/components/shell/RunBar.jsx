@@ -64,17 +64,17 @@ function Effects({ chips, onInventory }) {
 
 function Clover({ petals }) {
   return <svg className="rb-clover" viewBox="-16 -16 32 32" width="30" height="30" aria-hidden="true">
-    <path d="M0 0Q-1 8 6 14" stroke="#7ab488" strokeWidth="2" fill="none"/>
+    <path d="M0 0Q-1 8 6 14" stroke="#7597b9" strokeWidth="2" fill="none"/>
     {[0,1,2,3].map(i => <g key={i} transform={`rotate(${i * 90 + 45})`}>
       <path d="M0 -1Q-11 -10 -5 -14Q-2 -16 0 -12Q3 -16 6 -13Q10 -9 0 -1Z"
-        fill={i < petals ? "#64ec8b" : "#1d5447"} stroke={i < petals ? "#dbffa1" : "#6aab88"} strokeWidth="1.3"/>
-      <path d="M0 -3V-10" stroke="#032a29" opacity=".58"/>
+        fill={i < petals ? "#83bbf4" : "#1a2957"} stroke={i < petals ? "#a1d0ff" : "#658ab0"} strokeWidth="1.3"/>
+      <path d="M0 -3V-10" stroke="#020c2b" opacity=".58"/>
     </g>)}
     <circle r="2" fill="#ffe397"/>
   </svg>;
 }
 
-function RunBarImpl({ player, onDemoEvent, onRefill, onDemoCarmelo, onDemoLast, onDemoNails, onDemoPact, onDemoBoss, onDemoShop, onDemoCell, onDemoFight, onTickets, onPurse, onSlip, onOpenInventory, inventoryOpen = false, moneyBling = 0, hideInventoryButton = false }) {
+function RunBarImpl({ player, onCast, onDemoEvent, onRefill, onDemoCarmelo, onDemoLast, onDemoNails, onDemoPact, onDemoBoss, onDemoShop, onDemoCell, onDemoFight, onTickets, onPurse, onSlip, onOpenInventory, inventoryOpen = false, moneyBling = 0, hideInventoryButton = false }) {
   const owned = player.scratchCards.filter(c => c.owned).length;
   const bag = (player.items?.length || 0) + (player.grattatori?.length || 0);
   const {ready,factor,reserve,title:gold,count:stamps}=goldReadout(player);
@@ -123,6 +123,8 @@ function RunBarImpl({ player, onDemoEvent, onRefill, onDemoCarmelo, onDemoLast, 
         {!onRefill&&<><button onClick={onDemoShop}>Tabaccaio</button><button onClick={onDemoCell}>Cella</button></>}
         {onDemoBoss && <select aria-label="Prove di gioco" value="" onChange={e=>{
           if(e.target.value==="fill")onRefill();
+          else if(e.target.value==="cast")onCast();
+          else if(e.target.value==="pedinaro")onDemoEvent("pedinaro");
           else if(e.target.value==="stall")onDemoEvent("mendicante");
           else if(e.target.value==="thief")onDemoEvent("ladro");
           else if(e.target.value==="shop")onDemoShop();
@@ -137,7 +139,7 @@ function RunBarImpl({ player, onDemoEvent, onRefill, onDemoCarmelo, onDemoLast, 
         }}>
           <option value="" disabled>{onRefill?"GOD MODE":"Prove"}</option>
           {onRefill&&<><option disabled>Invulnerabile · Danni ×3 · Oro ×8</option>
-            <option value="fill">Rifornisci tutto</option><option value="shop">Tabaccaio</option><option value="stall">Mendicante</option>
+            <option value="cast">Cast e pellicola</option><option value="fill">Rifornisci tutto</option><option value="shop">Tabaccaio</option><option value="stall">Mendicante</option><option value="pedinaro">Pedinaro</option>
             <option value="thief">Dialogo · Ladro</option><option value="fight">Duello · Ladro</option><option value="cell">Cella</option></>}
           {onDemoLast&&<><option value="last" disabled={(player.prizeSeal||player.grattaMania)}>Ultima grattata · Vincita</option>
           <option value="miss" disabled={(player.prizeSeal||player.grattaMania)}>Ultima grattata · Perdita</option></>}

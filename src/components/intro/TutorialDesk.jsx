@@ -13,7 +13,7 @@ import "./tutorial.css";
 // destra quattro regole. Le regole sono verificate sul codice: docs/REGOLE.md.
 
 const NAILS = [
-  ["sana", "Sana", "tutto", "#7fe08f"], ["graffiata", "Graffiata", "tutto", "#ffcf38"],
+  ["sana", "Sana", "tutto", "#9bc3eb"], ["graffiata", "Graffiata", "tutto", "#ffcf38"],
   ["sanguinante", "Sanguina", "tutto", "#ffa94d"], ["marcia", "Marcia", "25%", "#ff7a5f"], ["morta", "Morta", "niente", "#8c97a8"],
 ];
 function NailsArt() {
@@ -51,7 +51,7 @@ function CombatArt() {
       <span className="k-label">Poi fermi il cursore</span>
       <div>
         <div className="tu-zone"><i /></div>
-        <div className="k-spread" style={{ marginTop: 14 }}><span style={{ color: "#ff9c86" }}>Rosso: debole</span><span style={{ color: "#8fe6ad" }}>Verde: perfetto</span><span style={{ color: "#ffcf38" }}>Giallo: buono</span></div>
+        <div className="k-spread" style={{ marginTop: 14 }}><span style={{ color: "#ff9c86" }}>Rosso: debole</span><span style={{ color: "#accef0" }}>Blu · perfetto</span><span style={{ color: "#ffcf38" }}>Giallo: buono</span></div>
       </div>
     </>
   );
@@ -90,7 +90,7 @@ function TokenArt() {
 
 const PAGES = [
   {
-    tab: "Le dita", title: "Cinque unghie, cinque vite", tone: "#1f7a52", Art: NailsArt,
+    tab: "Le dita", title: "Cinque unghie, cinque vite", tone: "#1b3a7e", Art: NailsArt,
     voice: "Quando sei entrato ti ho contato le dita. Avevi ancora tutte le unghie.",
     rules: [
       "Hai 5 unghie. Se muoiono tutte, hai perso.",
@@ -105,8 +105,8 @@ const PAGES = [
     rules: [
       "Porta a zero la vita del nemico prima di finire le unghie.",
       "Contro i boss le carte restano sul tavolo finché le giochi tutte e 9. Ogni 3 carte con lo stesso dito, l’unghia peggiora.",
-      "Leggi le mosse del rivale. Gioca Carica e poi Affondo per 12 danni extra. La lamina verde indica un bonus.",
-      "Parata a tempo. Nel verde pari e contrattacchi, nel rosso il colpo passa.",
+      "Leggi le mosse del rivale. Gioca Carica e poi Affondo per 12 danni extra. La lamina blu indica un bonus.",
+      "Parata a tempo. Nel blu pari e contrattacchi, nel rosso il colpo passa.",
     ],
   },
   {

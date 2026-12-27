@@ -1,9 +1,9 @@
 .mb {
   --ink: #081728;
-  --neon: #77f9d4;
+  --neon: #99cbfe;
   --paper: #dbecf4;
   --red: #e83927;
-  --yellow: #78f6d5;
+  --yellow: #99cafc;
   display: flex;
   flex-direction: column;
   position: relative;
@@ -91,7 +91,7 @@
   min-height: 0;
   background:
     radial-gradient(ellipse at 86% 93%,#652c515c,transparent 46%),
-    radial-gradient(ellipse at 20% 85%,#0d575d88,transparent 55%),
+    radial-gradient(ellipse at 20% 85%,#0a1f6088,transparent 55%),
     linear-gradient(#060f20 2%,#102139 62%,#143551);
   box-shadow:inset 0 8px 28px #051120;
 }
@@ -100,8 +100,8 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  border-inline: 1px solid #6be3cd52;
-  background: linear-gradient(#49d5b52b,#53f5c50b);
+  border-inline: 1px solid #88baed52;
+  background: linear-gradient(#64a2e12b,#73b7fc0b);
 }
 .mb-steps { display: flex; position: relative; border-bottom: 1px solid #29485b; }
 .mb-steps span {
@@ -119,7 +119,7 @@
 .mb-routes { position: absolute; inset: 0; pointer-events: none; }
 
 .mb .danger { --mark: #ba2921; }
-.mb .safe { --mark: #12634e; }
+.mb .safe { --mark: #0f2566; }
 .mb .event { --mark: #824081; }
 .mb .neutral { --mark: #375288; }
 .mb .secret { --mark: #50443a; }
@@ -204,9 +204,9 @@
 }
 .mb-node.is-active { z-index: 3; }
 .mb-node.is-active .mb-face {
-  background:radial-gradient(#5bc4ba,#08455b);
+  background:radial-gradient(#73a3d3,#08455b);
   border: 3px solid var(--neon);
-  box-shadow:0 0 15px #48fada66;
+  box-shadow:0 0 15px #6ab4ff66;
 }
 .mb-node.is-active img { filter: none; }
 .mb-node.is-active .mb-label {
@@ -219,9 +219,9 @@
 .mb-node.dado .mb-face { outline: 4px solid #952d92; }
 .mb-node.is-active .mb-tile { cursor: pointer; }
 .mb-node.is-active .mb-face { animation: mbCall 1.9s ease-in-out infinite; }
-@keyframes mbCall { 0%, 100% { translate: 0 0; box-shadow:0 0 10px #48fada66; } 50% { translate: 0 -3px; box-shadow:0 0 20px #48fada99; } }
+@keyframes mbCall { 0%, 100% { translate: 0 0; box-shadow:0 0 10px #6ab4ff66; } 50% { translate: 0 -3px; box-shadow:0 0 20px #6ab4ff99; } }
 .mb-node.is-active .mb-tile[data-lit] .mb-face, .mb-node.is-active .mb-tile:focus-visible .mb-face {
-  animation: none; background:#59bdb2;
+  animation: none; background:#709ecd;
   transform: perspective(300px) translateY(calc(var(--tl, 1) * -7px)) rotateX(calc(var(--ty, 0) * -18deg)) rotateY(calc(var(--tx, 0) * 18deg)) scale(calc(1 + var(--tl, 1) * .09));
   box-shadow: calc(var(--tx, 0) * -5px) calc(3px + var(--tl, 1) * 8px) #161d38cc;
 }

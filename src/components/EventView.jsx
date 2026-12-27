@@ -126,7 +126,7 @@ export function EventView({ node, player, onChoice }) {
       };
     })(),
     chirurgo: {
-      title: "Il chirurgo oscuro",
+      title: "La chirurga di notte",
       text: "Appoggi la mano sul vassoio. Quella messa peggio gliela rifaccio. Ho tre modelli.",
       choices: [
         ...CHIRURGO_OSCURO_IMPLANTS.map(impl => ({ label: impl.name, hint: impl.desc, action: `implant_${impl.id}`, ...pay(surgeonPrice(player, impl.cost)) })),
@@ -173,7 +173,7 @@ export function EventView({ node, player, onChoice }) {
       }[eventoVariant];
     })(),
     miniboss: {
-      title: "Il campione del tabacchino",
+      title: "La campionessa del tabacchino",
       text: "Il mio nome è ancora lì, inciso sul banco. Vuoi scriverci il tuo? Batti me.",
       choices: [
         { label: "Accetta la sfida", hint: "Se vinci tieni il bottino e un'unghia morta torna Sana.", action: "fight", tag: "Scontro", risk: true },

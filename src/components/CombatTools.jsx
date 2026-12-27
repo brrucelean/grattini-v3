@@ -6,7 +6,7 @@ import "./combatTools.css";
 const descriptions={
   atkBoost:"Il prossimo Attacco infligge il 50% di danni in più.",
   guaranteedParry:"Prima parata a tempo perfetta, una volta per duello.",
-  widePerfect:"Verde più largo. Resta in mano fino a fine duello.",
+  widePerfect:"Zona blu più larga. Resta in mano fino a fine duello.",
   bossShield:"Ogni colpo fisico non parato dà 8 di scudo al boss. Il guanto salva le unghie, ma non il bottino.",
 };
 

@@ -53,10 +53,17 @@ export function CastPortrait({id, mode=currentPrint(), size=200, style, classNam
         ctx.restore();
       }
     };
-    sourceImg.onload=()=>{img=printPortrait(sourceImg,mode,canvas.clientWidth<192);active=true;draw(performance.now())};
+    const develop=()=>{
+      if(!sourceImg.naturalWidth)return;
+      cancelAnimationFrame(frame);
+      img=printPortrait(sourceImg,mode,canvas.clientWidth<192);
+      active=true;last=-Infinity;draw(performance.now());
+    };
+    sourceImg.onload=develop;
+    window.addEventListener("film-change",develop);
     sourceImg.src=source;
     if(!calm&&radius)window.addEventListener("pointermove",point,{passive:true});
-    return ()=>{active=false;sourceImg.onload=null;cancelAnimationFrame(frame);window.removeEventListener("pointermove",point)};
+    return ()=>{window.removeEventListener("film-change",develop);active=false;sourceImg.onload=null;cancelAnimationFrame(frame);window.removeEventListener("pointermove",point)};
   },[source,who,calm,mode]);
   return <span className={"cast-actor "+className} style={{width:size,height:size,...style}} data-actor={who} aria-hidden={!alt||undefined} aria-label={alt||undefined}>
     <canvas data-print={mode} style={mode==="original"?undefined:{imageRendering:"pixelated"}} ref={surface} width={500} height={500}/>

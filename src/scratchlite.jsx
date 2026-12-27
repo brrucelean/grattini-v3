@@ -1,3 +1,4 @@
+import {PrintSettings} from "./components/cast/PrintSettings.jsx";
 import {Vizi} from "./components/Vizi.jsx";
 import {enterBoss,recoverAtGate} from "./utils/counter.js";
 import {VICES,drawVices,pickVice} from "./utils/vices.js";
@@ -188,6 +189,7 @@ export default function Grattini({ labTicket, backToLab, onPractice }) {
   const [ticketPocket,setTicketPocket]=useState(false);
   const [purseOpen,openPurse]=useState(false);
   const [showPedine, setShowPedine] = useState(false); // G-01: collezione pedine (Archivio della home)
+  const [castOpen,openCast]=useState(false);
   const [showResetProgress, setShowResetProgress] = useState(false); // Impostazioni → azzera progressi
   const [combinaState, setCombinaState] = useState(null); // gratta & combina
   const [tesoroState, setTesoroState] = useState(null); // mappa del tesoro
@@ -616,8 +618,8 @@ export default function Grattini({ labTicket, backToLab, onPractice }) {
 
   // ─── IL PEDINARO (fase 4) ───────────────────────────────
   const PEDINARO_LINES = {
-    first: "Ehi, ehi. Hai la faccia di uno che cammina ancora col gettone d'ottone. Io sono il Pedinaro: compro, vendo, baratto pedine. Uno per quartiere, e io sono quello onesto. Più o meno.",
-    gift: " E siccome è la prima volta... uno di questi due te lo regalo. Scegli bene.",
+    first: "Una faccia come la tua la vedo solo sulle monete false.",
+    gift: " La prima te la regalo. Scegli.",
     back: [
       "Di nuovo tu. Le pedine non si consumano, la fortuna sì.",
       "Oggi ho roba buona. Almeno una delle due.",
@@ -648,7 +650,7 @@ export default function Grattini({ labTicket, backToLab, onPractice }) {
     if (player.money < price) { AudioEngine.error(); return; }
     const full = player.tokens.pouch.length >= pouchCapacity(player.tokens);
     grantToken(id, { source: "Comprato dal Pedinaro", withModal: false, pay: { money: price } });
-    addLog(`Comprato dal Pedinaro: ${TOKENS[id].name} (€${price}).`, C.gold);
+    if(!full) addLog(`Comprato dal Pedinaro: ${TOKENS[id].name} (€${price}).`, C.gold);
     if (!full) pedinaroDone(id, PEDINARO_LINES.buy);
     else setPedinaroLine("Custodia piena? Fai spazio, poi ne parliamo.");
   };
@@ -670,7 +672,7 @@ export default function Grattini({ labTicket, backToLab, onPractice }) {
     if (player.scratchCards.length < PEDINARO.barterTickets) { AudioEngine.error(); return; }
     const full = player.tokens.pouch.length >= pouchCapacity(player.tokens);
     grantToken(wantId, { source: "Barattato dal Pedinaro", withModal: false, pay: { tickets: PEDINARO.barterTickets } });
-    addLog(`Dai ${PEDINARO.barterTickets} biglietti e prendi ${TOKENS[wantId].name}.`, C.gold);
+    if(!full) addLog(`Dai ${PEDINARO.barterTickets} biglietti e prendi ${TOKENS[wantId].name}.`, C.gold);
     if (!full) pedinaroDone(wantId, PEDINARO_LINES.barter);
     else setPedinaroLine("Custodia piena? Fai spazio, poi ne parliamo.");
   };
@@ -710,7 +712,7 @@ export default function Grattini({ labTicket, backToLab, onPractice }) {
     // La Fascia è garantita una volta per partita, il gettone resta casuale.
     if (npc === "streamer" && !player?.liveBandWon) {
       updatePlayer(winLiveBand);
-      addLog("La chat ti regala la Fascia da Polso. Zona verde doppia per un duello.", C.cyan);
+      addLog("La chat ti regala la Fascia da Polso. Zona blu doppia per un duello.", C.cyan);
     }
     if (!player?.tokens) return null;
     if (!always && Math.random() >= NPC_GIFT_CHANCE) return null; // "non sempre"
@@ -1170,13 +1172,14 @@ export default function Grattini({ labTicket, backToLab, onPractice }) {
 
       {/* ── HUD PERSISTENTE (tutte le screen tranne title e tutorial) ── */}
       {inRun && (
-        <RunBar onDemoCell={()=>{setCellaProgress(0);setScreen("cella")}}
+        <RunBar onCast={()=>openCast(true)} onDemoCell={()=>{setCellaProgress(0);setScreen("cella")}}
           onDemoCarmelo={import.meta.env.VITE_SHOWCASE?()=>{
             updatePlayer(p=>({...p,vecchioVisits:0}));
             setCurrentNode({type:"evento",_isVecchio:true,id:"prova-carmelo",row:0});
             setScreen("event");
           }:null}
           onDemoEvent={import.meta.env.VITE_GOD?type=>{
+            if(type==="pedinaro"){openPedinaroVisit();setScreen("pedinaro");return;}
             const node={type,id:"god-"+type,row:currentRow};
             setCurrentNode(node);
             updatePlayer(p=>({...p,npcVisits:{...p.npcVisits,[type]:(p.npcVisits?.[type]||0)+1}}));
@@ -1258,7 +1261,7 @@ export default function Grattini({ labTicket, backToLab, onPractice }) {
       {/* ═══ IL PEDINARO — bottega dei gettoni (G-01 fase 4) ═══ */}
       {screen === "pedinaro" && player?.tokens && pedinaroVisit && (
         <div style={{ flex:1, minHeight:0, width:"100%", display:"flex" }}>
-          <PedinaroDesk visit={pedinaroVisit} line={pedinaroLine} tokens={player.tokens}
+          <PedinaroDesk onEquip={handleEquipToken} visit={pedinaroVisit} line={pedinaroLine} tokens={player.tokens}
             money={player.money} tickets={player.scratchCards.length}
             onBuy={handlePedinaroBuy} onGift={handlePedinaroGift}
             onBarterToken={handlePedinaroBarterToken} onBarterTickets={handlePedinaroBarterTickets}
@@ -1582,7 +1585,7 @@ export default function Grattini({ labTicket, backToLab, onPractice }) {
               const inGrid = tr >= 0 && tr < 4 && tc >= 0 && tc < 4;
               const targetSeen = inGrid && ls.revealed.has(`${tr},${tc}`);
               return (
-            <MinigameTable result={minigameResult} onContinue={closeMinigame} ticketId="labirinto" maze={ls} onScout={minigame.current?.tool?null:consumeGrattatore} accent="#1f7a4a"
+            <MinigameTable result={minigameResult} onContinue={closeMinigame} ticketId="labirinto" maze={ls} onScout={minigame.current?.tool?null:consumeGrattatore} accent="#1b3a7e"
               frame={{ player, toolLocked, onPurse:()=>openPurse(true), gameStats, biome: BIOMES[currentBiome], log, onEquipGrattatore: handleRailEquipGrattatore }}
               status={[["BOTTINO", `€${ls.prize}`], ["A CASELLA", `€${CELL_PRIZE}`]]}
               hint={!inGrid ? "La freccia porta fuori: incassa." : targetSeen ? "Torni su una casella già vista: non paga." : jump ? "Segui la freccia o salta una casella senza riscuotere i suoi €8." : "Gratta la casella indicata dalla freccia"}
@@ -1598,10 +1601,10 @@ export default function Grattini({ labTicket, backToLab, onPractice }) {
                   const shortcut = jump === [r,c].join(",");
                   const isTarget = !ls.done && inGrid && r === tr && c === tc && !seen;
                   return (
-                    <CoverCell key={`${r},${c}`} revealed={isPos || seen} mark={isPos ? "#1f7a4a" : null}
+                    <CoverCell key={`${r},${c}`} revealed={isPos || seen} mark={isPos ? "#1b3a7e" : null}
                       shortcut={shortcut} onClick={shortcut ? () => handleMove(true) : isTarget ? () => handleMove() : undefined} hot={isTarget}
                       label={shortcut ? "Salta una casella" : isPos ? `Sei qui: ${cell}` : seen ? cell : isTarget ? "casella da grattare" : "casella coperta"}>
-                      {isPos || seen ? <span style={{ display: "flex", color: isPos ? "#1f7a4a" : "#8a9a90" }}><MazeGlyph ch={cell} color={isPos ? "#1f7a4a" : "#8a9a90"} /></span> : undefined}
+                      {isPos || seen ? <span style={{ display: "flex", color: isPos ? "#1b3a7e" : "#86929e" }}><MazeGlyph ch={cell} color={isPos ? "#1b3a7e" : "#86929e"} /></span> : undefined}
                     </CoverCell>
                   );
                 }))}
@@ -1788,7 +1791,7 @@ export default function Grattini({ labTicket, backToLab, onPractice }) {
                       <CoverCell key={idx} revealed={rev} onClick={() => handleReveal(idx)}
                         mark={rev && isTreasure ? "#8a5a12" : null}
                         label={rev ? (isTreasure ? "tesoro" : isBomb ? "bomba" : `distanza ${dist}`) : "casella coperta"}>
-                        {rev ? (isTreasure || isBomb ? <PrintMark symbol={isTreasure ? "💎" : "💣"}/> : <span style={{ color: DIST_INK[dist] || "#5d6f68" }}>{dist}</span>) : undefined}
+                        {rev ? (isTreasure || isBomb ? <PrintMark symbol={isTreasure ? "💎" : "💣"}/> : <span style={{ color: DIST_INK[dist] || "#596173" }}>{dist}</span>) : undefined}
                       </CoverCell>
                     );
                   })}
@@ -1964,6 +1967,7 @@ export default function Grattini({ labTicket, backToLab, onPractice }) {
 
       {/* ═══ COLLEZIONE PEDINE (G-01) — sostituisce i Vintage nella home ═══ */}
       {showPedine && <TokenCollection discovered={discoveredTokens} onClose={() => setShowPedine(false)} />}
+      {castOpen&&<PrintSettings onClose={()=>openCast(false)}/>}
       {showResetProgress && (
         <ResetProgress onReset={resetMeta} onClose={() => setShowResetProgress(false)} counts={{
           trophies: `${Object.keys(achievements).length} sbloccati`,

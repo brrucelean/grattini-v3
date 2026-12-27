@@ -8,6 +8,7 @@ const scratchStorage = () => (practice || import.meta.env?.VITE_TICKET_LAB || im
 //
 // Keys centralizzate qui per evitare typo nei nomi chiave.
 export const STORAGE_KEYS = {
+  film:              "grattini_film",
   portraits:         "grattini_portraits",
   nextVice:          'grattini_nextVice',
   recipes:           'grattini_recipes',

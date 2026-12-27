@@ -1,6 +1,6 @@
-.sh-pill.is-pocket{cursor:pointer;background:#204947;box-shadow:inset 0 0 0 2px #628377,0 3px #071519}
+.sh-pill.is-pocket{cursor:pointer;background:#1e294b;box-shadow:inset 0 0 0 2px #5d7288,0 3px #071519}
 .sh-pill.is-pocket:is(:hover,:focus-visible){color:#ffdc71;outline:2px solid currentColor}
-.pocket97{margin:auto;padding:0;width:min(95vw,148vh,1480px);max-height:93vh;background:radial-gradient(ellipse at 50% 35%,#15483f,#081522 82%);color:#fff3cf;font:19px/1.15 Tiny5,monospace;border:3px solid #ae7244;box-shadow:0 6px #482a23,0 26px 70px #000b}
+.pocket97{margin:auto;padding:0;width:min(95vw,148vh,1480px);max-height:93vh;background:radial-gradient(ellipse at 50% 35%,#13214a,#081522 82%);color:#fff3cf;font:19px/1.15 Tiny5,monospace;border:3px solid #ae7244;box-shadow:0 6px #482a23,0 26px 70px #000b}
 .pocket97::backdrop{background:#030912dc}
 .pocket97>div{padding:16px 21px;border:2px dashed #aa8c5c;margin:5px}
 .pocket97 header{display:flex;align-items:center;justify-content:space-between}
@@ -28,6 +28,6 @@
 .pocket97[data-empty=true]{width:min(90vw,540px)}
 .pocket97 .no-tickets{padding:20px 0 5px;border-top:2px dashed #867b59}
 @media(prefers-reduced-motion:reduce){.pocket97 .pocket-ribbon .ribbon-card{transition:none}}
-.ribbon-card .win-print{position:absolute;top:3%;left:2%;padding:2% 5%;font:clamp(10px,1.08cqw,17px)/1 Tiny5;letter-spacing:1px;color:#95ffdf;background:#063635;border:1px solid #6affca;box-shadow:0 2px 0 #020d25;transform:rotate(-5deg)}
-.ribbon-card[aria-pressed=false] .win-print{font-size:0;top:-4%;left:44%;width:11%;height:8%;padding:0;background:#68fcc1;transform:rotate(0);border:2px solid #07343a}
-.st-sealed{display:block;color:#03665b;margin:.35em 0;font:18px/1.1 Tiny5}
+.ribbon-card .win-print{position:absolute;top:3%;left:2%;padding:2% 5%;font:clamp(10px,1.08cqw,17px)/1 Tiny5;letter-spacing:1px;color:#bcddff;background:#041138;border:1px solid #91c8ff;box-shadow:0 2px 0 #020d25;transform:rotate(-5deg)}
+.ribbon-card[aria-pressed=false] .win-print{font-size:0;top:-4%;left:44%;width:11%;height:8%;padding:0;background:#8cc5ff;transform:rotate(0);border:2px solid #05133c}
+.st-sealed{display:block;color:#001a69;margin:.35em 0;font:18px/1.1 Tiny5}

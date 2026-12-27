@@ -49,6 +49,6 @@ export function finalQuote(p,s) {
   if((p.peakMoney||s.balance)>=5000)return "Hai fatto saltare il banco. E ora devo pure ricucirmi il cappotto.";
   if((p.goldStamps||0)>=3)return "La tessera era piena. Ti mancava un biglietto vincente per incassare l’oro.";
   if(p.grattatori?.some(g=>g.id==="bottone"&&g.usesLeft>0))return "Hai ancora un bottone nello zaino. Vale un biglietto intero senza usura.";
-  if(s.combatsWon>0)return "Ogni tanto lascia che sia l’altro a farsi male. Sul verde, la parata restituisce il colpo.";
+  if(s.combatsWon>0)return "Ogni tanto lascia che sia l’altro a farsi male. Sul blu, la parata restituisce il colpo.";
   return "Domani riapro presto. Se passi, porta ago e filo. Sto finendo i bottoni.";
 }

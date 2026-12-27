@@ -12,12 +12,12 @@ import "./replies.css";
 // prezzi arrivano da EventView, anche quando il giocatore torna a parlare.
 const SCENES = {
   ladro:       ["Sottopasso",        "street", "#96322c"],
-  miniboss:    ["Sala biliardi",     "cloth",  "#306948"],
+  miniboss:    ["Sala biliardi",     "cloth",  "#2c416d"],
   poliziotto:  ["Posto di blocco",   "street", "#284fad"],
   spacciatore: ["Uscita di servizio","street", "#6a3893"],
   bambino:     ["Chiosco",           "shelf",  "#ad562e"],
   mendicante:  ["Mercato coperto",   "cloth",  "#9d3e2e"],
-  chirurgo:    ["Ambulatorio",       "tile",   "#1c7d73"],
+  chirurgo:    ["Ambulatorio",       "tile",   "#183981"],
   macellaio:   ["Cella frigorifera", "tile",   "#99312e"],
   anziana:     ["Primo piano",       "blind",  "#956833"],
   sacerdote:   ["Sagrestia",         "arch",   "#822a45"],
@@ -25,7 +25,7 @@ const SCENES = {
   maestroTe:   ["Saletta privata",   "blind",  "#9d2822"],
   streamer:    ["Studio 3",          "air",    "#335f89"],
   guantaio:    ["Laboratorio",       "shelf",  "#7d4e2f"],
-  evento:      ["Vicolo cieco",      "street", "#1a655a"],
+  evento:      ["Vicolo cieco",      "street", "#172b68"],
   zaino:       ["Pensilina",         "street", "#234863"],
   segreto:     ["Porta di servizio", "secret", "#673350"],
 };

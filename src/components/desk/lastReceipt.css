@@ -1,6 +1,6 @@
 .k-felt.closing-desk {
   padding:24px 32px 32px;
-  background:radial-gradient(ellipse at 24% 40%,#76452e59,transparent 45%),linear-gradient(115deg,#050e18ad,#071c22ba 65%,#0d2f2dcc);
+  background:radial-gradient(ellipse at 24% 40%,#76452e59,transparent 45%),linear-gradient(115deg,#050e18ad,#071c22ba 65%,#0b1531cc);
   box-shadow:inset 0 0 0 5px #06141b,inset 0 0 0 7px #806740;
 }
 .closing-desk .k-column {gap:28px}
@@ -36,7 +36,7 @@
 .closing-accounts {display:grid;grid-template-columns:1fr 1fr;gap:28px;padding-top:7px}
 .closing-accounts .k-ledger>div {gap:5px;font-size:17px;line-height:1.12}
 .closing-accounts .k-ledger b {font-size:18px;white-space:nowrap}
-.closing-accounts .k-ledger:last-child>div:last-child {color:#125548}
+.closing-accounts .k-ledger:last-child>div:last-child {color:#0f2158}
 .closing-code {height:16px;margin:10px auto 0;width:36%;background:repeating-linear-gradient(90deg,currentColor 0 2px,transparent 2px 4px,currentColor 4px 5px,transparent 5px 7px,currentColor 7px 11px,transparent 11px 15px,currentColor 15px 16px,transparent 16px 19px)}
 .closing-actions {justify-content:center;gap:20px}
 @media (prefers-reduced-motion:no-preference) {
@@ -52,10 +52,10 @@
   .closing-carmelo {width:160px;height:160px;margin:15px auto}
   .closing-story blockquote {font-size:21px}
 }
-.k-felt.win-desk{background:radial-gradient(ellipse at 34% 46%,#0f544aaa,transparent 58%),linear-gradient(125deg,#06111beb,#11121ee8)}
+.k-felt.win-desk{background:radial-gradient(ellipse at 34% 46%,#0c1f57aa,transparent 58%),linear-gradient(125deg,#06111beb,#11121ee8)}
 .win-layout{display:grid;grid-template-columns:1.28fr 1fr;gap:46px;align-items:center}
 .win-layout[data-open=false]{width:min(590px,90%);display:block;margin:auto}
-.win-ticket{--ink:#123b40;--rays:#1d6c5a;--rim:#ffcc6d;position:relative;text-align:center;background:repeating-linear-gradient(0deg,#00000010 0 1px,transparent 1px 3px),radial-gradient(ellipse at 50% 30%,#ffc6584a,transparent 34%),repeating-conic-gradient(from 6deg at 50% 30%,var(--ink) 0deg 7.5deg,var(--rays) 7.5deg 15deg);border:7px double var(--rim);box-shadow:0 0 0 5px #06141b,0 16px 0 #02091490,0 0 54px #ffc75820;transform:rotate(-1.5deg);color:#fff2be;user-select:none}
+.win-ticket{--ink:#101c42;--rays:#192f70;--rim:#ffcc6d;position:relative;text-align:center;background:repeating-linear-gradient(0deg,#00000010 0 1px,transparent 1px 3px),radial-gradient(ellipse at 50% 30%,#ffc6584a,transparent 34%),repeating-conic-gradient(from 6deg at 50% 30%,var(--ink) 0deg 7.5deg,var(--rays) 7.5deg 15deg);border:7px double var(--rim);box-shadow:0 0 0 5px #06141b,0 16px 0 #02091490,0 0 54px #ffc75820;transform:rotate(-1.5deg);color:#fff2be;user-select:none}
 .win-layout[data-open=true][data-rank="2"] .win-ticket{--ink:#551c2d;--rays:#a12c32}
 .win-layout[data-open=true][data-rank="3"] .win-ticket{--ink:#210f39;--rays:#633772;--rim:#fed95b;box-shadow:0 0 0 5px #10081f,0 18px 0 #05031890,0 0 80px #ffcd535a}
 .win-ticket header,.win-ticket footer{padding:9px 16px;display:flex;align-items:center;justify-content:space-between;font:18px Tiny5;letter-spacing:2px;background:#081926;color:var(--rim)}
@@ -68,11 +68,11 @@
 .win-foil strong{font:50px/1 Tiny5}
 .win-ticket p{font:21px/1 Tiny5;margin:23px auto 16px;background:#0b1528de;padding:5px 13px;width:max-content}
 .win-layout .closing-roll .k-ledger>div{font:17px/1.05 Tiny5;padding-block:4px!important;gap:6px}
-.win-layout .closing-roll .k-ledger b{font:19px/1 Tiny5;color:#144c42}
+.win-layout .closing-roll .k-ledger b{font:19px/1 Tiny5;color:#11214f}
 .win-layout .closing-roll .k-ledger>div:nth-child(5n){border-bottom:2px dashed #836547}
 @media (prefers-reduced-motion:no-preference){
  .win-layout[data-open=true] .win-foil>div{animation:receipt-seal .32s ease-out}
  .win-layout[data-open=true] .win-crown{animation:win-rise .65s ease-out}
  @keyframes win-rise{0%{transform:translateY(12px)}34%{transform:translateY(-13px);filter:drop-shadow(0 0 16px #ffbd52)}}
 }
-.closing-peak{padding:9px 0;font:17px/1.1 Tiny5;border-bottom:1px dashed currentColor}.closing-peak b{color:#145552;font-weight:400;font-size:19px}
+.closing-peak{padding:9px 0;font:17px/1.1 Tiny5;border-bottom:1px dashed currentColor}.closing-peak b{color:#112358;font-weight:400;font-size:19px}

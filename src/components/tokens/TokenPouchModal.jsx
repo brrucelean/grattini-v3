@@ -30,7 +30,7 @@ export function TokenPouchModal({ tokens, newId, canEquip = true, onResolve }) {
           return (
             <Tooltip key={id} title={t.name} text={[t.pro,t.contro,t.quando].filter(Boolean).join("\n")}>
             <button type="button" disabled={!allowed} onClick={() => setDiscardId(selected ? null : id)} aria-pressed={selected}
-              style={{display:"grid",justifyItems:"center",alignContent:"center",gap:3,width:"100%",height:93,padding:4,border:0, background:selected?"#941e1c":"#163b38", font:"16px/1 Tiny5",color:"#ffefbb",boxShadow:selected?"inset 0 0 0 3px #ffd45b":"inset 0 0 0 2px #34605a", opacity:allowed?1:.6}}>
+              style={{display:"grid",justifyItems:"center",alignContent:"center",gap:3,width:"100%",height:93,padding:4,border:0, background:selected?"#941e1c":"#142654", font:"16px/1 Tiny5",color:"#ecf2ff",boxShadow:selected?"inset 0 0 0 3px #ffbbdc":"inset 0 0 0 2px #5266ac", opacity:allowed?1:.6}}>
               <Pedina id={id} size={38}/>{t.name}
               <small>{selected?"Da buttare":id===tokens.equipped?"In uso":!allowed?"Fissa":""}</small>
             </button></Tooltip>
