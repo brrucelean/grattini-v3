@@ -36,7 +36,7 @@ export function LooseTray({entries,kind,stamp,empty,children,archive=false,help,
     e.preventDefault();
     const nodes=Array.from(base.current.querySelectorAll(".loose-piece"));
     if(divided){
-      // I due vani del banco possono avere numeri di colonne diversi.
+      // Salta gli alloggiamenti vuoti anche tra i due vani.
       const horizontal=Math.abs(step)===1;
       const center=node=>{
         const b=node.getBoundingClientRect();

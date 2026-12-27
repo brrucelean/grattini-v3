@@ -372,7 +372,7 @@ export function ScratchCell({ finalFoil=false, contender=false, catPrint=false, 
       {/* Silver canvas overlay */}
       {!cell.scratched && (
         <canvas ref={canvasRef} width={90} height={70} tabIndex={finished?-1:0}
-          role="button" aria-disabled={finished} aria-label={`Gratta casella ${idx+1}${eyes==="real"?", gatto con occhi verdi":eyes==="echo"?", riflesso viola":""}${precision?". Tieni premuta la freccia destra per il tratto preciso.":""}`}
+          role="button" aria-disabled={finished} aria-label={`Gratta casella ${idx+1}${cell.smoke&&!finished?", dente fumante":""}${eyes==="real"?", gatto con occhi verdi":eyes==="echo"?", riflesso viola":""}${precision?". Tieni premuta la freccia destra per il tratto preciso.":""}`}
           onKeyDown={keyDown} onBlur={keyRelease} onKeyUp={e=>{if(e.code==="ArrowRight")keyRelease()}}
           style={{
             position:"absolute", inset:0, width:"100%", height:"100%",

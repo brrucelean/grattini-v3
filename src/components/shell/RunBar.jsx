@@ -1,6 +1,6 @@
 import { memo, useEffect, useId, useRef, useState } from "react";
 import { BIOMES } from "../../data/biomes.js";
-import { nextGold, goldFactor } from "../../utils/gold.js";
+import { goldReadout } from "../../utils/gold.js";
 import { fmtMoney } from "../../utils/money.js";
 import { Tooltip } from "../Tooltip.jsx";
 import { Asset } from "../Asset.jsx";
@@ -79,14 +79,13 @@ function RunBarImpl({ player, onDemoCarmelo, onDemoLast, onDemoNails, onDemoPact
   const alive = player.nails.filter(n => n.state !== "morta").length;
   const owned = player.scratchCards.filter(c => c.owned).length;
   const bag = (player.items?.length || 0) + (player.grattatori?.length || 0);
-  const ready = goldFactor(player) > 1, factor = nextGold(player), stamps = player.goldStamps || 0;
+  const {ready,factor,reserve,title:gold,count:stamps}=goldReadout(player);
   const chips = getStatusChips(player);
   const luck = chips.find(ch => ch.key === "fortuna"), fever = chips.find(ch => ch.key === "grattamania");
   const extra = chips.filter(ch => ch !== luck && ch !== fever);
   const money = fmtMoney(player.money);
   const life = `Unghie vive · ${alive} su ${player.nails.length}`;
-  const gold = `Timbri d’oro · ${stamps} su 3. Prossimo premio ×${factor}`;
-  const goldTip = ready ? `Il prossimo biglietto vincente paga ×${factor}. Se perdi conservi il bonus.${stamps > 3 ? " Dopo l’incasso ti resta un timbro." : ""}`
+  const goldTip = ready ? `Il prossimo biglietto vincente paga ×${factor}. Se perdi conservi il bonus.${reserve ? " Dopo l’incasso ti resta un timbro." : ""}`
     : `Vinci un duello per un timbro, due contro un’élite o un boss. Con tre timbri il prossimo biglietto vincente paga ×${factor}. Puoi salire fino a ×8.`;
   return (
     <div role="region" aria-label="Risorse della partita" className="sh-bar rb" data-demo={!!onDemoShop}>
@@ -115,8 +114,8 @@ function RunBarImpl({ player, onDemoCarmelo, onDemoLast, onDemoNails, onDemoPact
         </Tooltip>
         <Tooltip title={gold} text={goldTip}>
           <span tabIndex={0} className="rb-meter gold-coupon" data-ready={ready} aria-label={gold}>
-            <span className="rb-readout"><small>Oro</small><b>×{factor}</b></span>
-            <span className="rb-stamps">{[1,2,3].map(n => <i key={n} data-hit={n <= stamps}>★</i>)}</span>
+            <span className="rb-readout"><small>Oro</small><b>{ready?"×"+factor:stamps+"/3"}</b></span>
+            <span className="rb-stamps">{[1,2,3].map(n => <i key={n} data-hit={n <= stamps}>★</i>)}{reserve>0&&<sup>+{reserve}</sup>}</span>
           </span>
         </Tooltip>
         <Tooltip text={luck.tip} color={luck.color}>

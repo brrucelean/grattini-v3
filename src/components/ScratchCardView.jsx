@@ -8,10 +8,10 @@ import { catVisits, quickScratchIndices, openGift } from "../utils/blackCat.js";
 import { CatChoice, CatLeap, CatReceipt } from "./scratch/BlackCat.jsx";
 import {maniaFactor,maniaHits} from "../utils/mania.js";
 import {ticketExtras,petalsPerLoss} from "../utils/ticketExtras.js";
-import {discOffer,openChances,localPrize,winSequence} from "../utils/ticketBeats.js";
+import {discOffer,openChances,localPrize,winSequence,touristMiss,canWarnAboutRot} from "../utils/ticketBeats.js";
 import {LastCall} from "./scratch/LastCall.jsx";
 import { payingCells, ticketSettlement } from "../utils/ticketPlay.js";
-import { collectRisk, boltGuard } from "../utils/collectRisk.js";
+import { collectRisk, boltGuard, collectReceipt } from "../utils/collectRisk.js";
 import { createPortal } from "react-dom";
 import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import { NAIL_INFO } from "../data/nails.js";
@@ -279,6 +279,7 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
     if (hitStop) return "STOP: il bottino è perso.";
     if (nightReason) return nightReason;
     if (isCat && scratched>=totalCells) return catMiss(cells);
+    if (card.id==="turistaPerSempre" && scratched>=totalCells) return touristMiss(cells);
     if (scratched >= totalCells) return lossLine(card);
     return "Hai lasciato il biglietto a metà.";
   };
@@ -576,7 +577,7 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
   else if(winFound){
     if(bis) detail.push("Bis del Disco Rotto · metà listino arrotondata per difetto");
     detail.push(...extra.lines);
-    if(isCat&&winning.some(i=>cells[i]?.isJolly))detail.push("Tris + jolly");
+    if(card.mechanic==="jolly"&&winning.some(i=>cells[i]?.isJolly))detail.push("Tris + jolly");
     if(isSette)detail.push(runningSum===7.5?"7½ esatto":"Banco battuto");
     if(casino)detail.push(nightReason);
     if(intro)detail.push("Alla fine scegli un premio");
@@ -590,9 +591,11 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
   const gridRows = Math.max(1, Math.ceil(cells.length / (card.cols || 1)));
   const gridSize = "100%";
 
-  const askAboutRot = !finished && !winFound && !nailAdviceDismissed && !showFirstWarning
-    && (nailState === "marcia" || scratchedWhileMarcia.current)
-    && Object.values(revealedCounts).some(v => v >= 2);
+  const askAboutRot = canWarnAboutRot({
+    locked, winFound, scratched, totalCells, counts:revealedCounts,
+    protectedByTool:!!equippedGrattatore, alreadyWarned:nailAdviceDismissed||showFirstWarning,
+    rot:nailState==="marcia" || scratchedWhileMarcia.current
+  });
   const playContent = casino ? (
     <Banco13 card={card} tool={equippedGrattatore} closed={locked} blocked={scratchBlocked} warn={warnBlocked}
       wear={()=>{
@@ -670,7 +673,7 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
         <div className="st-strip" data-state={hitStop || (!winFound && !guard.left && risk >= .5) ? "hot" : undefined}>
           <span>BOTTINO</span><b key={collected} className="k-pop">€{collected}</b>
           <span className="st-say" aria-live="polite">
-            {hitStop ? "STOP: hai perso tutto" : winFound ? "Tutte le caselle buone!" :
+            {hitStop ? "STOP: hai perso tutto" : winFound ? collectReceipt(remaining,guard.stops) :
               <>{guard.stops} STOP su {remaining} caselle<br/>
                 {guard.left?<span className="st-risk">{guard.limit===2?"Bullone + Magnetica":"Bullone"} · blocchi {guard.left} STOP</span>:
                 <span key={remaining} className="st-risk k-pop">Rischio {doubleCell ? "su due caselle" : "al prossimo colpo"} {Math.round(risk * 100)}%</span>}
@@ -714,7 +717,7 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
       {/* ═══ SOTTO IL BIGLIETTO — a che punto sei e cosa puoi fare ═══ */}
       {choosingGift && <CatChoice cells={cells} choose={chooseGift}/>}
       {!night && !lane && !casino && !!stake && !choosingGift && !winFound && !showNoWin && <div className="st-dock">
-        {showdown ? <LastCall chances={close} remaining={remaining} paused={lanePaused||askAboutRot}/> : <div className="st-progress">
+        {showdown ? <LastCall chances={close} tourist={card.id==="turistaPerSempre"} remaining={remaining} paused={lanePaused||askAboutRot}/> : <div className="st-progress">
           <span className="k-spread"><span>{isRuota ? "Rulli fermati" : "Caselle grattate"} {scratched} / {totalCells}</span>
             <span style={{ color: equippedGrattatore ? "#6fdccb" : "#ffcf38" }}>
               {cat?.phase==="hunt" ? (cat.turns ? "Sfiora le ombre" : "È qui! Gratta gli occhi verdi") : cat?.phase==="helped" ? "Aiuto ricevuto" : isRuota ? "Clicca un rullo per fermarlo" : equippedGrattatore ? "Gratti col grattatore: l'unghia è salva" : precision ? saved ? "Usura risparmiata "+saved : "Segui la fascia o tieni premuta la freccia destra" : ahead ? "Un’altra carta può farti sballare" : "Trascina per grattare"}</span></span>
@@ -763,12 +766,12 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
         <WinPanel cancelled={!!invalid} amountLabel={"€"+payout.total}
           beats={beats} cost={card.paid??card.cost} chain={night ? Math.min(scratched,4) : winning.length} detail={detail.join(" · ")}
           onOk={() => handleFinish(true)}
-          okLabel={finalIntroTicket ? "Vai ai premi" : invalid ? "Chiudi" : intro ? "Metti da parte" : "Ritira"}
+          okLabel={invalid ? "Chiudi" : finalIntroTicket ? "Vai ai premi" : intro ? "Metti da parte" : "Ritira"}
           aside={!invalid && scratched < totalCells && !locked ? "o continua a grattare" : null}/>
       )}
       {showNoWin && !finished && (
-        <NoWinPanel extra={extra} onOk={() => handleFinish(false)} okLabel={finalIntroTicket ? "Vai ai premi" : "Avanti"}
-          reason={finalIntroTicket ? `${lossReason()} Hai finito i tre biglietti: ora scegli quale premio tenere.` : lossReason()} />
+        <NoWinPanel extra={extra} onOk={() => handleFinish(false)} okLabel={finalIntroTicket ? "Torna da Carmelo" : "Avanti"}
+          reason={lossReason()} />
       )}
       {toOverlay(finished && (
         <div className="st-toast k-pop">{winFound && !cancelled ? `Hai vinto €${payout.total}!` : winFound ? "Vincita annullata" : scratched >= totalCells ? "Niente, prossima volta" : "Biglietto lasciato"}</div>

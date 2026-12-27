@@ -20,7 +20,32 @@ export function openChances(cells,needed){
       [...list,...wild].forEach(i=>lit.add(i));
     }
   }
-  return {targets,lit,last:hidden.length===1?hidden[0]:-1};
+  return {targets,lit,last:hidden.length===1?hidden[0]:-1,hasJoker:wild.length>0};
+}
+
+export function touristMiss(cells){
+  const counts=new Map();
+  let joker=false;
+  for(const c of cells){
+    if(!c.scratched || c.isItem)continue;
+    if(c.isJolly){joker=true;continue}
+    counts.set(c.symbol,(counts.get(c.symbol)||0)+1);
+  }
+  if(joker && Math.max(...counts.values())===2){
+    return "Coppia + jolly = 3 su 4. Mancava il terzo simbolo uguale.";
+  }
+  return "Servivano 4 simboli uguali oppure 3 uguali e il jolly.";
+}
+
+export function canWarnAboutRot({locked,winFound,scratched,totalCells,protectedByTool,alreadyWarned,rot,counts}){
+  return !locked && !winFound && scratched<totalCells && !protectedByTool && !alreadyWarned
+    && rot && Object.values(counts).some(v=>v>=2);
+}
+
+export function introResult(cards,prizes){
+  const winners=prizes.filter(p=>p.prize>0);
+  const choosing=cards.length===0 && prizes.length>=3;
+  return {winners,choosing,empty:choosing && !winners.length,best:Math.max(0,...winners.map(p=>p.prize))};
 }
 
 const tools={doublePrize:2,quadPrize:4,x5teleport:5};

@@ -105,7 +105,7 @@ const PAGES = [
     rules: [
       "Porta a zero la vita del nemico prima di finire le unghie.",
       "Gratti 3 carte su 9. Ogni 3 carte con lo stesso dito, l’unghia peggiora.",
-      "Vedi prima le sue mosse. Quando attacca, gratta una Parata.",
+      "Leggi le mosse del rivale. Gioca Carica e poi Affondo per 12 danni extra. La lamina verde indica un bonus.",
       "Parata a tempo. Nel verde pari e contrattacchi, nel rosso il colpo passa.",
     ],
   },
@@ -113,10 +113,10 @@ const PAGES = [
     tab: "La strada", title: "Quattro quartieri, quattro boss", tone: "#a8530c", Art: MapArt,
     voice: "Quattro quartieri. A ogni porta ti fanno aprire il portafoglio.",
     rules: [
-      "Vai da sinistra a destra e scegli una tappa per colonna.",
+      "Scegli una tappa per colonna. Prima di entrare puoi grattare fino a 3 biglietti.",
       "Il boss ti fa entrare solo se hai abbastanza soldi. Non te li prende.",
       "Se ne hai meno, torni all'inizio della mappa con soldi e biglietti.",
-      "Prima di ogni tappa puoi grattare fino a 3 biglietti.",
+      "Finisci un biglietto da almeno €5 per ottenere Taglio. Puoi spostare la prima mossa del prossimo boss in fondo.",
     ],
   },
   {

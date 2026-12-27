@@ -34,8 +34,9 @@ import { BIOMES, CEDOLE, BIOME_PALETTE, BOSS_MIN_MONEY } from "./data/biomes.js"
 import { AudioEngine } from "./audio.js";
 import { Haptics } from "./utils/haptics.js";
 import { FIXED_WEAR } from "./utils/wear.js";
-import { scratchNail, degradeNailObj, healDamagedNails } from "./utils/nail.js";
+import { scratchNail, degradeNailObj, healDamagedNails, clearLostNailCoatings } from "./utils/nail.js";
 import { makeGrattatore } from "./data/items.js";
+import { winLiveBand } from "./utils/npcEncounters.js";
 import { generateCard, generateIntroCards } from "./utils/card.js";
 import {
   generateMap,
@@ -218,6 +219,10 @@ export default function Grattini({ labTicket, backToLab }) {
     const place=placeRef.current;
     setPlayer(p => {
       let next = recordBalance(p, typeof updates === "function" ? updates(p) : {...p, ...updates}, place);
+      if(next.nails!==p.nails){
+        const clean=clearLostNailCoatings(next.nails);
+        if(clean!==next.nails)next={...next,nails:clean};
+      }
       if(next.cappelloSbirroWorn && !next.items.includes("cappelloSbirro"))next={...next,cappelloSbirroWorn:false};
       // Ka-ching! quando il money aumenta
       if (next.money > p.money) AudioEngine.cash();
@@ -687,13 +692,19 @@ export default function Grattini({ labTicket, backToLab }) {
     anziana: "Regalo dell'Anziana",
   };
   const giftFromNpc = useCallback((npc, { always = false } = {}) => {
+    // Solo una diretta vinta, compresi i tavoli speciali, arriva qui.
+    // La Fascia è garantita una volta per partita, il gettone resta casuale.
+    if (npc === "streamer" && !player?.liveBandWon) {
+      updatePlayer(winLiveBand);
+      addLog("La chat ti regala la Fascia da Polso. Zona verde doppia per un duello.", C.cyan);
+    }
     if (!player?.tokens) return null;
     if (!always && Math.random() >= NPC_GIFT_CHANCE) return null; // "non sempre"
     const r = claimNpcGift(player.tokens, npc, currentBiome);
     if (!r.tokenId) return null;
     updatePlayer(p => ({...p, tokens: claimNpcGift(p.tokens, npc, currentBiome).state}));
     return grantToken(r.tokenId, { source: NPC_GIFT_SOURCE[npc] || "Regalo", defer: true });
-  }, [player?.tokens, currentBiome, updatePlayer, grantToken]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [player?.tokens, player?.liveBandWon, currentBiome, updatePlayer, grantToken, addLog]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Il popup del gettone in coda parte appena si chiude quello aperto.
   useEffect(() => {
@@ -773,7 +784,7 @@ export default function Grattini({ labTicket, backToLab }) {
     player, currentNode, currentBiome, effectiveFortune,
     updatePlayer, addLog, unlockAchievement, showItemFound, discoverRelic,
     setScreen, setCombatEnemy, setGameStats, setCellaProgress,
-    setItemFoundModal,
+    setItemFoundModal, sacrifice,
     handleSelectCard, grantToken,
     tokenBlocksNegative, tokenTheftMult, giftFromNpc,
   });
@@ -1247,6 +1258,10 @@ export default function Grattini({ labTicket, backToLab }) {
               setScratchingCard(card);
               setReturnScreen("introScratch");
             }}
+            onEmpty={() => {
+              addLog("Da Nonno Carmelo, tre biglietti senza premio.", C.dim);
+              leaveIntro();
+            }}
             onRefuse={() => {
               addLog("Dici di no a Nonno Carmelo e te ne vai.", C.dim);
               updatePlayer(p => ({...p, scratchCards: []}));
@@ -1413,6 +1428,7 @@ export default function Grattini({ labTicket, backToLab }) {
             tokenCombat={player.tokens ? { firstHitShield: firstHitShield(player.tokens), stealMult: tokenTheftMult } : undefined}
             onEquipGrattatore={handleRailEquipGrattatore}
             enemy={combatEnemy} node={currentNode} biome={currentBiome}
+            onCut={()=>updatePlayer({bossCut:false})}
             player={player}
             onEnd={handleCombatEnd}
             onCellScratch={handleCombatCellScratch}

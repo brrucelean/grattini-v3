@@ -7,7 +7,7 @@ const descriptions={
   atkBoost:"Il prossimo Attacco infligge il 50% di danni in più.",
   guaranteedParry:"Prima parata a tempo perfetta, una volta per duello.",
   widePerfect:"Verde più largo. Resta in mano fino a fine duello.",
-  bossShield:"Blocca i danni alle unghie fino a fine duello.",
+  bossShield:"Ogni colpo fisico non parato dà 8 di scudo al boss. Il guanto salva le unghie, ma non il bottino.",
 };
 
 export function CombatTools({player,boss,onEquip,locked,committed,parryUsed}){
@@ -17,6 +17,7 @@ export function CombatTools({player,boss,onEquip,locked,committed,parryUsed}){
   const idle=active&&!combatToolAllowed(active,boss);
   const note=idle
     ? active.effect==="bossShield"?"Il Guanto da Boss funziona solo contro i boss. Qui gratti con l’unghia.":active.name+" resta per i biglietti. Qui gratti con l’unghia."
+    : committed?.effect==="bossShield"?descriptions.bossShield
     : committed?"In mano fino a fine duello. Si consuma un uso."
     : active?.effect==="guaranteedParry"&&parryUsed?"Hai già usato la parata automatica in questo duello."
     : active?descriptions[active.effect]

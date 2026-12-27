@@ -4,7 +4,7 @@ export const ACHIEVEMENTS = [
   { id:"first_win",      emoji:"🎉", name:"Prima Vittoria",        desc:"Vinci la tua prima partita",                       secret: false },
   { id:"rico",           emoji:"💰", name:"Riccone",               desc:"Arriva a €500 in tasca",                   secret: false },
   { id:"paperone",       emoji:"🤑", name:"Paperone",              desc:"Arriva a €1000 in tasca",                  secret: false },
-  { id:"untouchable",    emoji:"🛡️", name:"Intoccabile",           desc:"Vinci una partita senza unghie morte",    secret: false },
+  { id:"untouchable",    emoji:"🛡️", name:"Intoccabile",           desc:"Vinci con tutte le unghie vive al traguardo",    secret: false },
   { id:"surgeon",        emoji:"✂️", name:"Chirurgo",              desc:"Vai dal chirurgo 3 volte in una partita",              secret: false },
   { id:"gambler",        emoji:"🎰", name:"Giocatore d'azzardo",   desc:"Gioca alla slot machine 5 volte",                 secret: false },
   { id:"dreamer",        emoji:"🌙", name:"Sognatore",             desc:"Sogna alla locanda 3 volte",                      secret: false },

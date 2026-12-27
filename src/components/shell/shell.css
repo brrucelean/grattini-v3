@@ -163,7 +163,7 @@ html.rub97,html.rub97 body,html.rub97 body *{cursor:none!important}
 .nail-tiers,.nail-guards{display:flex;justify-content:center;flex-wrap:wrap}
 .nail-guards{gap:4px;font:14px/1 Tiny5}
 .nail-guards b{font-weight:400;padding:2px 3px;color:#c3f6ff;background:#133e52}
-.nail-guards .polish{color:#ffb1d2;background:#52203b}
+.nail-guards .polish{color:#a1fff1;background:#0b4144}
 @container(max-height:600px){.hand97:has(.nail-guards) .hand-print{max-width:calc((100cqh - 301px) * .70)}}
 @media(prefers-reduced-motion:no-preference){
  .hand-print .nail-glint,.finger97[data-calm=false] .nail-glint{animation:nail-light 3.2s ease-in-out infinite;transform-origin:2px -3px}

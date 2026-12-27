@@ -10,6 +10,10 @@ import { GRATTATORE_DEFS } from "../../data/items.js";
 // cassetto Effetti, con i pericoli in testa e le reliquie per ultime.
 export function getStatusChips(player) {
   const out = [];
+  if(player.bossCut)out.push({
+    key:"bossCut",name:"Taglio",label:"1 uso",iconId:"hud-grattino",color:C.green,
+    tip:"Al prossimo boss, prima di giocare una carta, puoi spostare la sua prima mossa in fondo. Scade quando lo batti.",
+  });
   if(player.sealedFor)out.push({
     key:"envelope",name:"Busta sigillata",label:"€"+player.sealedFor,iconId:"hud-soldi",color:C.gold,
     tip:"Acquisti e slot rispettano la soglia del boss. Fuori dal negozio puoi perdere i soldi. Apri la busta dal tabaccaio.",

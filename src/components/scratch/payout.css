@@ -2,6 +2,9 @@
 .last-call strong{font:21px/1 Tiny5;text-transform:uppercase;letter-spacing:1px}
 .last-call>div{display:flex;gap:4px;align-items:center;flex-wrap:wrap;font-size:17px}
 .last-call i{display:grid;place-items:center;background:#e1faff;box-shadow:0 2px #227887;width:28px;height:28px}
+.last-call strong small{display:block;color:#a8ffdf;font:16px/1.15 Tiny5;letter-spacing:0;text-transform:none}
+.last-call[data-third=true]>div{justify-content:flex-end;column-gap:3px}
+.last-call[data-third=true] i{width:23px;height:23px}
 .last-call[data-final=true]{background:linear-gradient(100deg,#57182e,#231527);border-color:#ff739d;color:#ffeafb}
 .st-ticket [data-last]::after,.st-ticket [data-contender]::after{content:"";position:absolute;inset:0;z-index:6;pointer-events:none;box-shadow:inset 0 0 0 3px #a3511e,inset 0 0 0 5px #ffe671}
 .st-ticket [data-last]::after{border:3px solid #ffb6e3;box-shadow:inset 0 0 0 3px #e83677,inset 0 0 20px #fa55abb0}

@@ -169,11 +169,15 @@ export function NightGame({card,dragon,closed,tool,relics,wear,block,blocked,amb
             <small>{remaining?"SERIE AB / B":"ESAURITA"}</small>
           </div>
         </>}
-        <div className="teeth97">{tiles.map((t,i)=><div className="tile97" key={i} data-smoke={t.smoke&&!t.scratched} onPointerEnter={()=>{if(!closed&&t.smoke&&!t.scratched)AudioEngine.ember()}}>
+        <div className="teeth97">{tiles.map((t,i)=><div className="tile97" key={i} data-smoke={!closed&&t.smoke&&!t.scratched} onPointerEnter={()=>{if(!closed&&t.smoke&&!t.scratched)AudioEngine.ember()}}>
           {!t.scratched?<ScratchCell cell={t} idx={i} onScratch={reveal} blocked={blocked} onBlockedAttempt={block}
             finished={closed} ambidestri={ambidestri} toolId={tool?.id} fill printSkin/>:
             t.isItem?<Asset id={`item-${t.itemId}`} emoji={t.symbol} alt={t.symbol} size="60%"/>:dragon?<Tooth tile={t}/>:
               <Note cell={t} chosen={selected===i} closed={closed} remaining={remaining} onPick={()=>select(i)} onCheck={()=>verify(i)}/>}
+          {!closed&&t.smoke&&!t.scratched&&<svg className="tooth-smoke" aria-hidden="true" viewBox="0 0 36 42" fill="none" strokeLinecap="round">
+            <path d="M7 29C15 21 0 18 9 10 M18 29C30 17 9 16 21 4 M28 29C36 21 22 18 30 10" stroke="#ffe0bf" strokeWidth="3.1"/>
+            <path d="M6 36L12 33H24L30 36L24 39H12Z" fill="#ff755f" stroke="#fff4c2" strokeWidth="1.8"/>
+          </svg>}
         </div>)}</div>
         <div className="ticker97" aria-live="polite">{dragon && pot.heat===2 ? <><span>BOCCA CHIUSA · BOTTINO PERSO</span><b>€0</b></> : dragon?<><span key={line} className="k-pop">{line||"Gratta un dente"}</span><b>€{pot.gold}{pot.ruby?" × 2":""}</b></>:
           <><b>UV {remaining}/3</b><span>{closed?"UFFICIO CAMBI · SPORTELLO B":!chosen?"Hai solo 3 verifiche. Gratta una cifra.":remaining?"Tieni premuta una cifra per verificarla":"Lampada esaurita · scegli un titolo"}</span></>}</div>

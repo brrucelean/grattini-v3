@@ -1,3 +1,4 @@
+import {CUT_HINT,CUT_MIN} from "../../utils/cut.js";
 import {CounterVault} from "./CounterVault.jsx";
 import {availableCash} from "../../utils/counter.js";
 import {printStock} from "../../utils/shop.js";
@@ -48,10 +49,10 @@ function Shelf({ title, stock, size, className, render, budget }) {
   );
 }
 
-function Ticket({ card, price, rarity, can, i, onBuy, tooltip, left }) {
+function Ticket({ card, price, rarity, can, i, onBuy, tooltip, left, cut }) {
   return (
-    <Tooltip title={card.name} text={tooltip+" · "+(left?left===1?"Ultima copia":"Due copie disponibili":"Esaurito in questa ricevitoria")}>
-      <button type="button" className="sd-ticket" data-offer={price} data-wear-card={card.id} style={{ "--i": i }} onClick={onBuy} disabled={!can||!left} data-audio="card" data-series={i}
+    <Tooltip title={card.name} text={tooltip+(cut?" · Taglio · "+CUT_HINT:"")+" · "+(left?left===1?"Ultima copia":"Due copie disponibili":"Esaurito in questa ricevitoria")}>
+      <button type="button" className="sd-ticket" data-cut={cut&&left>0} data-offer={price} data-wear-card={card.id} style={{ "--i": i }} onClick={onBuy} disabled={!can||!left} data-audio="card" data-series={i}
         aria-label={left?`Compra ${card.name}, €${fmtMoney(price)}, vinci fino a €${card.maxPrize}, copie ${left}`:card.name+" esaurito"}>
         <TicketThumb card={{ ...card, cost: price }} width="100%" />
         <span className="sd-price">€{fmtMoney(price)}{rarity === "VIP" && <span className="sd-tag">VIP</span>}<small>{!left?"Esaurito":can ? left===1?"Ultimo":"Compra" : "Non bastano"}</small></span>
@@ -142,7 +143,7 @@ export function ShopDesk({
 
           <Shelf budget={<Budget biome={currentBiome} money={player.money} price={preview}/>}
             title="Biglietti" stock={tickets} size={4} className="sd-tickets"
-            render={(c,i)=><Ticket key={c.card.id} {...c} i={i} left={printStock(player,c.card.id)} can={player.money>=c.price} onBuy={()=>guard(c.price,()=>onBuyCard(c.card.id))} />} />
+            render={(c,i)=><Ticket cut={!player.bossCut&&c.price>=CUT_MIN} key={c.card.id} {...c} i={i} left={printStock(player,c.card.id)} can={player.money>=c.price} onBuy={()=>guard(c.price,()=>onBuyCard(c.card.id))} />} />
 
           <Basket tools={tools} goods={goods} player={player} buyTool={(id,price)=>guard(price,()=>onBuyGrattatore(id))} buyItem={(id,price)=>guard(price,()=>onBuyItem(id))}/>
 

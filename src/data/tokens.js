@@ -202,7 +202,7 @@ export const TOKENS = {
     n: { winAt: 20, fortune: 1, nodes: 2 }, visual: "aura" },
   retino: { name: "Retino Tipografico", rarity: "comune",
     pro: "Biglietti −10%",
-    contro: "Se fai il premio massimo prendi il 10% in meno",
+    contro: "−10% sui premi di fascia massima. Sul Miliardario da €340 prima dei bonus globali.",
     quando: "Tabaccaio e biglietti",
     n: { cardPriceDelta: -0.10, maxPrizeDelta: -0.10 }, visual: "retino" },
   mercurio: { name: "Goccia di Mercurio", rarity: "maledetto",

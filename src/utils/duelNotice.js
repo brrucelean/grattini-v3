@@ -1,3 +1,4 @@
+import {GLOVE_SHIELD} from "./duelTactics.js";
 import {attackTerms} from "../components/broker/ledger.js";
 
 // Il furto colpisce il bottino DOPO la nostra carta. La metà si applica al
@@ -24,9 +25,12 @@ export function duelNotice(card,terms,loot,available,extra=false){
     reply:open,ink:"ochre"
   };
   const risk=duelRisk(card,terms,loot);
+  if(terms.immune && !terms.firstShield && !risk.theft){
+    return {headline:"Guanto · rivale +"+GLOVE_SHIELD+" scudo",reply:extra?"Senza parata":defend?"Para per evitarlo":"Nessuna Parata",ink:"blue"};
+  }
   const headline=risk.theft?"Furto fino a €"+risk.limit+" · ora €"+risk.full
     :risk.full?"Unghie · "+risk.full+(risk.full===1?" danno":" danni"):"Colpo protetto";
-  const reply=extra?"Senza parata":!defend?"Nessuna Parata":risk.full===0&&!risk.theft?open:"Parata · mira al verde";
+  const reply=extra?"Senza parata":!defend?"Nessuna Parata":risk.full===0&&!risk.theft?"Para per contrattaccare":"Parata · mira al verde";
   return {headline,reply,ink:risk.full||risk.theft?"red":"blue"};
 }
 

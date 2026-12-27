@@ -143,6 +143,12 @@ export function degradeNail(state, amount=1) {
   return NAIL_ORDER[Math.max(0, idx - amount)];
 }
 
+// Uno strappo bypassa la protezione. Non conservarla per la ricrescita.
+export function clearLostNailCoatings(nails) {
+  const coated=n=>n.state==="morta" && (n.smalto>0 || n.cremaHP>0);
+  return nails.some(coated) ? nails.map(n=>coated(n)?{...n,smalto:0,cremaHP:0}:n) : nails;
+}
+
 // Degrade a nail object — respects cremaHP, smalto protection and piede special case
 export function degradeNailObj(nail, amount=1) {
   const newNail = {...nail};

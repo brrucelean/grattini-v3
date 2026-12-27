@@ -35,3 +35,24 @@ html .cb-main[data-opening=false] .cb-move.is-done[data-stamp=true] b{color:#8fd
   .duel-note-line,.duel-note[data-stamp=true] strong{animation:none}
 }
 .bank-hint .duel-caution{max-width:28cqw;color:#ffbaa4;border-left:3px solid #e65d42;padding-left:9px;line-height:1.12}
+
+/* Le mosse sono stampate sulla lamina. La tinta menta segnala un innesco
+   disponibile, oltre al rombo in alto per chi distingue poco i colori. */
+.bank-field .bank-foil{
+  inset:72% 5% 7%;font:15cqw/1 Tiny5,monospace;color:#11243e;
+  text-shadow:0 1px #fffa;box-shadow:0 1px 0 #fff8 inset;
+}
+.bank-field .bank-foil[data-ready=true]{
+  background:linear-gradient(112deg,#71e6cc,#d4ffee 36%,#95ffe0 43%,#56ecc1);
+  border-color:#ceffe7;color:#002f30;box-shadow:0 0 10px #50efc7a8;
+}
+.bank-field .bank-foil[data-ready=true]::before{
+  content:"";position:absolute;top:-23%;left:44%;width:11%;aspect-ratio:1;
+  background:#96ffda;rotate:45deg;border:1px solid #073733;
+}
+.bank-lift .bank-hint{width:34cqw;line-height:1.13}
+.bank-hint .duel-tactic{font:clamp(16px,3cqw,26px)/1.08 Tiny5;color:#e3edff}
+.bank-hint .duel-tactic[data-ready=true]{color:#87ffdb}
+.bk-order .duel-heal{--sign:#126050;--bright:#92f4d0}
+.duel-note-line span{max-width:51cqw}
+.cb-move .duel-heal-cross{color:#91ffdf;font:36px/1 Tiny5;text-shadow:1px 2px #17202e}

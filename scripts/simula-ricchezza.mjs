@@ -14,7 +14,7 @@ import {buttonPrize} from "../src/utils/grattatore.js";
 import {GRATTATORE_DEFS} from "../src/data/items.js";
 import {generateMap} from "../src/utils/map.js";
 import {generateCard,generateIntroCards,setteEMezzoPrize} from "../src/utils/card.js";
-import {generateCombatCard,generateCombatHand} from "../src/utils/combat.js";
+import {generateCombatCell,generateEnemyCombatCell} from "../src/utils/combat.js";
 import {resolvePlayerCell,defenseAgainst} from "../src/utils/duelEffects.js";
 import {cardPrice,itemPrice} from "../src/utils/shop.js";
 import {ticketSettlement} from "../src/utils/ticketPlay.js";
@@ -127,7 +127,9 @@ function duel(p,name,elite){
   for(let turn=1;turn<=40 && hp>0 && health(p);turn++){
     let shield=0,damage=0,attacks=0;
     const strike=n=>{hp-=Math.max(0,n-shield);shield=Math.max(0,shield-n)};
-    const hand=generateCombatHand(9),plan=generateCombatCard(false,name).cells;
+    // Le versioni storiche v7–v12 pescavano senza i vincoli tattici di Beta 2.
+    const hand=Array.from({length:9},generateCombatCell);
+    const plan=Array.from({length:name==="Il Napoletano"?4:3},()=>generateEnemyCombatCell(name));
     const fury=Math.max(0,turn-2);
     for(let i=0;i<plan.length && hp>0 && health(p);i++){
       const e=plan[i],a=attackTerms(e,fury,elite);

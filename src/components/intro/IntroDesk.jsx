@@ -1,4 +1,5 @@
 import { fmtMoney } from "../../utils/money.js";
+import { introResult } from "../../utils/ticketBeats.js";
 import { FONT } from "../../data/theme.js";
 import { msgPlainText } from "../../utils/message.js";
 import { KBtn, Typed, useTyped } from "../kit/Kit.jsx";
@@ -16,25 +17,29 @@ function Carmelo({ line, children }) {
   );
 }
 
-export function IntroDesk({ messages, cards, prizes, onGuide, buttonIndex, equipped, onEquip, calm, onScratch, onRefuse, onPocket }) {
-  const best = Math.max(0, ...prizes.map(p => p.prize));
-  const choosing = cards.length === 0 && prizes.length >= 3;
-  const line = messages.slice(choosing ? -2 : -1).map(msgPlainText).join("\n");
+export function IntroDesk({ messages, cards, prizes, onGuide, buttonIndex, equipped, onEquip, calm, onScratch, onRefuse, onEmpty, onPocket }) {
+  const {winners,choosing,empty,best}=introResult(cards,prizes);
+  const line = empty ? "Tre buchi nell’acqua. Al primo incrocio scegli bene, ragazzo." : messages.slice(choosing ? -2 : -1).map(msgPlainText).join("\n");
   return (
     <div className="tc-felt q-counter-room" style={{ fontFamily: FONT }}>
       <div className="tc-inner tc-intro" data-deal={prizes.length===0}>
         <Carmelo line={line}>
           {!prizes.length && buttonIndex>=0 && <FirstStroke calm={calm} equipped={equipped} onToggle={()=>onEquip(buttonIndex)}/>}
         </Carmelo>
-        {choosing ? (
+        {empty ? (
           <>
-            <h2 className="tc-ruling">Tieni un solo premio</h2>
+            <h2 className="tc-ruling">Nessun premio <span>3 su 3 grattati</span></h2>
+            <div className="tc-display"><KBtn onClick={onEmpty}>Vai alla mappa</KBtn></div>
+          </>
+        ) : choosing ? (
+          <>
+            <h2 className="tc-ruling">{winners.length===1 ? "Il tuo premio" : "Tieni un solo premio"}</h2>
             <div className="tc-display">
-              {prizes.map((ip, idx) => (
+              {winners.map((ip, idx) => (
                 <button key={idx} type="button" data-audio="coin" className="tc-prize k-sheet k-tilt k-foil k-deal" data-tilt="" style={{ "--i": idx }} onClick={() => onPocket(ip)}>
                   <span>{ip.cardName}</span>
                   <span className="tc-value">€{fmtMoney(Math.max(0, ip.prize))}</span>
-                  <span className="k-btn">Tieni questo</span>
+                  <span className="k-btn">{winners.length===1 ? "Incassa" : "Tieni questo"}</span>
                 </button>
               ))}
             </div>

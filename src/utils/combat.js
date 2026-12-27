@@ -1,12 +1,15 @@
 import { PLAYER_COMBAT_CELLS, ENEMY_COMBAT_POOLS } from "../data/combat.js";
-import { pick, rng } from "./random.js";
+import { markedCards } from "./duelTactics.js";
+import { pick, rng, shuffle } from "./random.js";
 
 export function generateCombatCell() {
-  const categories = ["COMBATTIMENTO", "DIFESA", "DENARO"];
+  return playerCard(pick(Object.keys(PLAYER_COMBAT_CELLS)));
+}
+
+function playerCard(cat) {
   // Carte a doppio taglio: ognuna ha la SUA probabilità (tradeoffChance), non
   // una quota fissa divisa per categoria. Così spostare All-in tra i premi non
   // ha raddoppiato Berserk né dimezzato la Schedina (proprietario, 2026-09-19).
-  const cat = pick(categories);
   const pool = PLAYER_COMBAT_CELLS[cat];
   const base = pool.filter(c => !c.tradeoff);
   const r = rng();
@@ -16,9 +19,13 @@ export function generateCombatCell() {
   return { ...effect, category: cat, scratched: false };
 }
 
-// Genera una mano di N carte (per selezione 5-scegli-3)
+// Sei mosse sempre disponibili, più tre pescate. La lamina è indipendente
+// dal valore nascosto e dalla probabilità di carte a doppio taglio.
 export function generateCombatHand(count = 5) {
-  return Array.from({ length: count }, generateCombatCell);
+  if(count!==9)return Array.from({ length: count }, generateCombatCell);
+  const marks=markedCards();
+  return shuffle([...marks, pick(marks), pick(marks), pick(marks)])
+    .map(({category,mark})=>({...playerCard(category),mark}));
 }
 
 // Carte nemico — variano per tipo
@@ -34,22 +41,14 @@ export function generateCombatCard(isSpecial = false, enemyName = null) {
   if (enemyName) {
     // Il Napoletano ha 4 carte invece di 3 — "'na mano napoletana"
     const isNapoletano = enemyName === "Il Napoletano";
-    const poolKey = enemyName;
-    if (isNapoletano) {
-      const cells = [
-        generateEnemyCombatCell(poolKey),
-        generateEnemyCombatCell(poolKey),
-        generateEnemyCombatCell(poolKey),
-        generateEnemyCombatCell(poolKey),
-      ];
-      return { category: cells[0].category, cells, isSpecial: true };
+    const cells = Array.from({length:isNapoletano?4:3},()=>generateEnemyCombatCell(enemyName));
+    // Almeno due tipi di mosse nei primi tre scambi. Nessun ciclo di ripescaggio.
+    if(cells[0].category===cells[1].category && cells[1].category===cells[2].category){
+      const pool=ENEMY_COMBAT_POOLS[enemyName] || ENEMY_COMBAT_POOLS.Sfidante;
+      const category=pick(Object.keys(pool).filter(key=>key!==cells[0].category));
+      cells[1]={...pick(pool[category]),category,scratched:false};
     }
-    const cells = [
-      generateEnemyCombatCell(poolKey),
-      generateEnemyCombatCell(poolKey),
-      generateEnemyCombatCell(poolKey),
-    ];
-    return { category: cells[0].category, cells, isSpecial };
+    return {category:cells[0].category,cells,isSpecial:isNapoletano || isSpecial};
   }
   const cells = [generateCombatCell(), generateCombatCell(), generateCombatCell()];
   return { category: cells[0].category, cells, isSpecial };

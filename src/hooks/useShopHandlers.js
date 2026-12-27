@@ -1,3 +1,4 @@
+import {CUT_HINT,CUT_MIN} from "../utils/cut.js";
 import {availableCash} from "../utils/counter.js";
 import { C, MAX_ITEMS } from "../data/theme.js";
 import { CARD_TYPES } from "../data/cards.js";
@@ -37,7 +38,7 @@ export function useShopHandlers({ player, gameStats, updatePlayer, addLog, setGa
     addLog(`Comprato: ${type.name} (€${fmtMoney(finalCost)}${tag}${monopolioSuffix})`, C.green);
     if (setItemFoundModal) setItemFoundModal({
       emoji: type.emoji || "🎟️", name: type.name,
-      desc: `${type.desc}\nPremio massimo €${type.maxPrize}.`,
+      desc: `${type.desc}\nPremio massimo €${type.maxPrize}.`+(!player.bossCut&&finalCost>=CUT_MIN?"\nTaglio · "+CUT_HINT:""),
       subtitle: `Comprato a €${fmtMoney(finalCost)}${note}`,
     });
   };

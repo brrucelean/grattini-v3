@@ -43,7 +43,7 @@ function tipFor(n, info, chirurgo, meter) {
     if (n.scratchCount) lines.push(`Grattate accumulate: ${n.scratchCount}. Cambiare dito non le azzera.`);
   }
   if (n.cremaHP > 0) lines.push(`🧴 Crema: ignora i prossimi ${n.cremaHP} danni`);
-  if (n.smalto > 0) lines.push(`💅 Smalto: ignora i prossimi ${n.smalto} danni`);
+  if (n.smalto > 0) lines.push(`Smalto · assorbe ${n.smalto} ${n.smalto===1?"danno":"danni"}. Non ferma gli strappi.`);
   return lines.join("\n");
 }
 

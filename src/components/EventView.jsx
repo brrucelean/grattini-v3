@@ -1,3 +1,5 @@
+import { fmtMoney } from "../utils/money.js";
+import { stallFor, collectorQuote, priestOffers } from "../utils/npcEncounters.js";
 import { isToe } from "../utils/wear.js";
 import { MAX_ITEMS } from "../data/theme.js";
 import { VECCHIO_DIALOGHI } from "../data/art.js";
@@ -42,7 +44,7 @@ const TALK_PITCH = {
   evento: 132, zaino: 87, segreto: 106,
 };
 
-const euro = (n) => `€${n}`;
+const euro = (n) => `€${fmtMoney(n)}`;
 
 import {thiefBag} from "../utils/thief.js";
 
@@ -57,12 +59,18 @@ export function EventView({ node, player, onChoice }) {
 
   const alive = player.nails.filter(n => n.state !== "morta").length;
   // Costa n euro: prezzo sul talloncino, spenta se non bastano
-  const pay = (n) => ({ cost: euro(n), condition: player.money >= n, disabledNote: `Ti mancano €${Math.max(0, Math.ceil(n - player.money))}` });
+  const pay = (n) => ({ cost: euro(n), condition: player.money >= n, disabledNote: `Ti mancano €${fmtMoney(Math.max(0,n-player.money))}` });
   // Costa un'unghia: serve averne almeno un'altra viva
   const payNail = { cost: "1 unghia", risk: true, condition: alive > 1, disabledNote: "È l'ultima unghia viva: tienila" };
   const leave = (label = "No, grazie") => ({ label, action: "leave", tag: "Esci" });
   const hatWorks = { label: "Tieni il cappello e passa", hint: "Il Cappello Sbirro si consuma.", action: "cappelloVsLadro", tag: "Sicuro" };
 
+  const stall = stallFor(player);
+  const visits = player.npcVisits || {};
+  const toolChoice = id => {
+    const tool = GRATTATORE_DEFS[id];
+    return {label:tool.name, hint:tool.desc, action:"buyGrat_"+id, ...pay(tool.cost)};
+  };
   const events = {
     ladro: {
       title: "Ladro di dita",
@@ -122,9 +130,9 @@ export function EventView({ node, player, onChoice }) {
     },
     mendicante: {
       title: "Il mendicante mistico",
-      text: player.money < 5 ? "Niente soldi? Le unghie valgono uguale, figliolo." : "Li raccolgo prima che passino a lavare la piazza. C’è chi ci ha fatto fortuna.",
+      text: player.money < 5 && visits.mendicante === 1 ? "Niente soldi? Le unghie valgono uguale, figliolo." : stall.line,
       choices: [
-        ...["bottone", "bullone", "discoRotto"].map(id => ({ label: GRATTATORE_DEFS[id].name, hint: GRATTATORE_DEFS[id].desc, action: `buyGrat_${id}`, ...pay(GRATTATORE_DEFS[id].cost) })),
+        ...stall.tools.map(toolChoice),
         ...(!player.hasVIP ? [{ label: "Fagli l'elemosina", hint: "Ti dà la Tessera VIP: dal tabaccaio trovi tre biglietti speciali e oggetti rari.", action: "elemosinaVIP", ...pay(5) }] : []),
         { label: "Paga il Bottone con un'unghia", hint: "La prima unghia viva muore.", action: "barattoGrat_bottone", ...payNail },
         leave(),
@@ -199,7 +207,7 @@ export function EventView({ node, player, onChoice }) {
       const title = "L'anziana maledetta";
       if (visits >= 3) return { title, text: "Tre volte ti ho toccato le mani. Basta così. Vai a lavorare!", choices: [leave("Scusi, nonna")] };
       if (allMax) return { title, text: "Che belle mani. Troppo belle. Non è giusto!", choices: [
-        { label: "«Nonna, no!»", hint: "Per gelosia ti strappa 2 unghie. Non hai scelta.", action: "anzianaStrappaGelosia", cost: "2 unghie", risk: true }] };
+        { label: "«Nonna, no!»", hint: "Strappa le prime due unghie. Smalto e crema non fermano lo strappo.", action: "anzianaStrappaGelosia", cost: "2 unghie", risk: true }] };
       if (alive <= 1) return { title, text: "Madonna santa, che mani. Vieni qui, figliolo. Questa era di mio marito.", choices: [
         { label: "«Grazie, nonna»", hint: "Un'unghia morta torna Graffiata.", action: "anzianaRegala", tag: "Gratis" }] };
       const sacra = !player.anzianaSacraGiven && player.nails.some(n => n.state !== "morta");
@@ -216,47 +224,64 @@ export function EventView({ node, player, onChoice }) {
     })(),
     sacerdote: {
       title: "Il sacerdote della Fortuna",
-      text: "Una volta qui accendevano i ceri. Adesso mi lasciano le monete e mi chiedono i numeri.",
+      text: visits.sacerdote > 1 ? "La vernice tiene ancora? Bene. Una mano sopra l’altra, così dura di più."
+        : "Una volta qui accendevano i ceri. Adesso mi lasciano le monete e mi chiedono i numeri.",
       choices: [
-        { label: "Una moneta", hint: "+1 Fortuna per 3 tappe. L'unghia in uso ignora 3 danni.", action: "dona5", ...pay(5) },
-        { label: "Un'offerta vera", hint: "+2 Fortuna per 5 tappe. 2 unghie ignorano 3 danni.", action: "dona15", ...pay(15) },
-        { label: "Un'offerta che si vede", hint: "+3 Fortuna per 8 tappe. Tutte le unghie ignorano 3 danni.", action: "dona30", ...pay(30) },
+        ...Object.entries(priestOffers).map(([action, offer], i) => ({
+          label:["Una moneta","Un'offerta vera","Un'offerta che si vede"][i],
+          hint:`+${offer.fortune} Fortuna per ${offer.turns} tappe. +3 Smalto ${["sul dito in uso",alive > 1 ? "sulle 2 unghie meno protette" : "sull’unghia viva","su ogni unghia viva"][i]}.`,
+          action, ...pay(offer.cost),
+        })),
         leave("Non sono credente"),
       ],
     },
     bambino: (() => {
-      const TIER_PRICE = { 1:3, 2:10, 3:25, 4:65 };
       const used = player.grattedCards || [];
-      const worth = c => (TIER_PRICE[c.tier] || 3) * (c.isWinner ? 2 : 1);
+      const quote = collectorQuote(player);
+      const missing = quote.rows.find(r => !r.duplicate);
+      const duplicates = quote.rows.filter(r => r.duplicate).length;
       const n = player.scratchCards.length;
+      const owned = player.collectorAlbum?.length || 0;
       return {
         title: "Il bambino collezionista",
-        text: used.length ? "Mi manca il numero sul retro. Ce l’hai? Quelli già grattati li compro io."
+        text: missing ? `«${missing.card.name}» mi manca! I doppioni valgono un quinto, minimo 1 €.`
+          : used.length ? "Questi li ho tutti. I doppioni valgono un quinto, minimo 1 €."
+          : owned ? `Mi hai già dato ${owned === 1 ? "una serie" : owned+" serie"}. Oggi porto i miei doppioni.`
           : n ? "Ho biglietti fuori produzione da anni. Scambiamo? Dai dai dai!"
           : "Niente biglietti? Che noia. Però se vuoi te ne vendo uno raro.",
         choices: [
           ...(used.length ? [
-            { label: used.length === 1 ? "Vendigli il biglietto usato" : `Vendigli i ${used.length} biglietti usati`, hint: "Ogni biglietto ha 1 possibilità su 10 di valere il triplo.", action: "bambinoVendiTutte", tag: `+€${used.reduce((t, c) => t + worth(c), 0)}` },
-            ...(used.length > 1 ? [{ label: `Vendi solo «${used[0].name}»`, hint: "Gli altri li tieni.", action: "bambinoVendiUna", tag: `+€${worth(used[0])}` }] : []),
+            { label: used.length === 1 ? "Vendigli il biglietto usato" : `Vendigli i ${used.length} biglietti usati`,
+              hint: (duplicates ? duplicates + (duplicates === 1 ? " doppione. " : " doppioni. ") : "") + (missing ? "Ogni serie nuova può valere il triplo (10%)." : "Prezzo fisso."),
+              action: "bambinoVendiTutte", tag: `+€${quote.total}` },
+            ...(used.length > 1 ? [{ label: `Vendi solo «${used[0].name}»`, hint: "Gli altri li tieni.", action: "bambinoVendiUna", tag: `+€${collectorQuote(player,used.slice(0,1)).total}` }] : []),
           ] : []),
           ...(n ? [
             { label: "Scambia un biglietto", hint: "Ne prende uno a caso e te ne dà uno raro.", action: "bambinoSwap1", cost: "1 biglietto" },
             { label: "Scambia due biglietti", hint: "Ti dà un Maledetto in edizione limitata: se vince, paga metà in più.", action: "bambinoSwap2", cost: "2 biglietti", condition: n >= 2, disabledNote: "Ne hai solo uno" },
           ] : []),
-          { label: "Compra un biglietto raro", hint: "Bocca di Drago, Miliardario, Banco 13 o Ruota.", action: "bambinoBuy", ...pay(30) },
+          { label: "Compra un biglietto raro", hint: "Bocca del Drago, Miliardario, Banco 13 o Ruota.", action: "bambinoBuy", ...pay(30) },
           leave("Ciao, piccolo"),
         ],
       };
     })(),
     streamer: (() => {
       const cards = player.scratchCards || [];
+      const liveHint = "Se vinci, premio +50%" + (player.items.length < MAX_ITEMS ? " e Clip Virale" : "") +
+        (player.liveBandWon ? "" : ". Prima vittoria in diretta, anche Fascia da Polso") + ". Se perdi, paghi fino a €10.";
       return {
         title: "Lo streamer",
-        text: cards.length ? "Sei in diretta. Inquadro solo le mani, promesso. Quale grattiamo?" : "Sei in diretta. E sei anche senza biglietti. Regia, manda la pubblicità.",
+        text: !cards.length ? "La chat offre un Porta Sfortuna. Lo gratti qui, in diretta. Ci stai?"
+          : visits.streamer > 1 ? "Ci riconoscono le mani. Metti il biglietto qui, sotto la luce."
+          : "Sei in diretta. Inquadro solo le mani, promesso. Quale grattiamo?",
         choices: [
+          ...(!cards.length ? [{
+            label:"Gratta il regalo della chat", action:"streamerGift", tag:"In diretta", risk:true,
+            hint:liveHint,
+          }] : []),
           ...cards.map((c, i) => ({
             label: `Gratta «${c.name}»`, action: `streamerLive_${i}`, tag: "In diretta", risk: true,
-            hint: "Se vinci, premio +50% e una Clip Virale. Se perdi, −€10.",
+            hint: liveHint,
             condition: !c.requiresGrattatore || !!player.equippedGrattatore,
             disabledNote: "Prima impugna un grattatore dallo zaino.",
           })),
@@ -302,12 +327,17 @@ export function EventView({ node, player, onChoice }) {
       const has = (player.grattatori || []).some(g => g.id === "guantoBoss");
       return {
         title: "Il guantaio",
-        text: has ? "Il mio pezzo migliore ce l'hai già. Tienilo per il boss." : "Mi portano sempre il destro, dopo la sfida. Del sinistro non ho mai visto neanche un bottone.",
-        choices: has ? [leave("Lo tengo da parte")] : [
-          { label: "Compra il Guanto da BOSS", hint: GRATTATORE_DEFS.guantoBoss.desc, action: "buyGuantoBoss", ...pay(60) },
-          { label: "Pagalo in parte con un'unghia", hint: "Paghi €20 e la prima unghia viva muore.", action: "barattoGuantoBoss", cost: "€20 + unghia", risk: true,
-            condition: player.money >= 20 && alive > 1, disabledNote: "Servono €20 e almeno 2 unghie vive" },
-          leave("Troppo caro"),
+        text: has ? "Quello che ti ho cucito è ancora intero. Per gli incontri di strada ho altro."
+          : visits.guantaio > 1 ? "Ti ho preso la misura la volta scorsa. Vuoi provare il ferro?"
+          : "Mi portano sempre il destro, dopo la sfida. Del sinistro non ho mai visto neanche un bottone.",
+        choices: [
+          ...(!has ? [
+            { label: "Compra il Guanto da BOSS", hint: GRATTATORE_DEFS.guantoBoss.desc, action: "buyGuantoBoss", ...pay(60) },
+            { label: "Guanto da BOSS a prezzo ridotto", hint: "Muore la prima unghia viva. Il guanto dura un duello. Se non pari, il boss guadagna 8 scudo.", action: "barattoGuantoBoss", cost: "€20 + unghia", risk: true,
+              condition: player.money >= 20 && alive > 1, disabledNote: "Servono €20 e almeno 2 unghie vive" },
+          ] : []),
+          ...(has || visits.guantaio > 1 ? [toolChoice("guantoFerro"),toolChoice("fasciaPolso")] : []),
+          leave(has ? "Lo tengo da parte" : "Troppo caro"),
         ],
       };
     })(),

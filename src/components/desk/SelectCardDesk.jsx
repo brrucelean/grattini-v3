@@ -17,7 +17,7 @@ const firstLook = {
   ruota: ["Ferma almeno 2 simboli uguali."],
   doppioOnulla: ["Segui la pista fino alla bandiera.", "Tocchi il rosso? Un danno."],
   mahjong: ["Trova 3 tessere uguali."],
-  turistaPerSempre: ["Trova 4 simboli uguali."],
+  turistaPerSempre: ["4 uguali oppure 3 uguali e il jolly."],
 };
 const TIER = ["Comune", "Media", "Rara", "Leggendaria"];
 

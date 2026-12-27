@@ -53,7 +53,8 @@ html .sh-bar.rb .rb-key:is(:active,[aria-expanded=true]) {transform:translateY(2
 .rb .rb-hands {display:grid;gap:3px}
 .rb .rb-hands>span:only-child>span {border-radius:4px 4px 1px 1px}
 .rb .rb-hands>span:not(:only-child)>span {height:11px!important}
-.rb .rb-stamps {gap:3px}
+.rb .rb-stamps {gap:3px;position:relative}
+.rb .rb-stamps sup {position:absolute;right:-7px;top:-10px;font:14px/1 Tiny5;color:#092332;background:#85ffe2;padding:0 2px;box-shadow:0 1px 3px #010811}
 .rb .gold-coupon i {font:13px/18px sans-serif;width:19px;border:1px solid #735b3c;color:#6b573c;background:#171c1e;box-shadow:inset 0 1px 2px #000b}
 .rb .gold-coupon i[data-hit=true] {border-color:#ffd767;background:linear-gradient(130deg,#fff1a7,#f3ae36 68%,#af6020);color:#773513;box-shadow:inset 0 0 0 1px #ffe2a591,0 0 5px #ffa9273d}
 .rb .gold-coupon[data-ready=true] .rb-readout {text-shadow:0 0 8px #f9b33199}

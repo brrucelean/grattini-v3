@@ -2,18 +2,25 @@ import {useEffect,useRef} from "react";
 import {AudioEngine} from "../../audio.js";
 import "./dividedCase.css";
 
-// Il campionario ha quindici sedi fisse. Al banco la disposizione segue
-// l'offerta del giorno, con due scomparti separati e al massimo due file.
+import {Asset} from "../Asset.jsx";
+
+// Sagome incassate. Nessun prezzo, nome o bersaglio interattivo per i pezzi assenti.
+const silhouettes={
+  mint:["bottone","bullone","unghiaFinta","fasciaPolso","chiaveOttone","plettro","discoRotto","guantoFerro","coltelloAffilato","portaChiavi"],
+  blue:["cerotto","sigaretta","disinfettante","cremaRinforzante","smalto","cappelloSbirro","giornalettoPorno","manoProtesica","sieroRicrescita"]
+};
 function Compartment({entries,name,market,mode,render}) {
   const count=entries.length;
-  const rows=market?(count>4?2:1):Math.max(3,Math.ceil(count/5));
-  const cols=market?Math.max(1,Math.ceil(count/rows)):5;
+  const cols=5,rows=Math.max(market?2:3, Math.ceil(count/cols));
+  const shadows=market?silhouettes[mode].filter(id=>!entries.some(e=>e.id===id)):[];
   return <section className="storage-bay" data-mode={mode} aria-label={name}>
-    {market&&<h4><span>{name}</span></h4>}
+    {market&&<h4><span>{name} · {count}</span></h4>}
     <div className="storage-grid" style={{"--cols":cols,"--rows":rows}}>
       {Array.from({length:cols*rows},(_,i)=>
         <div className="storage-socket" key={entries[i]?.key||"gap"+i}>
-          {entries[i]?render(entries[i]):<span aria-hidden="true" className="storage-spare"/>}
+          {entries[i]?render(entries[i]):<span aria-hidden="true" className="storage-spare">
+            {shadows[i-count]&&<Asset id={"item-"+shadows[i-count]} size="100%" pixel={false}/>}
+          </span>}
         </div>)}
     </div>
   </section>;

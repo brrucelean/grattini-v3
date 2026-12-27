@@ -124,3 +124,8 @@
 .sd-budget[data-short="true"] span:last-child { color:#ffcb90; background:#40251c; }
 .sd-budget[data-risk="true"] span:last-child { color:#fff9de; background:#a92d32; }
 @container (width < 940px) { .sd-counter .sd-swipe { display:none; } }
+.sd-ticket[data-cut=true]::after {
+  content:"+ Taglio";position:absolute;bottom:40px;right:3px;pointer-events:none;
+  color:#abffed;background:#0a1d2b;border:1px solid #54beaf;padding:2px 6px;
+  font:15px/1 Tiny5;letter-spacing:.5px;box-shadow:0 2px #05131e;
+}

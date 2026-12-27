@@ -1,6 +1,11 @@
 import {activeToken} from "./tokens.js";
+import {STOP_COUNT} from "../data/cards.js";
+export {STOP_COUNT};
+
 // Dopo una parata del Bullone contano solo gli STOP ancora coperti.
-export const STOP_COUNT = 5;
+export function collectReceipt(remaining, stops) {
+  return remaining > stops ? "Incasso anticipato · bottino al sicuro" : "Tutte le caselle buone!";
+}
 
 export function collectRisk(remaining, doubleCell = false, stops=STOP_COUNT) {
   if(stops<=0)return 0;

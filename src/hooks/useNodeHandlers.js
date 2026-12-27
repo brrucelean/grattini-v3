@@ -200,7 +200,12 @@ export function useNodeHandlers({
       setCombatEnemy({ name: bossName, isBoss: true });
       setScreen("combat");
     }
-    else setScreen("event");
+    else {
+      if (!currentNode.secret && ["mendicante","guantaio","sacerdote","streamer"].includes(type)) {
+        updatePlayer(p => ({...p, npcVisits:{...p.npcVisits, [type]:(p.npcVisits?.[type] || 0)+1}}));
+      }
+      setScreen("event");
+    }
   };
 
   // ─── PRE-SCRATCH (gratta prima del nodo) ───────────────────
@@ -214,8 +219,10 @@ export function useNodeHandlers({
     setScreen("selectCard");
   };
 
-  const handleSelectCard = (idx, source) => {
-    let card = player.scratchCards[idx];
+  const handleSelectCard = (idx, source, sponsored = false) => {
+    const gift = sponsored && source === "streamerMap" && currentNode?.type === "streamer"
+      && idx === 0 && !player.scratchCards.length;
+    let card = gift ? {...generateCard("portaFortuna", effectiveFortune), owned:true, paid:0} : player.scratchCards[idx];
     if (!card) return;
     // ── SPRINT 3: alcune carte richiedono un grattatore per essere grattate ──
     // (es. Lavoro — cartone industriale, ci vuole l'attrezzo)
@@ -236,6 +243,11 @@ export function useNodeHandlers({
       });
       AudioEngine.error?.();
       return;
+    }
+    // Nessun biglietto gratuito in tasca se il grattatore impedisce di iniziare.
+    if (gift) {
+      const offered = card;
+      updatePlayer(p => ({...p, scratchCards:[offered]}));
     }
     setSelectedCardIdx(idx);
     if (source === "streamerMap") {
@@ -565,7 +577,7 @@ export function useNodeHandlers({
         const nextBiome = currentBiome + 1;
         // Il Vizio del boss finale si sceglie per la prossima partita.
         const viceOffers=drawVices(nextBiome < BIOMES.length ? player : {});
-        updatePlayer(p=>({...p,viceOffers}));
+        updatePlayer(p=>({...p,viceOffers,bossCut:false}));
         if (nextBiome < BIOMES.length) {
           // Advance to next biome
           setCurrentBiome(nextBiome);
@@ -614,7 +626,7 @@ export function useNodeHandlers({
           // messa in coda con 500ms di ritardo e rischiava di sparire dietro
           // il cambio schermo, ora è sincrona e precede la transizione.
           if (foundRelic) {
-            setItemFoundModal({ emoji: foundRelic.emoji, name: foundRelic.name, assetId: `item-${foundRelic.id}`, desc: `${foundRelic.desc}\nVale per tutta la partita.`, subtitle: "Reliquia", rarity: foundRelic.rarity });
+            setItemFoundModal({ emoji: foundRelic.emoji, name: foundRelic.name, assetId: `item-${foundRelic.id}`, desc: "Aggiunta alla collezione. Il suo effetto vale solo nelle partite in cui la trovi prima del finale.", subtitle: "Ultima reliquia", rarity: foundRelic.rarity });
           }
           // Victory! unlock achievements
           unlockAchievement("first_win");

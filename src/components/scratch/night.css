@@ -52,7 +52,12 @@
 @media(prefers-reduced-motion:no-preference){
  .dragon97[data-heat="2"] :is(.mask97,.tile97,.jaw97){transition:transform .16s cubic-bezier(.15,.83,.3,1)}
 }
-.tile97[data-smoke=true]:hover:after{content:"";pointer-events:none;position:absolute;top:45%;width:2cqw;height:5cqw;filter:blur(3px);background:#fa450e;box-shadow:0 0 9px #ed9043;animation:smoke97 .78s infinite}
+/* Un solo dente emette fumo. L’indizio resta leggibile anche senza hover. */
+.tooth-smoke{position:absolute;left:8%;top:12%;width:36%;height:72%;pointer-events:none;filter:drop-shadow(0 1px 1px #270719)}
+.tooth-smoke path:first-child{animation:smoke97 1.65s ease-in-out infinite}
+.tile97[data-smoke=true]::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;box-shadow:inset 0 0 0 .4cqw #a73325,inset 0 0 1.5cqw .5cqw #ff6526c9;background:linear-gradient(90deg,#460d26c9,transparent 58%)}
+.tile97[data-smoke=true] .tooth-smoke{z-index:1}
+.tile97[data-smoke=true]:is(:hover,:focus-within)::after{box-shadow:inset 0 0 0 .5cqw #ea3b1a,inset 0 0 1.9cqw .8cqw #ff932acc}
 .pact97{position:absolute;inset:1% 3%;background:repeating-radial-gradient(circle,#fe712319 0 1px,transparent 1px 8px),#240d19;color:#ffe7b0;border:6px double #cc5533;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;font:21px Tiny5;z-index:4}
 .pact97 h2{margin:5px;font:bold 39px Georgia,serif;color:#ff7849}
 .pact97 p{margin:12px}
@@ -66,5 +71,5 @@
 
 @keyframes breathe97{50%{transform:translateY(3%)}}
 @keyframes quake97{to{transform:translate(1px,3px)}}
-@keyframes smoke97{to{transform:translate(1cqw,-5cqw);opacity:0}}
+@keyframes smoke97{50%{transform:translate(1px,-3px);opacity:.75}}
 @media(prefers-reduced-motion:reduce){.night97 *,.night97 *:after{animation:none!important;transition:none!important}}

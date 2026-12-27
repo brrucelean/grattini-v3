@@ -98,7 +98,7 @@ export const GRATTATORE_DEFS = {
                     effect:"healAll", maxUses:1 },
   monetaCinese:   { name:"Moneta Cinese", desc:"Se vinci, premio ×5 e vai nel Quartiere Cinese.", cost:0, rarity:"rarissimo", emoji:"🀄",
                     effect:"x5teleport", maxUses:1 },
-  guantoBoss:     { name:"Guanto da BOSS", desc:"Solo contro il boss: i suoi colpi non toccano le unghie. Poi si rompe.", cost:0, rarity:"rarissimo", emoji:"🧤",
+  guantoBoss:     { name:"Guanto da BOSS", desc:"I colpi del boss risparmiano le unghie. Se non pari, il boss guadagna 8 scudo. A fine duello si rompe.", cost:0, rarity:"rarissimo", emoji:"🧤",
                     effect:"bossShield", maxUses:1, bossOnly:true },
 
   // ─── GRATTATORI DA COMBATTIMENTO (effetto solo dentro CombatView) ───

@@ -35,6 +35,13 @@ export const CARD_SYMBOLS = {
 export const SETTE_PRIZES = { beat: 1, exact: 6 };
 export const SETTE_BANCO = { min: 4, max: 7 };
 
+// Il Miliardario estrae con reinserimento. Listino e stampa usano lo
+// stesso massimo teorico, senza anticipare il totale della singola matrice.
+export const COLLECT_VALUES = [8, 15, 20, 35, 55, 110];
+export const STOP_COUNT = 5;
+const collectGrid = {rows:4, cols:4};
+const collectMax = (collectGrid.rows * collectGrid.cols - STOP_COUNT) * Math.max(...COLLECT_VALUES);
+
 export const CARD_TYPES = [
   { id:"fortunaFlash",    name:"Il Poveraccio",       emoji:"🪙", cost:0.5, rows:2, cols:3, matchNeeded:2, maxPrize:2,
     malus:null, desc:"Con 2 simboli uguali vinci.", tier:1, mechanic:"match",
@@ -59,7 +66,7 @@ export const CARD_TYPES = [
   { id:"boccaDrago",      name:"Bocca del Drago",      emoji:"🐲", cost:20,  rows:4, cols:3, matchNeeded:4, maxPrize:155,
     malus:null, desc:"Raccogli oro e incassa prima di svegliare il drago.", tier:3, mechanic:"trap",
     theme:{ border:"#ff8800", bg:"#1a0800" } },
-  { id:"miliardario",     name:"Il Miliardario",       emoji:"💰", cost:30,  rows:4, cols:4, matchNeeded:4, maxPrize:340,
+  { id:"miliardario",     name:"Il Miliardario",       emoji:"💰", cost:30,  ...collectGrid, matchNeeded:4, maxPrize:collectMax,
     malus:{ type:"payExtra", amount:10, desc:"STOP: perdi tutto. Se abbandoni, paghi altri €10." }, desc:"Accumula soldi e incassa prima dello STOP.", tier:3, mechanic:"collect",
     theme:{ border:"#ffdd00", bg:"#141100" } },
   { id:"tredici", name:"Banco 13", emoji:"🎯", cost:50, rows:1, cols:3, matchNeeded:0, maxPrize:560,
@@ -93,7 +100,7 @@ export const CARD_TYPES = [
     theme:{ border:"#ffaa00", bg:"#1a1100" } },
   { id:"turistaPerSempre", name:"Turista Per Sempre", emoji:"✈️", cost:40, rows:4, cols:4, matchNeeded:4, maxPrize:280,
     malus:null,
-    desc:"Trova 4 simboli uguali. C'è un jolly.",
+    desc:"Trova 4 simboli uguali oppure 3 uguali e il jolly.",
     tier:3, mechanic:"jolly", biome:3,
     theme:{ border:"#ff66cc", bg:"#1a0015" } },
 ];
@@ -125,6 +132,8 @@ export const CARD_BALANCE = {
   fintoMilionario: { winChance: 0.30, evTarget:  0.22, prizeMin: 18,  prizeMax: 46,   tier: 2 },
   puzzle:          { winChance: 0.30, evTarget:  0.26, prizeMin: 24,  prizeMax: 60,   tier: 3 },
   boccaDrago:      { winChance: 0.24, evTarget:  0.26, prizeMin: 55,  prizeMax: 155,  tier: 3 },
+  // Budget della simulazione economica e soglia del Retino. La vincita
+  // effettiva del Miliardario è la somma delle caselle incassate.
   miliardario:     { winChance: 0.20, evTarget:  0.24, prizeMin: 80,  prizeMax: 340,  tier: 3 },
   tredici:         { winChance: 0.16, evTarget: 0.256, prizeMin: 15,  prizeMax: 560,  tier: 4 },
   maledetto:       { winChance: 0.13, evTarget:  0.36, prizeMin: 600, prizeMax: 1500, tier: 4 },
@@ -199,11 +208,11 @@ export const TICKET_GUIDE = {
   boccaDrago: {
     tagline: "Il drago dorme sul tesoro. Non svegliarlo.",
     how: "Oro per il bottino, rubino per raddoppiarlo. Incenso −1, fuoco +1. Incassa quando vuoi.",
-    risk: "A 2 fuochi perdi il bottino e l’unghia scende di uno stato. Occhio al fumo.",
+    risk: "A 2 fuochi perdi il bottino e l’unghia scende di uno stato. Evita il dente che fuma.",
   },
   miliardario: {
     tagline: "Il caveau è aperto. Per ora.",
-    how: "Ogni casella aggiunge soldi. Incassa quando vuoi, prima di trovare uno dei 5 STOP.",
+    how: `Somma gli importi e incassa prima di uno dei ${STOP_COUNT} STOP. Ogni casella vale fino a €${Math.max(...COLLECT_VALUES)}.`,
     risk: "STOP: perdi tutto. Se abbandoni, paghi altri €10.",
   },
   tredici: {
@@ -250,7 +259,7 @@ export const TICKET_GUIDE = {
   },
   turistaPerSempre: {
     tagline: "Un biglietto di sola andata per il paradiso.",
-    how: "Trova 4 simboli uguali. Il jolly vale per tutti e ti regala una casella coperta, se ne resta una.",
+    how: "Trova 4 simboli uguali oppure 3 uguali e il jolly. Il jolly scopre anche una casella gratis, se ne resta una.",
   },
 };
 export function ticketGuide(card) {

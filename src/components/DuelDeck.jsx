@@ -3,7 +3,7 @@ import {PixelIcon,CATEGORY_ICON,SIGNS} from "./PixelIcon.jsx";
 
 // Un solo indice per volta. Sul tavolo non esiste la faccia nascosta:
 // un tratto incompleto mostra sempre e soltanto il simbolo della famiglia.
-function Face({cell,index,used=false,children}) {
+function Face({cell,index,tactic,used=false,children}) {
   const {word}=SIGNS[cell.category];
   return <div className="bank-face" data-suit={cell.category}>
     <div className="bank-field">
@@ -17,17 +17,18 @@ function Face({cell,index,used=false,children}) {
       <span className="bank-serial" aria-hidden>{String(index+1).padStart(2,"0")}</span>
       <PixelIcon kind={CATEGORY_ICON[cell.category]} size="100%" />
       <strong>{word}</strong>
-      {children || (used ? <span className="bank-played">{cell.name}</span> : <span className="bank-foil" aria-hidden>✦</span>)}
+      {children || (used ? <span className="bank-played">{cell.name}</span> : <span className="bank-foil" data-ready={tactic?.active} aria-hidden>{tactic?.name || "✦"}</span>)}
     </div>
   </div>;
 }
 
 export const CARD_READ_MS=750;
 
-export function DuelDeck({hand,nextMove,played,disabled,turn,onPlay,Scratch,nailState,onDeadAttempt}) {
+export function DuelDeck({hand,tactics=[],onPreview,nextMove,played,disabled,turn,onPlay,Scratch,nailState,onDeadAttempt}) {
   const [picked,choose]=useState(null);
   const buttons=useRef([]);
   const pickedCell=hand[picked];
+  const pickedTactic=tactics[picked];
   const reveal=picked!==null && played.includes(picked);
   const cancel=()=>{
     if(reveal || disabled)return;
@@ -53,20 +54,24 @@ export function DuelDeck({hand,nextMove,played,disabled,turn,onPlay,Scratch,nail
       {hand.map((cell,i)=>{
         const rear=i<5, seat=rear?i-2:i-6.5;
         const used=played.includes(i);
+        const tactic=tactics[i];
+        const see=()=>{if(!pickedCell&&!disabled&&!used)onPreview?.(i)};
+        const leave=()=>onPreview?.(null);
         return <button key={i} ref={el=>{buttons.current[i]=el}} type="button" className="felt-card"
-          aria-label={(i+1)+" · "+(used?cell.name+" · giocata":SIGNS[cell.category].word+" · scegli")}
+          aria-label={(i+1)+" · "+(used?cell.name+" · giocata":SIGNS[cell.category].word+" · scegli"+(tactic?" · "+tactic.name+" · "+tactic.text:""))}
           disabled={disabled || used} data-used={used} data-audio="card"
           tabIndex={pickedCell?-1:0}
           style={{"--seat":seat,"--arc":seat*seat,"--row":rear?"27%":"69%","--delay":i*30+"ms"}}
+          onPointerEnter={see} onFocus={see} onPointerLeave={leave} onBlur={leave}
           onPointerMove={e=>{
             if(e.buttons||window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
             const r=e.currentTarget.getBoundingClientRect();
             e.currentTarget.style.setProperty("--light-x",(e.clientX-r.left)*100/r.width+"%");
             e.currentTarget.style.setProperty("--light-y",(e.clientY-r.top)*100/r.height+"%");
           }}
-          onClick={()=>{if(pickedCell)return; choose(i)}}
+          onClick={()=>{if(pickedCell)return; leave(); choose(i)}}
           onKeyDown={e=>navigate(e,i)}>
-          <Face cell={cell} index={i} used={used}/>
+          <Face cell={cell} index={i} used={used} tactic={tactic}/>
         </button>
       })}
     </div>
@@ -80,12 +85,13 @@ export function DuelDeck({hand,nextMove,played,disabled,turn,onPlay,Scratch,nail
         </Face>
       </div>
       <div className="bank-hint" aria-hidden={reveal}>
-        <b>Gratta l’argento</b>
-        {nextMove&&pickedCell.category==="DIFESA"&&nextMove.category!=="COMBATTIMENTO"&&
+        <b>{pickedTactic?.name || "Gratta l’argento"}</b>
+        {pickedTactic&&<span className="duel-tactic" data-ready={pickedTactic.active}>{pickedTactic.text}</span>}
+        {nextMove&&pickedCell.category==="DIFESA"&&nextMove.category!=="COMBATTIMENTO"&&!pickedTactic?.cancel&&
           <span className="duel-caution">Qui non attacca. Nessun colpo da parare.</span>}
         {nextMove?.category==="COMBATTIMENTO"&&pickedCell.category!=="DIFESA"&&
           <span className="duel-caution">Questa carta non para il {["steal","stealMoney"].includes(nextMove.effect)?"furto":"colpo"}.</span>}
-        <span>Trascina o premi Spazio</span>
+        <span>Gratta o premi Spazio</span>
         <button type="button" disabled={reveal} onClick={cancel}>Rimetti giù · Esc</button>
       </div>
     </div>}

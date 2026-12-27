@@ -29,10 +29,12 @@ export function resolvePlayerCell(c, {damaged=false, loot=0}={}) {
       return { loot: val, enemyShield: c.cost || 0, log: `All-in: +€${val}, ma lui alza lo scudo di ${c.cost || 0}.` };
     case "money":
       return { loot: val, log: `Premio: +€${val}.` };
-    case "gamble":
+    case "gamble": {
+      const cost=Math.min(loot,c.cost || 0);
       return roll(0.5)
         ? { loot: val, log: `Schedina vincente: +€${val}.` }
-        : { loot: -(c.cost || 0), log: `Schedina persa: −€${c.cost || 0}.` };
+        : { loot: -cost, log: cost ? `Schedina persa: −€${cost}.` : "Schedina persa. Bottino vuoto." };
+    }
     case "freeCard": {
       const prize = pick([0, 0, 8, 12, 20]);
       return prize > 0

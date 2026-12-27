@@ -1,6 +1,7 @@
 import {CastPortrait} from "../cast/CastPortrait.jsx";
 import {Booth} from "./Booth.jsx";
 import {Sign} from "../PixelIcon.jsx";
+import {GLOVE_SHIELD} from "../../utils/duelTactics.js";
 import {attackTerms,lineFor} from "./ledger.js";
 
 
@@ -43,12 +44,17 @@ export function Forecast({boss,enemyPlan,activeEx,terms,receipt,turn,end,win,jam
   const rows=enemyPlan.map((card,i)=>{
     const done=end||win||i<activeEx;
     const voided=win&&i>=activeEx&&receipt.rows[i]!=="Parata perfetta";
-    const effect=receipt.rows[i]||lineFor(card,{...terms,firstShield:shieldLeft});
+    const forecast=lineFor(card,{...terms,firstShield:shieldLeft});
+    const effect=receipt.rows[i]||(forecast==="Colpo protetto" && terms.immune && !shieldLeft ?
+      "Guanto · scudo +"+GLOVE_SHIELD : forecast);
     if(!done&&effect==="Colpo protetto")shieldLeft=false;
     const value=voided?"Annullato":receipt.loss[i]?"−€"+receipt.loss[i]:effect;
     return <div key={i} className={'bk-order'+(done?' done':i===activeEx?' now':'')+(receipt.loss[i]?' loss':effect==='Parata perfetta'?' saved':'')} aria-current={!done&&i===activeEx?"step":undefined}>
       <i aria-hidden>{voided?"–":done?"✓":i===activeEx?"▶":"0"+(i+1)}</i>
-      <Sign category={card.category}/>
+      {card.category==="DENARO" ? <span className="duel-sign duel-heal">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+          <path d="M9 2h6v7h7v6h-7v7H9v-7H2V9h7Z" stroke="#102435" strokeWidth="2"/>
+        </svg>Cura</span> : <Sign category={card.category}/>}
       <div className="r-instruction"><b>{card.name}</b><span>{value}</span></div>
     </div>;
   });

@@ -3,6 +3,15 @@
 export const GOLD_FACTORS=[2,4,8];
 export const nextGold=player=>GOLD_FACTORS[Math.min(player.goldRedeemed||0,GOLD_FACTORS.length-1)];
 export const goldFactor=player=>(player.goldStamps||0)>=3?nextGold(player):1;
+export function goldReadout(player){
+  const count=player.goldStamps||0;
+  const factor=nextGold(player), ready=goldFactor(player)>1;
+  const reserve=Math.max(0,count-3);
+  const title=ready
+    ? "Oro pronto · prossimo biglietto vincente ×"+factor+(reserve?" · +"+reserve+" in riserva":"")
+    : "Timbri d’oro · "+count+" su 3. A tre si attiva ×"+factor;
+  return {ready,factor,reserve,title,count:Math.min(count,3)};
+}
 export const combatFloor=(type,biome=0)=>type==="boss"?40:(type==="miniboss"?24:12)+4*biome;
 export function gainStamps(player,node) {
   const count=player.goldStamps||0;
