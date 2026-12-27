@@ -74,7 +74,7 @@ function Clover({ petals }) {
   </svg>;
 }
 
-function RunBarImpl({ player, onStall, onRefill, onDemoCarmelo, onDemoLast, onDemoNails, onDemoPact, onDemoBoss, onDemoShop, onDemoCell, onDemoFight, onTickets, onPurse, onSlip, onOpenInventory, inventoryOpen = false, moneyBling = 0, hideInventoryButton = false }) {
+function RunBarImpl({ player, onDemoEvent, onRefill, onDemoCarmelo, onDemoLast, onDemoNails, onDemoPact, onDemoBoss, onDemoShop, onDemoCell, onDemoFight, onTickets, onPurse, onSlip, onOpenInventory, inventoryOpen = false, moneyBling = 0, hideInventoryButton = false }) {
   const owned = player.scratchCards.filter(c => c.owned).length;
   const bag = (player.items?.length || 0) + (player.grattatori?.length || 0);
   const {ready,factor,reserve,title:gold,count:stamps}=goldReadout(player);
@@ -123,7 +123,8 @@ function RunBarImpl({ player, onStall, onRefill, onDemoCarmelo, onDemoLast, onDe
         {!onRefill&&<><button onClick={onDemoShop}>Tabaccaio</button><button onClick={onDemoCell}>Cella</button></>}
         {onDemoBoss && <select aria-label="Prove di gioco" value="" onChange={e=>{
           if(e.target.value==="fill")onRefill();
-          else if(e.target.value==="stall")onStall();
+          else if(e.target.value==="stall")onDemoEvent("mendicante");
+          else if(e.target.value==="thief")onDemoEvent("ladro");
           else if(e.target.value==="shop")onDemoShop();
           else if(e.target.value==="cell")onDemoCell();
           else if(e.target.value==="fight")onDemoFight();
@@ -137,7 +138,7 @@ function RunBarImpl({ player, onStall, onRefill, onDemoCarmelo, onDemoLast, onDe
           <option value="" disabled>{onRefill?"GOD MODE":"Prove"}</option>
           {onRefill&&<><option disabled>Invulnerabile · Danni ×3 · Oro ×8</option>
             <option value="fill">Rifornisci tutto</option><option value="shop">Tabaccaio</option><option value="stall">Mendicante</option>
-            <option value="fight">Duello · Ladro</option><option value="cell">Cella</option></>}
+            <option value="thief">Dialogo · Ladro</option><option value="fight">Duello · Ladro</option><option value="cell">Cella</option></>}
           {onDemoLast&&<><option value="last" disabled={(player.prizeSeal||player.grattaMania)}>Ultima grattata · Vincita</option>
           <option value="miss" disabled={(player.prizeSeal||player.grattaMania)}>Ultima grattata · Perdita</option></>}
           {onDemoCarmelo&&<option value="carmelo">Incontro · Carmelo</option>}

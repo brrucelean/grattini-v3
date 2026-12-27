@@ -1176,10 +1176,10 @@ export default function Grattini({ labTicket, backToLab, onPractice }) {
             setCurrentNode({type:"evento",_isVecchio:true,id:"prova-carmelo",row:0});
             setScreen("event");
           }:null}
-          onStall={import.meta.env.VITE_GOD?()=>{
-            const node={type:"mendicante",id:"god-mercato",row:currentRow};
+          onDemoEvent={import.meta.env.VITE_GOD?type=>{
+            const node={type,id:"god-"+type,row:currentRow};
             setCurrentNode(node);
-            updatePlayer(p=>({...p,npcVisits:{...p.npcVisits,mendicante:(p.npcVisits?.mendicante||0)+1}}));
+            updatePlayer(p=>({...p,npcVisits:{...p.npcVisits,[type]:(p.npcVisits?.[type]||0)+1}}));
             setScreen("event");
           }:null}
           onRefill={import.meta.env.VITE_GOD?()=>{updatePlayer(refillGod);addLog("God Mode · Scorte ripristinate.",C.cyan)}:null}
