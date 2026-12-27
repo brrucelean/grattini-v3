@@ -17,7 +17,7 @@ function describeTicket(entry) {
   return { ...entry, tooltip };
 }
 
-export function ShopView({ player, updatePlayer, addLog, onBuyCard, onBuyItem, onBuyGrattatore, onLeave, onScratch, onScratchCard, onSlotResult, currentRow=0, currentBiome=0, shopVisit=0 }) {
+export function ShopView({ purchase, player, updatePlayer, addLog, onBuyCard, onBuyItem, onBuyGrattatore, onLeave, onScratch, onScratchCard, onSlotResult, currentRow=0, currentBiome=0, shopVisit=0 }) {
   const [punchline] = useState(() => pick(TABACCAIO_LINES));
   const slot = useSlot(availableCash(player), onSlotResult);
   function operate(type,id){
@@ -50,7 +50,7 @@ export function ShopView({ player, updatePlayer, addLog, onBuyCard, onBuyItem, o
       vipCards={stock.vipCards.map(describeTicket)}
       slot={slot}
       broker={{ offer: !player.brokerLoan && player.money < 30, debt: player.brokerLoan || 0, onAccept: () => onBuyItem("__brokerLoan__") }}
-      onBuyCard={onBuyCard} onBuyItem={onBuyItem} onBuyGrattatore={onBuyGrattatore}
+      purchase={purchase} onBuyCard={onBuyCard} onBuyItem={onBuyItem} onBuyGrattatore={onBuyGrattatore}
       onScratch={onScratch} onScratchCard={onScratchCard} onLeave={onLeave}
     />
   );

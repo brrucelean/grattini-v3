@@ -1,3 +1,4 @@
+import {brokerOffer} from "../utils/bossRules.js";
 import {enterBoss} from "../utils/counter.js";
 import {drawVices} from "../utils/vices.js";
 import { addFortune, loseFortunePoint } from "../utils/fortune.js";
@@ -31,7 +32,7 @@ const NODE_WORD = {
   tabaccaio: "tabaccaio", locanda: "locanda", spacciatore: "spacciatore", chirurgo: "chirurgo", ladro: "ladro",
   mendicante: "mendicante", zaino: "zaino abbandonato", miniboss: "mini boss", boss: "il boss", evento: "evento",
   stregone: "stregone", poliziotto: "poliziotto", anziana: "anziana", sacerdote: "sacerdote", bambino: "bambino",
-  streamer: "streamer", macellaio: "macellaio", maestroTe: "maestro del tè", guantaio: "guantaio", pedinaro: "Pedinaro",
+  streamer: "streamer", macellaio: "macellaio", maestroTe: "maestro del tè", guantaio: "guantaia", pedinaro: "Pedinaro",
 };
 
 export function useNodeHandlers({
@@ -93,11 +94,15 @@ export function useNodeHandlers({
       addLog("Col Plettro in mano nessuno ti sente.", C.cyan);
     }
 
-    setScreen("preScratch");
+    // L'acquisto e la locanda sono già scelte reversibili. Evita la soglia
+    // solo se non c'è alcun biglietto da giocare o oggetto da usare prima.
+    const empty=!player.scratchCards.length && !player.items.length && !player.grattatori.length;
+    const direct=!node.secret && (node.type==="tabaccaio" || (empty&&node.type==="locanda"));
+    setScreen(direct ? (node.type==="tabaccaio"?"shop":"locanda") : "preScratch");
     addLog(`Tappa: ${node.secret ? "il retrobottega" : NODE_WORD[node.type] || node.type}${node.elite ? ", élite" : ""}.`, node.elite ? C.orange : C.cyan);
   };
 
-  const enterNode = () => {
+  const enterNode = (mode) => {
     if (!currentNode) return;
     const type = currentNode.type;
     const ts = player.tokens;
@@ -151,7 +156,8 @@ export function useNodeHandlers({
         "Il Drago d'Oro": "«Il Drago non riceve i poveri.»",
       };
       const entry = min !== undefined && { min, quote: BOSS_QUOTES[bossName] };
-      if (entry && player.money < entry.min) {
+      const extraHp = mode === "scoperto" ? brokerOffer(bossName, player.money) : 0;
+      if (entry && player.money < entry.min && !extraHp) {
         addLog(`👑 ${bossName}: ${entry.quote}`, C.red);
         addLog(`Il boss ti rimanda all'inizio della mappa: servono €${entry.min}.`, C.orange);
         unlockAchievement("broke");
@@ -198,7 +204,8 @@ export function useNodeHandlers({
         }
       }
       AudioEngine.bossEntrance();
-      setCombatEnemy({ name: bossName, isBoss: true });
+      if (extraHp) addLog(`Ingresso in scoperto. Il Broker parte con ${extraHp} vita in più.`, C.orange);
+      setCombatEnemy({ name: bossName, isBoss: true, extraHp });
       setScreen("combat");
     }
     else {

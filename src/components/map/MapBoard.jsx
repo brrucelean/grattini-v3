@@ -1,3 +1,4 @@
+import {brokerOffer} from "../../utils/bossRules.js";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import "./mapBoard.css";
 import {Quartiere} from "./Quartiere.jsx";
@@ -17,7 +18,7 @@ import { FAMILY, nodeFamily } from "./mapTheme.js";
 import { Skyline } from "./Skyline.jsx";
 
 const ACCENTS = ["#18757b", "#9d3462", "#ac4524", "#ae202f"];
-const LABELS = { start: "Via", maestroTe: "Maestro Tè", spacciatore: "Spaccio", miniboss: "Mini boss" };
+const LABELS = { guantaio: "Guantaia", start: "Via", maestroTe: "Maestro Tè", spacciatore: "Spaccio", miniboss: "Mini boss" };
 const capital = (w) => w[0].toUpperCase() + w.slice(1);
 const MARKS = { danger: "▲", safe: "+", event: "?", secret: "◆", neutral: "●" };
 const ROW_H = 28;
@@ -127,6 +128,7 @@ export function MapBoard({ map, currentRow, visitedNodes, onSelectNode, reachabl
   ).map(n => n.id));
 
   const minMoney = BOSS_MIN_MONEY[biome.boss];
+  const extraHp = brokerOffer(biome.boss,playerMoney);
   const shortfall = Math.max(0, minMoney - playerMoney);
   const step = Math.min(currentRow + 1, cols);
   const activeColumn = mirror ? cols - step : step - 1;
@@ -141,9 +143,9 @@ export function MapBoard({ map, currentRow, visitedNodes, onSelectNode, reachabl
         </div>
         <Skyline district={currentBiome} />
         <div className="mb-boss">
-          <span><small>BOSS: SERVONO €{minMoney}</small>
+          <span><small>SOGLIA €{minMoney}</small>
             <strong>{biome.boss}</strong>
-            <em>{shortfall ? `Te ne mancano €${fmtMoney(shortfall)}` : "Puoi entrare"}</em>
+            <em>{extraHp ? `Sfida con +${extraHp} vita al boss` : shortfall ? `Te ne mancano €${fmtMoney(shortfall)}` : "Puoi entrare"}</em>
           </span>
           <div className="mb-bust"><Asset id={`spr-${BOSS_SPRITE[biome.boss]}`} size={54} /></div>
         </div>

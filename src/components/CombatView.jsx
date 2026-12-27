@@ -1,3 +1,4 @@
+import {bossEffect,bossRule} from "../utils/bossRules.js";
 import {BIOMES} from "../data/biomes.js";
 import {cutPlan,TEAR_DAMAGE} from "../utils/cut.js";
 import {viceCounter,viceAttack} from "../utils/vices.js";
@@ -277,8 +278,8 @@ export function CombatView({ onCut, onTear, enemy, node, biome, player, onEnd, o
     ? { hp: Math.round(baseStats.hp * 1.4), shieldPerDef: Math.round(baseStats.shieldPerDef * 1.3) }
     : baseStats;
 
-  const [enemyMaxHp] = useState(stats.hp);
-  const [enemyHp, setEnemyHp] = useState(stats.hp);
+  const [enemyMaxHp] = useState(stats.hp + (enemy.extraHp || 0));
+  const [enemyHp, setEnemyHp] = useState(stats.hp + (enemy.extraHp || 0));
   const [enemyShield, setEnemyShield] = useState(0);
 
   const [phase, setPhase] = useState("intro"); // intro | player | turnEnd | win
@@ -380,6 +381,7 @@ export function CombatView({ onCut, onTear, enemy, node, biome, player, onEnd, o
 
     setHoverCard(null);
     const tactic=tactics[idx];
+    const special=tactic.special;
     if (tactic.cost) {
       // La condizione e la spesa guardano lo stesso bottino dell’anteprima.
       applyPlayerImmediate({loot:-tactic.cost,log:"Rilancio · −€"+tactic.cost+" dal bottino."});
@@ -393,6 +395,26 @@ export function CombatView({ onCut, onTear, enemy, node, biome, player, onEnd, o
     onCellScratch?.(!!use);
     if(use==="card")onGrattatoreConsumed?.({notifyUses:true});
     applyPlayerImmediate(r);
+    if(special){
+      if(special.cash)applyPlayerImmediate({loot:special.cash,log:special.cash===12?"Dividendo · +€12.":"Corsa pulita · +€18."});
+      if(special.shield){
+        applyPlayerImmediate({enemyShield:special.shield,log:"Tassametro · +8 scudo al rivale."});
+        spawnFloater("Scudo +8",FX.block,"enemy");
+      }
+      if(special.breakShield){
+        shieldRef.current=0;setEnemyShield(0);
+        AudioEngine.perfectHit?.();
+        pushLog("Scaglia spezzata · "+special.direct+" danni diretti.");
+        dealDamage(special.direct,true,true);
+      }
+      if(special.cancelExtra){
+        setReceipt(r=>({...r,extraStopped:true}));
+        pushLog("Mano morta · quarta mossa annullata.");
+        AudioEngine.duelParry("napoletano");
+        spawnFloater("IV ANNULLATA",FX.good,"enemy",true);
+      }
+      if(special.breakShield||special.cancelExtra||special.cash===18)onCombo?.();
+    }
     if(tear){
       setTear(false);
       onTear();
@@ -403,6 +425,7 @@ export function CombatView({ onCut, onTear, enemy, node, biome, player, onEnd, o
       if(boosted)dealDamage(TEAR_DAMAGE,true,true);
       if(hpRef.current<=0){winNow();return;}
     }
+    if(hpRef.current<=0){winNow();return;}
     if(tactic.active){
       if(tactic.cash) applyPlayerImmediate({loot:tactic.cash,log:"Taglia · +€"+tactic.cash+" dopo Attacco."});
       if(tactic.direct){
@@ -646,6 +669,12 @@ export function CombatView({ onCut, onTear, enemy, node, biome, player, onEnd, o
     if (hpRef.current <= 0) return;
     if (dead.current) { setPhase("turnEnd"); return; }
     if (isLast) {
+      if(enemyPlan.length>3 && bossEffect(enemy.name,playedRef.current.map(i=>hand[i]),turn,hpRef.current,enemyMaxHp).cancelExtra){
+        setCurrentExchange(3);
+        setReceipt(r=>({...r,rows:[...r.rows,"Annullata"]}));
+        setTimeout(()=>setPhase("turnEnd"),400);
+        return;
+      }
       // Carte nemico extra (es. 4a del Napoletano) si risolvono senza parata
       for (let k = 3; k < enemyPlan.length; k++) {
         setCurrentExchange(k);
@@ -810,19 +839,28 @@ export function CombatView({ onCut, onTear, enemy, node, biome, player, onEnd, o
     return risk.theft?["Furto","Fino a €"+risk.limit]:["Attacco",risk.full?risk.full+(risk.full===1?" danno":" danni"):"Colpo protetto"];
   };
   const activeEx = currentExchange >= 0 ? currentExchange : revealedIdxs.length;
-  const nextMove = phase === "player" && !tear ? enemyPlan[activeEx] : null;
+  const nextMove = phase === "player" && !tear && !(receipt.extraStopped && activeEx === 3) ? enemyPlan[activeEx] : null;
   const available=new Set(hand.filter((_,i)=>!revealedIdxs.includes(i)).map(card=>card.category));
-  const tactics=hand.map(card=>previewTactic(card,{
+  const played= revealedIdxs.map(i=>hand[i]);
+  const rule=featured && bossRule(enemy.name,played,turn,enemyHp,enemyMaxHp);
+  const tactics=hand.map(card=>{
+    const tactic=previewTactic(card,{
     previous:hand[revealedIdxs.at(-1)], move:nextMove, loot, shield:enemyShield,
     last:activeEx>=2, fury:terms.fury
-  }));
+    });
+    if(!rule)return tactic;
+    const special=bossEffect(enemy.name,[...played,card],turn,enemyHp,enemyMaxHp);
+    const cue=special.cancelExtra?"Fermi la quarta":special.shield?"Rivale +8 scudo":
+      special.breakShield?"Scudo rotto · "+special.direct+" danni":special.cash?"+€"+special.cash:"";
+    return {...tactic,special,cue};
+  });
   const advice=tear?{headline:"Strappo"+(player.bossTear>1?" · 15 danni":""),reply:"Gioca per annullare la mossa",ink:"safe"}:duelNotice(nextMove,terms,loot,available,activeEx===3);
   const revocable=tactics.find((t,i)=>t.cancel&&!revealedIdxs.includes(i));
   const preview=!busy && tactics[hoverCard];
   const displayStamp=!preview && !tear && stamp;
   const slip=displayStamp || advice;
   const slipStep=displayStamp?.index ?? activeEx;
-  const guidance=preview?.text || (revocable && !displayStamp && activeEx<3 ? revocable.name+" annulla la mossa" : slip?.reply);
+  const guidance=preview?.cue || preview?.text || (revocable && !displayStamp && activeEx<3 ? revocable.name+" annulla la mossa" : slip?.reply);
   const alert=slip&&phase==="player"&&(
     <div className="duel-note" data-ink={slip.ink} data-stamp={!!displayStamp} role="status" aria-atomic="true">
       <div key={turn+"-"+slipStep+"-"+!!displayStamp} className="duel-note-line">
@@ -894,7 +932,7 @@ export function CombatView({ onCut, onTear, enemy, node, biome, player, onEnd, o
 
       {featured ? <>
         {effects}
-        <BrokerStage tear={tear} cut={cut} boss={BOSS_SPRITE[enemy.name]} name={enemy.name} {...{phase,turn,enemyHp,enemyMaxHp,enemyShield,enemyPlan,activeEx,terms,receipt,
+        <BrokerStage extraHp={enemy.extraHp} rule={rule} played={played} tear={tear} cut={cut} boss={BOSS_SPRITE[enemy.name]} name={enemy.name} {...{phase,turn,enemyHp,enemyMaxHp,enemyShield,enemyPlan,activeEx,terms,receipt,
           startCombat,nextTurn,grid,tools,loot,log,busy,alert}} hit={enemyHitFlash} furyTurn={FURY_TURN}
           toolName={gear?.name}/>
       </> : <>

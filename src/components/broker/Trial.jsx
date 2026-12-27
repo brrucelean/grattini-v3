@@ -19,7 +19,7 @@ const fresh=money=>({money,nails:Array.from({length:5},()=>({state:"sana",scratc
 const cast={
   vecchio:"Nonno Carmelo",tabaccaio:"Il Tabaccaio",locanda:"La Locandiera",pedinaro:"Il Pedinaro",ladro:"Il Ladro",
   spacciatore:"Lo Spacciatore",poliziotto:"Il Poliziotto",miniboss:"Il Buttafuori",chirurgo:"Il Chirurgo",macellaio:"Il Macellaio",
-  anziana:"L’Anziana",sacerdote:"Il Sacerdote",stregone:"Lo Stregone",maestroTe:"Il Maestro del tè",guantaio:"Il Guantaio",
+  anziana:"L’Anziana",sacerdote:"Il Sacerdote",stregone:"Lo Stregone",maestroTe:"Il Maestro del tè",guantaio:"La Guantaia",
   mendicante:"Il Mendicante",bambino:"Il Bambino",streamer:"Lo Streamer",evento:"Il Vecchio misterioso",
 };
 function Index({choose}){

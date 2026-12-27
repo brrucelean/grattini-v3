@@ -1,3 +1,4 @@
+import { cashFavor, favorHint, favorOffer, keepFavor } from "../utils/npcFavors.js";
 import { digitLabel } from "../utils/handSide.js";
 import { bless, blessingTargets, priestOffers, sellToCollector, stallFor, stripNails } from "../utils/npcEncounters.js";
 import { isToe } from "../utils/wear.js";
@@ -40,6 +41,14 @@ export function useEventHandlers({
   tokenBlocksNegative, tokenTheftMult = 1, giftFromNpc,
 }) {
   const handleEventChoice = (action) => {
+    if (action.startsWith("favor_")) {
+      const offer=favorOffer(player,currentNode);
+      if (!offer || offer.choice.action!==action) return;
+      updatePlayer(p=>cashFavor(p,currentNode,action));
+      addLog(offer.choice.hint,C.green);
+      setScreen("map");
+      return;
+    }
     // Stesso ingresso del negozio: anche in diretta i minigiochi
     // richiedono un tavolo dedicato e Lavoro richiede l'attrezzo.
     if (action === "streamerGift") {
@@ -267,11 +276,16 @@ export function useEventHandlers({
         if (!offers.includes(gratId)) break;
         const def = GRATTATORE_DEFS[gratId];
         if (def && player.money >= def.cost) {
-          updatePlayer(p => ({...p, money: p.money - def.cost, grattatori: [...p.grattatori, makeGrattatore(gratId)]}));
-          addLog(`Comprato: ${def.name}.`, C.cyan);
+          const atStall=currentNode.type==="mendicante";
+          const receipt=atStall && favorHint(player,"scontrino");
+          updatePlayer(p => {
+            const bought={...p, money:p.money-def.cost, grattatori:[...p.grattatori,makeGrattatore(gratId)]};
+            return atStall ? keepFavor(bought,"scontrino",gratId) : bought;
+          });
+          addLog(`Comprato: ${def.name}.`+(receipt?" "+receipt:""), C.cyan);
           setItemFoundModal({
             emoji: def.emoji, name: def.name,
-            desc: def.desc,
+            desc: def.desc+(receipt?"\nLa Guantaia ti dà una copia gratis. Oppure dai lo scontrino al Ladro per passare.":""),
             subtitle: `Comprato a €${def.cost}`,
           });
         }
@@ -519,8 +533,9 @@ export function useEventHandlers({
         const amount = player.giornalettoRead ? 40 : 20;
         if (player.money < amount) break;
         // La copia letta è già stata consumata. Le altre restano nello zaino.
-        updatePlayer(p => ({...p, money: p.money - amount}));
-        addLog(player.giornalettoRead ? "Multa doppia. −€40." : "Paghi la multa. −€20.", C.red);
+        updatePlayer(p => keepFavor({...p,money:p.money-amount},"verbale",amount));
+        const ticket=favorHint(player,"verbale");
+        addLog((player.giornalettoRead ? "Multa doppia. −€40." : "Paghi la multa. −€20.")+(ticket?" "+ticket:""), C.red);
         setScreen("map"); break;
       }
       case "multaNail": {
@@ -637,12 +652,13 @@ export function useEventHandlers({
         const offer = priestOffers[action];
         const targets = blessingTargets(player, action);
         if (!targets.length || player.money < offer.cost) break;
-        updatePlayer(p => bless(p,action));
+        const candle=favorHint(player,"cero");
+        updatePlayer(p => keepFavor(bless(p,action),"cero",true));
         const count = unghie(targets.length);
         const summary = `−€${offer.cost} · +${offer.fortune} Fortuna per ${offer.turns} tappe. +3 Smalto su ${count}.`;
-        addLog(summary, C.magenta);
+        addLog(summary+(candle?" "+candle:""), C.magenta);
         const details = targets.map(i => `${digitLabel(player.nails,i)} ×${(player.nails[i].smalto || 0)+3}`).join(" · ");
-        showItemFound("⛪", offer.name, summary+"\n"+details, "Il sacerdote");
+        showItemFound("⛪", offer.name, summary+"\n"+details+(candle?"\n"+candle:""), "Il sacerdote");
         if (action === "dona30" && giftFromNpc?.("sacerdote")) addLog("Il sacerdote ti dà il Santino Plastificato.", C.magenta);
         setScreen("map"); break;
       }
@@ -846,7 +862,7 @@ export function useEventHandlers({
         setItemFoundModal({
           emoji: def.emoji, name: def.name,
           desc: `${def.desc}\nImpugnalo prima di entrare dal boss.`,
-          subtitle: "Dal guantaio",
+          subtitle: "Dalla Guantaia",
         });
         setScreen("map"); break;
       }
@@ -855,11 +871,11 @@ export function useEventHandlers({
         if (!def || player.money < 20 || player.nails.filter(n=>n.state !== "morta").length < 2) break;
         if (sacrifice) sacrifice.current = true;
         updatePlayer(p => ({...stripNails(p,1), money:p.money - 20, grattatori:[...p.grattatori, makeGrattatore("guantoBoss")]}));
-        addLog(`Dai €20 e un'unghia al guantaio: prendi il ${def.name}.`, C.cyan);
+        addLog(`Dai €20 e un'unghia alla Guantaia: prendi il ${def.name}.`, C.cyan);
         setItemFoundModal({
           emoji: def.emoji, name: def.name,
           desc: `${def.desc}\nImpugnalo prima di entrare dal boss.`,
-          subtitle: "Dal guantaio · −€20 e un’unghia",
+          subtitle: "Dalla Guantaia · −€20 e un’unghia",
         });
         setScreen("map"); break;
       }

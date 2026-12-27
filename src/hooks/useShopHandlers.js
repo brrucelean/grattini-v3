@@ -9,7 +9,7 @@ import { BROKER_LOAN, printStock, purchaseTicket, shopPriceMult, monopolioMult, 
 import { hasRelic } from "../utils/hasRelic.js";
 import { AudioEngine } from "../audio.js";
 
-export function useShopHandlers({ player, gameStats, updatePlayer, addLog, setGameStats, setCardSelectMode, setScreen, setReturnScreen, effectiveFortune, unlockAchievement, setItemFoundModal, currentBiome = 0 }) {
+export function useShopHandlers({ onPurchased, player, gameStats, updatePlayer, addLog, setGameStats, setCardSelectMode, setScreen, setReturnScreen, effectiveFortune, unlockAchievement, setItemFoundModal, currentBiome = 0 }) {
   // Etichette di sconto/rincaro per log e riepilogo ("" se prezzo pieno).
   // Include il gettone equipaggiato (Fiche Blu −10%, Fiche Truccata +15%…).
   const discountLabels = (card = false) => {
@@ -37,7 +37,7 @@ export function useShopHandlers({ player, gameStats, updatePlayer, addLog, setGa
     const offer=seriesOffer(player,{id:cardId,paid:finalCost});
     const monopolioSuffix = mult > 1 ? ` [monopolio ×${mult}]` : "";
     addLog(`Comprato: ${type.name} (€${fmtMoney(finalCost)}${tag}${monopolioSuffix})`, C.green);
-    if (setItemFoundModal) setItemFoundModal({
+    (onPurchased || setItemFoundModal)?.({
       emoji: type.emoji || "🎟️", name: type.name,
       desc: `${type.desc}\nPremio massimo €${type.maxPrize}.`+(offer?"\n"+offer.name+" · "+offer.hint:""),
       subtitle: `Comprato a €${fmtMoney(finalCost)}${note}`,
@@ -61,7 +61,7 @@ export function useShopHandlers({ player, gameStats, updatePlayer, addLog, setGa
     updatePlayer(p => ({...p, items: [...p.items, itemId]}));
     const { tag, note } = discountLabels();
     addLog(`Comprato: ${item.name} (€${finalCost}${tag}).`, C.green);
-    if (setItemFoundModal) setItemFoundModal({
+    (onPurchased || setItemFoundModal)?.({
       emoji: item.emoji, name: item.name,
       desc: item.desc,
       subtitle: `Comprato a €${finalCost}${note}`,
@@ -79,7 +79,7 @@ export function useShopHandlers({ player, gameStats, updatePlayer, addLog, setGa
     updatePlayer(p => ({...p, grattatori: [...p.grattatori, makeGrattatore(gratId)]}));
     const { tag, note } = discountLabels();
     addLog(`Comprato: ${def.name} (€${finalCost}${tag}).`, C.cyan);
-    if (setItemFoundModal) setItemFoundModal({
+    (onPurchased || setItemFoundModal)?.({
       emoji: def.emoji, name: def.name,
       desc: def.desc,
       subtitle: `Comprato a €${finalCost}${note}`,

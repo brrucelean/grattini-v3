@@ -7,7 +7,7 @@ export function useSpacebarShortcut({ screen, victoryRevealed, revealVictory, st
     if (screen === "title") { startGame(); return; }
     if (screen === "preScratch") {
       if (preScratchCount < 3 && player?.scratchCards.length > 0) handlePreScratch();
-      else enterNode();
+      else if (!document.querySelector("[data-broker-offer]")) enterNode();
       return;
     }
     if (screen === "victory" && !victoryRevealed) { revealVictory(); return; }

@@ -47,10 +47,11 @@ export function Forecast({tear,boss,enemyPlan,activeEx,terms,receipt,turn,end,wi
     const forecast=lineFor(card,{...terms,firstShield:shieldLeft});
     const effect=receipt.rows[i]||(forecast==="Colpo protetto" && terms.immune && !shieldLeft ?
       "Guanto · scudo +"+GLOVE_SHIELD : forecast);
+    const stopped=receipt.extraStopped && i===3;
     const torn=tear && i===activeEx && !done;
     if(!torn&&!done&&effect==="Colpo protetto")shieldLeft=false;
-    const value=torn?"Strappo pronto":voided?"Annullato":receipt.loss[i]?"−€"+receipt.loss[i]:effect;
-    return <div key={i} data-tear={torn||effect==="Strappata"} className={'bk-order'+(done?' done':i===activeEx?' now':'')+(receipt.loss[i]?' loss':effect==='Parata perfetta'?' saved':'')} aria-current={!done&&i===activeEx?"step":undefined}>
+    const value=stopped?"Annullata":torn?"Strappo pronto":voided?"Annullato":receipt.loss[i]?"−€"+receipt.loss[i]:effect;
+    return <div key={i} data-tear={stopped||torn||effect==="Strappata"} className={'bk-order'+(done?' done':i===activeEx?' now':'')+(receipt.loss[i]?' loss':effect==='Parata perfetta'?' saved':'')} aria-current={!done&&i===activeEx?"step":undefined}>
       <i aria-hidden>{voided?"–":done?"✓":i===activeEx?"▶":"0"+(i+1)}</i>
       {card.category==="DENARO" ? <span className="duel-sign duel-heal">
         <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
@@ -73,7 +74,7 @@ export function Forecast({tear,boss,enemyPlan,activeEx,terms,receipt,turn,end,wi
       <div className="bk-slip" key={turn}>
         {printer&&<header>{risk?"PARA · SALVA €"+risk:"ORDINI DI ESECUZIONE"} <span>N° {String(turn).padStart(3,"0")}</span></header>}
         {rows}
-        {boss==="napoletano"&&<footer>4ª dopo la tua terza carta · senza parata</footer>}
+        {boss==="napoletano"&&<footer>{receipt.extraStopped?"Quarta annullata":"Tre tipi diversi fermano la quarta"}</footer>}
         {printer&&<footer><i/> CASSA　•　23.59</footer>}
       </div>
     </div>

@@ -8,7 +8,9 @@ import { catVisits, quickScratchIndices, openGift } from "../utils/blackCat.js";
 import { CatChoice, CatLeap, CatReceipt } from "./scratch/BlackCat.jsx";
 import {maniaFactor,maniaHits} from "../utils/mania.js";
 import {ticketExtras,petalsPerLoss} from "../utils/ticketExtras.js";
-import {discOffer,openChances,localPrize,winSequence,touristMiss,canWarnAboutRot} from "../utils/ticketBeats.js";
+import {ticketPair,bisWithPair,settleDraw} from "../utils/ticketSynergies.js";
+import {TicketPair,BurnedCard} from "./scratch/TicketPair.jsx";
+import {openChances,localPrize,winSequence,touristMiss,canWarnAboutRot} from "../utils/ticketBeats.js";
 import {LastCall} from "./scratch/LastCall.jsx";
 import { payingCells, ticketSettlement } from "../utils/ticketPlay.js";
 import { collectRisk, boltGuard, collectReceipt } from "../utils/collectRisk.js";
@@ -95,6 +97,9 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
   // Mechanic-specific state
   const runningSumRef = useRef(0);
   const [runningSum, setRunningSum] = useState(0);
+  const [burned,setBurned]=useState(null);
+  const intro=settlement?.returnScreen==="introScratch";
+  const pair=ticketPair(settlement?.player,card,{intro,hint:!scratched && !toolBlock});
   const [busted, setBusted] = useState(false);
   const collectedRef = useRef(0);
   const [collected, setCollected] = useState(0);
@@ -199,7 +204,7 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
       setBloodyCells(new Set());
       scratchedWhileMarcia.current = false;
       setWinFound(false); setWinSymbol(null); setWinPrize(0); setWinPrizeFull(0); setCancelled(false);
-      runningSumRef.current = 0; setRunningSum(0); setBusted(false);
+      runningSumRef.current = 0; setRunningSum(0); setBusted(false); setBurned(null);
       takeBis(false);
       collectedRef.current = 0; setCollected(0); setHitStop(false); setShowNoWin(false);
     }
@@ -275,7 +280,8 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
 
   const lossReason = () => {
     if (card.mechanic === "doppioOnulla") return "Doppio o Nulla: è uscito nulla.";
-    if (busted) return "Hai superato 7 e mezzo.";
+    if (busted) return burned!==null?"Secondo sballo. Avevi già scartato una carta.":"Hai superato 7 e mezzo.";
+    if (card.mechanic==="setteemezzo" && scratched===totalCells) return "Non hai superato il Banco.";
     if (hitStop) return "STOP: il bottino è perso.";
     if (nightReason) return nightReason;
     if (isCat && scratched>=totalCells) return catMiss(cells);
@@ -410,7 +416,12 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
     // ── collect mechanic ──────────────────────────────────────────
     if (card.mechanic === "collect") {
       if (revealedNow.some(c => c.isStop)) {
-        if(!guard.left){ setHitStop(true); stopWithLoss(); return; }
+        if(!guard.left){
+          setRevealMsg(null);
+          setHitStop(true);
+          stopWithLoss();
+          return;
+        }
         AudioEngine.paperNote(3);
         setRevealMsg("Bullone · STOP bloccato");
         setTimeout(()=>setRevealMsg(null),1200);
@@ -427,7 +438,13 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
     if (card.mechanic === "setteemezzo") {
       // Valori tutti positivi: se il totale non sballa, nessun parziale ha sballato
       const gained = revealedNow.reduce((s, c) => s + (c.value || 0), 0);
-      const newSum = Math.round((runningSumRef.current + gained) * 10) / 10;
+      const {sum:newSum,burn}=settleDraw(runningSumRef.current,gained,pair,burned!==null);
+      if(burn){
+        setBurned(idx);
+        AudioEngine.paperNote(3);
+        setRevealMsg("Carta bruciata · il punteggio resta "+String(newSum).replace(".",","));
+        setTimeout(()=>setRevealMsg(null),1200);
+      }
       runningSumRef.current = newSum;
       setRunningSum(newSum);
       const beats = newSum > (card.bancoTotal || 0);
@@ -570,7 +587,6 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
   const invalid = cancelled || bluff.current || card.isContrabbando;
   const winning = winFound && !invalid && !night && !casino ? payingCells(cells,card,winSymbol,order.current) : [];
   const payout = ticketSettlement(invalid?0:winPrize,card.id,settlement);
-  const intro = settlement?.returnScreen==="introScratch";
   const extra=ticketExtras(settlement?.player,card,payout.total,{intro});
   const detail = [];
   if(invalid) detail.push(cancelled?"L’unghia ha rovinato il biglietto.":"Biglietto falso. Perdi uno stato dell’unghia.");
@@ -578,6 +594,7 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
     if(bis) detail.push("Bis del Disco Rotto · metà listino arrotondata per difetto");
     detail.push(...extra.lines);
     if(card.mechanic==="jolly"&&winning.some(i=>cells[i]?.isJolly))detail.push("Tris + jolly");
+    if(burned!==null)detail.push("Carta bruciata · sballo evitato");
     if(isSette)detail.push(runningSum===7.5?"7½ esatto":"Banco battuto");
     if(casino)detail.push(nightReason);
     if(intro)detail.push("Alla fine scegli un premio");
@@ -585,8 +602,9 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
   const beats=winFound&&!invalid?winSequence(localRef.current,payout):[];
   const close=!locked&&!winFound&&!night&&!casino&&!lane&&!scratchBlocked&&REVEAL_MECHANICS.has(card.mechanic)
     ?openChances(cells,card.matchNeeded):null;
-  const showdown=close&&(close.last>=0||(close.targets.length&&cells.length-scratched<=3))&&cat?.phase!=="hunt";
-  const offer=showdown&&!intro?discOffer(card,equippedGrattatore,cells.length-scratched,close.targets):0;
+  const callAt=pair?.id==="latoB"&&pair.active?5:3;
+  const showdown=close&&(close.last>=0||(close.targets.length&&cells.length-scratched<=callAt))&&cat?.phase!=="hunt";
+  const offer=showdown&&!intro?bisWithPair(card,equippedGrattatore,cells.length-scratched,close.targets,pair):0;
   // La corsia usa tutta la superficie stampata.
   const gridRows = Math.max(1, Math.ceil(cells.length / (card.cols || 1)));
   const gridSize = "100%";
@@ -633,6 +651,7 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
         ? "repeating-conic-gradient(#b3291a66 0 25%, transparent 0 50%) 0 0 / 6px 6px" : "transparent",
     }}>
       {cells.map((cell, idx) => {
+        if(isSette && idx===burned)return <BurnedCard key={idx} cell={cell}/>;
         const matchCount = revealedCounts[cell.symbol] || 0;
         return (
           <ScratchCell catPrint={isCat} gift={cat?.opened?.includes(idx)}
@@ -671,9 +690,9 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
       {/* ═══ CONTATORI — quello che devi guardare mentre gratti ═══ */}
       {card.mechanic === "collect" && (
         <div className="st-strip" data-state={hitStop || (!winFound && !guard.left && risk >= .5) ? "hot" : undefined}>
-          <span>BOTTINO</span><b key={collected} className="k-pop">€{collected}</b>
+          <span>BOTTINO</span><b key={collected} className="k-pop">€{hitStop ? 0 : collected}</b>
           <span className="st-say" aria-live="polite">
-            {hitStop ? "STOP: hai perso tutto" : winFound ? collectReceipt(remaining,guard.stops) :
+            {hitStop ? (collected ? `STOP · persi €${collected}` : "STOP · bottino vuoto") : winFound ? collectReceipt(remaining,guard.stops) :
               <>{guard.stops} STOP su {remaining} caselle<br/>
                 {guard.left?<span className="st-risk">{guard.limit===2?"Bullone + Magnetica":"Bullone"} · blocchi {guard.left} STOP</span>:
                 <span key={remaining} className="st-risk k-pop">Rischio {doubleCell ? "su due caselle" : "al prossimo colpo"} {Math.round(risk * 100)}%</span>}
@@ -734,7 +753,8 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
       </div>}
 
       {/* ═══ AVVISI NELLA COLONNA DI DESTRA ═══ */}
-      {toSide(offer>0 && <div className="st-note luck-slip"><b>Bis · Disco Rotto</b>Ti manca un simbolo. Prendi €{offer} di base o continua a grattare. Valgono i moltiplicatori.</div>)}
+      {toSide(pair&&!offer&&!finished&&!winFound&&!showNoWin&&<TicketPair pair={pair} burned={burned!==null}/>)}
+      {toSide(offer>0 && <div className="st-note luck-slip"><b>{remaining>3?"Lato B · Bis anticipato":"Bis · Disco Rotto"}</b>Ti manca un simbolo. Prendi €{offer} di base o continua a grattare. Valgono i moltiplicatori.</div>)}
       {toSide(!intro && !finished && !winFound && !showNoWin && card.paid>0 && !card.bluffCard && !card.isContrabbando && settlement?.player && petalsPerLoss(settlement.player)>0 && (
         <div className="st-note luck-slip"><b>Fortuna · {settlement.player.petals||0}/4</b>
           {(settlement.player.petals||0)+petalsPerLoss(settlement.player)>=4?"Se perdi recuperi €"+String(Math.min(card.paid,25)).replace(".",",")+".":"Se perdi, +"+petalsPerLoss(settlement.player)+(petalsPerLoss(settlement.player)===1?" petalo.":" petali.")+" A 4 recuperi fino a €25."}

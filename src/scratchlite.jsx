@@ -436,9 +436,16 @@ export default function Grattini({ labTicket, backToLab }) {
   }), [setShowInventoryPanel]);
 
   // ─── HOOK: useShopHandlers ───
+  const [purchase,setPurchase]=useState(null);
+  useEffect(()=>{
+    if(!purchase)return;
+    if(screen!=="shop"){setPurchase(null);return;}
+    const t=setTimeout(()=>setPurchase(null),2050);
+    return ()=>clearTimeout(t);
+  },[purchase,screen]);
   const { handleBuyCard, handleBuyItem, handleBuyGrattatore, handleSlotResult, handleShopScratch } = useShopHandlers({
     player, gameStats, updatePlayer, addLog, setGameStats, setCardSelectMode, setScreen, setReturnScreen, effectiveFortune, unlockAchievement,
-    setItemFoundModal, currentBiome,
+    setItemFoundModal, onPurchased:setPurchase, currentBiome,
   });
 
   // ─── GETTONI DEL DESTINO (G-01) ───────────────────────────
@@ -1363,7 +1370,7 @@ export default function Grattini({ labTicket, backToLab }) {
       {screen === "shop" && player && (
         <div style={{ flex:1, minHeight:0, width:"100%", display:"flex" }}>
           <Suspense fallback={<LazyFallback />}>
-          <ShopView updatePlayer={updatePlayer} addLog={addLog} shopVisit={gameStats.nodesVisited}
+          <ShopView purchase={purchase} updatePlayer={updatePlayer} addLog={addLog} shopVisit={gameStats.nodesVisited}
             player={player}
             currentRow={currentRow}
             currentBiome={currentBiome}

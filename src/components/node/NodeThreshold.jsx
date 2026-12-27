@@ -1,3 +1,4 @@
+import {brokerOffer} from "../../utils/bossRules.js";
 import {availableCash} from "../../utils/counter.js";
 import {printThumbnail} from "../cast/print.js";
 import "./threshold.css";
@@ -24,7 +25,7 @@ const NODE_NAMES = {
   ladro: "Ladro", mendicante: "Mendicante", zaino: "Zaino abbandonato", miniboss: "Mini Boss",
   boss: "Boss", evento: "Vecchio misterioso", stregone: "Stregone", poliziotto: "Poliziotto", anziana: "Anziana",
   sacerdote: "Sacerdote", bambino: "Bambino", streamer: "Streamer", macellaio: "Macellaio",
-  maestroTe: "Maestro del Tè", guantaio: "Guantaio", pedinaro: "Il Pedinaro", start: "Inizio",
+  maestroTe: "Maestro del Tè", guantaio: "Guantaia", pedinaro: "Il Pedinaro", start: "Inizio",
 };
 const FAMILY_TAG = {
   danger: ["Pericolo", "#c42f1f"], safe: ["Sicuro", "#1f7a52"], neutral: ["Affari", "#5a4aa8"],
@@ -62,6 +63,7 @@ export function NodeThreshold({ node, player, preScratchCount, onPreScratch, onE
   const [tagLabel, tone] = FAMILY_TAG[nodeFamily(node)] || FAMILY_TAG.neutral;
   const isBoss = node.type === "boss";
   const name = nodeTitle(node);
+  const extraHp = bossGate && !bossGate.canEnter ? brokerOffer(name,player.money) : 0;
   const desc = (node.secret ? "Dietro questa porta c'è un regalo raro. Ne scegli uno solo." : (NODE_TOOLTIPS[node.type] || ""))
     .replace(/^\p{Extended_Pictographic}️?\s*/u, "");
   const bossKey = isBoss ? BOSS_SPRITE[node.bossName] : null;
@@ -85,15 +87,18 @@ export function NodeThreshold({ node, player, preScratchCount, onPreScratch, onE
             {node.elite && node.type !== "tabaccaio" && <span className="k-stamp" style={{ "--tone": "#a8530c" }}>Élite · Bottino doppio</span>}
           </div>
           <h2>{name}</h2>
-          <p className="prep-line">{desc}</p>
+          {!extraHp && <p className="prep-line">{desc}</p>}
           {bossGate && (
             <p className="prep-gate" style={{color:bossGate.canEnter?"#99e0bc":"#ff9872"}}>
               Ingresso €{bossGate.minMoney} · Hai €{fmtMoney(player.money)}. {" "}
-              {bossGate.canEnter ? "Devi solo mostrarli." : "Se entri adesso torni all'inizio della mappa."}
+              {bossGate.canEnter ? "Devi solo mostrarli." : extraHp ? "Ogni euro che manca dà 1 vita al Broker. Puoi anche ripartire dal via." : "Se entri adesso torni all'inizio della mappa."}
             </p>
           )}
         </div>
-        <KBtn size="big" kind={bossGate && !bossGate.canEnter ? "red" : ""} onClick={onEnter} style={{ alignSelf: "center" }}>Entra</KBtn>
+        {extraHp ? <div data-broker-offer="" style={{display:"grid",gap:12}}>
+          <KBtn onClick={()=>onEnter("scoperto")}>Sfida · +{extraHp} vita al Broker</KBtn>
+          <KBtn kind="red" onClick={()=>onEnter()}>Rifai il giro</KBtn>
+        </div> : <KBtn size="big" kind={bossGate && !bossGate.canEnter ? "red" : ""} onClick={onEnter} style={{ alignSelf: "center" }}>{bossGate && !bossGate.canEnter ? "Rifai il giro" : "Entra"}</KBtn>}
       </article>
 
       {isBoss && bossGate && player.pledge && <PawnStub player={player} minMoney={bossGate.minMoney} onRedeem={onRedeem}/>}

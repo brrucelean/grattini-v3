@@ -30,6 +30,28 @@ Scegli tre carte su nove. La lamina mostra la tecnica, il valore si scopre gratt
 
 Con il Guanto da Boss, lasciare passare un colpo fisico pieno può regalare 8 punti di scudo al rivale. I furti seguono le proprie regole.
 
+## Quattro avversari, quattro regole
+
+- **Il Broker** offre l'ingresso anticipato da 140 € fino a poco meno di 200 €. Guadagna 1 vita per euro mancante, arrotondato in alto. Puoi sempre rifare il giro. Il prezzo d'ingresso non si paga, ma i debiti vanno restituiti. Il primo Premio di ogni turno aggiunge 12 € al bottino, che può ancora essere rubato.
+- **Il Romanaccio** guadagna 8 di scudo quando ripeti un tipo di carta di fila. Alterna i tipi e chiudi con Premio per 18 € extra.
+- **Il Napoletano** perde la sua quarta mossa se hai giocato Attacco, Parata e Premio nello stesso turno, in qualsiasi ordine.
+- **Il Drago d’Oro** espone una scaglia. La seconda carta deve corrispondere al simbolo indicato per distruggere lo scudo e infliggere 8 danni diretti. Da metà vita in giù ne infliggi 16.
+
+## Quattro combinazioni sui biglietti acquistati
+
+| Attrezzo e compagno | Effetto |
+| --- | --- |
+| Bottone e Gettone d’Ottone | Una sconfitta su un biglietto da almeno 5 € ti dà un Cerotto se c’è spazio nello zaino. |
+| Unghia Finta e Cornetto Rosso | Un petalo in più se perdi, fino a quattro per biglietto. |
+| Disco Rotto e Retino Tipografico | Sui tris e poker compatibili, quando manca un simbolo il Bis può aprirsi con cinque caselle ancora coperte. |
+| Bottone o Ditale con Dado Truccato | A Sette e Mezzo scarti la prima carta che ti farebbe sballare. Il secondo sballo vale. |
+
+Impugna lo strumento e, se serve, attiva la pedina prima della grattata. La combinazione appare accanto al biglietto. I grattini introduttivi e quelli di contrabbando sono esclusi.
+
+## Favori
+
+Lo scontrino del Mendicante può darti una copia dell’attrezzo dalla Guantaia oppure un passaggio sicuro dal Ladro. Il cero del Sacerdote vale una cura dall’Anziana o Fortuna dallo Stregone. Il verbale del Poliziotto interessa allo Streamer e allo Spacciatore. Puoi controllarli in Effetti. Un favore usato non torna nella stessa partita.
+
 ## Cose da provare
 
 - Torna dal Mendicante per trovare quattro assortimenti a rotazione. Il Bambino ricorda le serie comprate e paga meno i doppioni. Se sei senza biglietti, prova a parlare con lo Streamer.
@@ -38,6 +60,6 @@ Con il Guanto da Boss, lasciare passare un colpo fisico pieno può regalare 8 pu
 
 ## Riproducibilità
 
-Eseguire `npm test`, `npm run build` e `node scripts/single-file.mjs /tmp/Grattini-Beta-2.html`. La simulazione di ricchezza v7–v12 conserva la pesca storica. Le sue statistiche non misurano il nuovo duello. Risultati e limiti delle verifiche in PLAYTEST-2026-12-27.md.
+Eseguire `npm test`, `npm run build` e `node scripts/single-file.mjs /tmp/Grattini-Beta-2.html`. Per confrontare le strategie attuali eseguire `node scripts/simula-attuale.mjs 1000 421 abituale`. La simulazione di ricchezza v7–v12 conserva la pesca storica. Le sue statistiche non misurano il nuovo duello. Risultati e limiti delle verifiche in PLAYTEST-2026-12-27.md.
 
-SHA-256 del file distribuito `9e8d4f518bf0758114e65bd5331a85b94b15b080d5bcc297f2474d7556250c72`
+SHA-256 del file distribuito `7bc7416c44c83f8332247e6ad765733767c80fc97c6ba22b2d46a83e9c9d71e1`

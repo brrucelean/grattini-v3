@@ -7,6 +7,10 @@ const profiles=[
   [.5,.66,.29,.62,.35,.5],
   [.5,.34,.59,.69,.32,.5],
 ];
+export function canGrabLane(s,x,y,route){
+  const left=s.x===START ? 0 : s.x-.046;
+  return x>=left && x<=s.x+.046 && Math.abs(y-pathAt(s.x,route).center)<=.112;
+}
 export function pathAt(x,route=0){
   const t=Math.max(0,Math.min(1,(x-START)/(FINISH-START)));
   const stops=profiles[route];

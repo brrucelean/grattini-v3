@@ -120,7 +120,7 @@ function Pocket({ pocket, onScratch, onScratchCard }) {
 }
 
 export function ShopDesk({
-  player, currentBiome, punchline, onCounter, cards, vipCards, grattatori, consumabili, vipItems,
+  purchase, player, currentBiome, punchline, onCounter, cards, vipCards, grattatori, consumabili, vipItems,
   slot, broker, onBuyCard, onBuyItem, onBuyGrattatore, onScratch, onScratchCard, onLeave,
 }) {
   const [service, setService] = useState(null);
@@ -146,7 +146,7 @@ export function ShopDesk({
         <div className="sd-counter" onPointerOver={inspect} onPointerLeave={reset}
           onFocus={inspect} onBlur={reset} onClickCapture={reset} onWheelCapture={reset}>
           <Counter id="tabaccaio" label="Il Tabaccaio">
-            <div><h2>Il Tabaccaio</h2><p>{punchline}</p></div>
+            <div><h2>Il Tabaccaio</h2><p role="status">{purchase?<span className="sd-bought" key={purchase.name+player.money}>✓ {purchase.name} · {purchase.subtitle}</span>:punchline}</p></div>
             <button type="button" className="cv-show" aria-haspopup="dialog" data-closed={!!player.sealedFor} onClick={()=>vault()}><i/>{player.sealedFor?"Sigillo · €"+player.sealedFor:player.pledge?"Riscatta · €"+player.pledge.due:"Busta e pegni"}</button>
             <KBtn kind="dark" onClick={onLeave}>Esci</KBtn>
           </Counter>

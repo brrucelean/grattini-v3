@@ -1,6 +1,6 @@
 import {useEffect,useLayoutEffect,useRef,useState} from "react";
 import {AudioEngine,ParticleSystem} from "../../audio.js";
-import {beginLane,traceLane,restartLane,pathAt,START,FINISH} from "../../utils/steadyHand.js";
+import {canGrabLane,beginLane,traceLane,restartLane,pathAt,START,FINISH} from "../../utils/steadyHand.js";
 import "./steadyHand.css";
 
 const W=1040,H=440;
@@ -76,7 +76,7 @@ export function SteadyHand({won,closed=false,paused=false,blocked=false,warn,onH
   const down=e=>{
     if(!e.isPrimary||e.button!==0||closed||paused||state.current.done)return;
     const [x,y]=coords(e),s=state.current;
-    if(Math.abs(x-s.x)>.046 || Math.abs(y-pathAt(s.x,route).center)>.112){
+    if(!canGrabLane(s,x,y,route)){
       say(s.x===START?"Parti da VIA":"Riparti dalla tacca gialla");return;
     }
     if(!start())return;

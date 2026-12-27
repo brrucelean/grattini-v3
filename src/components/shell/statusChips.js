@@ -1,3 +1,4 @@
+import {synergyChips} from "../../utils/ticketSynergies.js";
 import {maniaFactor,maniaHits} from "../../utils/mania.js";
 import {viceFortune} from "../../utils/vices.js";
 import {luckHint} from "../../utils/ticketExtras.js";
@@ -10,6 +11,19 @@ import { GRATTATORE_DEFS } from "../../data/items.js";
 // cassetto Effetti, con i pericoli in testa e le reliquie per ultime.
 export function getStatusChips(player) {
   const out = [];
+  const favors=player.npcFavors || {};
+  if(favors.cero)out.push({
+    key:"cero",name:"Cero blu",label:"Favore",iconId:"hud-grattino",color:C.green,
+    tip:"L’Anziana può curarti. Lo Stregone offre +2 Fortuna per 5 tappe. Scegli a chi lasciarlo.",
+  });
+  if(favors.scontrino)out.push({
+    key:"scontrino",name:"Scontrino del Mendicante",label:"Favore",iconId:"hud-grattino",color:C.green,
+    tip:"La Guantaia ti dà un altro "+(GRATTATORE_DEFS[favors.scontrino]?.name || "grattatore")+". Oppure cedilo al Ladro per passare.",
+  });
+  if(favors.verbale)out.push({
+    key:"verbale",name:"Verbale",label:"Favore",iconId:"hud-grattino",color:C.green,
+    tip:"Lo Streamer ti fa incassare €"+(favors.verbale+10)+". Lo Spacciatore offre un Plettro e ti lascia passare.",
+  });
   if(player.bossTear)out.push({
     key:"bossTear",name:player.bossTear>1?"Strappo +15":"Strappo",label:"1 uso",iconId:"hud-grattino",color:C.green,
     tip:"Annulla una mossa del prossimo boss. "+(player.bossTear>1?"Infliggi anche 15 danni diretti.":"Finisci una terza serie da almeno €5 per aggiungere 15 danni."),
@@ -84,6 +98,7 @@ export function getStatusChips(player) {
     color: player.cappelloSbirroWorn ? C.gold : C.dim, iconId: "hud-cappello", emoji: "🎩",
     label: player.cappelloSbirroWorn ? "SU" : "GIÙ", active: player.cappelloSbirroWorn, openInventory: true,
   });
+  out.push(...synergyChips(player));
   if (player.equippedGrattatore) {
     const g = player.equippedGrattatore;
     out.push({

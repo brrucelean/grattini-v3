@@ -1,15 +1,17 @@
 import { fmtMoney } from "../utils/money.js";
+import { favorHint, favorOffer } from "../utils/npcFavors.js";
 import { stallFor, collectorQuote, priestOffers } from "../utils/npcEncounters.js";
 import { isToe } from "../utils/wear.js";
 import { MAX_ITEMS } from "../data/theme.js";
 import { VECCHIO_DIALOGHI } from "../data/art.js";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { MACELLAIO_IMPLANTS, CHIRURGO_OSCURO_IMPLANTS, GRATTATORE_DEFS } from "../data/items.js";
 import { pickNewRelic } from "../utils/hasRelic.js";
 import { surgeonPrice } from "../utils/shop.js";
 import { useReducedMotion } from "../hooks/useReducedMotion.js";
 import { AudioEngine } from "../audio.js";
 import { EventStage } from "./event/EventStage.jsx";
+import "./event/npcFavors.css";
 
 // ─── PERSONAGGI ED EVENTI ───────────────────────────────────────
 // Ogni scelta ha quattro parti:
@@ -31,7 +33,7 @@ const NPC_CAT = {
   stregone:   { label: "Stregone",    icon: "🧙", danger: 0 },
   maestroTe:  { label: "Sala da tè",  icon: "🍵", danger: 0 },
   streamer:   { label: "In diretta",  icon: "📱", danger: 1 },
-  guantaio:   { label: "Artigiano",   icon: "🧤", danger: 0 },
+  guantaio:   { label: "Artigiana",   icon: "🧤", danger: 0 },
   evento:     { label: "Evento",      icon: "✦",  danger: 0 },
   zaino:      { label: "Oggetto",     icon: "🎒", danger: 0 },
 };
@@ -50,12 +52,15 @@ import {thiefBag} from "../utils/thief.js";
 
 export function EventView({ node, player, onChoice }) {
   const bag=thiefBag(player);
-  const eventoVariant = useRef((() => {
+  // Una sola estrazione all'ingresso. Prima ogni parola del dialogo
+  // consumava un numero casuale, anche quando il personaggio era già deciso.
+  const [eventoVariant] = useState(() => {
+    if (node.secret || node.type!=="evento" || node._isVecchio) return "lettore";
     const r = Math.random();
     if (r < 0.34) return "lettore";
     if (r < 0.67) return "moneta";
     return "voce";
-  })());
+  });
 
   const alive = player.nails.filter(n => n.state !== "morta").length;
   // Costa n euro: prezzo sul talloncino, spenta se non bastano
@@ -130,7 +135,10 @@ export function EventView({ node, player, onChoice }) {
     },
     mendicante: {
       title: "Il mendicante mistico",
-      text: player.money < 5 && visits.mendicante === 1 ? "Niente soldi? Le unghie valgono uguale, figliolo." : stall.line,
+      text: player.money < 5 && visits.mendicante === 1 ? "Niente soldi? Le unghie valgono uguale, figliolo."
+        : favorHint(player,"scontrino") && visits.mendicante === 1
+        ? "Se compri un attrezzo, tieni lo scontrino. Al banco dei guanti ti danno una copia. O lo dai al Ladro e passi."
+        : stall.line,
       choices: [
         ...stall.tools.map(toolChoice),
         ...(!player.hasVIP ? [{ label: "Fagli l'elemosina", hint: "Ti dà la Tessera VIP: dal tabaccaio trovi tre biglietti speciali e oggetti rari.", action: "elemosinaVIP", ...pay(5) }] : []),
@@ -159,7 +167,7 @@ export function EventView({ node, player, onChoice }) {
           { label: "Raccoglila", ...risky }, { label: "Falla benedire", ...sure }, { label: "Graffiala con l'unghia", ...blood }, leave("Lasciala lì")] },
         voce: { title: "Una voce nel vicolo", text: "Mi senti? Non girarti. Ascolta e basta.", choices: [
           { label: "Ascoltala", ...risky }, { label: "Lascia dei soldi a terra", ...sure }, { label: "Falle assaggiare un'unghia", ...blood }, leave("Scappa via")] },
-      }[eventoVariant.current];
+      }[eventoVariant];
     })(),
     miniboss: {
       title: "Il campione del tabacchino",
@@ -190,7 +198,7 @@ export function EventView({ node, player, onChoice }) {
           : "Alt! Tutti questi biglietti... lei non mi sembra un pensionato.",
         choices: [
           ...(player.cappelloSbirroWorn ? [hat] : []),
-          { label: fine === 40 ? "Paga la multa doppia" : "Paga la multa", hint: fine === 40 ? "Il rischio dura 6 tappe." : "Paghi e vai.", action: "pagaMulta", ...pay(fine) },
+          { label: fine === 40 ? "Paga la multa doppia" : "Paga la multa", hint: favorHint(player,"verbale") ? "Verbale per lo Streamer o lo Spacciatore." : fine === 40 ? "Il rischio dura 6 tappe." : "Paghi e vai.", action: "pagaMulta", ...pay(fine) },
           ...(player.money < fine ? [
             { label: "Paga con un'unghia", hint: "La prima unghia viva muore.", action: "multaNail", ...payNail },
             ...(!player.cappelloSbirroWorn ? [{ label: "«Non ho un euro»", hint: "Due manganellate: le unghie perdono 2 stati in tutto.", action: "manganellata", cost: "−2 stati", risk: true }] : []),
@@ -225,7 +233,7 @@ export function EventView({ node, player, onChoice }) {
     sacerdote: {
       title: "Il sacerdote della Fortuna",
       text: visits.sacerdote > 1 ? "La vernice tiene ancora? Bene. Una mano sopra l’altra, così dura di più."
-        : "Una volta qui accendevano i ceri. Adesso mi lasciano le monete e mi chiedono i numeri.",
+        : "La prima offerta vale un cero blu. Portalo all’Anziana per le mani o allo Stregone per la Fortuna.",
       choices: [
         ...Object.entries(priestOffers).map(([action, offer], i) => ({
           label:["Una moneta","Un'offerta vera","Un'offerta che si vede"][i],
@@ -276,7 +284,7 @@ export function EventView({ node, player, onChoice }) {
           : "Sei in diretta. Inquadro solo le mani, promesso. Quale grattiamo?",
         choices: [
           ...(!cards.length ? [{
-            label:"Gratta il regalo della chat", action:"streamerGift", tag:"In diretta", risk:true,
+            label:"Gratta il Porta Sfortuna della chat", action:"streamerGift", tag:"In diretta", risk:true,
             hint:liveHint,
           }] : []),
           ...cards.map((c, i) => ({
@@ -326,7 +334,7 @@ export function EventView({ node, player, onChoice }) {
     guantaio: (() => {
       const has = (player.grattatori || []).some(g => g.id === "guantoBoss");
       return {
-        title: "Il guantaio",
+        title: "La Guantaia",
         text: has ? "Quello che ti ho cucito è ancora intero. Per gli incontri di strada ho altro."
           : visits.guantaio > 1 ? "Ti ho preso la misura la volta scorsa. Vuoi provare il ferro?"
           : "Mi portano sempre il destro, dopo la sfida. Del sinistro non ho mai visto neanche un bottone.",
@@ -354,8 +362,11 @@ export function EventView({ node, player, onChoice }) {
       leave("Esci senza toccare niente"),
     ],
   };
-  const ev = node.secret ? segreto : events[node.type] || events.evento;
-  const cat = node.secret ? { label: "Segreto", icon: "🔮", danger: 0 } : NPC_CAT[node.type] || NPC_CAT.evento;
+  const base = node.secret ? segreto : events[node.type] || events.evento;
+  const favor = favorOffer(player,node);
+  const ev = favor ? {...base,text:favor.text,choices:[favor.choice,...base.choices]} : base;
+  const role = node.secret ? { label: "Segreto", icon: "🔮", danger: 0 } : NPC_CAT[node.type] || NPC_CAT.evento;
+  const cat = favor ? {...role,label:{scontrino:"Scontrino",cero:"Cero blu",verbale:"Verbale"}[favor.key]+" · "+role.label} : role;
 
   // Il primo respiro è subito leggibile. Il resto arriva a parole.
   const [typedChars, setTypedChars] = useState(0);
@@ -368,7 +379,7 @@ export function EventView({ node, player, onChoice }) {
   useEffect(() => {
     if (typingDone) return;
     const end=fullText.indexOf(" ",visible+1);
-    const delay=/[.!?]$/.test(fullText.slice(0,visible))?225:82;
+    const delay=/[.!?]$/.test(fullText.slice(0,visible))?150:52;
     const t = setTimeout(() => setTypedChars(end<0?fullText.length:end), delay);
     return () => clearTimeout(t);
   }, [visible, fullText, typingDone]);
@@ -382,7 +393,7 @@ export function EventView({ node, player, onChoice }) {
   }, [typedChars]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <EventStage node={node} ev={ev} cat={cat} variant={node._isVecchio && (player.vecchioVisits || 0) < 3 ? "vecchio" : eventoVariant.current}
+    <EventStage node={node} ev={ev} cat={cat} variant={node._isVecchio && (player.vecchioVisits || 0) < 3 ? "vecchio" : eventoVariant}
       fullText={fullText} typedText={typingDone ? fullText : fullText.slice(0, visible)} typingDone={typingDone}
       onSkip={() => { if (!typingDone) setTypedChars(fullText.length); }}
       choices={ev.choices.map(ch => ({ ...ch, isDisabled: ch.condition === false }))}

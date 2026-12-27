@@ -58,8 +58,8 @@ export function DuelDeck({hand,tactics=[],onPreview,nextMove,played,disabled,tur
         const see=()=>{if(!pickedCell&&!disabled&&!used)onPreview?.(i)};
         const leave=()=>onPreview?.(null);
         return <button key={i} ref={el=>{buttons.current[i]=el}} type="button" className="felt-card"
-          aria-label={(i+1)+" · "+(used?cell.name+" · giocata":SIGNS[cell.category].word+" · scegli"+(tactic?" · "+tactic.name+" · "+tactic.text:""))}
-          disabled={disabled || used} data-used={used} data-audio="card"
+          aria-label={(i+1)+" · "+(used?cell.name+" · giocata":SIGNS[cell.category].word+" · scegli"+(tactic?" · "+tactic.name+" · "+tactic.text+(tactic.cue?" · "+tactic.cue:""):""))}
+          disabled={disabled || used} data-used={used} data-rule={used||disabled||!tactic?.cue?undefined:tactic.special.shield?"risk":"bonus"} data-audio="card"
           tabIndex={pickedCell?-1:0}
           style={{"--seat":seat,"--arc":seat*seat,"--row":rear?"27%":"69%","--delay":i*30+"ms"}}
           onPointerEnter={see} onFocus={see} onPointerLeave={leave} onBlur={leave}
@@ -87,6 +87,7 @@ export function DuelDeck({hand,tactics=[],onPreview,nextMove,played,disabled,tur
       <div className="bank-hint" aria-hidden={reveal}>
         <b>{pickedTactic?.name || "Gratta l’argento"}</b>
         {pickedTactic&&<span className="duel-tactic" data-ready={pickedTactic.active}>{pickedTactic.text}</span>}
+        {pickedTactic?.cue && <span className="duel-cue" data-risk={!!pickedTactic.special.shield}>{pickedTactic.cue}</span>}
         {nextMove&&pickedCell.category==="DIFESA"&&nextMove.category!=="COMBATTIMENTO"&&!pickedTactic?.cancel&&
           <span className="duel-caution">Qui non attacca. Nessun colpo da parare.</span>}
         {nextMove?.category==="COMBATTIMENTO"&&pickedCell.category!=="DIFESA"&&

@@ -1,9 +1,12 @@
+import {MAX_ITEMS} from "../data/theme.js";
+import {ticketPair,isLinked} from "./ticketSynergies.js";
 import {seriesOffer,earnSeries} from "./cut.js";
 import {makeGrattatore} from "../data/items.js";
 import {hasVice} from "./vices.js";
 import {effectiveFortuneOf} from "./fortune.js";
 import {fmtMoney,roundMoney} from "./money.js";
-export const petalsPerLoss=p=>Math.max(0,Math.min(4,effectiveFortuneOf(p)));
+const basePetals=p=>Math.max(0,Math.min(4,effectiveFortuneOf(p)));
+export const petalsPerLoss=p=>Math.min(4,basePetals(p)+Number(isLinked(p,"serra")));
 export const luckHint=p=>"Ogni biglietto pagato perso dà "+petalsPerLoss(p)+" petali. A 4 recuperi il prezzo, massimo €25. Non consumi Oro o Clip.";
 // Il visore e la cassa leggono lo stesso esito. Nessun tiro fatto al render.
 export function ticketExtras(p,card,amount,{intro=false,abandoned=false}={}) {
@@ -16,6 +19,13 @@ export function ticketExtras(p,card,amount,{intro=false,abandoned=false}={}) {
   }
   if(amount>0 && card.fortuneHelped) out.lines.push("Grazie alla Fortuna · combinazione vincente");
   if(abandoned||amount>0||!(card.paid>0))return out;
+  const pair=ticketPair(p,card);
+  if(pair?.id==="rammendo"){
+    if((p.items?.length||0)<MAX_ITEMS){
+      out.patch=true;
+      out.lines.push("Rammendo · Cerotto nello zaino");
+    }else out.lines.push("Rammendo · zaino pieno, niente Cerotto");
+  }
   if(p.equippedGrattatore?.effect==="revealPath" && card.tier>=3 && ["match","jolly"].includes(card.mechanic)){
     out.spare="bottone";
     out.lines.push("Doppio fondo · la Chiave ha trovato un Bottone per lo zaino");
@@ -25,6 +35,7 @@ export function ticketExtras(p,card,amount,{intro=false,abandoned=false}={}) {
     out.lines.push("Carta straccia · +1 timbro d’oro");
   }
   const n=petalsPerLoss(p);
+  if(pair?.id==="serra"&&n>basePetals(p))out.lines.push(pair.name+" · 1 petalo extra incluso");
   if(n>0){
     const count=(p.petals||0)+n;
     out.petals=count%4;
@@ -36,7 +47,8 @@ export function ticketExtras(p,card,amount,{intro=false,abandoned=false}={}) {
   return out;
 }
 export function creditExtras(p,out){
-  return {...p,...(out.cutSeries?earnSeries(out.cutSeries):{}),...(out.spare?{grattatori:[...(p.grattatori||[]),makeGrattatore(out.spare)]}:{}),...(out.stamp?{goldStamps:Math.max(p.goldStamps||0,Math.min(3,(p.goldStamps||0)+1))}:{}),...(out.petals!=null?{petals:out.petals}:{}),
+  const patch=out.patch&&(p.items?.length||0)<MAX_ITEMS?{items:[...(p.items||[]),"cerotto"]}:{};
+  return {...p,...patch,...(out.cutSeries?earnSeries(out.cutSeries):{}),...(out.spare?{grattatori:[...(p.grattatori||[]),makeGrattatore(out.spare)]}:{}),...(out.stamp?{goldStamps:Math.max(p.goldStamps||0,Math.min(3,(p.goldStamps||0)+1))}:{}),...(out.petals!=null?{petals:out.petals}:{}),
     ...(out.refund?{money:roundMoney(p.money+out.refund)}:{})};
 }
 

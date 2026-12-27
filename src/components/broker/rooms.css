@@ -175,3 +175,29 @@
 .bk-order[data-tear=true] .r-instruction b{text-decoration:line-through 3px #ff6499}
 .bk-order[data-tear=true] .r-instruction span{color:#ffb5d7;background:#521735;padding:1px 5px}
 .bk-slips:has(.bk-tear) .bk-cut{padding:5px 9px;font-size:20px}
+
+/* Regola della sala e sequenza giocata. Il rombo è distinto dalla lamina verde. */
+.bk-law-intro {max-width:38ch;color:#acede0;font-size:clamp(16px,2.4cqh,25px);margin:-.2em 0 1.15em;line-height:1.15}
+.bk-round .bk-desk{gap:9px;padding-top:15px}
+.bk-round .bk-desk > footer{min-height:60px}
+.bk-round .bk-action{min-height:54px;margin-bottom:0}
+.bk-law{
+ --accent:#8effdb;display:flex;align-items:center;gap:12px;
+ background:linear-gradient(100deg,#05141aee,#07182399);
+ padding:5px 9px;border-left:3px solid var(--accent);min-height:42px;
+ font:17px/1.05 Tiny5;color:#f0f3f5;box-shadow:0 2px #070d1573
+}
+[data-room=romanaccio] .bk-law{--accent:#92cfff}
+[data-room=napoletano] .bk-law{--accent:#ffaabd}
+[data-room=drago] .bk-law{--accent:#ffcf80}
+.bk-law strong{text-transform:uppercase;max-width:24%;font-weight:400;letter-spacing:.8px;color:var(--accent)}
+.bk-law span{flex:1}
+.bk-path{display:flex;gap:4px}
+.bk-path i{display:grid;place-items:center;box-sizing:border-box;width:26px;height:29px;font-style:normal;border:1px dashed #79918a;color:#a6bbb9}
+.bk-path i[data-goal=true]{border:1px solid var(--accent);box-shadow:0 0 10px #eeba6559}
+.bk-path i[data-set=true]{background:#24404c;border:1px solid #6faca7}
+.felt-card[data-rule] .bank-serial{color:transparent;text-shadow:none}
+.felt-card[data-rule] .bank-serial:after{content:"◆";color:#9ffbff;position:absolute;inset:0;text-shadow:0 0 5px #46e9f9}
+.felt-card[data-rule=risk] .bank-serial:after{content:"!";color:#ffca81}
+.bank-hint .duel-cue{color:#86f5ff}
+.bank-hint .duel-cue[data-risk=true]{color:#ffb882}

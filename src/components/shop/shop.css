@@ -140,3 +140,6 @@
 .sd-series i[data-stamped=true]{background:linear-gradient(#ffaccb 52%,#b44870 53% 61%,#ffe4f2 61%)}
 .sd-series i:last-of-type{margin-right:5px}
 .sd-series:focus-visible{outline:2px solid white}
+.sd-bought {display:inline-block;color:#83ffcf;animation:sd-ink .22s ease-out}
+@keyframes sd-ink{from{transform:translateY(4px);opacity:.2}}
+@media(prefers-reduced-motion:reduce){.sd-bought{animation:none}}

@@ -1,4 +1,6 @@
 import {useEffect, useState} from "react";
+import {PixelIcon,CATEGORY_ICON} from "../PixelIcon.jsx";
+import {bossRule} from "../../utils/bossRules.js";
 import {rooms, Room, Forecast, EntranceObject} from "./Rooms.jsx";
 import {AudioEngine} from "../../audio.js";
 import {VolumeControl} from "../shell/VolumeControl.jsx";
@@ -6,7 +8,7 @@ import {useReducedMotion} from "../../hooks/useReducedMotion.js";
 import "./broker.css";
 import "./rooms.css";
 
-function Entrance({startCombat, furyTurn, boss, name}) {
+function Entrance({extraHp, startCombat, furyTurn, boss, name}) {
   const room=rooms[boss],line=room.voice;
   const [focus,setFocus]=useState(0);
   const [rules,setRules]=useState(false);
@@ -30,16 +32,17 @@ function Entrance({startCombat, furyTurn, boss, name}) {
       <div className="bk-over"><i/> {room.location}　/　{room.time}</div>
       <h1>{name}</h1>
       {rules?<div className="bk-rules">
-        <p>Leggi le mosse {room.plan}. A ogni grattata l’avversario risponde con la riga indicata. {boss==="napoletano"&&"La quarta segue subito la terza e non si può parare."}</p>
+        <p>Leggi le mosse {room.plan}. A ogni grattata l’avversario risponde con la riga indicata. {boss==="napoletano"&&"Per annullare la quarta usa tre tipi diversi."}</p>
         <p><b>Attacco</b> toglie vita. <b>Parata</b> ferma il colpo se centri il verde. Nel rosso fallisce. Con <b>Premio</b> accumuli il bottino da incassare se vinci.</p>
         <p>Verde = bonus attivo. L’ultima tecnica di ogni tipo riposa un turno. Dal turno {furyTurn} il rivale picchia più forte e smette di curarsi.</p>
       </div>:<blockquote aria-label={line} onClick={()=>setLetters(line.length)}><span aria-hidden>{calm?line:line.slice(0,letters)}</span></blockquote>}
+      {!rules&&<div className="bk-law-intro">{extraHp>0 && <strong>Scoperto · +{extraHp} vita al Broker. </strong>}{bossRule(name,[],1,1,1)?.text}</div>}
       <button {...look(1)} className="bk-sign" onClick={startCombat}><span>{room.action}</span> <span>▶</span></button>
       <button {...look(2)} className="bk-question" aria-expanded={rules} onClick={()=>setRules(!rules)}>{rules?"Torna al dialogo":"Come funziona il duello?"}</button>
     </div>
   </section>;
 }
-export function BrokerStage({tear,cut,boss,name,phase,turn,enemyHp,enemyMaxHp,enemyShield,enemyPlan,activeEx,terms,receipt,hit,
+export function BrokerStage({extraHp,rule,played,tear,cut,boss,name,phase,turn,enemyHp,enemyMaxHp,enemyShield,enemyPlan,activeEx,terms,receipt,hit,
   startCombat,nextTurn,grid,tools,loot,log,busy,furyTurn,toolName,alert}) {
   const [drawer,setDrawer]=useState(false);
   const [jam,setJam]=useState(false);
@@ -70,11 +73,11 @@ export function BrokerStage({tear,cut,boss,name,phase,turn,enemyHp,enemyMaxHp,en
     window.addEventListener("keydown",close);
     return ()=>window.removeEventListener("keydown",close);
   },[]);
-  if(intro)return <Entrance name={name} boss={boss} startCombat={startCombat} furyTurn={furyTurn}/>;
+  if(intro)return <Entrance extraHp={extraHp} name={name} boss={boss} startCombat={startCombat} furyTurn={furyTurn}/>;
   const end=phase==="turnEnd", win=phase==="win";
-  const move=enemyPlan[activeEx];
+  const move=receipt.extraStopped&&activeEx===3 ? null : enemyPlan[activeEx];
   const attack=move?.category==="COMBATTIMENTO";
-  const label=activeEx===3&&busy&&!end&&!win?"4ª senza parata":end?"Turno chiuso":win?"Conto saldato":busy?"In corso…":'Gratta la '+(activeEx+1)+'ª carta';
+  const label=activeEx===3&&busy&&!end&&!win?(receipt.extraStopped?"Quarta annullata":"4ª senza parata"):end?"Turno chiuso":win?"Conto saldato":busy?"In corso…":'Gratta la '+(activeEx+1)+'ª carta';
 
   return <div data-room={boss} className={"bk-round"+(terms.fury?" fury":"")+(win?" settled":"")} style={{"--feed":(540/speed)+"ms"}}>
     <section className="bk-left">
@@ -92,6 +95,16 @@ export function BrokerStage({tear,cut,boss,name,phase,turn,enemyHp,enemyMaxHp,en
       <div className="bk-action">{alert||<><b>{label}</b>
         {end?<button className="bk-next" onClick={()=>{setDrawer(false);nextTurn()}}>Prossimo turno　▶</button>:
         <span>{win?"":busy?move?.name:attack?"Puoi difenderti con Parata.":"Puoi scegliere Attacco o Premio."}</span>}</>}</div>
+      {rule&&<div className="bk-law" data-turn={turn}>
+        <strong>{rule.title}</strong><span>{rule.text}</span>
+        <div className="bk-path" aria-hidden>{[0,1,2].map(n=>{
+          const goal=boss==="drago"&&n===1;
+          const suit=played[n]?.category || (goal?rule.suit:null);
+          return <i key={n} data-goal={goal&&!played[n]} data-set={!!played[n]}>
+            {suit?<PixelIcon kind={CATEGORY_ICON[suit]} size={21}/>:n+1}
+          </i>
+        })}</div>
+      </div>}
       {grid}
       <footer><div aria-live="polite">{log.slice(-2).map((l,i)=><div key={i}>{l}</div>)}{!log.length&&"Giochi 3 carte. L’ultima tecnica di ogni tipo riposa un turno."}</div>
         <button className="bk-tab" aria-expanded={drawer&&!win} disabled={win} onClick={()=>setDrawer(!drawer)}>{drawer&&!win?"Chiudi ×":toolName||"Attrezzi e registro"}</button></footer>

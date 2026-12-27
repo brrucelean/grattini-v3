@@ -14,7 +14,9 @@
 .prep-scene[data-boss=true] .k-portrait-rays{display:none}
 .prep-wing>span,.prep-wing>div{position:absolute!important;bottom:0;left:40%;translate:-50% 0}
 .prep-wing .cast-actor,.prep-broker{height:104%!important;aspect-ratio:1;width:auto!important}
-.prep-broker img{width:181%;margin-left:-40%;margin-top:-11%;image-rendering:pixelated}
+.prep-wing .prep-broker{height:96%!important}
+.prep-broker img{width:146%;margin-left:-23%;margin-top:0;image-rendering:auto}
+.prep-scene [data-broker-offer] .k-btn{font-size:clamp(16px,2.4cqh,20px);padding-inline:13px;white-space:normal}
 .prep-wing .k-portrait{height:88%!important;aspect-ratio:1;width:auto!important}
 .prep-scene>div:nth-child(2){grid-column:2}
 .prep-scene h2{margin:0;font:34px/1 Tiny5;color:#ffdd91}
