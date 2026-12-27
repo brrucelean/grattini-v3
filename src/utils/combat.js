@@ -29,6 +29,13 @@ export function generateCombatHand(count = 5, played = []) {
     .map(({category,mark})=>({...playerCard(category),mark}));
 }
 
+// Si imbusta solo alla distribuzione. La rarità di stampa non dipende
+// dal comando né dal risultato ancora nascosto sotto la lamina.
+function sleeve(hand){
+  const editions=shuffle(["carta","carta","carta","carta","china","china","lamina","lamina","holo"]);
+  return hand.map((card,i)=>({...card,edition:editions[i]}));
+}
+
 // Ogni tavolo conserva posizioni ed effetti nascosti. I vuoti sono
 // scarti di turni precedenti, separati dalle tre azioni del turno corrente.
 export function swapDuelCards(hand,played,from,to){
@@ -42,8 +49,8 @@ export function swapDuelCards(hand,played,from,to){
 export function dealDuelHand(hand,played,boss){
   const kept=hand.map((cell,i)=>played.includes(i)?null:cell);
   if(kept.some(Boolean))return kept;
-  if(!boss)return generateCombatHand(9,played.map(i=>hand[i]).filter(Boolean));
-  return shuffle(bossMarks()).map(({category,mark})=>({...playerCard(category),mark}));
+  if(!boss)return sleeve(generateCombatHand(9,played.map(i=>hand[i]).filter(Boolean)));
+  return sleeve(shuffle(bossMarks()).map(({category,mark})=>({...playerCard(category),mark})));
 }
 
 // Carte nemico — variano per tipo

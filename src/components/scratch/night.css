@@ -101,3 +101,11 @@
 .voucher97[data-stamp=ba]{background:repeating-linear-gradient(-40deg,#3b47470c 0 2px,transparent 2px 6px),#ced6c9;border-color:#63736c;color:#495c57;cursor:default}
 .voucher97[data-stamp=ba] strong{text-decoration:line-through;text-decoration-thickness:.22cqw}
 .voucher97[data-stamp=ba] small{font-weight:bold;letter-spacing:.09em;color:#84343a}
+.pact97{isolation:isolate;color:#f8e7ff;background:#120d2a;border-color:#c49cf3}
+.pact97>.press{inset:0;z-index:-1;background:radial-gradient(ellipse,#0d091c 46%,#4d1757)}
+.pact97>.press .press-etch{opacity:.13}
+.pact97>.press .full-print{opacity:.52}
+.pact97>.press .press-lens{opacity:.08}
+.pact97 h2{color:#ffb5d8;font:43px/1 Tiny5}
+.pact97 .sigil97,.pact97>div button{color:#ffe8ff;border-color:#9366b3;background:#1a102f}
+.pact97>div button[aria-pressed=true]{background:linear-gradient(120deg,#914599,#5d245d);border-color:#ffbfe9}

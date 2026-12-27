@@ -231,7 +231,7 @@ function TimingBar({ mode = "attack", risk, speed = 1.5, onResult, perfectWiden 
 
 // ─── COMBAT COMPONENT — DUELLO HP ────────────────────────────
 // tokenCombat (G-01): { firstHitShield } Goccia di Mercurio · { stealMult } Sassolino
-export function CombatView({ onCut, onTear, enemy, node, biome, player, onEnd, onNailDamage, onNailHeal, onCellScratch, onGrattatoreConsumed, onDoubleShield, onCombo, onEquipGrattatore, onToolLockChange, tokenCombat = {} }) {
+export function CombatView({ onRecord, onCut, onTear, enemy, node, biome, player, onEnd, onNailDamage, onNailHeal, onCellScratch, onGrattatoreConsumed, onDoubleShield, onCombo, onEquipGrattatore, onToolLockChange, tokenCombat = {} }) {
   // Nome mostrato all'utente: usa il flavor (displayName) se presente, altrimenti
   // la specie. Le lookup stats/pool/sprite restano su enemy.name (la specie).
   const featured = !!BOSS_SPRITE[enemy.name];
@@ -613,6 +613,7 @@ export function CombatView({ onCut, onTear, enemy, node, biome, player, onEnd, o
         setReceipt(r => ({...r, jam:r.jam+1}));
       }
       // Annulla il danno + contrattacco
+      onRecord?.("Parata perfetta contro "+enemyLabel+".",undefined,"defend");
       pushLog("Parata perfetta: nessun danno.");
       AudioEngine.parry?.();
       spawnFloater("PARATA!", FX.block, "player", true);
@@ -741,6 +742,7 @@ export function CombatView({ onCut, onTear, enemy, node, biome, player, onEnd, o
   // `big` alza il numero fluttuante a taglia "critica" (colpo perfetto / combo).
   const dealDamage = (d, big = false, pierce = false) => {
     let remaining = player.godMode ? d*3 : d;
+    const rawHit=remaining;
     if (!pierce && shieldRef.current > 0) {
       const absorbed = Math.min(shieldRef.current, remaining);
       shieldRef.current -= absorbed; remaining -= absorbed;
@@ -751,6 +753,11 @@ export function CombatView({ onCut, onTear, enemy, node, biome, player, onEnd, o
         // sembrava semplicemente non essere avvenuto.
         spawnFloater(`Scudo ${absorbed}`, FX.block, "enemy");
       }
+    }
+    if(rawHit>0){
+      const lost=Math.min(hpRef.current,remaining);
+      const blocked=rawHit-remaining;
+      onRecord?.(enemyLabel+" · "+(lost?"−"+lost+" vita":"colpo bloccato")+(blocked?" · scudo −"+blocked:"")+".",undefined,"attack");
     }
     if (remaining > 0) {
       hpRef.current = Math.max(0, hpRef.current - remaining);
@@ -899,7 +906,7 @@ export function CombatView({ onCut, onTear, enemy, node, biome, player, onEnd, o
   const tools = <>
         <CombatTools player={player} boss={enemy.isBoss} onEquip={onEquipGrattatore}
           locked={gearLocked} committed={committed} parryUsed={!guaranteedParryLeftRef.current}/>
-        <Receipt log={log.map((text, i) => ({ id: i + 1, text }))} />
+        <Receipt emptyText="Scegli una carta e gratta l’argento. Qui vedrai l’esito di ogni scambio." log={log.map((text, i) => ({ id: i + 1, text }))} />
   </>;
   const cutAvailable=featured && enemy.isBoss && player.bossCut && onCut && phase==="player" && !busy && !revealedIdxs.length;
   const tearAvailable=featured && enemy.isBoss && player.bossTear>0 && onTear && phase==="player" && !busy && activeEx<3;

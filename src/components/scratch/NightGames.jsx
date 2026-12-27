@@ -1,3 +1,5 @@
+import {TicketFinish} from "../TicketFinish.jsx";
+import {stock} from "../stock.js";
 import { Asset } from "../Asset.jsx";
 import {useEffect,useRef,useState} from "react";
 import {AudioEngine} from "../../audio.js";
@@ -10,7 +12,8 @@ export function Pact({player,onChoose}) {
   const available=offerings(player);
   const [offer,choose]=useState(0);
   const cost=available.slice(0,offer);
-  return <div className="pact97">
+  return <div className="pact97" data-tilt="">
+    <TicketFinish card={{id:"maledetto"}}/>
     <div className="sigil97">Ⅲ</div>
     <small>ATTO N. 009 · IRREVOCABILE</small>
     <h2>Il patto di sangue</h2>
@@ -182,7 +185,8 @@ export function NightGame({pair,card,dragon,closed,tool,relics,wear,block,blocke
   const missing=tiles.filter(t=>!t.scratched).length;
   return <>
     <div className="st-stage">
-      <div data-tilt="" data-foil={dragon?"prisma":"satin"} className={"night97 "+(dragon?"dragon97":"bank97")} data-heat={pot.heat} onPointerMove={dragon?follow:undefined}>
+      <div data-tilt="" data-foil={stock(card).grade} className={"night97 "+(dragon?"dragon97":"bank97")} data-heat={pot.heat} onPointerMove={dragon?follow:undefined}>
+      <TicketFinish card={card}/>
         {dragon?<><Mask/><div className="throat97"/><div className="jaw97"/>
           <div className="danger97">BOCCA DEL DRAGO</div>
           <div className="temp97" data-ice={ice&&!closed}>{ice&&!closed?"TEMPRA PRONTA":pot.heat===2?"SVEGLIO":hot?"UN ALTRO FUOCO E SI SVEGLIA":closed?"AL SICURO":"DORME"} · {pot.heat}/2</div>

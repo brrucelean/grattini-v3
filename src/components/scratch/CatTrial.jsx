@@ -14,7 +14,7 @@ function Ticket({again}) {
   const [player,updatePlayer]=useState(()=>({
     nails:Array.from({length:5},()=>({state:"sana",scratchCount:0})),activeNail:0,grattatori:[],
   }));
-  const [log,setLog]=useState([{id:0,text:"Partita di prova. Ogni biglietto riparte con cinque unghie sane."}]);
+  const [found,setFound]=useState(false);
   const [huntHost,setHuntHost]=useState(null);
   const [gameHost,setGameHost]=useState(null);
   const [done,setDone]=useState(false);
@@ -31,10 +31,12 @@ function Ticket({again}) {
           <KBtn onClick={again}>Gioca ancora</KBtn>
         </section> : <ScratchCardView card={card} huntHost={huntHost} gameHost={gameHost}
           nailState={player.nails[player.activeNail].state} onCellScratch={handleCellScratch}
-          onItemFound={()=>setLog(old=>[...old,{id:old.length,text:"Oggetto trovato. Nella partita completa va nello zaino."}])}
+          onItemFound={()=>setFound(true)}
           onDone={setDone}/>}
       </div>
-      <RightRail player={player} log={log} setGameHost={setGameHost}/>
+      <RightRail player={player} setGameHost={setGameHost}>
+        {found && <div className="st-note">Oggetto trovato. Nella partita completa va nello zaino.</div>}
+      </RightRail>
     </div>
   </>;
 }

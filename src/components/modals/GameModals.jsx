@@ -39,7 +39,7 @@ function Notice({label,title,tone,figure,children,buttons,width=480,z=99998,shin
   const accent=tone==="#a8281a"?"#ff807f":shine?"#ffc4ff":"#9eceff";
   return (
     <div className="k-veil" role="dialog" aria-modal="true" aria-label={title} style={{zIndex:z}}>
-      <section className="md-card md-night security" data-wide={horizontal}
+      <section className="md-card md-night security" data-tilt="" data-wide={horizontal}
         style={{"--w":(horizontal?738:width)+"px","--tint":accent,"--rosette":rosette}}>
         {figure&&<div className="md-emblem seal k-tilt" data-tilt="">
           <span className="relief">{figure}</span>
@@ -57,6 +57,44 @@ function Notice({label,title,tone,figure,children,buttons,width=480,z=99998,shin
 }
 const Lines = ({ text }) => text.split("\n").filter(l => l.trim()).map((l, i) => <p key={i}>{l}</p>);
 
+function DeniedPass({gate,close}){
+  const origin=useRef(null),done=useRef(false);
+  const {bossName,quote,money,need,shortfall}=gate;
+  const tear=e=>{
+    if(done.current)return;
+    done.current=true;
+    AudioEngine.cardTap();
+    const el=e.currentTarget;
+    if(!el.animate||window.matchMedia("(prefers-reduced-motion: reduce)").matches)return close();
+    el.animate([{opacity:1},{translate:"0 32px",rotate:"4deg",opacity:0}],{duration:165,fill:"forwards"}).finished.then(close,close);
+  };
+  return <div className="k-veil denied" role="dialog" aria-modal="true" aria-label="Ingresso negato" style={{zIndex:99998}}>
+    <section className="gate-pass" data-tilt="">
+      <div className="gate-face">
+        <header>Grattini　/　Pass d’ingresso <i/></header>
+        <h2>{bossName}</h2><strong>Respinto</strong>
+        <p>{quote}</p>
+        <div className="gate-math">
+          <span>Hai<b>€{money}</b></span>
+          <span>Servono<b>€{need}</b></span>
+          <span>Ti mancano<b>€{shortfall}</b></span>
+        </div>
+        <p>Riparti da inizio zona. Tieni soldi e biglietti.</p>
+      </div>
+      <button autoFocus onClick={tear}
+        onPointerDown={e=>{if(e.isPrimary&&e.button===0){origin.current=e.clientY;e.currentTarget.setPointerCapture(e.pointerId)}}}
+        onPointerMove={e=>{
+          if(origin.current==null||!e.isPrimary)return;
+          const pull=Math.min(48,Math.max(0,e.clientY-origin.current));
+          e.currentTarget.style.setProperty("--pull",pull+"px");
+        }}
+        onLostPointerCapture={e=>{origin.current=null;e.currentTarget.style.removeProperty("--pull")}}>
+        Torno più ricco <small>Stacca o clicca ↓</small>
+      </button>
+    </section>
+  </div>
+}
+
 export function FoundModal({ found, onClose }) {
   const { name = "", emoji, desc = "", subtitle, rarity, tokenId, assetId, choices, buttonLabel, tone } = found;
   const ticket = CARD_TYPES.find(c => c.name === name);
@@ -64,6 +102,7 @@ export function FoundModal({ found, onClose }) {
   const buttons = choices
     ? choices.map((ch, i) => <KBtn key={i} kind={i ? "plain" : ""} onClick={() => { ch.action?.(); onClose(); }}>{ch.label}</KBtn>)
     : <KBtn onClick={onClose} autoFocus>{buttonLabel || "Ok"}</KBtn>;
+  if(found.gate)return <DeniedPass gate={found.gate} close={onClose}/>;
   if (found.portrait) return (
     <Notice label={subtitle} title={name} tone={tone} stat={found.stat} buttons={buttons}
       figure={<CastPortrait id={found.portrait} size={252} alt={name}/>}>

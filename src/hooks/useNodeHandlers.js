@@ -172,6 +172,7 @@ export function useNodeHandlers({
         if (setItemFoundModal) {
           setItemFoundModal({
             emoji: "🚫",
+            gate:{bossName,quote:entry.quote,money,need:entry.min,shortfall},
             name: `${bossName} ti caccia via`,
             desc: `${entry.quote}\nHai €${money}, ne servono €${entry.min}: ti mancano €${shortfall}.\nTorni all'inizio della mappa. Soldi e biglietti li tieni.`,
             subtitle: "Non si entra",

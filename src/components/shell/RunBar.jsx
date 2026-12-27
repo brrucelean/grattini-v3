@@ -37,9 +37,10 @@ function Effects({ chips, onInventory }) {
       aria-label={`Effetti e reliquie, ${chips.length}`} data-alert={danger} onClick={() => setOpen(v => !v)}>
       Effetti <strong>{chips.length}</strong><i aria-hidden="true"/>
     </button>
-    {open && <section className="rb-drawer" id={id} aria-label="Effetti e reliquie">
+    {open && <section className="rb-drawer" data-tilt="" id={id} aria-label="Effetti e reliquie">
       <header>Effetti e reliquie<button aria-label="Chiudi effetti" onClick={() => {setOpen(false);trigger.current.focus();}}>×</button></header>
       <div className="rb-roll" tabIndex={0}>
+        <div className="rb-oracle" aria-hidden="true"/>
         {!chips.length && <p>Nessun effetto attivo. Le reliquie trovate in partita compariranno qui.</p>}
         {[false, true].map(relic => {
           const group = chips.filter(ch => !!ch.relic === relic);
@@ -74,7 +75,7 @@ function Clover({ petals }) {
   </svg>;
 }
 
-function RunBarImpl({ player, onCast, onDemoEvent, onRefill, onDemoCarmelo, onDemoLast, onDemoNails, onDemoPact, onDemoBoss, onDemoShop, onDemoCell, onDemoFight, onTickets, onPurse, onSlip, onOpenInventory, inventoryOpen = false, moneyBling = 0, hideInventoryButton = false }) {
+function RunBarImpl({ player, onCast, onDemoEvent, onRefill, onDemoLetter, onDemoLast, onDemoNails, onDemoPact, onDemoBoss, onDemoShop, onDemoCell, onDemoFight, onTickets, onPurse, onSlip, onOpenInventory, inventoryOpen = false, moneyBling = 0, hideInventoryButton = false }) {
   const owned = player.scratchCards.filter(c => c.owned).length;
   const bag = (player.items?.length || 0) + (player.grattatori?.length || 0);
   const {ready,factor,reserve,title:gold,count:stamps}=goldReadout(player);
@@ -84,7 +85,7 @@ function RunBarImpl({ player, onCast, onDemoEvent, onRefill, onDemoCarmelo, onDe
   const money = player.godMode ? player.money.toLocaleString("it-IT",{maximumFractionDigits:2}) : fmtMoney(player.money);
   const goldTip = goldHelp({ready,factor,reserve,count:stamps});
   return (
-    <div role="region" aria-label="Risorse della partita" className="sh-bar rb" data-demo={!!onDemoShop}>
+    <div role="region" aria-label="Risorse della partita" data-tilt="" className="sh-bar rb" data-demo={!!onDemoShop}>
       <div className="rb-wallet">
         <Tooltip text="Apri il portamonete. Per entrare dal boss devi avere abbastanza soldi.">
           <button type="button" onClick={onPurse} key={moneyBling}
@@ -135,7 +136,7 @@ function RunBarImpl({ player, onCast, onDemoEvent, onRefill, onDemoCarmelo, onDe
           else if(e.target.value==="fight")onDemoFight();
           else if(e.target.value==="reset")window.location.reload();
           else if(e.target.value==="last"||e.target.value==="miss")onDemoLast(e.target.value==="last");
-          else if(e.target.value==="carmelo")onDemoCarmelo();
+          else if(e.target.value==="lettera")onDemoLetter();
           else if(e.target.value==="patto")onDemoPact();
           else if(e.target.value==="dita")onDemoNails();
           else if(e.target.value)onDemoBoss(Number(e.target.value));
@@ -146,7 +147,7 @@ function RunBarImpl({ player, onCast, onDemoEvent, onRefill, onDemoCarmelo, onDe
             <option value="album">Bambino · Raccoglitore</option><option value="thief">Dialogo · Ladro</option><option value="fight">Duello · Ladro</option><option value="cell">Cella</option></>}
           {onDemoLast&&<><option value="last" disabled={(player.prizeSeal||player.grattaMania)}>Ultima grattata · Vincita</option>
           <option value="miss" disabled={(player.prizeSeal||player.grattaMania)}>Ultima grattata · Perdita</option></>}
-          {onDemoCarmelo&&<option value="carmelo">Incontro · Carmelo</option>}
+          {onDemoLetter&&<option value="lettera">La busta rossa</option>}
           {onDemoNails&&<option value="dita" disabled={(player.prizeSeal||player.grattaMania)}>Unghie speciali</option>}
           <option value="patto" disabled={(player.prizeSeal||player.grattaMania)}>GrattaMania · due sigilli</option>
           {BIOMES.map((zone,i)=><option key={zone.id} value={i}>{zone.boss}</option>)}

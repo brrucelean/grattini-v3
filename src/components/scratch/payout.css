@@ -91,10 +91,10 @@
 .print-row i{display:flex;order:-1;gap:2px}
 .print-row i em{display:grid;place-items:center;background:#ffdd7d;color:#844322;font:16px/1 serif;width:1.2em;aspect-ratio:1;border-radius:50%;box-shadow:inset 0 0 0 2px #ae7135,0 1px 2px #14122366}
 .print-row[data-kind=gold] img{display:none}
-.till-burst{position:absolute;inset:auto 0 100%;height:min(40cqw,32vh);overflow:hidden;pointer-events:none;perspective:700px}
-.till-burst>div{position:absolute;width:4.7cqw;aspect-ratio:1;bottom:-6cqw;left:48%;opacity:0;filter:drop-shadow(1px 4px 1px #02132299)}
-.till-burst>div[data-note=true]{left:42%;width:16cqw;aspect-ratio:auto}
-.till-burst svg{width:100%;display:block}
+.till-burst{position:absolute;inset:auto 0 100%;height:0;overflow:visible;pointer-events:none;perspective:900px}
+.till-burst>div{position:absolute;width:4.7cqw;aspect-ratio:1;bottom:0;left:48%;opacity:0;filter:drop-shadow(1px 4px 1px #02132299)}
+.till-burst>div[data-note=true]{left:41%;width:18cqw;aspect-ratio:450/196}
+.till-burst img{width:100%;height:100%;object-fit:contain;display:block}
 .bolt-seal{position:absolute;inset:0;z-index:3;pointer-events:none;display:flex;align-items:center;justify-content:center;gap:2cqw;color:#a1d0ff;background:repeating-linear-gradient(130deg,#ffffff06 0 2px,transparent 2px 6px),linear-gradient(120deg,#0e2055,#051627 75%);box-shadow:inset 0 0 0 3px currentColor}
 .bolt-seal[data-magnet=true]{background:linear-gradient(120deg,#4c226e,#131735 75%);color:#e2b6ff}
 .bolt-iron{width:33%;aspect-ratio:1;transform:rotate(-30deg);filter:drop-shadow(2px 3px 0 #01071d88)}
@@ -124,7 +124,7 @@
  0%{opacity:0;transform:translate(0,0) rotate(0) rotateY(0);animation-timing-function:cubic-bezier(.16,.55,.44,1)}
  12%{opacity:1}
  45%{opacity:1;transform:translate(calc(.74 * var(--x)),calc(-1 * var(--rise))) rotate(var(--spin)) rotateY(35deg);animation-timing-function:ease-in}
- 100%{opacity:0;transform:translate(var(--x),1cqw) rotate(calc(1.9 * var(--spin))) rotateY(142deg)}
+ 100%{opacity:0;transform:translate(var(--x),-1cqw) rotate(calc(1.9 * var(--spin))) rotateY(142deg)}
 }
 
 .pay-slip>strong{display:block;margin:4px 0;line-height:1.15}

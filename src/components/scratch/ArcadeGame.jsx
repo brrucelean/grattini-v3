@@ -1,3 +1,5 @@
+import {TicketFinish} from "../TicketFinish.jsx";
+import {stock} from "../stock.js";
 import {useRef,useState} from "react";
 import {ScratchCell} from "../ScratchCell.jsx";
 import {PrintMark} from "../PrintMark.jsx";
@@ -118,7 +120,8 @@ export function ArcadeGame({card,closed,tool,block,blocked,ambidestri,wear,win,l
     scratchLabel={"Gratta · "+label} toolId={tool?.id} blocked={blocked||hold} onBlockedAttempt={hold?undefined:block} finished={hold||closed} ambidestri={ambidestri}/>;
   const grab=cashValue(s);
   return <>
-    <div className="st-stage"><div data-tilt="" data-foil={card.cost>=20?"prisma":"satin"} className={"arc-board arc-"+card.id}>
+    <div className="st-stage"><div data-tilt="" data-foil={stock(card).grade} className={"arc-board arc-"+card.id}>
+      <TicketFinish card={card}/>
       {s.fuses?<Power {...{s,foil,tool}}/>:s.digits?<Vault {...{s,foil,act,closed}}/>:<Wheels {...{s,foil,act,closed}}/>}
     </div></div>
     {!closed&&<div className="st-dock">

@@ -104,11 +104,11 @@ export function MazeGlyph({ ch, color }) {
   );
 }
 
-// frame = { player, log, onEquipGrattatore } per il contorno del tavolo.
+// frame = { player, onEquipGrattatore } per il contorno del tavolo.
 export function MinigameTable({ ticketId, status, hint, children, actions = [], result = null, onContinue, frame, maze, onScout }) {
   const card = CARD_TYPES.find(t => t.id === ticketId) || { id: ticketId, name: ticketId, cost: 0, maxPrize: 0 };
   const lay = TICKET_LAYOUT[ticketId] || TICKET_LAYOUT_FALLBACK;
-  const { player, log, onEquipGrattatore } = frame;
+  const { player, onEquipGrattatore } = frame;
   const [scouted, setScouted] = useState(null);
   const spent = useRef(false);
   const next = nextStep(maze);
@@ -165,7 +165,7 @@ export function MinigameTable({ ticketId, status, hint, children, actions = [], 
             ))}
           </div>
         </div></div>
-        <RightRail locked={frame.toolLocked} player={player} onEquipGrattatore={onEquipGrattatore} log={log} setGameHost={null} />
+        <RightRail locked={frame.toolLocked} player={player} onEquipGrattatore={onEquipGrattatore} />
       </div>
     </div>
   );

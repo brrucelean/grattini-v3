@@ -11,3 +11,5 @@
 .pin-note h3{font:clamp(24px,4.3vh,36px)/1 Tiny5;color:#ffcdf2}
 .pin-note small{color:#c1cbff}
 .pin-note button{background:linear-gradient(110deg,#8ecfff,#ffcaef);font:inherit;border:0;padding:9px 16px;color:#121339}
+.pin-bag button[aria-pressed=true]{z-index:1}
+.pin-bag button[data-held=true]{z-index:3;transform:translate(-50%,-50%) scale(1.13)}

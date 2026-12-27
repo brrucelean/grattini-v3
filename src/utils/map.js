@@ -287,21 +287,21 @@ export function generateMap(biomeIdx = 0, opts = {}) {
   );
   shuffle(eliteCandidates).slice(0, 2).forEach(n => { n.elite = true; });
 
-  // ── Il Vecchio: 1 nodo evento per mappa diventa "Il Vecchio" ──
-  const vecchioCandidates = rows.slice(2, 9).flat().filter(n => n.type === "evento" && !n.elite && !n.secret);
-  if (vecchioCandidates.length > 0) {
-    shuffle(vecchioCandidates)[0]._isVecchio = true;
+  // ── Una lettera sigillata per mappa ──
+  const letterCandidates = rows.slice(2, 9).flat().filter(n => n.type === "evento" && !n.elite && !n.secret);
+  if (letterCandidates.length > 0) {
+    shuffle(letterCandidates)[0]._sealedLetter = true;
   }
 
   // ── IL PEDINARO (G-01): uno per bioma, colonne 4-7 ──
   // Su un nodo raggiungibile da almeno 2 strade, mai sopra nodi garantiti o
   // speciali (Guantaio, tabaccai/locande delle quote, Sacerdote, segreti,
-  // élite, Vecchio). Se la colonna non offre niente, allarga a 3-8.
+  // élite, lettera). Se la colonna non offre niente, allarga a 3-8.
   const incoming = {};
   Object.values(connections).forEach(outs => outs.forEach(id => { incoming[id] = (incoming[id] || 0) + 1; }));
   const PEDINARO_NO = ["guantaio", "tabaccaio", "locanda", "sacerdote", "boss", "start"];
   const pedinaroCands = (from, to, minIn) => rows.slice(from, to).flat().filter(n =>
-    !PEDINARO_NO.includes(n.type) && !n.secret && !n.elite && !n._isVecchio && (incoming[n.id] || 0) >= minIn);
+    !PEDINARO_NO.includes(n.type) && !n.secret && !n.elite && !n._sealedLetter && (incoming[n.id] || 0) >= minIn);
   const pedCands = [pedinaroCands(4, 8, 2), pedinaroCands(4, 8, 1), pedinaroCands(3, 9, 1)].find(c => c.length) || [];
   if (pedCands.length) {
     const ped = pick(pedCands);

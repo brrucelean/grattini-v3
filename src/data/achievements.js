@@ -18,8 +18,8 @@ export const ACHIEVEMENTS = [
   { id:"triple7",        emoji:"7️⃣", name:"Tre sette",                   desc:"Fai 777 alla slot",                       secret: true  },
   { id:"all_nails_dead", emoji:"💀", name:"Mani di burro",                   desc:"Perdi con tutte le unghie morte", secret: true },
   { id:"tumore",         emoji:"🫁", name:"Paziente Zero",          desc:"Fuma cinque sigarette in una partita",               secret: true  },
-  { id:"vecchio_luce",   emoji:"🌟", name:"Figlio della Luce",     desc:"Scegli la luce del vecchio",                  secret: true  },
-  { id:"vecchio_ombra",  emoji:"🌑", name:"Figlio dell'Ombra",     desc:"Scegli l'ombra del vecchio",                    secret: true  },
+  { id:"vecchio_luce",   emoji:"🌟", name:"Figlio della Luce",     desc:"Scegli la luce della terza lettera",                  secret: true  },
+  { id:"vecchio_ombra",  emoji:"🌑", name:"Figlio dell'Ombra",     desc:"Scegli l'ombra della terza lettera",                    secret: true  },
 ];
 
 export const TROPHY_HINTS = {
@@ -28,6 +28,6 @@ export const TROPHY_HINTS = {
   triple7:"La slot ha un numero preferito.",
   all_nails_dead:"Anche l’ultima unghia può cedere.",
   tumore:"Non tutto il fumo sparisce a fine tappa.",
-  vecchio_luce:"Quando Carmelo ti offre una via, guarda verso la luce.",
-  vecchio_ombra:"Carmelo ha anche una proposta più buia.",
+  vecchio_luce:"Sulla terza busta, scegli il francobollo che brilla.",
+  vecchio_ombra:"La terza busta ha anche un francobollo scuro.",
 };

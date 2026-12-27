@@ -224,19 +224,19 @@ export function ScratchCell({ scratchLabel, ember=null, guardNumber=0, finalFoil
   // Vincita = casella gialla jackpot, coppia in corso = filo oro doppio,
   // trappola/stop = inchiostro rosso su rosa, jolly = oro, oggetto = verde acqua.
   const PRINT = {
-    // carta con trama di stampa (dithering 2px fra due crema), non tinta piatta
-    paper: "repeating-conic-gradient(#fff6d8 0% 25%, #fbeec4 0% 50%) 0 0 / 4px 4px",
+    // carta con trama di stampa, non tinta piatta
+    paper: "repeating-conic-gradient(#f8f7ff 0% 25%, #e6e5f8 0% 50%) 0 0 / 4px 4px",
     ink: inkFor(cell.symbol),
-    win: "#ffd84a", winInk: "#0d3a1c", winEdge: "#1c7a3a",
-    partialEdge: "#c8901f",
+    win: "linear-gradient(130deg,#99cdfa,#fbf3ff,#ffb5eb)", winInk: "#161b57", winEdge: "#653be8",
+    partialEdge: "#7146bd",
     trap: "#f6c9c0", trapInk: "#a3161d",
-    jolly: "#ffe27a", jollyInk: "#6a4a00",
-    item: "#c9efe8", itemInk: "#0c5a55",
+    jolly: "#ffc4ef", jollyInk: "#470968",
+    item: "#d1e8ff", itemInk: "#152461",
   };
   // CGA: colori piatti puri, niente mezzi toni
   const borderColor = printSkin ? (
     isTrap || isStop ? PRINT.trapInk : isJolly ? "#c8901f" : isItem ? PRINT.itemInk :
-    isWinSymbol ? PRINT.winEdge : isPartialMatch ? PRINT.partialEdge : "#ead56b"
+    isWinSymbol ? PRINT.winEdge : isPartialMatch ? PRINT.partialEdge : "#8786af"
   ) : isTrap ? C.red : isJolly ? C.gold : isItem ? C.cyan : isStop ? C.red :
     isCard ? (isWinSymbol ? C.green : C.text) :
     isWinSymbol ? C.green : isPartialMatch ? C.gold : C.dim;

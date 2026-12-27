@@ -86,14 +86,13 @@ export const Receipt = ReceiptPaper;
 
 // setGameHost: ScratchCardView disegna qui (portal) gli avvisi del biglietto,
 // così il biglietto non cambia mai misura.
-export function RightRail({ player, onEquipGrattatore, log, setGameHost, children, locked = false }) {
+export function RightRail({ player, onEquipGrattatore, setGameHost, children, locked = false }) {
   const hostRef = useCallback((el) => setGameHost?.(el), [setGameHost]);
   return (
     <aside className="st-rail" aria-label="Avvisi e attrezzi">
       <div ref={hostRef} style={{ display: "contents" }} />
       {children}
       <ToolTray locked={locked} player={player} onEquipGrattatore={onEquipGrattatore} />
-      <div style={{ flex: "1 1 0", minHeight: 90, display: "flex", flexDirection: "column", overflow: "hidden" }}><Receipt log={log} /></div>
     </aside>
   );
 }
@@ -112,7 +111,7 @@ function ScratchGold({player}){
 
 export function TableTopBar({ goldPlayer, onPurse, title, nails, activeNail, money, children }) {
   return (
-    <header className="st-bar">
+    <header data-tilt="" className="st-bar">
       <h1>{title}</h1>
       {goldPlayer&&<ScratchGold player={goldPlayer}/>}
       <span style={{ flex: 1 }} />

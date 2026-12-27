@@ -50,7 +50,6 @@ import { S } from "./utils/styles.js";
 import { assetUrl } from "./assets/registry.js";
 import { Purse } from "./components/inventory/Purse.jsx";
 import { handSide } from "./utils/handSide.js";
-import { carmeloReceipt } from "./utils/register.js";
 import { FingerCursor } from "./components/shell/FingerCursor.jsx";
 import {stockGod,guardGod,refillGod} from "./utils/godMode.js";
 import {stockShowcase,showManicure,lastTicket,readyTill} from "./utils/showcase.js";
@@ -710,7 +709,7 @@ export default function Grattini({ labTicket, backToLab, onPractice }) {
   // Regali degli NPC (fase 5): una volta per personaggio e per quartiere.
   const NPC_GIFT_SOURCE = {
     sacerdote: "Regalo del Sacerdote", bambino: "Regalo del Bambino", spacciatore: "Dallo Spacciatore",
-    poliziotto: "Prova sequestrata", vecchio: "Regalo del Vecchio", streamer: "Regalo della chat",
+    poliziotto: "Prova sequestrata", vecchio: "Dalla busta rossa", streamer: "Regalo della chat",
     anziana: "Regalo dell'Anziana",
   };
   const giftFromNpc = useCallback((npc, { always = false } = {}) => {
@@ -1169,9 +1168,7 @@ export default function Grattini({ labTicket, backToLab, onPractice }) {
               />
               </Suspense>
             </div>
-            <RightRail locked={toolLocked} player={player} onEquipGrattatore={handleRailEquipGrattatore} log={returnScreen==="introScratch"
-              ? carmeloReceipt(introPrizes,scratchingCard,player.equippedGrattatore,toolChoice)
-              : log} setGameHost={setScratchGameHost} />
+            <RightRail locked={toolLocked} player={player} onEquipGrattatore={handleRailEquipGrattatore} setGameHost={setScratchGameHost} />
           </div>
         </div>
       )}
@@ -1179,9 +1176,9 @@ export default function Grattini({ labTicket, backToLab, onPractice }) {
       {/* ── HUD PERSISTENTE (tutte le screen tranne title e tutorial) ── */}
       {inRun && (
         <RunBar onCast={()=>openCast(true)} onDemoCell={()=>{setCellaProgress(0);setScreen("cella")}}
-          onDemoCarmelo={import.meta.env.VITE_SHOWCASE?()=>{
+          onDemoLetter={import.meta.env.VITE_SHOWCASE?()=>{
             updatePlayer(p=>({...p,vecchioVisits:0}));
-            setCurrentNode({type:"evento",_isVecchio:true,id:"prova-carmelo",row:0});
+            setCurrentNode({type:"evento",_sealedLetter:true,id:"prova-lettera",row:0});
             setScreen("event");
           }:null}
           onDemoEvent={import.meta.env.VITE_GOD?type=>{
@@ -1313,7 +1310,7 @@ export default function Grattini({ labTicket, backToLab, onPractice }) {
             onPocket={(ip) => {
               updatePlayer(p => ({...p, money: p.money + ip.prize}));
               setGameStats(s => ({...s, bestPrize: Math.max(s.bestPrize || 0, ip.prize)}));
-              addLog(`Tieni €${ip.prize} da "${ip.cardName}".`, C.green);
+              addLog(`Tieni €${fmtMoney(ip.prize)} da "${ip.cardName}".`, C.green, "win");
               leaveIntro();
             }}
           />
@@ -1466,7 +1463,7 @@ export default function Grattini({ labTicket, backToLab, onPractice }) {
       {screen === "combat" && player && combatEnemy && (
         <div style={{flex:1, minHeight:0, width:"100%", display:"flex", flexDirection:"column", overflow:"hidden"}}>
           <Suspense fallback={<LazyFallback />}>
-          <CombatView onToolLockChange={setDuelLocked}
+          <CombatView onRecord={addLog} onToolLockChange={setDuelLocked}
             key={combatRunId /* Gettone VHS: riavvolgere rimonta il combattimento da capo */}
             tokenCombat={player.tokens ? { firstHitShield: firstHitShield(player.tokens), stealMult: tokenTheftMult } : undefined}
             onEquipGrattatore={handleRailEquipGrattatore}

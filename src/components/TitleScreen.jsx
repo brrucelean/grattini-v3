@@ -110,7 +110,7 @@ export function TitleScreen({
   return (
     <>
     <main inert={tools ? "" : undefined} className="tm" style={{fontFamily:FONT}} aria-label="Grattini">
-      <header className="tm-rail">
+      <header data-tilt="" className="tm-rail">
         <span><b>T</b> TABACCHI CLANDESTINI</span>
         <span>{onPractice?<button className="b3-practice" onClick={onPractice}>BANCO DI PROVA · 17 BIGLIETTI</button>:"RICEVITORIA DELLA FORTUNA"}</span>
         <button type="button" onClick={onOpenSettings} aria-label="Impostazioni e azzeramento progressi">IMPOSTAZIONI</button>

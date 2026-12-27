@@ -821,28 +821,21 @@ export function useEventHandlers({
         setScreen("map"); break;
       }
       case "vecchio_ascolta":
-        updatePlayer(p => ({...addFortune(p, 1, 3, "Carmelo"), vecchioVisits: (p.vecchioVisits || 0) + 1}));
-        addLog("Il vecchio si chiamava Carmelo. +1 Fortuna per 3 tappe.", C.gold);
-        setItemFoundModal({
-          portrait: "vecchio",
-          name: "Carmelo",
-          subtitle: "Il vecchio",
-          desc: "«Mi chiamavano Carmelo, prima che il gioco si prendesse il mio nome.»\n+1 Fortuna per 3 tappe.",
-          buttonLabel: "Ci rivedremo",
-        });
+        updatePlayer(p => ({...addFortune(p, 1, 3, "Busta rossa"), vecchioVisits: (p.vecchioVisits || 0) + 1}));
+        addLog("Busta rossa · +1 Fortuna per 3 tappe.", C.gold, "bonus");
         setScreen("map"); break;
       case "vecchio_dono":
         updatePlayer(p => ({...p, vecchioVisits: (p.vecchioVisits || 0) + 1, nails: healDamagedNails(p.nails, 1)}));
-        addLog("Il vecchio ti cura un'unghia. «Ricordati di me.»", C.green);
+        addLog("Dentro la lettera trovi un cerotto per un’unghia.", C.green);
         setScreen("map"); break;
       case "vecchio_lore":
         updatePlayer(p => ({...p, vecchioVisits: (p.vecchioVisits || 0) + 1}));
-        addLog("Il vecchio: «Le unghie sono l'ultima cosa che resta di chi eravamo.»", C.gold);
+        addLog("Sul retro leggi «Le unghie sono l'ultima cosa che resta di chi eravamo.»", C.gold);
         setScreen("map"); break;
       case "vecchio_luce":
-        updatePlayer(p => ({...addFortune(p, 3, 5, "Carmelo"), vecchioVisits: 3, nails: healAliveNails(p.nails)}));
+        updatePlayer(p => ({...addFortune(p, 3, 5, "Busta rossa"), vecchioVisits: 3, nails: healAliveNails(p.nails)}));
         addLog("La luce: tutte le unghie vive sono Sane. +3 Fortuna per 5 tappe.", C.gold);
-        if (giftFromNpc?.("vecchio")) addLog("Il vecchio ti lascia il Dado Scheggiato.", C.gold);
+        if (giftFromNpc?.("vecchio")) addLog("Nella busta trovi il Dado Scheggiato.", C.gold);
         unlockAchievement("vecchio_luce");
         setScreen("map"); break;
       case "buyGuantoBoss": {

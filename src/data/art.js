@@ -82,28 +82,28 @@ export const ASCII_TITLE = `
 ╚██████╔╝██║  ██║██║  ██║   ██║      ██║   ██║██║ ╚████║██║
  ╚═════╝ ╚═╝  ╚═╝╚═╝  ╚═╝   ╚═╝      ╚═╝   ╚═╝╚═╝  ╚═══╝╚═╝`;
 
-// ─── IL VECCHIO: dialoghi ricorrenti (3 visite per run) ─────
-export const VECCHIO_DIALOGHI = [
+// ─── BUSTE ROSSE: dialoghi ricorrenti (3 visite per run) ─────
+export const LETTERE = [
   { // Visita 1
-    title: "Un vecchio sconosciuto",
-    text: "Io le tue unghie le ho già viste. In un sogno, forse. O allo specchio.",
+    title: "La busta rossa",
+    text: "C’è il tuo nome. E la data di domani.",
     choices: [
-      { label: "Chiedigli chi è", hint: "+1 Fortuna per 3 tappe.", action: "vecchio_ascolta", tag: "Gratis" },
+      { label: "Rompi il sigillo", hint: "+1 Fortuna per 3 tappe.", action: "vecchio_ascolta", tag: "Gratis" },
       { label: "Tira dritto", action: "leave", tag: "Esci" },
     ],
   },
   { // Visita 2
-    title: "Il vecchio, di nuovo",
-    text: "Ci rincontriamo. Non è un caso, ragazzo. Dammi un dito.",
+    title: "La seconda lettera",
+    text: "Questa l’hai spedita tu. Ti ricordi cosa ci hai messo dentro?",
     choices: [
-      { label: "Dagli un dito", hint: "Cura 1 unghia rovinata.", action: "vecchio_dono", tag: "Gratis" },
-      { label: "Chiedigli delle unghie", hint: "Ti racconta una cosa. Nessun effetto.", action: "vecchio_lore", tag: "Storia" },
+      { label: "Aprila con un’unghia", hint: "Cura 1 unghia rovinata.", action: "vecchio_dono", tag: "Gratis" },
+      { label: "Leggi solo il retro", hint: "Un messaggio. Nessuna cura.", action: "vecchio_lore", tag: "Storia" },
       { label: "Tira dritto", action: "leave", tag: "Esci" },
     ],
   },
   { // Visita 3: scelta finale
-    title: "Il vecchio, l'ultima volta",
-    text: "Dopo oggi non mi vedi più. In una mano ho la luce, nell'altra l'ombra. Scegline una.",
+    title: "L’ultima consegna",
+    text: "Due francobolli. Uno prende luce, l’altro la beve. Staccane uno.",
     choices: [
       { label: "La luce", hint: "Tutte le unghie vive tornano Sane. +3 Fortuna per 5 tappe.", action: "vecchio_luce", tag: "Sicuro" },
       { label: "L'ombra", hint: "Un'unghia muore, le altre vive diventano Kawaii. Prendi €200.", action: "vecchio_ombra", cost: "1 unghia", risk: true },

@@ -109,3 +109,28 @@ html .k-window:has(.cast-index)>header,html .k-window:has(.cast-index)>footer{pa
 .tk-card.security .pic.seal{--diameter:115%;box-shadow:none;background:radial-gradient(ellipse,#563462,transparent 71%)}
 .tk-card.security:not(:hover) .seal::before{animation-play-state:paused}
 .tk-card.security .k-stamp{background:var(--opal-face);color:#09112c;margin-top:3px}
+
+/* Un profilo di metallo spazzolato e una luce comune alle tre barre. */
+html body :is(.sh-bar.rb,.st-bar,.tm-rail){
+ --track:calc(50% - var(--tx,0) * 47%);
+ --edge-light:linear-gradient(110deg,transparent 30%,#bb89ff26 41%,#fff5ff3b 46%,#948bff15 49%,transparent 55%);
+ background:var(--edge-light) var(--track) 50% / 235% 100%,
+ repeating-linear-gradient(2deg,#11193929 0 1px,#c3c4ff0d 1px 2px,transparent 2px 4px),
+ linear-gradient(#343767,#191b40 10%,#101634 65%,#0d1029 85%,#28224a 94%,#080b21);
+ border-image:var(--iridescence) 1;border-bottom-width:2px;box-shadow:inset 0 1px #b1bbff88,inset 0 -3px #090a20,0 3px 12px #100b3177
+}
+html body .sh-bar.rb :is(.rb-key,.sh-pill.rb-key,.demo-links[data-god=true] select){
+ --key-top:#465291;--key-mid:#273365;--key-base:#131938;
+ color:#f3f4ff;border:1px solid #8789ce;border-radius:4px;
+ background:var(--edge-light) var(--track) 0/250% 100%,linear-gradient(176deg,var(--key-top),var(--key-mid) 42%,var(--key-base) 49%,var(--key-mid));
+ box-shadow:inset 0 1px #e6deff75,inset 0 -1px #12112f,0 3px #03061d,0 4px #9ca1f344;
+}
+html body .sh-bar.rb .sh-pill.rb-key.is-money{--key-top:#384c91;--key-mid:#232a65;--key-base:#121337;color:#e3e7ff}
+html body .sh-bar.rb .rb-key.rb-bag{--key-top:#7953ab;--key-mid:#39285f;--key-base:#241639}
+html body .sh-bar.rb .rb-bank{background:linear-gradient(166deg,transparent 31%,#b0a7ff1c 39%,transparent 48%) var(--track) 0 / 190% 100%,linear-gradient(#05071f,#121334);box-shadow:0 1px #a090f577,inset 0 2px 6px #030410,inset 0 0 0 1px #070921}
+html body .sh-bar.rb .rb-key:is(:hover,:focus-visible,[aria-expanded=true]){border-color:#f1d8ff;box-shadow:inset 0 1px white,0 0 9px #abb5ffa6,0 3px #070820}
+html body .rb .rb-readout small{color:#c6c7f5}
+html body .rb .rb-heat i:not([data-hit=true]){background:#242043;box-shadow:inset 0 0 0 1px #635383}
+html body .rb .gold-coupon i:not([data-hit=true]){background:#1b193a;border-color:#726393;color:#8d82bb}
+html body .rb .rb-effects i{border-top-color:#dacbff}
+html body :is(.rb-controls,.st-bar) .sh-pill:not(.rb-key){background:none;border-color:#5f5e98;box-shadow:none}

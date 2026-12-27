@@ -10,3 +10,15 @@
 .loose97.purse .loose-floor{background:repeating-linear-gradient(45deg,#c1a6ff0b 0 1px,transparent 1px 3px),radial-gradient(ellipse,#413576,#1a183c);box-shadow:inset 0 8px 26px #05051c}
 .loose97.purse .loose-case:before{border-color:#171130;background:linear-gradient(#ddd3ff,#8687d9 25%,#3e2d71 48%,#8973c8 72%,#402857);box-shadow:0 3px #181433}
 .purse .loose-note small{color:#513376}
+.purse .loose-floor{overflow:hidden}
+.centone img{position:relative}
+.cash-edges{position:absolute;inset:7% 1% -9%;border-radius:5%;background:repeating-linear-gradient(#534376 0 1px,#c6b8eb 1px 2px,#7967bd 2px 3px);box-shadow:0 2px 0 #161038,1px 4px 4px #0e072988}
+.centone[data-band=true]::before{content:"";position:absolute;inset:0 auto -8% 33%;width:13%;z-index:1;transform:skew(-2deg);
+  background:linear-gradient(90deg,transparent 9%,#6645ac 9% 13%,transparent 13% 87%,#6645ac 87% 91%,transparent 91%),
+  linear-gradient(#926edb,#fff2fc 10%,#ffb3da 54%,#edcbff 83%,#af72bc 88%,#60449a 92%,#a188de);
+  box-shadow:1px 1px 3px #241046ab;border-radius:4%}
+.purse .centone[data-stack=true] img{filter:none}
+.purse .cash97{position:relative;isolation:isolate;border-color:#a35b22;color:#743207;
+ background:conic-gradient(from 25deg,#fda947,#ffe596 18%,#fc9e27 39%,#ffedab 55%,#de8122 68%,#fff5b0 89%,#fda947)}
+.purse .cash97[data-copper=true]{background:linear-gradient(140deg,#ffe8bd,#fe8845,#d37545)}
+.purse .cash97[data-copper=false]{box-shadow:inset 0 0 0 2px #fff3b1,inset 0 0 0 4px #e4a247,0 3px #a65418,0 calc(3px + var(--stack)*1px) #ffcc60,0 calc(4px + var(--stack)*1px) #87431a,0 calc(4px + var(--stack)*1.6px) #e79136,0 calc(6px + var(--stack)*1.6px) #773b21}

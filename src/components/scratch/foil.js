@@ -21,17 +21,25 @@ export function paintFoil(canvas, index = 0, hot = false, cat = false) {
   ctx.globalCompositeOperation = "source-over";
   ctx.fillStyle = "#b9c3cf";
   ctx.fillRect(0,0,w,h);
-  const x = (index * 7) % 17 - 8;
-  for (const [left, width, tint] of [[-25,37,"#9ea9bc"],[22,16,"#ced7de"],[38,4,"#eaece4"],[42,6,"#dbe1e6"],[70,22,"#abb2c5"],[92,6,"#cfd7de"]]) {
-    ctx.fillStyle = tint;
-    for(let i=0;i<h;i+=2) ctx.fillRect(Math.floor((left+x)*w/100+(h/2-i)*.54),i,Math.ceil(width*w/100),2);
+  // L'alluminio è statico e si cancella con la patina. Il rumore
+  // è ripetibile e non consuma il generatore casuale della partita.
+  const shift = (index*7%17-8)/100;
+  const bands = ["#898caa","#ced3eb","#acb0cc","#d0d5ed","#f8f6ff","#dde0f4","#b5b9d1","#c8cde4","#a1a5c1","#d7ddf2"];
+  if(ctx.createLinearGradient){
+    const g=ctx.createLinearGradient(w*shift,0,w*(.85+shift),h*.46);
+    bands.forEach((col,i)=>g.addColorStop(i/(bands.length-1),col));
+    ctx.fillStyle=g;
+    ctx.fillRect(0,0,w,h);
   }
-  ctx.fillStyle = "#38436d36";
-  for(let y=1;y<h;y+=4) for(let u=(y%8);u<w;u+=8) ctx.fillRect(u,y,1,1);
-  ctx.fillStyle = "#fffdf1";
-  ctx.fillRect(0,0,w,2); ctx.fillRect(0,0,1,h);
-  ctx.fillStyle = "#79829d";
-  ctx.fillRect(0,h-2,w,2); ctx.fillRect(w-1,0,1,h);
+  for(const [j,color] of ["#2b235928","#ffffff68"].entries()){
+    ctx.fillStyle=color;
+    for(let i=0;i<w*h/9;i++){
+      const n=(Math.imul(i+1,2654435761)^(i*313+j*391))>>>0;
+      ctx.fillRect((n>>>8)%w,(n>>>17)%h,1+(n&1),1);
+    }
+  }
+  ctx.fillStyle="#faf9ff";ctx.fillRect(0,0,w,1);ctx.fillRect(0,0,1,h);
+  ctx.fillStyle="#757695";ctx.fillRect(0,h-2,w,2);ctx.fillRect(w-1,0,1,h);
   if (cat) {
     // Mezzaluna in rilievo e segni di registro. Anche la stampa si gratta.
     ctx.fillStyle="#7957ae42"; ctx.fillRect(0,0,w,h);

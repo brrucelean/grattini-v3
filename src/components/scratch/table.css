@@ -105,9 +105,9 @@
 
 .st-strip .st-risk { color: #ffda72; display: inline-block; font-size: 17px; }
 
-.st-tray { display:flex; flex-direction:column; gap:10px; min-height:0; max-height:430px; }
+.st-tray { display:flex; flex-direction:column; gap:10px; min-height:0; flex:1 1 auto; }
 .st-tray .st-tools { overflow-y:auto; padding:10px 6px 14px; margin:-8px -4px 0; scrollbar-width:thin; scrollbar-color:var(--k-yellow) var(--k-deep); }
-/* A vassoio pieno resta spazio per lo scontrino. Il nome rimane nel
+/* A vassoio pieno il nome rimane nel
    suggerimento e nell'etichetta accessibile anche in modalità compatta. */
 .st-tray .st-tools:has(> :nth-child(7)) { grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px 9px; }
 .st-tray .st-tools:has(> :nth-child(7)) .nm { display:none; }
@@ -161,3 +161,6 @@
 .st-gold i[data-full=true]{background:#ffcf77;color:#67351f;border-color:#fff1b2}
 .st-gold small{font:bold 12px/1 sans-serif}
 .st-bar .st-gold:is(:hover,:focus-visible){outline:2px solid #a5d2ff;outline-offset:2px}
+.st-tray .st-tools:has(> :nth-child(13)){gap:7px;align-content:start}
+.st-tray .st-tools:has(> :nth-child(13)) .st-tool{padding:4px 2px;gap:2px;min-height:0}
+.st-tray .st-tools:has(> :nth-child(13)) .st-tool img{height:30px!important;width:30px!important;object-fit:contain}

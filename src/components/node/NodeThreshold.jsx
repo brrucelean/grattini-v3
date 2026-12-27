@@ -21,7 +21,7 @@ import { StagePortrait } from "../desk/StagePortrait.jsx";
 const NODE_NAMES = {
   tabaccaio: "Tabaccaio", locanda: "Locanda", spacciatore: "Spacciatore", chirurgo: "Chirurgo",
   ladro: "Ladro", mendicante: "Mendicante", zaino: "Zaino abbandonato", miniboss: "Mini Boss",
-  boss: "Boss", evento: "Vecchio misterioso", stregone: "Stregone", poliziotto: "Poliziotto", anziana: "Anziana",
+  boss: "Boss", evento: "La busta rossa", stregone: "Stregone", poliziotto: "Poliziotto", anziana: "Anziana",
   sacerdote: "Sacerdote", bambino: "Bambino", streamer: "Streamer", macellaio: "Macellaio",
   maestroTe: "Maestro del Tè", guantaio: "Guantaia", pedinaro: "Il Pedinaro", start: "Inizio",
 };
@@ -42,7 +42,7 @@ const Empty = ({ children }) => <span className="k-note" style={{ fontSize: 17 }
 
 export function nodeTitle(node){
   if (!node) return "Mappa";
-  if (node._isVecchio) return "Carmelo";
+  if (node._sealedLetter) return "Busta rossa";
   return node.secret ? "Tappa segreta" : node.bossName || NODE_NAMES[node.type] || node.type;
 }
 

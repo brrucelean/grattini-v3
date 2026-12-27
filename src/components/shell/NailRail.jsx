@@ -229,7 +229,7 @@ function NailRailImpl({ tools=[], onEquip, toolLocked, mania, fast, nails, activ
           </div>
         </Tooltip>
       )}
-      <div className="sh-hint">{locked ? "Bloccate finché non finisci" : "Clicca per cambiare dito"}</div>
+      {locked&&<div className="sh-hint">Bloccate finché non finisci</div>}
     </nav>
   );
 }

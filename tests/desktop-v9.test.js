@@ -26,10 +26,13 @@ test("Il Ladro rifiuta il Bottone e non chiama vuoto uno zaino con grattatori",(
   assert.match(thiefBag({}).refusal,/vuoto/);
 });
 test("Ogni centesimo rimane nel portamonete, anche con le mazzette",()=>{
-  for(const n of [0,.45,10,99.99,100,103,103.02,999,1250,10000.25,99000.04]){
+  for(const n of [0,.45,10,99.99,100,103,103.02,999,1250,10000.25,99000.04,1000000,1002703.36]){
     const {hundreds,coins}=wallet(n);
     const notes=bundles(hundreds);
-    assert.ok(notes.length<=6);
+    assert.ok(notes.length<=28);
+    assert.ok(coins.length<=25);
+    if(n>=1000)assert.ok(coins.length>=24 && notes.length>=9);
+    if(n>=1000000)assert.ok(notes.length>=25);
     assert.equal(10000*notes.reduce((s,x)=>s+x,0)+coins.reduce((s,x)=>s+x,0),Math.round(n*100));
   }
   assert.deepEqual(wallet(103),{hundreds:1,coins:[100,100,100]});

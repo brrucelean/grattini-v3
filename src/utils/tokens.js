@@ -356,7 +356,7 @@ export function onMapGenerated(ts, map, { rng = defaultRng } = {}) {
     return { ...map, rows: map.rows.map(row => row.map(x => (chosen.has(x.id) ? { ...x, elite: true } : x))) };
   }
   if (n.extraLadri) {
-    const cands = map.rows.slice(2, 9).flat().filter(x => LADRO_SWAPPABLE.includes(x.type) && !x.secret && !x.elite && !x._isVecchio);
+    const cands = map.rows.slice(2, 9).flat().filter(x => LADRO_SWAPPABLE.includes(x.type) && !x.secret && !x.elite && !x._sealedLetter);
     const chosen = new Set(drawDistinct(cands.map(x => x.id), n.extraLadri, rng));
     return { ...map, rows: map.rows.map(row => row.map(x => (chosen.has(x.id) ? { ...x, type: "ladro" } : x))) };
   }

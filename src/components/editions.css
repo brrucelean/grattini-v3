@@ -1,0 +1,40 @@
+.cb .bank-face[data-stock]{
+ --ray:linear-gradient(123deg,#94adff,#ffc6e0 16%,#c98fff 24%,#557fff 37%,#c9eeff 42%,#faf8ff 45%,#dfbaff 49%,#8385ff 54%,#edbbff 67%,#89caff 85%,#fdfcff);
+ --reflect:var(--light-x,calc(50% + 45% * var(--tx,0)));
+ --sheet:repeating-linear-gradient(5deg,#28274a0d 0 1px,transparent 1px 3px),linear-gradient(85deg,#afb3c6,#f3f4fd 27%,#fffaff 48%,#cdd0e2 51%,#e0e0ec 73%,#b4b1cf);
+ background:var(--sheet);box-shadow:0 2px #766f90,1px 4px 0 #161631,2px 6px 6px #000617bb;
+}
+.cb .bank-face[data-suit=DENARO]{--main:#602583;--flare:#c472dd;--shade:#290c51}
+.cb .bank-face[data-suit=DIFESA]{--main:#243f94;--flare:#719bff;--shade:#12104c}
+.cb .bank-face[data-suit=COMBATTIMENTO]{--main:#972454;--flare:#ff5f92;--shade:#3a1032}
+.cb .bank-scroll{color:#e6dfff}
+.bank-grade{position:absolute;top:6%;right:8%;color:#fff;font:12cqw/1 Tiny5;text-shadow:1px 1px #121236}
+.cb .bank-face[data-stock=carta] .bank-field{
+ background:repeating-linear-gradient(5deg,#0d0f2622 0 1px,transparent 1px 3px),linear-gradient(109deg,transparent 31%,#09123742 32%,#fff3 33%,transparent 34%),var(--main);
+ border-radius:0;box-shadow:inset 0 0 0 2px #1c133f70}
+.cb .bank-face[data-stock=carta] .bank-scroll{opacity:.6}
+.cb .bank-face[data-stock=china] {border-radius:1%;rotate:-1deg}
+.cb .bank-face[data-stock=china] .bank-field{background:repeating-linear-gradient(#4663a338 0 1px,transparent 1px 7%),linear-gradient(90deg,transparent 11%,#f82e613b 11% 12%,transparent 12%),#f0eef9;color:var(--main);border:1.6cqw solid var(--main);border-radius:2% 5% 2% 6%;transform:rotate(1deg)}
+.cb [data-stock=china] .bank-scroll{display:none}
+.cb [data-stock=china] .bank-field :is(strong,.bank-grade,.bank-serial){text-shadow:none;color:var(--main);rotate:-4deg}
+.cb [data-stock=china] .bank-field>svg{rotate:-9deg;filter:none}
+.cb [data-stock=china] .bank-foil:not([data-ready=true]){background:#fffd;border:1px dashed var(--main);color:var(--main);rotate:1deg}
+.cb .bank-face:is([data-stock=lamina],[data-stock=holo]){
+ background:var(--ray) var(--reflect) center/220% 100%}
+.cb [data-stock=lamina] .bank-field{
+ background:repeating-radial-gradient(circle at 50% 34%,#eeeaff2b 0 1px,transparent 1px 4px),linear-gradient(125deg,var(--shade),var(--main) 39%,var(--flare) 50%,var(--main) 63%,var(--shade)) var(--reflect) center/180% 100%}
+.cb [data-stock=holo] .bank-field{
+ background:radial-gradient(circle at 50% 33%,var(--main) 17%,transparent 33%),
+ repeating-conic-gradient(from 25deg at 50% 33%,#13143d2b 0 6deg,#fff3 7deg 9deg,transparent 10deg 18deg),
+ var(--ray) var(--reflect) center/240% 100%}
+.cb [data-stock=holo] .bank-scroll{color:#fff;filter:drop-shadow(0 1px 1px var(--shade))}
+.cb .bank-face[data-stock=holo] .bank-field::before{content:"";position:absolute;inset:0;background:linear-gradient(transparent 46%,var(--main) 59%,var(--shade) 80%,transparent);opacity:.86}
+.cb .felt-card:not(:disabled):is(:hover,:focus-visible) .bank-face[data-stock]{box-shadow:0 0 0 3px #ffd6ff,0 4px #736ba6,0 12px 16px #011321c4,0 0 22px #a88affaa}
+.cb .bank-lift{background:radial-gradient(ellipse at 42% 48%,#402661d9,#03081df5)}
+.cb .bank-hint .duel-stock{font:15px/1.1 Tiny5;color:#e3c2ff;text-transform:uppercase;letter-spacing:1px}
+html .cb .bank-fan{background:repeating-linear-gradient(45deg,#16133844 0 1px,transparent 1px 4px),repeating-linear-gradient(-45deg,#eff7ff09 0 1px,transparent 1px 3px),radial-gradient(ellipse at 40% 40%,#513887,#1f2056 57%,#060b22);box-shadow:inset 0 2px #c9b9ff,inset 0 6px #171637,inset 0 9px #7067b0,inset 0 21px 39px #03051caa}
+.cb .bank-fan:before,.cb .bank-fan:after{border-color:#b8c5ff72}
+html .cb .cb-main[data-opening=false] .cb-move.is-next{background:linear-gradient(120deg,#372465,#162453);box-shadow:0 0 0 2px #e4caff,0 4px #372450,0 0 17px #9f75fc66;color:#fff4ff}
+html .cb .cb-main[data-opening=false] .cb-move.is-next b,.cb .bank-hint b{color:#ffcaff}
+.cb .bank-hint button{background:#242045;border-color:#9388d9;color:#edf0ff}
+html .cb .cb-grid .bank-field .cb-card.bank-strip{border-color:#918ddb;box-shadow:0 0 0 2px #d4cbff}

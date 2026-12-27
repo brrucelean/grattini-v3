@@ -3,7 +3,7 @@ import { favorNames, favorHint, favorOffer } from "../utils/npcFavors.js";
 import { stallFor, collectorQuote, priestOffers } from "../utils/npcEncounters.js";
 import { isToe } from "../utils/wear.js";
 import { MAX_ITEMS } from "../data/theme.js";
-import { VECCHIO_DIALOGHI } from "../data/art.js";
+import { LETTERE } from "../data/art.js";
 import { useState, useEffect } from "react";
 import { MACELLAIO_IMPLANTS, CHIRURGO_OSCURO_IMPLANTS, GRATTATORE_DEFS, ITEM_DEFS } from "../data/items.js";
 import { pickNewRelic } from "../utils/hasRelic.js";
@@ -57,7 +57,7 @@ export function EventView({ node, player, onChoice }) {
   // Una sola estrazione all'ingresso. Prima ogni parola del dialogo
   // consumava un numero casuale, anche quando il personaggio era già deciso.
   const [eventoVariant] = useState(() => {
-    if (node.secret || node.type!=="evento" || node._isVecchio) return "lettore";
+    if (node.secret || node.type!=="evento" || node._sealedLetter) return "lettore";
     const r = Math.random();
     if (r < 0.34) return "lettore";
     if (r < 0.67) return "moneta";
@@ -161,7 +161,7 @@ export function EventView({ node, player, onChoice }) {
     },
     evento: (() => {
       const visits = player.vecchioVisits || 0;
-      if (visits < 3 && node._isVecchio) return VECCHIO_DIALOGHI[visits];
+      if (visits < 3 && node._sealedLetter) return LETTERE[visits];
       const risky = { hint: "Soldi, cure, Fortuna o un biglietto. A volte ci rimette un'unghia.", action: "acceptEvent", tag: "A caso", risk: true };
       const sure = { hint: "+2 Fortuna per 4 tappe, sicuro.", action: "acceptEventPaid", ...pay(10) };
       const blood = { hint: "+2 Fortuna per 5 tappe, ma un'unghia scende di 1 stato.", action: "acceptEventNail", ...payNail, cost: "−1 stato" };
@@ -397,7 +397,7 @@ export function EventView({ node, player, onChoice }) {
   if (albumOpen && node.type==="bambino") return <CollectorAlbum player={player}
     onBack={()=>openAlbum(false)} onSell={indices=>onChoice("bambinoVendi",indices)}/>;
   return (
-    <EventStage node={node} ev={ev} cat={cat} variant={node._isVecchio && (player.vecchioVisits || 0) < 3 ? "vecchio" : eventoVariant}
+    <EventStage node={node} ev={ev} cat={cat} variant={eventoVariant}
       fullText={fullText} typedText={typingDone ? fullText : fullText.slice(0, visible)} typingDone={typingDone}
       onSkip={() => { if (!typingDone) setTypedChars(fullText.length); }}
       choices={ev.choices.map(ch => ({ ...ch, isDisabled: ch.condition === false }))}

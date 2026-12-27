@@ -76,3 +76,30 @@
 }
 @keyframes deliver{from{transform:perspective(950px) rotateX(-13deg) rotateZ(-3deg) translateY(36px) scale(.91);opacity:0}}
 @keyframes signet{from{scale:1.55;opacity:0}70%{scale:.93;opacity:1}}
+.md-card.md-night.security{
+ background:radial-gradient(ellipse at calc(50% + var(--tx,0) * 55%) calc(26% + var(--ty,0) * 45%),#61318166,transparent 58%) padding-box,
+ linear-gradient(118deg,#181f52,#080c26 55%,#281d52) padding-box,var(--foil) calc(50% - var(--shift)) 0 / 230% 100% border-box}
+.md-night .md-text p+p{border-top:1px dashed #c3b9fa75}
+.md-night .md-buttons .k-btn{transition:translate .16s,box-shadow .16s}
+.md-night .md-buttons .k-btn:hover{translate:0 -3px;box-shadow:0 4px #574187,0 6px 16px #ab8aff50}
+.k-veil.denied{perspective:1050px;grid-template:minmax(0,1fr)/minmax(0,1fr)}
+.gate-pass{width:min(94%,560px);position:relative;font:21px/1.18 Tiny5;color:#11193b;text-shadow:none;filter:drop-shadow(3px 14px 9px #040418b0)}
+.gate-face{position:relative;padding:22px 27px 18px;background:repeating-linear-gradient(2deg,#090a3810 0 1px,transparent 1px 3px),linear-gradient(98deg,#cad3e9,#f2f4ff 18%,#fcfaff 48%,#bcc9e5 49%,#e0e7f8 51%,#e9ecff 88%,#c4cce1);border-top:6px solid #fff;box-shadow:inset 0 5px #1e2850;mask:radial-gradient(circle at 0 100%,transparent 10px,#000 11px),radial-gradient(circle at 100% 100%,transparent 10px,#000 11px);mask-composite:intersect}
+.gate-face header,.gate-pass button{display:flex;justify-content:space-between;align-items:center;text-transform:uppercase;letter-spacing:1.6px}
+.gate-face header{font-size:16px;border-bottom:1px solid #39456a;padding-bottom:10px}
+.gate-face header i{height:22px;width:25%;background:repeating-linear-gradient(90deg,#172242 0 1px,transparent 1px 4px,#172242 4px 7px,transparent 7px 9px)}
+.gate-face h2{margin:20px 0 16px;width:67%;font:42px/1 Tiny5;text-wrap:balance}
+.gate-face strong{position:absolute;right:5%;top:79px;rotate:-9deg;border:4px double currentColor;color:#ba1846;letter-spacing:2px;text-transform:uppercase;padding:4px 11px;font:26px/1 Tiny5;mix-blend-mode:multiply}
+.gate-face p{margin:10px 0 2px}
+.gate-math{margin:18px 0;padding:13px 0;border-block:2px dashed #445481;display:flex;justify-content:space-between;gap:8px;font-size:17px;text-transform:uppercase}
+.gate-math b{display:block;font:30px/1.25 Tiny5}
+.gate-math span:last-child{color:#af1242}
+.gate-pass button{font:25px Tiny5;position:relative;width:100%;border:0;border-top:2px dashed #2c315e;background:var(--iridescence) calc(50% - var(--tx,0)*45%) center/230% 100%;color:#0a0c29;padding:21px 30px;touch-action:none;transform:translateY(var(--pull,0));mask:radial-gradient(circle at 0 0,transparent 10px,#000 11px),radial-gradient(circle at 100% 0,transparent 10px,#000 11px);mask-composite:intersect}
+.gate-pass button small{font-size:15px;letter-spacing:1px}
+.gate-pass button:hover{filter:brightness(1.09)}
+@media(prefers-reduced-motion:no-preference){
+ .gate-pass,.md-card.md-night{transform:perspective(1050px) rotateY(calc(var(--tx,0)*5deg)) rotateX(calc(var(--ty,0)*-4deg));animation:pass-drop .32s ease-out}
+ .gate-face strong{animation:pass-stamp .24s .28s both}
+ @keyframes pass-drop{from{opacity:0;translate:0 -22px;rotate:-3deg}}
+ @keyframes pass-stamp{0%{scale:2;opacity:0}70%{scale:.93;opacity:1}100%{scale:1}}
+}

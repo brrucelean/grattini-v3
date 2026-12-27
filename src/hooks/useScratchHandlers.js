@@ -129,7 +129,7 @@ export function useScratchHandlers({
       });
       const nm = card?.name || "Il biglietto";
       const stamp = grattatore ? nm+" · "+grattatore.name : nm+" · Unghia";
-      if (prizeAmt > 0) { addLog(`${stamp} · Premio €${fmtMoney(prizeAmt)}.`, C.gold); triggerNpcComment(prizeAmt >= 5 ? "win_big" : "win_small", `${nm}: €${fmtMoney(prizeAmt)}!`); }
+      if (prizeAmt > 0) { addLog(`${stamp} · €${fmtMoney(prizeAmt)} in gioco.`, C.gold, "offer"); triggerNpcComment(prizeAmt >= 5 ? "win_big" : "win_small", `${nm}: €${fmtMoney(prizeAmt)}!`); }
       else { addLog(stamp+" · Nessun premio.", C.dim); triggerNpcComment("lose", `${nm}: niente.`); }
     } else if (card?.isContrabbando) {
       // Contrabbando: "vince" sempre ma il premio è... schiaffi!
@@ -204,7 +204,7 @@ export function useScratchHandlers({
       }
       // Registra lo stesso importo che entra nel saldo.
       setGameStats(s => ({...s, bestPrize: Math.max(s.bestPrize || 0, creditedPrize)}));
-      addLog(`Hai vinto €${fmtMoney(creditedPrize)}.`, C.green);
+      addLog(`Hai vinto €${fmtMoney(creditedPrize)}.`, C.green, "win");
       triggerNpcComment(creditedPrize >= 10 ? "win_big" : "win_small");
     } else {
       // Penalità streamer: cringe in diretta → -€10 di donazioni perse dalla chat

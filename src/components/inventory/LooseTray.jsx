@@ -12,7 +12,7 @@ import {DividedCase} from "./DividedCase.jsx";
 function Face({entry,size}) {
   if(entry.paper)return entry.paper;
   if(entry.token)return <Pedina id={entry.id} size={size}/>;
-  if(entry.coin)return <span className="cash97" data-copper={entry.coin.value<100} style={{width:size,height:size,fontSize:size*.36}}>
+  if(entry.coin)return <span className="cash97" data-copper={entry.coin.value<100} style={{width:size,height:size,fontSize:size*.36,"--stack":Math.min(7,Math.floor(entry.coin.value/100)-1)}}>
     {entry.coin.value<100?entry.coin.value+"c":entry.coin.value/100}</span>;
   return <Asset id={"item-"+entry.id} size={size} emoji={entry.emoji}/>;
 }
@@ -91,9 +91,9 @@ export function LooseTray({entries,kind,stamp,empty,children,archive=false,help,
       pieces.forEach((p,i)=>{
         const node=nodes[i];
         node.style.left=(p.x/WIDTH*100)+"%";node.style.top=(p.y/depth*100)+"%";
-        node.style.width=(p.r*2/WIDTH*100)+"%";
+        node.style.width=((entries[i].diameter ?? p.r*2)/WIDTH*100)+"%";
         node.style.transform=`translate(-50%, -50%) translateY(${-p.z*.2}px) rotate(${p.a}deg) scale(${1+p.z*.003})`;
-        node.style.zIndex=p===held?100:Math.round((entries[i].paper?1:8)+p.z*.4+p.y/50);
+        node.style.zIndex=p===held?200:Math.round((entries[i].paper?1:12)+p.z*.4+p.y/40);
         node.style.filter=`drop-shadow(1px ${3+p.z*.24}px ${p.z*.055}px #130c1190)`;
       });
     };

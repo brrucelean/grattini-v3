@@ -27,7 +27,7 @@ export function bodiesFor(entries,still=false,height=HEIGHT) {
     const scatter=still?0:.26;
     const wiggle=Math.sin(i*42.77);
     return {x:(col+.5+scatter*wiggle)*WIDTH/cols,y:(row+.5+scatter*Math.cos(i*13.4))*height/rows,
-      r:entry.paper?Math.min(72,r*1.9):r*(entry.coin?.value ? .77:1),vx:still?0:Math.sin(i*9.34+2)*154,vy:still?0:104+Math.cos(i*3.74)*146,z:still?0:45+70*(1+wiggle),vz:0,
+      r:entry.diameter ? Math.min(entry.diameter*.45,r*(entry.paper?1.18:.85)) : r*(entry.coin?.value ? .77:1),vx:still?0:Math.sin(i*9.34+2)*154,vy:still?0:104+Math.cos(i*3.74)*146,z:still?0:45+70*(1+wiggle),vz:0,
       a:wiggle*22,spin:still?0:wiggle*100};
   });
 }
