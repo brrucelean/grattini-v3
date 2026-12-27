@@ -45,9 +45,9 @@ test("Flipper · rimbalzo ABA, nessuna ricompensa per sequenze sovrapposte o cam
   t={...t,equipped:"ottone"};steps(["ladro"]);t={...t,equipped:"flipper"};
   assert.deepEqual(steps(["locanda"]),[0]);
 });
-test("Ferro da Stiro · riattiva l'usura al quinto passaggio tranquillo",()=>{
+test("Ferro da Stiro · paga al quinto passaggio senza azzerare l’usura",()=>{
   let t=tokens("ferroStiro");
-  for(let i=1;i<=5;i++){const r=onNodeResolved(t,{type:"locanda"});assert.equal(!!r.press,i===5);t=r.state}
+  for(let i=1;i<=5;i++){const r=onNodeResolved(t,{type:"locanda"});assert.equal(r.money,i===5?20:0);assert.equal(r.resetWear,false);t=r.state}
 });
 test("Bullone · conta solo gli STOP visibili e usa la pedina fissata alla tappa",()=>{
   const bolt=makeGrattatore("bullone"),stop={scratched:true,isStop:true};

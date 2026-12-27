@@ -1,3 +1,4 @@
+import {hasRelic} from "./hasRelic.js";
 import { NAIL_ORDER } from "../data/nails.js";
 import { applyKawaii, isDamagedNail, healDamagedNails } from "./nail.js";
 import { roundMoney } from "./money.js";
@@ -35,9 +36,11 @@ export function restSummary(nails, room) {
   return effects.join(" · ") || "Nessun cambiamento alle unghie";
 }
 
+export const dreamTurns=p=>hasRelic(p,"longDream")?4:2;
+
 export function restPlayer(p, room, tuned = false) {
   if (p.money < room.cost) return p;
   const next = {...p, money:roundMoney(p.money - room.cost), nails:restedNails(p.nails,room),
     grattaMania:false, grattaManiaTurns:0, fever:0, feverProfit:false, maniaOffer:null, counterSign:null};
-  return tuned ? addFortune(next, 1, 2, "Radio Sogno") : next;
+  return tuned ? addFortune(next, 1, dreamTurns(p), "Radio Sogno") : next;
 }

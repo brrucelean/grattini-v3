@@ -223,7 +223,8 @@ export const TICKET_GUIDE = {
   },
   ruota: {
     tagline: "Una slot machine da tasca.",
-    how: "Ferma i rulli. Con una coppia prendi €20 o gratta una riserva per il tris. Senza coppia puoi recuperare €12. Una riserva su tre paga.",
+    how: "Ferma i tre rulli. Tris da €45 a €75. Con una coppia incassa €20 o gratta una riserva. Solo una su tre completa il tris da €60.",
+    risk: "Se sbagli perdi i €20. Tre simboli diversi non pagano.",
   },
   labirinto: {
     tagline: "Una giungla di frecce e trappole.",

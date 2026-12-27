@@ -1,5 +1,5 @@
 import {recordMilestone} from "../utils/trophyProgress.js";
-import {restPlayer, restSummary} from "../utils/inn.js";
+import {restPlayer, restSummary, dreamTurns} from "../utils/inn.js";
 import {brokerOffer} from "../utils/bossRules.js";
 import {enterBoss} from "../utils/counter.js";
 import {drawVices} from "../utils/vices.js";
@@ -310,7 +310,7 @@ export function useNodeHandlers({
     updatePlayer(p => restPlayer(p, room, tuned));
     addLog(`${room.name} · ${restSummary(player.nails, room)}.`, C.cyan);
     if (tuned) recordMilestone("room",room.name,unlockAchievement);
-    if (tuned) addLog("Radio Sogno · +1 Fortuna per 2 tappe.", C.pink);
+    if (tuned) addLog(`Radio Sogno${dreamTurns(player)>2?" + Chiave del Turno di Notte":""} · +1 Fortuna per ${dreamTurns(player)} tappe.`, C.pink);
     if (room.isFloor) {
       if (roll(0.5)) {
         addLog("Un ladro ti sveglia: si combatte.", C.red);

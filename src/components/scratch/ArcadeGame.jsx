@@ -71,28 +71,33 @@ function Vault({s,foil,act,closed}){
 
 function Wheels({s,foil,act,closed}){
   const ready=s.stopped.length===3;
-  const revealed=s.choice!=null;
+  const revealed=s.choice!=null, offer=ready&&s.amount==null&&!!s.pair;
+  const wonReserve=revealed&&s.choice===s.spare;
+  const base=s.amount!=null?"Premio base €"+s.amount:null;
   return <>
     <header><span className="arc-icon">7</span><div><small>SALA GIOCHI · TRE RULLI</small><strong>LA RUOTA</strong></div><b>{s.stopped.length} / 3</b></header>
     <div className="arc-reels">{s.reels.map((symbol,i)=>{
       const stop=s.stopped.includes(i);
+      const replace=wonReserve&&symbol!==s.pair;
       return <button key={i} disabled={stop||closed} onClick={()=>act(i)} aria-label={(stop?"Fermo ":"Ferma rullo ")+(i+1)}
-        data-linked={stop&&ready&&symbol===s.pair}>
-        <div>{stop?<PrintMark symbol={symbol} size="69%"/>:<span style={{animationDelay:-i*.135+"s"}}>
+        data-linked={stop&&ready&&(symbol===s.pair||replace||(!revealed&&s.amount>0))}>
+        <div>{stop?<PrintMark symbol={replace?s.pair:symbol} size="69%"/>:<span style={{animationDelay:-i*.135+"s"}}>
           {CARD_SYMBOLS.ruota.map(x=><i key={x}><PrintMark symbol={x} size="63%"/></i>)}</span>}</div>
-        <b>{stop?"FERMO":"FERMA"}</b>
+        <b>{replace?"TRIS":stop?"FERMO":"FERMA"}</b>
       </button>
     })}</div>
-    <div className="arc-reserves" data-miss={revealed&&s.amount===0}>{[0,1,2].map(i=>{
+    {offer||revealed ? <div className="arc-reserves" data-miss={revealed&&!wonReserve}>{[0,1,2].map(i=>{
       const picked=s.choice===i;
       return <div key={i} className="arc-silver" data-selected={revealed?picked:undefined}>
-        {revealed?<b aria-label={picked?"La tua riserva":"Non scelta"}>{i===s.spare?"€"+s.pay:"×"}</b>:
-          ready&&!closed?foil(i,"Riserva "+(i+1)):"RISERVA "+(i+1)}
+        {revealed?<b aria-label={picked?"La tua riserva":"Non scelta"}>{i===s.spare?"TRIS":"×"}</b>:
+          foil(i,"Riserva "+(i+1)+" · rischi €20")}
       </div>
-    })}</div>
-    <footer><span>{revealed?"Hai scelto la "+(s.choice+1)+(s.amount?" · Presa!":" · Premio nella "+(s.spare+1)):
-      s.why||(ready?"Gratta una riserva":"Ferma i tre rulli")}</span>
-      <b>{revealed?"Riserva €"+s.amount:ready&&!closed?"1 su 3 · €"+s.pay:"Coppia €20 · Tris fino a €75"}</b>
+    })}</div>:<div className="arc-legend">
+      {ready?s.why:<><span>COPPIA <b>€20</b></span><span>TRIS <b>€45 – 75</b></span></>}
+    </div>}
+    <footer aria-live="polite">
+      <span>{offer?"Gratta una sola riserva":revealed?s.why:ready?"Rulli fermi":"Ferma i tre rulli"}</span>
+      <b>{base||(offer?"1 su 3 per €60":"Tre diversi · €0")}</b>
     </footer>
   </>;
 }
@@ -125,8 +130,8 @@ export function ArcadeGame({card,closed,tool,block,blocked,ambidestri,wear,win,l
       {s.fuses?<Power {...{s,foil,tool}}/>:s.digits?<Vault {...{s,foil,act,closed}}/>:<Wheels {...{s,foil,act,closed}}/>}
     </div></div>
     {!closed&&<div className="st-dock">
-      <div className="st-progress" role="status">{blocked?"Scegli un grattatore":s.fuses?"Gratta nella colonna 0"+(s.picks.length+1):s.digits?(grab?"€30 disponibili":s.open?"Prima scelta · €30":"Due scatti per aprirla"):grab?"Incassa o rischia la coppia":s.stopped.length===3?"Un tentativo":"Scegli l’ordine"}</div>
-      {!(s.digits&&grab)&&<KBtn size="small" kind="dark" onClick={leave}>Lascia</KBtn>}
+      <div className="st-progress" role="status">{blocked?"Scegli un grattatore":s.fuses?"Gratta nella colonna 0"+(s.picks.length+1):s.digits?(grab?"€30 disponibili":s.open?"Prima scelta · €30":"Due scatti per aprirla"):grab?"Se sbagli perdi i €20":"Scegli l’ordine"}</div>
+      {!((s.digits||s.reels)&&grab)&&<KBtn size="small" kind="dark" onClick={leave}>Lascia</KBtn>}
       {grab>0&&<KBtn onClick={()=>act("take")}>Incassa €{grab}</KBtn>}
     </div>}
   </>;

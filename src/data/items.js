@@ -68,6 +68,9 @@ export const RELIC_DEFS = {
   cornetto:     { name:"Cornetto Rosso",   emoji:"🌶️", desc:"Fortuna minima +1. Con l’Unghia Finta, +1 petalo sui biglietti pagati persi. Massimo 4.",  effect:"minFortune1",   rarity:"rara" },
   manekiNeko:   { name:"Maneki Neko",      emoji:"🐱", desc:"Premi dei biglietti +10%. Nei duelli la zona del Perfetto passa dal 12% al 20%.", effect:"globalWinBoost", rarity:"epica" },
   occhioTigre:  { name:"Occhio di Tigre",  emoji:"🐯", desc:"Ferma il primo fuoco del Drago e il primo colpo alle unghie di ogni duello.", effect:"firstHitShield", rarity:"epica" },
+  orologio:     { name:"Orologio di Luna", desc:"Ogni 3 tappe di fila senza duelli azzera l’usura parziale di tutte le unghie. Non cura le ferite.", effect:"quietHours", rarity:"rara" },
+  chiaveNotte:  { name:"Chiave del Turno di Notte", desc:"Se trovi i 3 segnali in locanda, il +1 Fortuna di Radio Sogno dura 4 tappe invece di 2.", effect:"longDream", rarity:"rara" },
+  specchio:     { name:"Specchio di Venere", desc:"Ogni parata perfetta restituisce 7 danni in più. Con Ripicca arrivi a 35.", effect:"mirrorParry", rarity:"epica" },
   dadoTruccato: { name:"Dado Truccato",    emoji:"🎲", desc:"Raddoppio dopo la vincita al 65%. Doppio o Nulla dal tabaccaio guadagna 15 punti percentuali.", effect:"riggedDice",    rarity:"rara" },
 };
 

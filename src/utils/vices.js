@@ -1,3 +1,4 @@
+import {hasRelic} from "./hasRelic.js";
 import {roundMoney} from "./money.js";
 import {shuffle} from "./random.js";
 import {CARD_TYPES} from "../data/cards.js";
@@ -44,5 +45,5 @@ export function applyVicePrizes(p,id,amount,apply){
     apply("A sangue",amount*2,2);
 }
 export const viceFortune=p=>hasVice(p,"rito")?(p.equippedGrattatore?-1:2):0;
-export const viceCounter=p=>hasVice(p,"ripicca")?28:14;
+export const viceCounter=p=>(hasVice(p,"ripicca")?28:14)+(hasRelic(p,"mirrorParry")?7:0);
 export const viceAttack=(p,n)=>hasVice(p,"ripicca")?Math.max(1,Math.round(n*.95)):n;

@@ -1,3 +1,4 @@
+import {hasRelic} from "./utils/hasRelic.js";
 import {PrintSettings} from "./components/cast/PrintSettings.jsx";
 import {Vizi} from "./components/Vizi.jsx";
 import {enterBoss,recoverAtGate} from "./utils/counter.js";
@@ -751,13 +752,13 @@ export default function Grattini({ labTicket, backToLab, onPractice }) {
   // Ritorno sulla mappa: chiude il nodo (effetti di fine nodo) e scongela la pedina.
   useEffect(() => {
     if (screen !== "map" || !player?.tokens?.snapshot) return;
-    const r = onNodeResolved(player.tokens, currentNode || { type: "start", row: 0 }, { biome: currentBiome });
+    const r = onNodeResolved(player.tokens, currentNode || { type: "start", row: 0 }, { biome: currentBiome, watch:hasRelic(player,"quietHours") });
     updatePlayer(p => {
       if (!p.tokens?.snapshot) return p;
-      let nails = r.press ? p.nails.map(n=>n.state!=="morta"?{...n,scratchCount:0}:n) : p.nails;
+      let nails = r.resetWear ? p.nails.map(n=>n.state!=="morta"?{...n,scratchCount:0}:n) : p.nails;
       // Goccia di Mercurio: un'unghia viva peggiora di uno stato
       if (r.nailDamage) {
-        nails = [...p.nails];
+        nails = [...nails];
         const i = nails.findIndex(n => n.state !== "morta");
         if (i >= 0) nails[i] = degradeNailObj(nails[i], 1);
       }

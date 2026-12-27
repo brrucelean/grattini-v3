@@ -2,7 +2,7 @@ import {PinBackpack} from "./PinBackpack.jsx";
 import {CastPortrait} from "../cast/CastPortrait.jsx";
 import { smokePreview } from "../../utils/fortune.js";
 import {useRef,useState} from "react";
-import {LooseTray} from "../inventory/LooseTray.jsx";
+import {assetUrl} from "../../assets/registry.js";
 import {ArchiveWindow} from "../desk/ArchiveWindow.jsx";
 import {AudioEngine} from "../../audio.js";
 import { PrintMark } from "../PrintMark.jsx";
@@ -240,9 +240,43 @@ export function TrophiesModal({ unlocked={}, onClose }) {
 export function RelicsModal({ discovered=[], enabled=[], overflow=0, onToggle, onClose }) {
   const full = enabled.length >= RELIC_START_SLOTS;
   const all=Object.entries(RELIC_DEFS);
-  const known=all.filter(([id])=>discovered.includes(id)).map(([id,def])=>({...def,id,key:id,active:enabled.includes(id)}));
+  const [picked,select]=useState(enabled[0]||discovered[0]||all[0][0]);
+  const known=discovered.includes(picked), active=enabled.includes(picked);
+  const item=RELIC_DEFS[picked];
+  const choose=id=>{if(id!==picked)AudioEngine.itemTap();select(id)};
+  const step=e=>{
+    if(!["ArrowLeft","ArrowRight"].includes(e.key))return;
+    e.preventDefault();
+    const row=e.currentTarget.querySelectorAll("button");
+    const i=Array.from(row).indexOf(e.target);
+    const next=row[(i+(e.key==="ArrowLeft"?-1:1)+row.length)%row.length];
+    next.focus();choose(next.dataset.relic);
+  };
   return <ArchiveWindow label="Reliquiario" title="Le reliquie" z={99000} onClose={onClose}
-    headRight={<Progress n={known.length} tot={all.length} onClose={onClose}/>}>
+    headRight={<Progress n={discovered.length} tot={all.length} onClose={onClose}/>}>
+    <div className="relic-vista" style={{backgroundImage:"url("+assetUrl("relic-window")+")"}}>
+      <div className="relic-sill" role="group" aria-label="Davanzale delle reliquie" onKeyDown={step}>
+        {all.map(([id,r],i)=>{
+          const owned=discovered.includes(id),slot=enabled.indexOf(id);
+          return <button type="button" key={id} data-relic={id} data-known={owned} aria-pressed={id===picked}
+            aria-label={owned?r.name+(slot>=0?", in partenza":""):"Reliquia da scoprire "+(i+1)} onClick={()=>choose(id)}>
+            <span className="relic-glass"><Asset id={"item-"+id} size={98} pixel={false}/>{!owned&&<b>?</b>}</span>
+            <span className="relic-base" data-active={slot>=0}>{slot>=0?"◆ "+(slot+1):"0"+(i+1)}</span>
+          </button>
+        })}
+      </div>
+    </div>
+    <div className="relic-detail" aria-live="polite">
+      <div key={picked} className="relic-closeup">{known?<Asset id={"item-"+picked} size={108} pixel={false}/>:"?"}</div>
+      <div>
+        <small>{known?item.rarity+"  ·  "+(active?"In partenza":"Sul davanzale"):"Da scoprire"}</small>
+        <h3>{known?item.name:"Qui manca una reliquia"}</h3>
+        <p>{known?item.desc:"Cerca le teche segrete o batti un boss. Anche un mini boss può lasciarti una reliquia."}</p>
+      </div>
+      {known&&<KBtn size="small" kind={active?"dark":""} disabled={full&&!active} aria-pressed={active} onClick={()=>onToggle(picked)}>
+        {active?"Lascia qui":full?"Libera un posto con ×":"Porta in partita"}
+      </KBtn>}
+    </div>
     <div className="relic-rack" aria-live="polite">
       <div>
         <strong>Alla partenza · {enabled.length}/{RELIC_START_SLOTS}</strong>
@@ -256,18 +290,6 @@ export function RelicsModal({ discovered=[], enabled=[], overflow=0, onToggle, o
         </button> : <span className="relic-space" key={i}>Posto libero</span>;
       })}
     </div>
-    <LooseTray archive kind="velvet" entries={known} stamp="EX VOTO" empty="Non hai ancora trovato reliquie."
-      emptyNote="Sconfiggi un boss o cerca le teche segrete. Anche i mini boss possono lasciarti una reliquia."
-      help={full?"Togli una reliquia con × per liberare un posto.":"Scegli una reliquia e portala nella prossima partita."}>
-      {a=><div className="loose-note k-sheet">
-        <small>{a.active?"IN TASCA":"NEL RELIQUIARIO"} · {a.rarity.toUpperCase()}</small>
-        <div className="inspect97"><Asset key={a.id} id={"item-"+a.id} emoji={a.emoji} size={114}/></div>
-        <h3>{a.name}</h3><hr className="k-dash"/><p>{a.desc}</p>
-        <KBtn size="small" kind={a.active?"red":""} disabled={full&&!a.active} aria-pressed={a.active} onClick={()=>onToggle(a.id)}>
-          {a.active?"Lascia qui":full?"Libera un posto con ×":"Porta in partita"}
-        </KBtn>
-      </div>}
-    </LooseTray>
   </ArchiveWindow>;
 }
 

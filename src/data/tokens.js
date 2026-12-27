@@ -159,7 +159,7 @@ export const TOKENS = {
     contro: "Prima non fa niente",
     quando: "Dopo un boss", pouchWide: true },
   ferroStiro: { name: "Ferro da Stiro", rarity: "cianfrusaglia",
-    pro: "Ogni 5 tappe tranquille, +€20 e azzeri l’usura parziale delle dita",
+    pro: "Ogni 5 tappe senza duelli, +€20",
     contro: "Se combatti riparti da zero",
     quando: "A ogni tappa",
     n: { every: 5, money: 20 } },

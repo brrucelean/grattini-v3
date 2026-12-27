@@ -5,6 +5,8 @@ import {bancoPayout} from "../src/utils/banco13.js";
 import {goldHelp,goldReadout,redeemGold,goldFactor} from "../src/utils/gold.js";
 import {ticketSettlement} from "../src/utils/ticketPlay.js";
 import {localPrize,winSequence} from "../src/utils/ticketBeats.js";
+import {CARD_SYMBOLS} from "../src/data/cards.js";
+import {ticketExtras,creditExtras} from "../src/utils/ticketExtras.js";
 const run=(s,...moves)=>moves.reduce(playArcade,s);
 test("Tris da 50, Maneki, seconda tessera e accredito unico",()=>{
   const player={goldStamps:3,goldRedeemed:1};
@@ -61,7 +63,10 @@ test("Ruota · tris, ritiro, riserva, stop definitivo",()=>{
   assert.equal(run(pair,"take").amount,20);
   assert.equal(run(pair,0,1).amount,0);
   assert.equal(run(pair,1).amount,60);
-  assert.equal(run(start(1,2,3),1).amount,12);
+  const miss=start(1,2,3);
+  assert.equal(miss.amount,0);
+  assert.equal(run(miss,1,"take"),miss);
+  assert.equal(cashValue(miss),0);
   assert.equal(start(2,2,2).amount,50);
 });
 test("Banco 13 · due colori, metà al sicuro, numero pieno",()=>{
@@ -105,14 +110,42 @@ test("Banco di prova · anteprime della serie e nessun dato nascosto in stampa",
     assert.equal(print({...card,prize:999,arcade:{digits:[1,8,2]},cells:[{symbol:"A"}]}),html);
   }
 });
-test("Ruota · un solo premio su tre, anche se si fermano i rulli al contrario",()=>{
+test("Ruota · riserva solo con la coppia, anche fermando i rulli al contrario",()=>{
   for(const reels of [[1,1,2],[1,2,3]])for(const spare of [0,1,2]){
     const s=run({...printArcade({id:"ruota",cells:reels.map(symbol=>({symbol})),prize:0}),spare},2,1,0);
     const outcomes=[0,1,2].map(i=>playArcade(s,i));
-    assert.deepEqual(outcomes.map(t=>t.amount),[0,1,2].map(i=>i===spare?(s.pair?60:12):0));
+    assert.deepEqual(outcomes.map(t=>t.amount),[0,1,2].map(i=>s.pair&&i===spare?60:0));
     for(const t of outcomes){
       assert.equal(cashValue(t),0);
       assert.equal(playArcade(t,spare),t);
     }
   }
+});
+
+test("Ruota · solo la coppia offre una riserva in tutti i 216 esiti e i sei ordini di arresto",()=>{
+  const symbols=CARD_SYMBOLS.ruota;
+  for(const a of symbols)for(const b of symbols)for(const c of symbols){
+    const sequence=[a,b,c], distinct=new Set(sequence).size;
+    const start=printArcade({id:"ruota",cells:sequence.map(symbol=>({symbol})),prize:50});
+    for(const order of [[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]]){
+      const s=run(start,...order);
+      assert.equal(cashValue(s),distinct===2?20:0);
+      if(distinct===2){
+        assert.equal(run(s,"take").amount,20);
+        assert.deepEqual([0,1,2].map(i=>playArcade(s,i).amount).sort(),[0,0,60]);
+      }else{
+        assert.equal(s.amount,distinct===1?50:0);
+        assert.equal(run(s,0,1,2,"take"),s);
+      }
+    }
+  }
+});
+test("Ruota · la Fortuna rimborsa solo il prezzo pagato e conserva Oro ×4",()=>{
+  const player={money:100,petals:3,fortune:1,goldStamps:3,goldRedeemed:1};
+  const card={id:"ruota",paid:13.5};
+  const result=ticketSettlement(0,card.id,{player,paid:card.paid});
+  const next=creditExtras(redeemGold(player,result.total),ticketExtras(player,card,result.total));
+  assert.equal(next.money,113.5);
+  assert.equal(next.petals,0);
+  assert.equal(goldFactor(next),4);
 });

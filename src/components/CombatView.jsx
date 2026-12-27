@@ -1,7 +1,7 @@
 import {bossEffect,bossRule} from "../utils/bossRules.js";
 import {BIOMES} from "../data/biomes.js";
 import {cutPlan,TEAR_DAMAGE} from "../utils/cut.js";
-import {viceCounter,viceAttack} from "../utils/vices.js";
+import {viceCounter,viceAttack,hasVice} from "../utils/vices.js";
 import {CastPortrait} from "./cast/CastPortrait.jsx";
 import {assetUrl} from "../assets/registry.js";
 import {combatFloor,stampLine} from "../utils/gold.js";
@@ -618,7 +618,8 @@ export function CombatView({ onRecord, onCut, onTear, enemy, node, biome, player
       AudioEngine.parry?.();
       spawnFloater("PARATA!", FX.block, "player", true);
       const counter = viceCounter(player);
-      if(counter>14)pushLog("Ripicca · contrattacco doppio.");
+      if(hasVice(player,"ripicca"))pushLog("Ripicca · contrattacco doppio.");
+      if(hasRelic(player,"mirrorParry"))pushLog("Specchio di Venere · +7 danni.");
       pushLog(`Contrattacco: ${counter} danni.`);
       dealDamage(counter);
       if (hpRef.current <= 0) { winNow(); return; }

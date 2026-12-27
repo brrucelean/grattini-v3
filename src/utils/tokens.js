@@ -470,7 +470,7 @@ export function markNodeOutcome(ts, won) {
 // Fine del nodo, prima del ritorno sulla mappa. `won` solo per i nodi con
 // combattimento (di default quello segnato con markNodeOutcome).
 // Restituisce { state, money, log[] }.
-export function onNodeResolved(ts, node, { won = ts.snapshot?.won ?? null, biome = 0 } = {}) {
+export function onNodeResolved(ts, node, { won = ts.snapshot?.won ?? null, biome = 0, watch = false } = {}) {
   const id = activeToken(ts);
   const n = num(id);
   const counters = { ...ts.counters };
@@ -511,7 +511,15 @@ export function onNodeResolved(ts, node, { won = ts.snapshot?.won ?? null, biome
   if (id==="ferroStiro" && !press && node.type!=="start")
     log.push(`Ferro da Stiro · tappe tranquille ${counters.calmNodes % n.every}/${n.every}`);
   if (press) {
-    money += n.money; log.push(`Ferro da Stiro · usura parziale azzerata, +€${n.money}`);
+    money += n.money; log.push(`Ferro da Stiro · +€${n.money}`);
+  }
+  // Il pendente ha un conteggio proprio anche quando cambi pedina.
+  let resetWear=false;
+  if (!watch || won !== null) counters.quietHours=0;
+  else if(node.type!=="start"){
+    counters.quietHours=((counters.quietHours||0)+1)%3;
+    resetWear=counters.quietHours===0;
+    log.push("Orologio di Luna · "+(resetWear?"usura parziale azzerata":`tappe tranquille ${counters.quietHours}/3`));
   }
 
   // Flipper: serie di nodi dello stesso tipo. Il TILT scatta a 4 e spegne gli
@@ -539,7 +547,7 @@ export function onNodeResolved(ts, node, { won = ts.snapshot?.won ?? null, biome
   // Le coordinate delle tappe segrete si ripetono in ogni quartiere.
   const unlocked = node.type === "boss" && won ? [] : ts.unlocked;
 
-  return { state: { ...ts, counters, unlocked }, money, log, nailDamage, confetti, ...(press?{press:true}:{}) };
+  return { state: { ...ts, counters, unlocked }, money, log, nailDamage, confetti, resetWear };
 }
 
 // Ritorno sulla mappa: si scongela il gettone.

@@ -120,7 +120,7 @@ export function getStatusChips(player) {
   }));
   (player.relics || []).forEach((r, i) => out.push({
     key: `relic-${i}`, name: r.name, tip: r.desc, relic: true,
-    color: C.magenta, iconId: `item-${r.id}`, emoji: r.emoji, label: "", active: true,
+    color: C.magenta, iconId: `item-${r.id}`, emoji: r.emoji, label: r.effect==="quietHours"?(player.tokens?.counters?.quietHours||0)+"/3":"", active: true,
   }));
   return out;
 }

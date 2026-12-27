@@ -13,8 +13,8 @@ export function printArcade(c){
     const pay=c.prize>=132?135:c.prize>=114?90:c.prize>=65?60:45;
     return {digits,open:0,guess:null,pay,floor};
   }
-  const reels=c.cells.map(x=>x.symbol),pair=reels.find(x=>reels.filter(y=>x===y).length>1);
-  return {reels,pair,stopped:[],spare:pick([0,1,2]),pay:pair?60:12,triple:Math.max(45,c.prize)};
+  const reels=c.cells.map(x=>x.symbol),pair=reels.find(x=>reels.filter(y=>x===y).length===2);
+  return {reels,pair,stopped:[],spare:pair?pick([0,1,2]):null,pay:pair?60:0,triple:Math.max(45,c.prize)};
 }
 
 // Un risultato è definitivo anche prima dell'animazione dello scontrino.
@@ -57,8 +57,14 @@ export function playArcade(s,i){
     return gap<=2?finish(t,gap===1?25:14,"Turno concluso"):finish(t,0,"Mancavano "+gap+" A.");
   }
   if(i>2)return s;
-  if(s.stopped.length===3)return i===s.spare?finish({...s,choice:i},s.pay,s.pair?"Tris di riserva":"Recupero"):finish({...s,choice:i},0,s.pair?"Hai rischiato la coppia da €20.":"Recupero da €12 mancato.");
+  if(s.stopped.length===3){
+    if(!s.pair)return finish(s,0,"Tre simboli diversi");
+    const hit=i===s.spare;
+    return finish({...s,choice:i},hit?60:0,hit?"Tris di riserva":"Coppia persa");
+  }
   if(s.stopped.includes(i))return s;
   const t={...s,stopped:[...s.stopped,i]};
-  return t.stopped.length===3&&new Set(t.reels).size===1?finish(t,s.triple,"Tris al primo giro"):t;
+  if(t.stopped.length<3)return t;
+  if(new Set(t.reels).size===1)return finish(t,s.triple,"Tris al primo giro");
+  return t.pair?t:finish(t,0,"Tre simboli diversi");
 }

@@ -12,7 +12,7 @@ function stations() {
   return Math.random()<.5 ? [high(),low(),high()] : [low(),high(),low()];
 }
 
-export function RadioSogno({scene,room,price,risk,gap,onBack,onRest}) {
+export function RadioSogno({turns=2,scene,room,price,risk,gap,onBack,onRest}) {
   const [bands] = useState(stations);
   const [step, setStep] = useState(0);
   const [value, setValue] = useState(50);
@@ -116,7 +116,7 @@ export function RadioSogno({scene,room,price,risk,gap,onBack,onRest}) {
       </div>
     </div>
     <div className="inn-bed-foot">
-      <div><b>{done?"Bonus pronto":"Con 3 segnali"} · +1 Fortuna per 2 tappe</b>
+      <div><b>{done?"Bonus pronto":"Con 3 segnali"} · +1 Fortuna per {turns} tappe</b>
         <span>{risk || "Nessun furto"}{!done && " · Dormi subito per saltare il bonus"}</span>
       </div>
       <button className="inn-go" disabled={gap>0} onClick={sleep}>

@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { assetUrl } from "../../assets/registry.js";
 import { AudioEngine } from "../../audio.js";
 import { fmtMoney } from "../../utils/money.js";
-import { restSummary } from "../../utils/inn.js";
+import { restSummary, dreamTurns } from "../../utils/inn.js";
 import { CastPortrait } from "../cast/CastPortrait.jsx";
 import { RadioSogno } from "./RadioSogno.jsx";
 import "./inn.css";
@@ -57,7 +57,7 @@ export function LocandaDesk({ rooms, player, onRest, onLeave }) {
   };
   const scene = assetUrl("inn-"+(index+1));
   return <section className="inn" style={{"--ink":room.color}} aria-label="Locanda">
-    {inside ? <RadioSogno scene={scene} room={room} price={price(room)} risk={risk} gap={gap}
+    {inside ? <RadioSogno turns={dreamTurns(player)} scene={scene} room={room} price={price(room)} risk={risk} gap={gap}
       onBack={()=>enter(false)} onRest={rest}/> : <>
       <div className="inn-reception">
         <img className="inn-lobby" src={assetUrl("inn-0")} alt=""/>

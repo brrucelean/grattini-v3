@@ -6,6 +6,9 @@ import { dragonTeeth, bite } from "../src/utils/nightGames.js";
 import { pawnRelic, enterBoss } from "../src/utils/counter.js";
 import { effectiveFortuneOf } from "../src/utils/fortune.js";
 import { ticketExtras } from "../src/utils/ticketExtras.js";
+import {createTokenState,onNodeResolved} from "../src/utils/tokens.js";
+import {viceCounter} from "../src/utils/vices.js";
+import {restPlayer} from "../src/utils/inn.js";
 
 const relic = id => ({id, ...RELIC_DEFS[id]});
 const ids = Object.keys(RELIC_DEFS);
@@ -15,7 +18,7 @@ test("Reliquiario • il vecchio salvataggio conserva le scoperte e le prime due
   const list = readRelicLoadout(["malocchio",null,"nonEsiste"], [...legacy,"manekiNeko","constructor"]);
   assert.deepEqual(list.enabled, legacy.slice(0,2));
   assert.equal(list.overflow,3);
-  assert.deepEqual(new Set(list.discovered),new Set(ids));
+  assert.deepEqual(new Set(list.discovered),new Set(legacy));
   assert.deepEqual(readRelicLoadout("non valido",null), {discovered:[],enabled:[],overflow:0});
 });
 
@@ -30,10 +33,10 @@ test("Reliquiario • blocca la terza scelta, lo scambio è esplicito, niente re
   assert.deepEqual(load,["dadoTruccato","cornetto"]);
 });
 
-test("Reliquiario • in partita si possono trovare le altre tre. Il pegno non consente doppioni",()=>{
+test("Reliquiario • in partita si possono trovare le altre sei. Il pegno non consente doppioni",()=>{
   const p={money:0,relics:[relic("cornetto"),relic("manekiNeko")]};
   const q=pawnRelic(p,0,"cornetto");
-  for(let i=0;i<3;i++){
+  for(let i=0;i<ids.length-2;i++){
     const found=pickNewRelic(q);
     assert.ok(found && found.id!=="cornetto" && !q.relics.some(r=>r.id===found.id));
     q.relics.push(found);
@@ -84,4 +87,34 @@ test("Drago • Malocchio e Tigre escludono il secondo fuoco. Uno solo cambia il
   assert.deepEqual(completes(false,true,true),[4,20]);
   assert.deepEqual(completes(true,false,true),[5,6]);
   assert.deepEqual(completes(true,true,true),[6,6]);
+});
+
+
+test("Orologio · conta tappe senza duelli anche cambiando pedina, senza duplicare il premio del Ferro",()=>{
+  let t=createTokenState();
+  const go=(won=null,watch=true,type="tabaccaio")=>{
+    const r=onNodeResolved(t,{type},{watch,won});t=r.state;
+    return [r.resetWear,r.money];
+  };
+  go(null,true,"start");
+  go();go();go(false);
+  assert.equal(t.counters.quietHours,0);
+  assert.deepEqual(go(),[false,0]);
+  t={...t,equipped:"ferroStiro"};
+  assert.deepEqual(go(),[false,0]);
+  assert.deepEqual(go(),[true,0]);
+  go();assert.deepEqual(go(),[false,20]);
+  assert.deepEqual(go(null,false),[false,0]);
+  assert.equal(t.counters.quietHours,0);
+});
+
+test("Chiave · richiede la radio, Specchio · somma dopo Ripicca e si spegne in pegno",()=>{
+  const p={money:15,nails:[],relics:[relic("chiaveNotte"),relic("specchio")]};
+  const room={cost:10,heals:1};
+  assert.equal(restPlayer(p,room).fortuneTurns,undefined);
+  assert.equal(restPlayer(p,room,true).fortuneTurns,4);
+  assert.equal(restPlayer({...p,relics:[]},room,true).fortuneTurns,2);
+  assert.equal(viceCounter(p),21);
+  assert.equal(viceCounter({...p,vices:[{id:"ripicca"}]}),35);
+  assert.equal(viceCounter(pawnRelic(p,0,"specchio")),14);
 });
