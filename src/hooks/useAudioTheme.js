@@ -1,8 +1,9 @@
 import { useEffect, useRef } from "react";
 import { AudioEngine } from "../audio.js";
 
-export function useAudioTheme({ screen, currentNode, combatEnemy, currentBiome }) {
+export function useAudioTheme({ screen, currentNode, combatEnemy, currentBiome, speaker=false }) {
   const previousScreen = useRef(screen);
+  useEffect(()=>{AudioEngine.setSpeaker(speaker)},[speaker]);
   const nodeType = currentNode?.type;
   const bossName = combatEnemy?.isBoss ? combatEnemy.name : null;
   useEffect(() => {

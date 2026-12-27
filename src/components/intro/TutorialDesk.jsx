@@ -104,7 +104,7 @@ const PAGES = [
     voice: "Al primo che ti dice «dammi la mano», guarda cosa tiene nell’altra.",
     rules: [
       "Porta a zero la vita del nemico prima di finire le unghie.",
-      "Gratti 3 carte su 9. Ogni 3 carte con lo stesso dito, l’unghia peggiora.",
+      "Contro i boss le carte restano sul tavolo finché le giochi tutte e 9. Ogni 3 carte con lo stesso dito, l’unghia peggiora.",
       "Leggi le mosse del rivale. Gioca Carica e poi Affondo per 12 danni extra. La lamina verde indica un bonus.",
       "Parata a tempo. Nel verde pari e contrattacchi, nel rosso il colpo passa.",
     ],

@@ -24,9 +24,10 @@ function Face({cell,index,tactic,used=false,children}) {
 
 export const CARD_READ_MS=540;
 
-export function DuelDeck({hand,tactics=[],onPreview,nextMove,played,disabled,turn,onPlay,Scratch,nailState,onDeadAttempt}) {
+export function DuelDeck({hand,cutKey,tactics=[],onPreview,nextMove,played,disabled,turn,onPlay,Scratch,nailState,onDeadAttempt}) {
   const [picked,choose]=useState(null);
   const buttons=useRef([]);
+  useEffect(()=>choose(null),[turn,cutKey]);
   const pickedCell=hand[picked];
   const pickedTactic=tactics[picked];
   const reveal=picked!==null && played.includes(picked);
@@ -46,13 +47,17 @@ export function DuelDeck({hand,tactics=[],onPreview,nextMove,played,disabled,tur
     if(!step)return;
     e.preventDefault();
     let i=(index+step+hand.length)%hand.length;
-    while(played.includes(i))i=(i+Math.sign(step)+hand.length)%hand.length;
-    buttons.current[i]?.focus();
+    for(let n=0;n<hand.length;n++){
+      if(hand[i] && !played.includes(i)){buttons.current[i]?.focus();return}
+      i=(i+Math.sign(step)+hand.length)%hand.length;
+    }
   };
   return <>
     <div className="bank-fan" data-lifted={!!pickedCell} aria-label="Carte sul tavolo" role="group">
       {hand.map((cell,i)=>{
         const rear=i<5, seat=rear?i-2:i-6.5;
+        const position={"--seat":seat,"--arc":seat*seat,"--row":rear?"27%":"69%","--delay":i*30+"ms"};
+        if(!cell)return <span key={i} className="felt-card bank-empty" style={position} aria-hidden="true"/>;
         const used=played.includes(i);
         const tactic=tactics[i];
         const see=()=>{if(!pickedCell&&!disabled&&!used)onPreview?.(i)};
@@ -61,7 +66,7 @@ export function DuelDeck({hand,tactics=[],onPreview,nextMove,played,disabled,tur
           aria-label={(i+1)+" · "+(used?cell.name+" · giocata":SIGNS[cell.category].word+" · scegli"+(tactic?" · "+tactic.name+" · "+tactic.text+(tactic.cue?" · "+tactic.cue:""):""))}
           disabled={disabled || used} data-used={used} data-rule={used||disabled||!tactic?.cue?undefined:tactic.special.shield?"risk":"bonus"} data-audio="card"
           tabIndex={pickedCell?-1:0}
-          style={{"--seat":seat,"--arc":seat*seat,"--row":rear?"27%":"69%","--delay":i*30+"ms"}}
+          style={position}
           onPointerEnter={see} onFocus={see} onPointerLeave={leave} onBlur={leave}
           onPointerMove={e=>{
             if(e.buttons||window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;

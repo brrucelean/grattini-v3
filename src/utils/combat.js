@@ -1,5 +1,5 @@
 import { PLAYER_COMBAT_CELLS, ENEMY_COMBAT_POOLS } from "../data/combat.js";
-import { nextMarks } from "./duelTactics.js";
+import { nextMarks, bossMarks } from "./duelTactics.js";
 import { pick, rng, shuffle } from "./random.js";
 
 export function generateCombatCell() {
@@ -26,6 +26,15 @@ export function generateCombatHand(count = 5, played = []) {
   const marks=nextMarks(played,pick);
   return shuffle([...marks, ...shuffle(marks).slice(0,3)])
     .map(({category,mark})=>({...playerCard(category),mark}));
+}
+
+// Il tavolo del boss conserva posizioni ed effetti nascosti. I vuoti sono
+// scarti di turni precedenti, separati dalle tre azioni del turno corrente.
+export function dealDuelHand(hand,played,boss){
+  if(!boss)return generateCombatHand(9,played.map(i=>hand[i]).filter(Boolean));
+  const kept=hand.map((cell,i)=>played.includes(i)?null:cell);
+  if(kept.some(Boolean))return kept;
+  return shuffle(bossMarks()).map(({category,mark})=>({...playerCard(category),mark}));
 }
 
 // Carte nemico — variano per tipo

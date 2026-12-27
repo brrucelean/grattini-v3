@@ -14,7 +14,12 @@ Usi Taglio e Strappo una volta ciascuno. La serie si azzera quando batti il boss
 
 ## Come leggere un duello
 
-Scegli tre carte su nove. La lamina mostra la tecnica, il valore si scopre grattando. Il verde segnala un effetto già disponibile. Guarda cosa sta per fare il rivale prima di giocare la prima carta. Ogni mano offre sei tecniche, due per tipo, al massimo due copie per tecnica. Dal secondo turno l’ultima tecnica giocata per ciascun tipo riposa per una mano. Se scegli Carica, Affondo e Rilancio, al turno seguente trovi Specchio e Agguato al posto di Carica e Rilancio.
+Scegli tre carte per turno. La lamina mostra la tecnica, il valore si scopre grattando. Il verde segnala un bonus disponibile. Guarda il piano del rivale prima di giocare.
+
+**Contro i quattro boss** ricevi tre Attacchi, tre Parate e tre Premi. Ogni tecnica compare una volta. Le carte rimangono al loro posto con lo stesso effetto coperto. Ne restano sei al secondo turno e tre al terzo, quando il boss entra in Furia. Dopo la nona puoi pescare una mano nuova. La quarta mossa del Napoletano è sua. Tu giochi sempre tre carte.
+
+**Negli altri duelli** ogni turno riparti con nove carte e sei tecniche, due per tipo. L’ultima tecnica giocata per ciascun tipo riposa per una mano.
+
 
 | Tecnica | Effetto |
 | --- | --- |
@@ -52,6 +57,12 @@ Impugna lo strumento e, se serve, attiva la pedina prima della grattata. La comb
 
 Lo scontrino del Mendicante può darti una copia dell’attrezzo dalla Guantaia oppure un passaggio sicuro dal Ladro. Il cero del Sacerdote vale una cura dall’Anziana o Fortuna dallo Stregone. Il verbale del Poliziotto interessa allo Streamer e allo Spacciatore. Puoi controllarli in Effetti. Un favore usato non torna nella stessa partita.
 
+## Pedine e incassi
+
+- **Mini cassa Bluetooth**. Può comparire dal Pedinaro tra le Stravaganti. Usala sulla mappa per aggiungere una batteria trap al tema della scena. Cambia pedina per toglierla. Quando lasci lo Streamer con la cassa attiva ricevi 4 € di mancia anche se il volume è a zero.
+- **Prisma di Cristallo**. Riflessi fissi ai bordi e +1 Fortuna negli eventi. Dopo una sconfitta si spegne per due tappe.
+- **Maneki Neko**. Sul Poveraccio da 1 € il gatto porta il premio a 1,10 €. Con Oro ×2 incassi 2,20 €. Sulla Ruota da 20 € l’unghia marcia lascia 5 € e il gatto porta il totale a 5,50 €. I bonus conservano i centesimi fino al saldo.
+
 ## Cose da provare
 
 - Torna dal Mendicante per trovare quattro assortimenti a rotazione. Il Bambino ricorda le serie comprate e paga meno i doppioni. Se sei senza biglietti, prova a parlare con lo Streamer.
@@ -86,4 +97,4 @@ A febbre piena puoi passare o grattare uno dei due sigilli. Uno vale ×3 sul pro
 
 Eseguire `npm test`, `npm run build` e `node scripts/single-file.mjs /tmp/Grattini-Beta-2.html`. Per confrontare le strategie attuali eseguire `node scripts/simula-attuale.mjs 1000 421 abituale`. La simulazione di ricchezza v7–v12 conserva la pesca storica. Le sue statistiche non misurano il nuovo duello. Risultati e limiti delle verifiche in PLAYTEST-2026-12-27.md.
 
-SHA-256 del file distribuito `64f5c9b01ae3e3ed91c96b08a8adc46dcda3a3b452d577aabefb950eb282972c`
+SHA-256 del file distribuito `a8ff34d7f0b1547b325e6516096d0b1ed488cde6ebac64e78924144c994d594c`

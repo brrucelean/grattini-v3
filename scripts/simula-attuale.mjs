@@ -5,7 +5,7 @@
 import {bossEffect,brokerOffer} from "../src/utils/bossRules.js";
 import {createTokenState} from "../src/utils/tokens.js";
 import {pathToFileURL} from 'node:url';
-import {generateCombatHand,generateCombatCard} from '../src/utils/combat.js';
+import {dealDuelHand, generateCombatCard} from '../src/utils/combat.js';
 import {previewTactic} from '../src/utils/duelTactics.js';
 import {cutPlan,resetSeries,TEAR_DAMAGE} from '../src/utils/cut.js';
 import {extraPolicies,chooseAfterBoss,collect} from './scelte-v11.mjs';
@@ -138,7 +138,7 @@ function duel(p,name,elite,bonus=0){
   const stats=ENEMY_STATS[name],max=Math.round(stats.hp*(elite?1.4:1))+bonus;
   const boss=name===BIOMES[p.biome].boss;
   const accuracy=boss?p.timing.boss:p.timing.ordinary;
-  let hp=max,loot=0,played=[];
+  let hp=max,loot=0,played=[],table=[],spent=[];
   let turn=0;
   while(turn<40 && hp>0 && health(p)){
     turn++;
@@ -150,7 +150,9 @@ function duel(p,name,elite,bonus=0){
       hp-=n-absorbed;shield-=absorbed;
     };
     stream(p.seed,1,p.biome,p.pass,p.row,turn);
-    const hand=generateCombatHand(9,played);
+    table=dealDuelHand(table,spent,boss);
+    spent=[];
+    const hand=table.filter(Boolean);
     played=[];
     stream(p.seed,2,p.biome,p.pass,p.row,turn);
     let plan=generateCombatCard(false,name).cells;
@@ -170,6 +172,7 @@ function duel(p,name,elite,bonus=0){
         const index=p.strategy.blind?0:choose(hand,ctx,p.strategy.tactics);
         const [cell]=hand.splice(index,1);
         played.push(cell);
+        spent.push(table.indexOf(cell));
         const effect=bossEffect(name,played,turn,hp,max);
         const t=previewTactic(cell,ctx);
         if(t.active)p.active++;

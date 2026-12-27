@@ -53,14 +53,14 @@ const implants={plastica:.5,ferro:1,oro:1.5,neonato:.5,marcione:.5,baddie:1,sacr
 const descriptions={plastica:"Plastica",oro:"Unghia d’oro",neonato:"Neonato",marcione:"Marcione",sacra:"Unghia sacra"};
 
 // Stesso ordine di arrotondamento per l'unghia, lo scontrino e l'accredito.
-// Gli importi intermedi sono illustrativi. Si arrotonda davvero solo alla
-// fine dei bonus locali, tranne il passaggio dell'unghia.
+// La quota base dell’unghia usa euro interi. Dal primo bonus in poi
+// ogni passaggio riparte esattamente dai centesimi stampati.
 export function localPrize(base,{stake=1,nailMult=1,nailName="Unghia",foot=false,implant,tool,maneki=false}={}){
   const steps=[];
   let current=base/stake;
   function add(label,value,rate){
     if(roundMoney(current)!==roundMoney(value))steps.push({label,from:roundMoney(current),to:roundMoney(value),rate});
-    current=value;
+    current=roundMoney(value);
   }
   if(stake>1)add("Patto",base,stake);
   if(foot&&base>500)add("Limite del piede",500);
@@ -70,7 +70,7 @@ export function localPrize(base,{stake=1,nailMult=1,nailName="Unghia",foot=false
   if(factor)add(tool.name,current*factor,factor);
   if(maneki)add("Maneki Neko",current*1.1,1.1);
   if(tool?.effect==="bonusChance")add(tool.name,buttonPrize(current,tool.value));
-  const prize=Math.max(1,Math.round(current));
+  const prize=Math.max(1,roundMoney(current));
   // Un effetto annullato dall'arrotondamento non deve suonare come un bonus.
   if(steps.length){
     const last=steps.at(-1);
@@ -90,7 +90,7 @@ export function winSequence(local,settled){
   let total=local.prize;
   return [...local.steps,...settled.steps.map(({label,delta,rate})=>{
     const from=total;
-    total+=delta;
+    total=roundMoney(total+delta);
     return {from,to:total,label:label.split(" ×")[0],rate};
   })];
 }

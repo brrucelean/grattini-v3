@@ -9,6 +9,10 @@ const techniques = {
 // Il primo giro insegna le sei tecniche di base. In seguito si scarta
 // l'ultima tecnica usata in ciascun seme, mai un'intera famiglia.
 const replies={COMBATTIMENTO:"agguato", DIFESA:"specchio", DENARO:"scippo"};
+// Una copia di ogni tecnica per i tre turni del boss.
+export function bossMarks(){
+  return [...markedCards(),...Object.entries(replies).map(([category,mark])=>({category,mark}))];
+}
 export function nextMarks(played, pick){
   if(!played.length)return markedCards();
   return Object.entries(techniques).flatMap(([category,base])=>{

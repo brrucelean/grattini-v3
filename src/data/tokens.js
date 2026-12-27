@@ -182,7 +182,7 @@ export const TOKENS = {
     n: { scratchWinDelta: 0.15, extraLadri: 1 }, visual: "madreperla" },
   prisma: { name: "Prisma di Cristallo", rarity: "comune",
     pro: "+1 Fortuna negli eventi",
-    contro: "Nessuno",
+    contro: "Dopo una sconfitta si spegne per 2 tappe",
     quando: "Eventi",
     n: { eventFortune: 1, crackNodes: 2 }, visual: "prisma" },
   pellicola: { name: "Pellicola 35mm", rarity: "comune",
@@ -215,6 +215,11 @@ export const TOKENS = {
     contro: "Scala €10 in automatico. Senza fondi non riparti",
     quando: "Una volta per quartiere",
     n: { charges: 1, rewindCost: 10 }, visual: "vhs" },
+  cassa: { name: "Mini cassa Bluetooth", rarity: "cianfrusaglia",
+    pro: "Batteria trap sul tema originale. +€4 dallo Streamer",
+    contro: "Occupa un posto in custodia",
+    quando: "Quando la usi come pedina",
+    n: { tip: 4 } },
   specchietto: { name: "Specchietto del Barbiere", rarity: "comune",
     pro: "Tabaccai −15%",
     contro: "La mappa va da destra a sinistra",
@@ -245,6 +250,7 @@ export const NPC_TOKEN_GIFTS = {
 // divertente · visivo = cambia come vedi il gioco.
 export const TOKEN_TAGS = {
   ottone: [],
+  cassa: ["utile", "simpatico"],
   ficheBlu: ["utile"],
   monetaVicolo: ["utile"],
   bigliaBambino: ["utile", "simpatico"],

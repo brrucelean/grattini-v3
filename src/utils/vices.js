@@ -1,3 +1,4 @@
+import {roundMoney} from "./money.js";
 import {shuffle} from "./random.js";
 import {CARD_BALANCE} from "../data/cards.js";
 
@@ -20,7 +21,7 @@ export function pickVice(p,id){
 export function applyVicePrizes(p,id,amount,apply){
   const tier=CARD_BALANCE[id]?.tier;
   if(hasVice(p,"resti")&&(tier===1||tier===4)){
-    amount=Math.max(1,Math.round(amount*(tier===1?2:.75)));
+    amount=Math.max(1,roundMoney(amount*(tier===1?2:.75)));
     apply("Spiccioli",amount,tier===1?2:.75);
   }
   if(hasVice(p,"rosso")&&!p.equippedGrattatore&&["sanguinante","marcia"].includes(p.nails?.[p.activeNail]?.state))

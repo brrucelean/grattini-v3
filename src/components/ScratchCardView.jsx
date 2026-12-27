@@ -72,7 +72,6 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
   const choosingGift = cat?.phase==="choose" && !winFound;
   const [winSymbol, setWinSymbol] = useState(null);
   const [winPrize, setWinPrize] = useState(0);
-  const [winPrizeFull, setWinPrizeFull] = useState(0);
   const [cancelled, setCancelled] = useState(false);
   const [nailAdviceDismissed, setNailAdviceDismissed] = useState(false);
   // Avviso "non puoi grattare": testo del motivo, o false
@@ -209,7 +208,7 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
       setFinished(false);
       setBloodyCells(new Set());
       scratchedWhileMarcia.current = false;
-      setWinFound(false); setWinSymbol(null); setWinPrize(0); setWinPrizeFull(0); setCancelled(false);
+      setWinFound(false); setWinSymbol(null); setWinPrize(0); setCancelled(false);
       runningSumRef.current = 0; setRunningSum(0); setBusted(false); setBurned(null);
       takeBis(false);
       collectedRef.current = 0; setCollected(0); setHitStop(false); setShowNoWin(false);
@@ -236,43 +235,22 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
     const info=NAIL_INFO[nailState]||NAIL_INFO.sana;
     if(base<=0||(info.cancelChance>0&&roll(info.cancelChance))){
       localRef.current={prize:0,steps:[]};
-      return {prize:0,fullPrize:0,cancelled:base>0};
+      return {prize:0,cancelled:base>0};
     }
     const options={stake,implant:nailImplant,tool:equippedGrattatore,maneki:relicEffects.includes("globalWinBoost")};
     const nailMult=getNailMult(!!equippedGrattatore);
     const local=localPrize(base,{...options,nailMult,nailName:scratchedWhileMarcia.current&&nailMult===.25?"Marcia":info.label,foot:nailState==="piede"});
     localRef.current=local;
-    return {prize:local.prize,fullPrize:localPrize(base,{...options,nailMult:1}).prize,cancelled:false};
+    return {prize:local.prize,cancelled:false};
   };
 
   // Dichiara (o ricalcola) la vincita partendo dal premio nominale.
   const declareWin = (base, symbol = null) => {
     winBaseRef.current = base;
     if (card.bluffCard && bluff.current===null) bluff.current=roll(.4);
-    const { prize, fullPrize, cancelled: wc } = calcPrize(base);
+    const { prize, cancelled: wc } = calcPrize(base);
     setWinFound(true); setWinSymbol(symbol);
-    setWinPrize(prize); setWinPrizeFull(fullPrize); setCancelled(wc);
-  };
-
-  // Spiega lo stesso calcolo che determina davvero la vincita. Non usiamo una
-  // percentuale scritta a mano: il rapporto viene ricavato dai due importi già
-  // calcolati, così il testo non può divergere dalla somma accreditata.
-  const nailPrizeBreakdown = (prize, fullPrize) => {
-    if (cancelled || !fullPrize || prize === fullPrize || equippedGrattatore) return null;
-    // Se la carta è stata sporcata da una Marcia, resta Marcia ai fini del
-    // premio anche se nel frattempo l'unghia ha cambiato stato.
-    const effectiveState = scratchedWhileMarcia.current ? "marcia" : nailState;
-    const info = NAIL_INFO[effectiveState] || NAIL_INFO.sana;
-    const percent = Math.round(getNailMult(false) * 100);
-    return {
-      state: effectiveState,
-      label: info.label,
-      color: info.color,
-      percent,
-      fullPrize,
-      prize,
-      positive: prize > fullPrize,
-    };
+    setWinPrize(prize); setCancelled(wc);
   };
 
   // Sconfitta a carta non finita (sballo, STOP, ❌) o carta finita senza
@@ -554,7 +532,7 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
       onDone({
         bluffFailed: bluff.current, win: !cancelled && winPrize > 0, prize: cancelled ? 0 : winPrize,
         cellsScratched: scratched, message: cancelled ? CANCELLED_MSG : undefined,
-        nailPrize: cancelled ? null : nailPrizeBreakdown(winPrize, winPrizeFull),
+        localSteps: cancelled ? [] : localRef.current.steps,
       });
       return;
     }

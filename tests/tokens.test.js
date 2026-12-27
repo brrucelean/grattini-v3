@@ -35,9 +35,9 @@ const ladro = { id: "n2", type: "ladro", row: 3, x: 0.14 };
 
 // ── Catalogo ─────────────────────────────────────────────────
 
-test("catalogo: 33 gettoni, rarità valide, schede complete", () => {
+test("catalogo: 34 gettoni, rarità valide, schede complete", () => {
   const ids = Object.keys(TOKENS);
-  assert.equal(ids.length, 33);
+  assert.equal(ids.length, 34);
   for (const id of ids) {
     const t = TOKENS[id];
     assert.ok(TOKEN_RARITY[t.rarity], `${id}: rarità ${t.rarity}`);

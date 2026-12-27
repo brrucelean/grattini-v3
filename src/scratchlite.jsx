@@ -82,7 +82,7 @@ import { TOKEN_VISUAL_CSS, visualOf, visualWrapperStyle, playLiquidPulse } from 
 import { onFx } from "./utils/fx.js";
 import { TOKENS, TOKEN_RARITY, TOKEN_RELEASE, PEDINARO, NPC_GIFT_CHANCE } from "./data/tokens.js";
 import {
-  createTokenState, pouchCapacity, acquireToken, resolveFullPouch, equipToken, discardToken,
+  activeToken, createTokenState, pouchCapacity, acquireToken, resolveFullPouch, equipToken, discardToken,
   canSwapToken, onNodeResolved, returnToMap, onNegativeEvent, theftMult,
   openPedinaro, barterToken, compensationOffer, claimNpcGift,
   mapGenParams, onMapGenerated, rewindPlayer, callTelefono, telefonoTarget,
@@ -190,7 +190,8 @@ export default function Grattini({ labTicket, backToLab }) {
   // nessuno zoom — il contenuto riempie il frame 16:9 naturalmente
 
   // ─── HOOK: useAudioTheme ───
-  useAudioTheme({ screen, currentNode, combatEnemy, currentBiome });
+  const playingToken=player?.tokens?.counters ? activeToken(player.tokens) : null;
+  useAudioTheme({ screen, currentNode, combatEnemy, currentBiome, speaker:playingToken==="cassa" });
 
   useEffect(() => AudioEngine.bindUI(), []);
 
@@ -962,7 +963,7 @@ export default function Grattini({ labTicket, backToLab }) {
   const reducedMotion = useReducedMotion();
   // Effetto visivo attivo: quello in prova nella modalità debug, altrimenti
   // quello della pedina equipaggiata (solo durante la run).
-  const activeTokenVisual = visualOf(tokenPreview || (screen !== "title" ? player?.tokens?.equipped : null));
+  const activeTokenVisual = visualOf(tokenPreview || (screen !== "title" ? playingToken : null));
 
   // Lente liquida (per tutto il gioco): onda breve su impatti e power-up,
   // che arrivano dai suoni semantici via utils/fx.js. La Goccia di Mercurio

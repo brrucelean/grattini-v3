@@ -1,3 +1,5 @@
+import {createMiniCassa} from "./utils/miniCassa.js";
+import { musicClock } from "./utils/musicClock.js";
 import { toolSounds, playTouch, noiseBand, timbreFor } from "./utils/touchSound.js";
 import { prefersReducedMotion } from "./utils/motion.js";
 import { emitFx } from "./utils/fx.js";
@@ -9,6 +11,30 @@ export const AudioEngine = (() => {
   let masterGain = null;        // nodo gain globale — volume istantaneo su tutto
   let masterLimiter = null;     // contiene jackpot/impatti senza alzare gli hover
   let bgIntervalId = null;
+  let musicBus = null;
+  let speaker=false, drumBus=null, beatBox=null;
+  const releaseBus=bus=>{
+    if(!bus)return;
+    const now=bus.context.currentTime;
+    bus.gain.setValueAtTime(bus.gain.value,now);
+    bus.gain.linearRampToValueAtTime(0,now+.012);
+    setTimeout(()=>bus.disconnect(),32);
+  };
+  const releaseDrums=()=>{
+    releaseBus(drumBus);
+    drumBus=null;
+    beatBox=null;
+  };
+  const releaseMusic=()=>{
+    releaseDrums();
+    releaseBus(musicBus);
+    musicBus=null;
+  };
+  const clearMusic = () => {
+    clearInterval(bgIntervalId);
+    bgIntervalId=null;
+    releaseMusic();
+  };
   let switchTimeoutId = null;
   let currentTheme = null;
   let pendingTheme = null;      // tema in attesa nel debounce (fix race A→B→A)
@@ -66,32 +92,33 @@ export const AudioEngine = (() => {
   };
 
   // Suona un tono — il volume individuale è relativo, masterGain gestisce il livello globale
-  const playTone = (freq, dur, type="square", vol=0.08, startTime=0) => {
+  const playTone = (freq, dur, type="square", vol=0.08, startTime=0, beat=null) => {
     if (masterVolume === 0) return;
     try {
       const ac = getCtx();
+      const t = beat?.at ?? (ac.currentTime + startTime);
       const osc = ac.createOscillator();
       const gain = ac.createGain();
-      osc.connect(gain); gain.connect(getMaster());
+      osc.connect(gain); gain.connect(beat?.bus ?? getMaster());
       osc.type = type; osc.frequency.value = freq;
-      gain.gain.setValueAtTime(vol, ac.currentTime + startTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + startTime + dur);
-      osc.start(ac.currentTime + startTime);
-      osc.stop(ac.currentTime + startTime + dur + 0.01);
+      gain.gain.setValueAtTime(vol, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      osc.start(t);
+      osc.stop(t + dur + 0.01);
     } catch(e) {}
   };
 
   // Zelda-style harp pluck: attacco istantaneo, decay risonante, shimmer all'ottava
-  const playHarp = (freq, vol = 0.05, startTime = 0) => {
+  const playHarp = (freq, vol = 0.05, startTime = 0, beat = null) => {
     if (masterVolume === 0) return;
     try {
       const ac = getCtx();
-      const t = ac.currentTime + startTime;
+      const t = beat?.at ?? (ac.currentTime + startTime);
       // Corpo principale — triangle (caldo, armonico)
       const osc = ac.createOscillator();
       const g = ac.createGain();
       osc.type = "triangle"; osc.frequency.value = freq;
-      osc.connect(g); g.connect(getMaster());
+      osc.connect(g); g.connect(beat?.bus ?? getMaster());
       g.gain.setValueAtTime(0, t);
       g.gain.linearRampToValueAtTime(vol, t + 0.008);
       g.gain.exponentialRampToValueAtTime(0.001, t + 0.5);
@@ -100,7 +127,7 @@ export const AudioEngine = (() => {
       const osc2 = ac.createOscillator();
       const g2 = ac.createGain();
       osc2.type = "sine"; osc2.frequency.value = freq * 2;
-      osc2.connect(g2); g2.connect(getMaster());
+      osc2.connect(g2); g2.connect(beat?.bus ?? getMaster());
       g2.gain.setValueAtTime(0, t + 0.04);
       g2.gain.linearRampToValueAtTime(vol * 0.2, t + 0.06);
       g2.gain.exponentialRampToValueAtTime(0.001, t + 0.5);
@@ -151,7 +178,7 @@ export const AudioEngine = (() => {
   }
 
   return {
-    hush(value) { hushed=value; },
+    hush(value) { hushed=value; if(value)releaseMusic(); },
     breath() { playNoise({duration:1.24,volume:.085,frequency:230,q:1.8}); playTone(57,.92,"sine",.05); },
     ember() { playNoise({duration:.19,volume:.035,frequency:3100}); },
     snapJaw() { playNoise({duration:.25,volume:.17,frequency:430}); playTone(54,.32,"sawtooth",.08); },
@@ -544,13 +571,17 @@ export const AudioEngine = (() => {
       } catch(e) {}
     },
     // ── Ambient music ─────────────────────────────────────────
+    setSpeaker: enabled=>{
+      speaker=enabled;
+      if(!speaker)releaseDrums();
+    },
     playMusic: (theme) => {
       // Guard doppio: stessa pending O stesso tema già attivo → non ripartire
       if (theme === pendingTheme || (theme === currentTheme && pendingTheme === null)) return;
       pendingTheme = theme;
       clearTimeout(switchTimeoutId);
       switchTimeoutId = setTimeout(() => {
-        clearInterval(bgIntervalId); bgIntervalId = null;
+        clearMusic();
         currentTheme = theme;
         pendingTheme = null;
         if (theme) AudioEngine._startTheme(theme);
@@ -558,7 +589,7 @@ export const AudioEngine = (() => {
     },
     _startTheme: (theme) => {
       // Bug fix: assicura che nessun interval precedente sopravviva (zombie fix)
-      clearInterval(bgIntervalId); bgIntervalId = null;
+      clearMusic();
 
       // ── 6 temi con atmosfera distinta ──────────────────────────
       // Note: tutte le frequenze in Hz, scala temperata
@@ -626,23 +657,41 @@ export const AudioEngine = (() => {
       // SFX. Vale soprattutto per explore, che parte nelle prime schermate.
       const MUSIC_MIX = 0.58;
       let i = 0;
-      const step = () => {
-        if(hushed) return;
-        playHarp(th.mel[i % th.mel.length], th.mv * MUSIC_MIX);
-        playTone(th.har[i % th.har.length], th.t / 1000 * 0.50, "sine", th.hv * MUSIC_MIX);
-        if (i % 2 === 0) playHarp(th.bas[Math.floor(i / 2) % th.bas.length], th.bv * MUSIC_MIX);
+      const schedule=musicClock(th.t/1000,(at)=>{
+        if(!musicBus){
+          musicBus=ctx.createGain();
+          musicBus.connect(getMaster());
+        }
+        if(speaker){
+          if(!beatBox){
+            drumBus=ctx.createGain();
+            drumBus.connect(getMaster());
+            beatBox=createMiniCassa(ctx,drumBus,th.t/1000,theme==="boss" || theme==="bossDrago");
+          }
+          beatBox(i,at);
+        }
+        const beat={at,bus:musicBus};
+        playHarp(th.mel[i % th.mel.length], th.mv * MUSIC_MIX, 0, beat);
+        playTone(th.har[i % th.har.length], th.t / 1000 * 0.50, "sine", th.hv * MUSIC_MIX, 0, beat);
+        if (i % 2 === 0) playHarp(th.bas[Math.floor(i / 2) % th.bas.length], th.bv * MUSIC_MIX, 0, beat);
         // Sparkle ogni 8 step — solo sui temi calmi (non combat/boss/china)
         if (i % 8 === 0 && (theme === "explore" || theme === "shop" || theme === "locanda" || theme === "chinaTown")) {
-          playTone(th.mel[i % th.mel.length] * 2, 0.10, "sine", th.mv * 0.22 * MUSIC_MIX);
+          playTone(th.mel[i % th.mel.length] * 2, 0.10, "sine", th.mv * 0.22 * MUSIC_MIX, 0, beat);
         }
         i++;
+      });
+      const step=()=>{
+        if(hushed || masterVolume===0)return schedule(null);
+        let ac;
+        try { ac=ctx || getCtx(); } catch { return; }
+        schedule(ac.state==="running"?ac.currentTime:null);
       };
       step();
-      bgIntervalId = setInterval(step, th.t);
+      bgIntervalId = setInterval(step, 40);
     },
     stopMusic: () => {
       clearTimeout(switchTimeoutId); switchTimeoutId = null;
-      clearInterval(bgIntervalId); bgIntervalId = null;
+      clearMusic();
       currentTheme = null; pendingTheme = null;
     },
     // Volume: assegnazione diretta — effetto immediato, niente race conditions

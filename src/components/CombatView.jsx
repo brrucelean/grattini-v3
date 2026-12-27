@@ -11,7 +11,7 @@ import { ENEMY_STATS, DEFAULT_ENEMY_STATS } from "../data/combat.js";
 import { previewTactic, gloveShield } from "../utils/duelTactics.js";
 import { resolvePlayerCell, defenseAgainst } from "../utils/duelEffects.js";
 import { isDamagedNail, degradeNailObj } from "../utils/nail.js";
-import { generateCombatHand, generateCombatCard } from "../utils/combat.js";
+import { dealDuelHand, generateCombatCard } from "../utils/combat.js";
 import { BOSS_SPRITE } from "../data/biomes.js";
 import { AudioEngine, ParticleSystem } from "../audio.js";
 import { hasRelic } from "../utils/hasRelic.js";
@@ -331,15 +331,14 @@ export function CombatView({ onCut, onTear, enemy, node, biome, player, onEnd, o
   const turnLogRef = useRef([]);   // log del turno (cresce live)
   const resolvingRef = useRef(false);
 
-  // ── Deal: inizio turno, pesca 9 carte sul panno + prepara il piano nemico ──
-  // Come l'originale: gratti 3 delle 9 carte; quelle 3 sono le mosse giocate.
+  // Il piano nemico cambia ogni turno, le carte del boss solo a tavolo vuoto.
   const dealTurn = () => {
     // Lo scudo nemico vale per il turno in cui viene giocato. Accumulandosi da un
     // turno all'altro (+16/+26 a carta DIFESA) i duelli coi boss andavano in
     // stallo: il Romanaccio arrivava a 83 di scudo al turno 17 e dal boss non si
     // può scappare, quindi la run restava bloccata.
     shieldRef.current = 0; setEnemyShield(0);
-    setHand(generateCombatHand(9,playedRef.current.map(i=>hand[i])));
+    setHand(dealDuelHand(hand,playedRef.current,enemy.isBoss));
     setHoverCard(null);
     playedRef.current = [];
     setRevealedIdxs([]);
@@ -364,7 +363,7 @@ export function CombatView({ onCut, onTear, enemy, node, biome, player, onEnd, o
   // ── Reveal di una carta = uno SCAMBIO: player agisce, poi il nemico risponde ──
   const onCellRevealed = (idx) => {
     if (phase !== "player" || resolvingRef.current || dead.current || hpRef.current <= 0) return;
-    if (playedRef.current.includes(idx) || playedRef.current.length >= 3) return;
+    if (!hand[idx] || playedRef.current.includes(idx) || playedRef.current.length >= 3) return;
     const exchangeIdx = playedRef.current.length; // 0,1,2
     const isLast = exchangeIdx >= 2;
     setStamp(null);
@@ -377,7 +376,7 @@ export function CombatView({ onCut, onTear, enemy, node, biome, player, onEnd, o
     setCurrentExchange(exchangeIdx);
     resolvingRef.current = true; setBusy(true); // blocca lo scratch delle altre carte durante lo scambio
     const cell = hand[idx];
-    if (!cell) { resolvingRef.current = false; setBusy(false); return; }
+
 
     setHoverCard(null);
     const tactic=tactics[idx];
@@ -840,10 +839,12 @@ export function CombatView({ onCut, onTear, enemy, node, biome, player, onEnd, o
   };
   const activeEx = currentExchange >= 0 ? currentExchange : revealedIdxs.length;
   const nextMove = phase === "player" && !tear && !(receipt.extraStopped && activeEx === 3) ? enemyPlan[activeEx] : null;
-  const available=new Set(hand.filter((_,i)=>!revealedIdxs.includes(i)).map(card=>card.category));
+  const reserve=hand.filter((card,i)=>card && !revealedIdxs.includes(i));
+  const available=new Set(reserve.map(card=>card.category));
   const played= revealedIdxs.map(i=>hand[i]);
   const rule=featured && bossRule(enemy.name,played,turn,enemyHp,enemyMaxHp);
   const tactics=hand.map(card=>{
+    if(!card)return null;
     const tactic=previewTactic(card,{
     previous:hand[revealedIdxs.at(-1)], move:nextMove, loot, shield:enemyShield,
     last:activeEx>=2, fury:terms.fury
@@ -855,12 +856,15 @@ export function CombatView({ onCut, onTear, enemy, node, biome, player, onEnd, o
     return {...tactic,special,cue};
   });
   const advice=tear?{headline:"Strappo"+(player.bossTear>1?" · 15 danni":""),reply:"Gioca per annullare la mossa",ink:"safe"}:duelNotice(nextMove,terms,loot,available,activeEx===3);
-  const revocable=tactics.find((t,i)=>t.cancel&&!revealedIdxs.includes(i));
+  const revocable=tactics.find((t,i)=>t?.cancel&&!revealedIdxs.includes(i));
   const preview=!busy && tactics[hoverCard];
   const displayStamp=!preview && !tear && stamp;
   const slip=displayStamp || advice;
   const slipStep=displayStamp?.index ?? activeEx;
-  const guidance=preview?.cue || preview?.text || (revocable && !displayStamp && activeEx<3 ? revocable.name+" annulla la mossa" : slip?.reply);
+  const counterHint=revocable?.direct
+    ? revocable.name+" · "+revocable.direct+" danni"+(terms.fury?"":" e stop cura")
+    : revocable?.name+" annulla la mossa";
+  const guidance=preview?.cue || preview?.text || (revocable && !displayStamp && activeEx<3 ? counterHint : slip?.reply);
   const alert=slip&&phase==="player"&&(
     <div className="duel-note" data-ink={slip.ink} data-stamp={!!displayStamp} role="status" aria-atomic="true">
       <div key={turn+"-"+slipStep+"-"+!!displayStamp} className="duel-note-line">
@@ -905,7 +909,7 @@ export function CombatView({ onCut, onTear, enemy, node, biome, player, onEnd, o
   </section> : null;
   const grid = (
     <div className="cb-grid">
-      <DuelDeck key={turn+"-"+!!player.bossCut} tactics={tactics} onPreview={setHoverCard} nextMove={nextMove} hand={hand} played={revealedIdxs} turn={turn} onPlay={onCellRevealed}
+      <DuelDeck key={enemy.isBoss?Math.floor((turn-1)/3):turn+"-"+!!player.bossCut} cutKey={player.bossCut} tactics={tactics} onPreview={setHoverCard} nextMove={nextMove} hand={hand} played={revealedIdxs} turn={turn} onPlay={onCellRevealed}
         disabled={phase!=="player" || revealedIdxs.length>=3 || busy}
         Scratch={CombatCardScratch} nailState={activeNailState} onDeadAttempt={warnDeadNail}/>
       {deadNailWarn && <div className="cb-center" style={{ pointerEvents: "none" }}><div className="st-block k-pop" style={{ position: "static" }}>Quest'unghia è morta. Scegline un'altra a sinistra.</div></div>}
@@ -932,7 +936,7 @@ export function CombatView({ onCut, onTear, enemy, node, biome, player, onEnd, o
 
       {featured ? <>
         {effects}
-        <BrokerStage extraHp={enemy.extraHp} rule={rule} played={played} tear={tear} cut={cut} boss={BOSS_SPRITE[enemy.name]} name={enemy.name} {...{phase,turn,enemyHp,enemyMaxHp,enemyShield,enemyPlan,activeEx,terms,receipt,
+        <BrokerStage remaining={reserve.length} available={available} extraHp={enemy.extraHp} rule={rule} played={played} tear={tear} cut={cut} boss={BOSS_SPRITE[enemy.name]} name={enemy.name} {...{phase,turn,enemyHp,enemyMaxHp,enemyShield,enemyPlan,activeEx,terms,receipt,
           startCombat,nextTurn,grid,tools,loot,log,busy,alert}} hit={enemyHitFlash} furyTurn={FURY_TURN}
           toolName={gear?.name}/>
       </> : <>

@@ -34,7 +34,7 @@ function Entrance({extraHp, startCombat, furyTurn, boss, name}) {
       {rules?<div className="bk-rules">
         <p>Leggi le mosse {room.plan}. A ogni grattata l’avversario risponde con la riga indicata. {boss==="napoletano"&&"Per annullare la quarta usa tre tipi diversi."}</p>
         <p><b>Attacco</b> toglie vita. <b>Parata</b> ferma il colpo se centri il verde. Nel rosso fallisce. Con <b>Premio</b> accumuli il bottino da incassare se vinci.</p>
-        <p>Verde = bonus attivo. L’ultima tecnica di ogni tipo riposa un turno. Dal turno {furyTurn} il rivale picchia più forte e smette di curarsi.</p>
+        <p>Gioca 3 carte per turno. Le altre restano sul tavolo. Dopo la nona ne peschi 9 nuove. Dal turno {furyTurn} il rivale picchia più forte e smette di curarsi.</p>
       </div>:<blockquote aria-label={line} onClick={()=>setLetters(line.length)}><span aria-hidden>{calm?line:line.slice(0,letters)}</span></blockquote>}
       {!rules&&<div className="bk-law-intro">{extraHp>0 && <strong>Scoperto · +{extraHp} vita al Broker. </strong>}{bossRule(name,[],1,1,1)?.text}</div>}
       <button {...look(1)} className="bk-sign" onClick={startCombat}><span>{room.action}</span> <span>▶</span></button>
@@ -42,7 +42,7 @@ function Entrance({extraHp, startCombat, furyTurn, boss, name}) {
     </div>
   </section>;
 }
-export function BrokerStage({extraHp,rule,played,tear,cut,boss,name,phase,turn,enemyHp,enemyMaxHp,enemyShield,enemyPlan,activeEx,terms,receipt,hit,
+export function BrokerStage({remaining,available,extraHp,rule,played,tear,cut,boss,name,phase,turn,enemyHp,enemyMaxHp,enemyShield,enemyPlan,activeEx,terms,receipt,hit,
   startCombat,nextTurn,grid,tools,loot,log,busy,furyTurn,toolName,alert}) {
   const [drawer,setDrawer]=useState(false);
   const [jam,setJam]=useState(false);
@@ -93,8 +93,8 @@ export function BrokerStage({extraHp,rule,played,tear,cut,boss,name,phase,turn,e
         {cut}
         <div className="bk-cash"><small>BOTTINO</small>€{loot}</div></header>
       <div className="bk-action">{alert||<><b>{label}</b>
-        {end?<button className="bk-next" onClick={()=>{setDrawer(false);nextTurn()}}>Prossimo turno　▶</button>:
-        <span>{win?"":busy?move?.name:attack?"Puoi difenderti con Parata.":"Puoi scegliere Attacco o Premio."}</span>}</>}</div>
+        {end?<button className="bk-next" onClick={()=>{setDrawer(false);nextTurn()}}>{remaining?"Prossimo turno":"Pesca 9 carte"}　▶</button>:
+        <span>{win?"":busy?move?.name:attack?(available.has("DIFESA")?"Puoi parare il colpo.":"Parate esaurite."):available.has("COMBATTIMENTO")?"Puoi attaccare.":available.has("DENARO")?"Puoi prendere un premio.":"Restano solo parate."}</span>}</>}</div>
       {rule&&<div className="bk-law" data-turn={turn}>
         <strong>{rule.title}</strong><span>{rule.text}</span>
         <div className="bk-path" aria-hidden>{[0,1,2].map(n=>{
@@ -106,7 +106,11 @@ export function BrokerStage({extraHp,rule,played,tear,cut,boss,name,phase,turn,e
         })}</div>
       </div>}
       {grid}
-      <footer><div aria-live="polite">{log.slice(-2).map((l,i)=><div key={i}>{l}</div>)}{!log.length&&"Giochi 3 carte. L’ultima tecnica di ogni tipo riposa un turno."}</div>
+      <footer><div aria-live="polite">
+        <div className="bk-reserve"><span aria-hidden="true">{Array.from({length:9},(_,i)=><i key={i} data-left={i<remaining}/>)}</span>
+          {remaining?remaining+" di 9 sul tavolo":win?"Mano chiusa":"Mano finita"}</div>
+        <div>{log.at(-1) || (remaining===3?"Gioca le ultime 3. Poi ripeschi.":"Gioca 3 carte. Le altre restano qui.")}</div>
+      </div>
         <button className="bk-tab" aria-expanded={drawer&&!win} disabled={win} onClick={()=>setDrawer(!drawer)}>{drawer&&!win?"Chiudi ×":toolName||"Attrezzi e registro"}</button></footer>
       {drawer&&!win&&<aside className="st-rail bk-drawer">{tools}</aside>}
     </section>

@@ -288,6 +288,10 @@ const CHECKS = {
       assert.equal(T.rewindCombat(on("vhs", LADRO), 0, 5), null, "senza €10 non riavvolge");
     },
   },
+  cassa: {
+    pro: () => eq(T.onNodeResolved(on("cassa",node("streamer")),node("streamer")).money,4),
+    contro: () => eq(T.onNodeResolved(on("cassa",SHOP),SHOP).money,0),
+  },
   specchietto: {
     pro: () => eq(T.priceMultiplier(on("specchietto"), "tabaccaio"), 0.85, "tabaccaio −15%"),
     contro: () => assert.equal(TOKEN_VISUALS[TOKENS.specchietto.visual].map, "mirror"),

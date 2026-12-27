@@ -131,7 +131,9 @@ export function WinPanel({amountLabel,cost=0,chain=0,detail,onOk,okLabel,aside=n
   const step=done?null:beats[frame.index];
   const shown=done?amount:frame.value;
   const note=detail?.includes("Grazie alla Fortuna")?"Grazie alla Fortuna":detail;
-  const summary=beats.length?"Base "+money(base)+" · "+beats.length+(beats.length===1?" effetto":" effetti"):"Premio del biglietto";
+  const summary=beats.length===1 && beats[0].rate && roundMoney(base*beats[0].rate)===amount
+    ? beats[0].label+" · "+money(base)+" "+badge(beats[0])+" = "+money(amount)
+    : beats.length?"Base "+money(base)+" · "+beats.length+(beats.length===1?" effetto":" effetti"):"Premio del biglietto";
   const label=done?(note||summary):step?.label||"Premio base";
   return <section className={"st-result pay-box"+(big?" is-major":"")+(cancelled?" is-lost":"")} data-done={done} data-level={level} data-quiet={calm||instant||skip}>
     <div className="pay-dial" role="status" aria-label={title+" "+money(amount)}>

@@ -38,8 +38,8 @@ test("Labirinto: anticipa una sola casella valida senza scoprirla", () => {
 test("Il premio esposto coincide con il saldo dopo ogni arrotondamento", () => {
   const context={player:{consecutiveWins:2,clipViraleActive:true},currentBiome:2,returnScreen:"streamerMap"};
   const result=ticketSettlement(10,"fortunaFlash",context);
-  assert.equal(result.total,36);
-  assert.deepEqual(result.steps.map(s=>s.delta),[5,15,3,3]);
+  assert.equal(result.total,36.3);
+  assert.deepEqual(result.steps.map(s=>s.delta),[5,15,3,3.3]);
   assert.equal(ticketSettlement(10,"fortunaFlash",{...context,returnScreen:"introScratch"}).total,10);
   assert.equal(ticketSettlement(0,"fortunaFlash",context).total,0);
 });

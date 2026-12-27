@@ -35,7 +35,7 @@ test("Scenario · i quattro passaggi finiscono a 1760, l'intro conserva solo que
   assert.equal(pay.total,1760);
   assert.equal(ticketSettlement(local.prize,"jackpotMix",{player,returnScreen:"introScratch"}).total,220);
 });
-test("Premi invariati con impianti, unghia, grattatore, timbri, serie e malus",()=>{
+test("Premi al centesimo con impianti, unghia, grattatore, timbri, serie e malus",()=>{
   for(const base of [.5,1,2,3,7,10,19,51,65,122,630,1500]){
     for(const nailMult of [.25,.4,1,2,2.5,3]){
       for(const [implant,k] of [[null,1],["sacra",3],["oro",1.5],["plastica",.5]]){
@@ -43,7 +43,7 @@ test("Premi invariati con impianti, unghia, grattatore, timbri, serie e malus",(
           for(const maneki of [false,true]){
             const local=localPrize(base,{nailMult,foot:nailMult===3,implant,tool:{effect,name:"Test"},maneki});
             const raw=Math.round((nailMult===3?Math.min(base,500):base)*nailMult)*k*factor*(maneki?1.1:1);
-            assert.equal(local.prize,Math.max(1,effect==="bonusChance"?buttonPrize(raw):Math.round(raw)));
+            assert.equal(local.prize,Math.max(1,effect==="bonusChance"?buttonPrize(raw):Math.round(raw*100)/100));
             const settled=ticketSettlement(local.prize,"mahjong",{player:{consecutiveWins:2,grattaMania:true,grattaManiaTurns:2,counterSign:true,goldStamps:3,goldRedeemed:2}});
             let n=base;
             for(const step of winSequence(local,settled)){
@@ -56,4 +56,17 @@ test("Premi invariati con impianti, unghia, grattatore, timbri, serie e malus",(
       }
     }
   }
+});
+
+test("Il Poveraccio · il Maneki da dieci centesimi passa per la pedina neutra prima dell’Oro",()=>{
+  const local=localPrize(1,{maneki:true});
+  const player={goldStamps:3,tokens:{equipped:"ottone",counters:{}}};
+  const settled=ticketSettlement(local.prize,"fortunaFlash",{player,paid:.5});
+  assert.equal(settled.total,2.2);
+  assert.deepEqual(winSequence(local,settled).map(b=>[b.label,b.from,b.to]),[["Maneki Neko",1,1.1],["Oro",1.1,2.2]]);
+});
+test("La Ruota · Marcia al 25% poi Maneki al 10% lasciano 5,50 su 20",()=>{
+  const local=localPrize(20,{nailMult:.25,nailName:"Marcia",maneki:true});
+  assert.deepEqual(local.steps.map(b=>b.to),[5,5.5]);
+  assert.equal(local.prize,5.5);
 });

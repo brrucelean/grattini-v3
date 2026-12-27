@@ -5,7 +5,7 @@ import { useState } from "react";
 import { C, MAX_ITEMS } from "../data/theme.js";
 import { CARD_BALANCE } from "../data/cards.js";
 import { ticketSettlement } from "../utils/ticketPlay.js";
-import { roundMoney } from "../utils/money.js";
+import { fmtMoney, roundMoney } from "../utils/money.js";
 import { degradeNailObj, healAliveNails } from "../utils/nail.js";
 import { rng, roll } from "../utils/random.js";
 import { AudioEngine } from "../audio.js";
@@ -129,7 +129,7 @@ export function useScratchHandlers({
       });
       const nm = card?.name || "Il biglietto";
       const stamp = grattatore ? nm+" · "+grattatore.name : nm+" · Unghia";
-      if (prizeAmt > 0) { addLog(`${stamp} · Premio €${prizeAmt}.`, C.gold); triggerNpcComment(prizeAmt >= 5 ? "win_big" : "win_small", `${nm}: €${prizeAmt}!`); }
+      if (prizeAmt > 0) { addLog(`${stamp} · Premio €${fmtMoney(prizeAmt)}.`, C.gold); triggerNpcComment(prizeAmt >= 5 ? "win_big" : "win_small", `${nm}: €${fmtMoney(prizeAmt)}!`); }
       else { addLog(stamp+" · Nessun premio.", C.dim); triggerNpcComment("lose", `${nm}: niente.`); }
     } else if (card?.isContrabbando) {
       // Contrabbando: "vince" sempre ma il premio è... schiaffi!
@@ -148,21 +148,19 @@ export function useScratchHandlers({
       });
     } else if (won) {
       credited = true;
-      if (result.nailPrize) {
-        const n = result.nailPrize;
-        addLog(
-          `${n.positive ? "✨" : "🩸"} ${n.positive ? "Grazie" : "Per colpa"} all'unghia ${n.label}: €${n.fullPrize} × ${n.percent}% → €${n.prize}.`,
-          n.positive ? C.pink : C.orange
-        );
+      // Stessa sequenza del biglietto: separa unghia, impianto e Maneki.
+      for (const {label,from,to} of result.localSteps || []) {
+        const gain=to>from;
+        addLog(label+" "+(gain?"+":"−")+"€"+fmtMoney(Math.abs(to-from))+".",gain?C.gold:C.orange);
       }
       const hasClipVirale = player?.clipViraleActive;
       const {streamerMultiplied, streakBonus, steps} = settlement;
       for (const {label,delta} of steps) {
         if (label === "Diretta" || label === "Clip Virale" || label === "Serie") continue;
-        addLog(`${label} ${delta>0 ? "+" : "−"}€${Math.abs(delta)}.`, delta>0 ? C.gold : C.orange);
+        addLog(`${label} ${delta>0 ? "+" : "−"}€${fmtMoney(Math.abs(delta))}.`, delta>0 ? C.gold : C.orange);
       }
       if (isStreamerLive) {
-        addLog(`In diretta vale di più: da €${result.prize} a €${streamerMultiplied}.`, C.gold);
+        addLog(`In diretta vale di più: da €${fmtMoney(result.prize)} a €${fmtMoney(streamerMultiplied)}.`, C.gold);
         // Aggiungi clipVirale item (moltiplicatore x2 prossima vincita) se c'è spazio
         updatePlayer(p => p.items.length >= MAX_ITEMS ? p : ({...p, items: [...p.items, "clipVirale"]}));
         // Sprint 4: followers aumentano su vincita live → donazioni dinamiche in combat
@@ -175,8 +173,8 @@ export function useScratchHandlers({
       }
       if (hasClipVirale) {
         updatePlayer(p => ({...p, clipViraleActive: false}));
-        addLog(`Clip Virale: da €${streamerMultiplied} a €${streamerMultiplied * 2}.`, C.gold);
-        setItemFoundModal({ emoji:"🎬", name:`€${creditedPrize}!`, desc:`La clip raddoppia la vincita: era €${streamerMultiplied}.`, subtitle:"Clip Virale" });
+        addLog(`Clip Virale: da €${fmtMoney(streamerMultiplied)} a €${streamerMultiplied * 2}.`, C.gold);
+        setItemFoundModal({ emoji:"🎬", name:`€${fmtMoney(creditedPrize)}!`, desc:`La clip raddoppia la vincita: era €${fmtMoney(streamerMultiplied)}.`, subtitle:"Clip Virale" });
       }
       updatePlayer(p => {
         const newConsec = settlement.nextWins;
@@ -207,7 +205,7 @@ export function useScratchHandlers({
       }
       // Registra lo stesso importo che entra nel saldo.
       setGameStats(s => ({...s, bestPrize: Math.max(s.bestPrize || 0, creditedPrize)}));
-      addLog(`Hai vinto €${creditedPrize}.`, C.green);
+      addLog(`Hai vinto €${fmtMoney(creditedPrize)}.`, C.green);
       triggerNpcComment(creditedPrize >= 10 ? "win_big" : "win_small");
     } else {
       // Penalità streamer: cringe in diretta → -€10 di donazioni perse dalla chat

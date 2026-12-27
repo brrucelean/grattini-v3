@@ -1,3 +1,4 @@
+import {roundMoney} from "./money.js";
 // ─── GETTONI DEL DESTINO — logica centrale (G-01) ───────────
 // Unico punto in cui un gettone produce effetti. I componenti chiedono qui
 // "quanto costa", "quanto vale", "cosa succede entrando/uscendo dal nodo" e
@@ -255,7 +256,7 @@ export function scratchPrize(ts, prize, { isMax = false } = {}) {
   const n = num(activeToken(ts));
   let delta = n.scratchWinDelta || 0;
   if (n.maxPrizeDelta && isMax) delta += n.maxPrizeDelta;
-  return Math.round(prize * (1 + Math.min(TOKEN_CAPS.maxMoneyBonus, delta)));
+  return roundMoney(prize * (1 + Math.min(TOKEN_CAPS.maxMoneyBonus, delta)));
 }
 
 // Vincita al grattino: l'Aura si accende (+1 Fortuna per 2 nodi).
@@ -450,6 +451,10 @@ export function onNodeResolved(ts, node, { won = ts.snapshot?.won ?? null, biome
   let nailDamage = 0;
   let confetti = false;
 
+  if (id === "cassa" && node.type === "streamer") {
+    money += n.tip;
+    log.push("Mini cassa Bluetooth · mancia dello Streamer +€"+n.tip);
+  }
   // Pellicola 35mm: ogni combattimento costa lo sviluppo.
   if (id === "pellicola" && won !== null) { money -= n.combatCost; log.push(`Pellicola 35mm: sviluppo −€${n.combatCost}`); }
   // Tappo di Spumante: primo nodo di ogni bioma.

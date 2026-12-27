@@ -1,3 +1,4 @@
+import {roundMoney} from "./money.js";
 // ─── USO DEL GRATTATORE EQUIPAGGIATO ─────────────────────────
 // Prima questa logica esisteva in tre copie (grattini, combattimento, effetti
 // da combattimento), con il log "consumato!" lanciato dentro l'updater.
@@ -101,5 +102,5 @@ export function grattatoreGoneText(g, usesLeft = 0) {
 // L'eventuale minimo è locale al biglietto e precede timbri e serie.
 export function buttonPrize(amount,value=.2){
   if(!(amount>0))return 0;
-  return Math.max(Math.round(amount)+1,Math.round(amount*(1+value)));
+  return roundMoney(Math.max(amount+1,amount*(1+value)));
 }

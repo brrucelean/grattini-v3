@@ -127,6 +127,16 @@ const dies = {
     <path fill="#f3e8cc" d="M4 7h16v7H4z"/><path fill="#fc4f41" d="M6 15h12v2H6z"/>
     <circle cx="8" cy="10.5" r="2.5"/><circle cx="16" cy="10.5" r="2.5"/>
   </>],
+  cassa: [["#c4fff9","#4e5381","#262443","#11152c"],"tile", <>
+    <rect x="3.3" y="4.3" width="17.4" height="14.6" rx="3.1" fill="#121929" stroke="#9695c2" strokeWidth=".55"/>
+    {[6,8,10,12,14,16].map(y=><path key={y} stroke="#3b4467" strokeWidth=".75" strokeDasharray="1 1" d={`M5 ${y}h14`}/>)}
+    <circle cx="10.6" cy="11.7" r="5.9" fill="#16182f" stroke="#63f5e1" strokeWidth="1.25"/>
+    <path d="M5 13a5.9 5.9 0 0 0 11.25.5" stroke="#b174ff" strokeWidth="1.3" fill="none"/>
+    <circle cx="10.6" cy="11.7" r="3.9" fill="#3c3b64" stroke="#090b18"/>
+    <circle cx="10.6" cy="11.7" r="2" fill="#131831"/><path d="M8 10l2-1" stroke="#dbceff" strokeWidth=".8"/>
+    <path d="M17 7h2m-2 2h2" stroke="#4affce"/><path d="M17 11h2" stroke="#fc588c"/>
+    <path d="M8 3h7" stroke="#1b1b38" strokeWidth="1.5" strokeLinecap="round"/>
+  </>],
   specchietto: [blue,"coin", <>
     <path d="M13 13l6 5" stroke="#8f4427" strokeWidth="3"/>
     <circle cx="10.5" cy="9.5" r="5.6" fill="#baf4fd" stroke="#764721" strokeWidth="2"/>
