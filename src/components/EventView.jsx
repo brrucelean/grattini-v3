@@ -5,7 +5,7 @@ import { isToe } from "../utils/wear.js";
 import { MAX_ITEMS } from "../data/theme.js";
 import { VECCHIO_DIALOGHI } from "../data/art.js";
 import { useState, useEffect } from "react";
-import { MACELLAIO_IMPLANTS, CHIRURGO_OSCURO_IMPLANTS, GRATTATORE_DEFS } from "../data/items.js";
+import { MACELLAIO_IMPLANTS, CHIRURGO_OSCURO_IMPLANTS, GRATTATORE_DEFS, ITEM_DEFS } from "../data/items.js";
 import { pickNewRelic } from "../utils/hasRelic.js";
 import { surgeonPrice } from "../utils/shop.js";
 import { useReducedMotion } from "../hooks/useReducedMotion.js";
@@ -68,7 +68,7 @@ export function EventView({ node, player, onChoice }) {
   // Costa un'unghia: serve averne almeno un'altra viva
   const payNail = { cost: "1 unghia", risk: true, condition: alive > 1, disabledNote: "È l'ultima unghia viva: tienila" };
   const leave = (label = "No, grazie") => ({ label, action: "leave", tag: "Esci" });
-  const hatWorks = { label: "Tieni il cappello e passa", hint: "Il Cappello Sbirro si consuma.", action: "cappelloVsLadro", tag: "Sicuro" };
+  const hatWorks = { label: "Mostra il cappello e passa", hint: "Il Cappello Sbirro si consuma.", action: "cappelloVsLadro", tag: "Sicuro" };
 
   const stall = stallFor(player);
   const visits = player.npcVisits || {};
@@ -135,14 +135,17 @@ export function EventView({ node, player, onChoice }) {
     },
     mendicante: {
       title: "Il mendicante mistico",
-      text: player.money < 5 && visits.mendicante === 1 ? "Niente soldi? Le unghie valgono uguale, figliolo."
-        : favorHint(player,"scontrino") && visits.mendicante === 1
-        ? "Se compri un attrezzo, tieni lo scontrino. Al banco dei guanti ti danno una copia. O lo dai al Ladro e passi."
-        : stall.line,
+      text: player.money<5?"Hai le tasche vuote. Quanto ci tieni a quelle unghie?":stall.line,
       choices: [
-        ...stall.tools.map(toolChoice),
+        ...stall.offers.map(({id,price,hint})=>{
+          const item=ITEM_DEFS[id],full=item&&player.items.length>=MAX_ITEMS;
+          const receipt=!item&&favorHint(player,"scontrino");
+          return {label:(item||GRATTATORE_DEFS[id]).name,action:"stall_"+id,
+            hint:hint+(receipt?" "+receipt:""),...pay(price),
+            ...(full?{condition:false,disabledNote:"Zaino pieno. Libera un posto."}:{})};
+        }),
         ...(!player.hasVIP ? [{ label: "Fagli l'elemosina", hint: "Ti dà la Tessera VIP: dal tabaccaio trovi tre biglietti speciali e oggetti rari.", action: "elemosinaVIP", ...pay(5) }] : []),
-        { label: "Paga il Bottone con un'unghia", hint: "La prima unghia viva muore.", action: "barattoGrat_bottone", ...payNail },
+        { label: "Due biglietti smarriti", hint: "Puzzle e Porta Sfortuna. Perdi la prima unghia viva.", action: "barattoBiglietti", ...payNail },
         leave(),
       ],
     },
@@ -279,17 +282,18 @@ export function EventView({ node, player, onChoice }) {
         (player.liveBandWon ? "" : ". Prima vittoria in diretta, anche Fascia da Polso") + ". Se perdi, paghi fino a €10.";
       return {
         title: "Lo streamer",
+        sharedHint: cards.length>1 ? liveHint : null,
         text: !cards.length ? "La chat offre un Porta Sfortuna. Lo gratti qui, in diretta. Ci stai?"
           : visits.streamer > 1 ? "Ci riconoscono le mani. Metti il biglietto qui, sotto la luce."
           : "Sei in diretta. Inquadro solo le mani, promesso. Quale grattiamo?",
         choices: [
           ...(!cards.length ? [{
-            label:"Gratta il Porta Sfortuna della chat", action:"streamerGift", tag:"In diretta", risk:true,
+            label:"Gratta il Porta Sfortuna della chat", action:"streamerGift", ticket:"portaFortuna", tag:"In diretta", risk:true,
             hint:liveHint,
           }] : []),
           ...cards.map((c, i) => ({
-            label: `Gratta «${c.name}»`, action: `streamerLive_${i}`, tag: "In diretta", risk: true,
-            hint: liveHint,
+            label: `Gratta «${c.name}»`, action: `streamerLive_${i}`, risk: true,
+            hint: cards.length>1 ? null : liveHint, ticket:c.id,
             condition: !c.requiresGrattatore || !!player.equippedGrattatore,
             disabledNote: "Prima impugna un grattatore dallo zaino.",
           })),

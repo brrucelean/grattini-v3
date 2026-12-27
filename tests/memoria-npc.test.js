@@ -18,20 +18,20 @@ function choose(player,type,action,options={}) {
 const spend=(player,type)=>choose(player,type,"favor_"+type).player;
 
 test("Mendicante → Guantaia. Si duplica il primo acquisto anche se lo si è già consumato",()=>{
-  const bought=choose(start(),"mendicante","buyGrat_bullone").player;
-  assert.equal(bought.npcFavors.scontrino,"bullone");
-  const second=choose(bought,"mendicante","buyGrat_bottone").player;
+  const bought=choose(start(),"mendicante","stall_ditale").player;
+  assert.equal(bought.npcFavors.scontrino,"ditale");
+  const second=choose({...bought,npcVisits:{mendicante:2}},"mendicante","stall_guantoBoss").player;
   const spent={...second,grattatori:[]};
   const got=spend(spent,"guantaio");
-  assert.equal(got.grattatori[0].id,"bullone");
-  assert.equal(got.grattatori[0].usesLeft,1);
+  assert.equal(got.grattatori[0].id,"ditale");
+  assert.equal(got.grattatori[0].usesLeft,2);
   assert.equal(got.money,spent.money);
   assert.equal(spend(got,"ladro"),got);
   assert.equal(spend(got,"guantaio"),got);
-  assert.equal(choose(got,"mendicante","buyGrat_bottone").player.npcFavors.scontrino,false);
+  assert.equal(choose(got,"mendicante","stall_ditale").player.npcFavors.scontrino,false);
 });
 test("Mendicante → Ladro. Nessun furto, niente copia. Il Plettro non spreca lo scontrino",()=>{
-  const bought=choose(start(),"mendicante","buyGrat_bottone").player;
+  const bought=choose(start(),"mendicante","stall_ditale").player;
   assert.equal(favorOffer({...bought,equippedGrattatore:{silent:true}},{type:"ladro"}),null);
   const left=choose(bought,"ladro","favor_ladro");
   assert.equal(left.screen,"map");
@@ -84,7 +84,7 @@ test("Poliziotto → Spacciatore. Il verbale concede una tregua anche alla spia,
 test("Importi insufficienti, multa bloccata e tappa segreta non generano né consumano favori",()=>{
   const p={...start(),money:0};
   assert.equal(choose(p,"poliziotto","pagaMulta").player,p);
-  assert.equal(choose(p,"mendicante","buyGrat_bottone").player,p);
+  assert.equal(choose(p,"mendicante","stall_ditale").player,p);
   assert.equal(choose(p,"sacerdote","dona5").player,p);
   const q=start();
   assert.equal(choose(q,"poliziotto","pagaMulta",{tokenBlocksNegative:()=>true}).player,q);

@@ -66,10 +66,10 @@ function Ribbon({entries,picked,pick}){
         const center=50+(at-(n-1)/2)*unit;
         const d=(center-50)/30;
         const chosen=at===picked;
-        return <button key={index} data-at={at} aria-label={card.name+" · "+(at+1)} aria-pressed={chosen}
+        return <button key={index} data-at={at} aria-label={card.name+" · "+(at+1)+(card.stamped?" · Timbrato":"")} aria-pressed={chosen}
           className="ribbon-card" tabIndex={chosen?0:-1}
           style={{"--pos":center+Math.sign(at-picked)*8.4+"%","--tilt":d*11+"deg","--sag":d*d*3+"cqw","--lift":center+"%",zIndex:chosen?n+2:n-Math.abs(at-picked)}}
-          onClick={e=>{if(e.detail===0)pick(at)}}><Mini card={card}/></button>
+          onClick={e=>{if(e.detail===0)pick(at)}}><Mini card={card}/>{card.stamped&&<span className="win-print">VINCENTE</span>}</button>
       })}
     </div>
     {n>1&&<nav>
@@ -82,7 +82,7 @@ function Ribbon({entries,picked,pick}){
 }
 export function TicketPocket({player,onPlay,onClose}) {
   const box=useRef(null);
-  const [pos,pick]=useState(0);
+  const [pos,pick]=useState(()=>Math.max(0,player.scratchCards.filter(c=>c.owned).findIndex(c=>c.stamped)));
   const entries=(player.scratchCards||[]).map((card,index)=>({card,index})).filter(e=>e.card?.owned);
   const picked=limit(pos,entries.length);
   const {card,index}=entries[picked]||{};
@@ -105,7 +105,7 @@ export function TicketPocket({player,onPlay,onClose}) {
       {!card?<p className="no-tickets">La tasca è vuota. Trovi i biglietti dal tabaccaio.</p>:<>
         <Ribbon entries={entries} picked={picked} pick={pick}/>
         <aside className="k-sheet" aria-live="polite">
-          <div><small>BIGLIETTO　·　N° {String(picked+1).padStart(2,"0")}</small>
+          <div><small>{card.stamped?"TIMBRATO":"BIGLIETTO"}　·　N° {String(picked+1).padStart(2,"0")}</small>
           <h3>{card.name}</h3>
           <b>Fino a €{card.maxPrize}{goldFactor(player)>1?"　·　Oro ×"+goldFactor(player):""}</b></div>
           <div><p>{guide.how}</p>

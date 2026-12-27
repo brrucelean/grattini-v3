@@ -69,13 +69,13 @@ test("Quattro visite al Mendicante cambiano la merce anche se si esce senza comp
   for(let i=0;i<4;i++){
     ctx.enterNode();
     ctx.render();
-    offers.add(stallFor(ctx.player).tools.join(","));
-    if(i===3) ctx.handleEventChoice("buyGrat_guantoFerro");
+    offers.add(stallFor(ctx.player).offers.map(o=>o.id).sort().join(","));
+    if(i===3) ctx.handleEventChoice("stall_guantoBoss");
     else ctx.handleEventChoice("leave");
   }
   assert.equal(offers.size,4);
-  assert.equal(ctx.player.grattatori[0].id,"guantoFerro");
-  assert.equal(ctx.player.money,65);
+  assert.equal(ctx.player.grattatori[0].id,"guantoBoss");
+  assert.equal(ctx.player.money,45);
 });
 
 test("Al Guantaio restano €20 e un'unghia come costo del baratto",()=>{

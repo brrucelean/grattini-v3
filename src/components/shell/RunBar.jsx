@@ -74,7 +74,7 @@ function Clover({ petals }) {
   </svg>;
 }
 
-function RunBarImpl({ player, onRefill, onDemoCarmelo, onDemoLast, onDemoNails, onDemoPact, onDemoBoss, onDemoShop, onDemoCell, onDemoFight, onTickets, onPurse, onSlip, onOpenInventory, inventoryOpen = false, moneyBling = 0, hideInventoryButton = false }) {
+function RunBarImpl({ player, onStall, onRefill, onDemoCarmelo, onDemoLast, onDemoNails, onDemoPact, onDemoBoss, onDemoShop, onDemoCell, onDemoFight, onTickets, onPurse, onSlip, onOpenInventory, inventoryOpen = false, moneyBling = 0, hideInventoryButton = false }) {
   const owned = player.scratchCards.filter(c => c.owned).length;
   const bag = (player.items?.length || 0) + (player.grattatori?.length || 0);
   const {ready,factor,reserve,title:gold,count:stamps}=goldReadout(player);
@@ -123,6 +123,7 @@ function RunBarImpl({ player, onRefill, onDemoCarmelo, onDemoLast, onDemoNails, 
         {!onRefill&&<><button onClick={onDemoShop}>Tabaccaio</button><button onClick={onDemoCell}>Cella</button></>}
         {onDemoBoss && <select aria-label="Prove di gioco" value="" onChange={e=>{
           if(e.target.value==="fill")onRefill();
+          else if(e.target.value==="stall")onStall();
           else if(e.target.value==="shop")onDemoShop();
           else if(e.target.value==="cell")onDemoCell();
           else if(e.target.value==="fight")onDemoFight();
@@ -135,7 +136,7 @@ function RunBarImpl({ player, onRefill, onDemoCarmelo, onDemoLast, onDemoNails, 
         }}>
           <option value="" disabled>{onRefill?"GOD MODE":"Prove"}</option>
           {onRefill&&<><option disabled>Invulnerabile · Danni ×3 · Oro ×8</option>
-            <option value="fill">Rifornisci tutto</option><option value="shop">Tabaccaio</option>
+            <option value="fill">Rifornisci tutto</option><option value="shop">Tabaccaio</option><option value="stall">Mendicante</option>
             <option value="fight">Duello · Ladro</option><option value="cell">Cella</option></>}
           {onDemoLast&&<><option value="last" disabled={(player.prizeSeal||player.grattaMania)}>Ultima grattata · Vincita</option>
           <option value="miss" disabled={(player.prizeSeal||player.grattaMania)}>Ultima grattata · Perdita</option></>}
@@ -159,7 +160,7 @@ function RunBarImpl({ player, onRefill, onDemoCarmelo, onDemoLast, onDemoNails, 
         {onOpenInventory && !hideInventoryButton && (
           <button type="button" className="rb-key rb-bag" data-audio="none" onClick={onOpenInventory} aria-expanded={inventoryOpen}
             aria-label={`Zaino, ${bag} oggetti${inventoryOpen ? ", aperto" : ""}`}>
-            <Asset id="hud-zaino" emoji="🎒" size={25} />Zaino <strong>{bag}</strong>
+            {player.cappelloSbirroWorn?<span className="worn-hat" role="img" aria-label="Cappello indossato"><Asset id="item-cappelloSbirro" size={30}/></span>:<Asset id="hud-zaino" emoji="🎒" size={25} />}Zaino <strong>{bag}</strong>
           </button>
         )}
       </div>

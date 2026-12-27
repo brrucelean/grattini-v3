@@ -2,15 +2,24 @@ import { makeGrattatore } from "../data/items.js";
 import { addFortune } from "./fortune.js";
 
 // Ogni tappa presenta un banco diverso, senza ritirare la merce ai render.
+// Il cassetto dei ritrovamenti ha prezzi propri. I pezzi da ricetta
+// non hanno un prezzo di listino e il tabaccaio non li tratta.
+const goods={
+  ditale:{price:9,hint:"Protegge 2 biglietti. Se vinci, +20% (minimo €1)."},
+  guantoBoss:{price:55,hint:"Pari i danni di un boss. Se manchi la parata, lui guadagna 8 scudo."},
+  timbroVincente:{price:45,hint:"Garantisce una combinazione sui biglietti a simboli in tasca."},
+  clipVirale:{price:24,hint:"Attivala dallo zaino per raddoppiare la prossima vincita."},
+  benda:{price:12,hint:"Cura un dito di uno stato e assorbe 4 danni."},
+};
 const stalls = [
-  ["Li raccolgo prima che lavino la piazza. C’è chi ci ha fatto fortuna.", "bottone", "bullone", "discoRotto"],
-  ["Ieri ho svuotato un juke-box. Il plettro era dentro, la moneta pure.", "plettro", "moneta_argento", "unghiaFinta"],
-  ["È passata una macchina coi vetri neri. Guarda cos’ha perso alla curva.", "bullone", "chiaveOttone", "gettoneLavaggio"],
-  ["Avanza un po’ di roba dal ring. Se ti chiedono chi te l’ha data, non ci conosciamo.", "fasciaPolso", "guantoFerro", "bottone"],
+  ["Il timbro è del direttore. L’ha perso il giorno che mi ha licenziato.", "ditale", "timbroVincente", "benda"],
+  ["Ho trovato un guanto nel taxi. L’altro lo porta ancora il proprietario.", "guantoBoss", "clipVirale", "benda"],
+  ["Mi pagavano per strappare i biglietti. Qualcuno me lo sono tenuto.", "ditale", "clipVirale", "timbroVincente"],
+  ["Il banco dei pegni ha chiuso. Io apro adesso.", "guantoBoss", "timbroVincente", "benda"],
 ];
 export function stallFor(player) {
-  const [line, ...tools] = stalls[Math.max(0, (player.npcVisits?.mendicante || 1) - 1) % stalls.length];
-  return {line, tools};
+  const [line,...ids]=stalls[Math.max(0,(player.npcVisits?.mendicante||1)-1)%stalls.length];
+  return {line,offers:ids.map(id=>({id,...goods[id]}))};
 }
 
 export const priestOffers = {

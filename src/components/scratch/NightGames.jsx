@@ -33,13 +33,13 @@ function Note({cell,twin,chosen,onPick,onCheck,remaining,closed}) {
     light(true);
     timer.current=setTimeout(()=>{light(false);onCheck()},620);
   };
-  return <button className="voucher97" data-twin={twin} data-echo={!!cell.echo} data-lit={lit} aria-pressed={chosen} disabled={closed}
+  return <button className="voucher97" data-twin={twin} data-echo={!!cell.echo} data-lit={lit} aria-pressed={chosen} disabled={closed||cell.offset}
     onClick={onPick} onPointerDown={e=>{if(e.button===0){e.currentTarget.setPointerCapture(e.pointerId);start()}}}
     onKeyDown={e=>{if(!e.repeat && ["Enter","Space"].includes(e.code)){e.preventDefault();start()}}}
     onKeyUp={cancel} onPointerUp={cancel} onLostPointerCapture={cancel} onPointerCancel={cancel} onBlur={cancel}
-    data-stamp={cell.checked ? cell.real?"ok":"no":""}>
+    data-stamp={cell.offset?"ba":cell.checked ? cell.real?"ok":"no":""}>
     <strong style={{transform:cell.offset?"rotate(-4deg)":""}}>€{cell.amount.toLocaleString("it-IT")}</strong>
-    <small>{cell.checked?(cell.real?"◆ AUTENTICO ":"✕ FALSO ")+cell.serial:lit?"IN VERIFICA":cell.offset?"SERIE BA / B":"SERIE •• / B"}</small>
+    <small>{cell.checked?(cell.real?"◆ AUTENTICO ":"✕ FALSO ")+cell.serial:lit?"IN VERIFICA":cell.offset?"BA · FALSO":"SERIE ••"}</small>
   </button>;
 }
 
@@ -98,7 +98,11 @@ export function NightGame({pair,card,dragon,closed,tool,relics,wear,block,blocke
   const remaining=uvLeft(tiles);
   const twin=uvTwin(tiles,selected,pair);
   const ice=pair==="tempra"&&pot.heat===1&&tiles.some(t=>t.smoke&&!t.scratched);
-  const chosen=tiles[selected];
+  // Carta carbone può trovare l’AB sulla cifra opposta. Fissa subito
+  // il titolo incassabile, anche se il giocatore continua a grattare.
+  const verified=dragon?-1:tiles.findIndex(t=>t.checked&&t.real);
+  const active=verified>=0?verified:selected;
+  const chosen=tiles[active];
   const hot=pot.heat===1 && !closed;
   useEffect(()=>{
     if(!hot) return;
@@ -133,7 +137,10 @@ export function NightGame({pair,card,dragon,closed,tool,relics,wear,block,blocke
       if(t.isItem) {onItem?.(t.itemId);wear(true,true);continue}
       const fire=t.kind==="fire";
       wear(fire,false);
-      if(!dragon){select(j);continue}
+      if(!dragon){
+        if(!t.offset && verified<0) select(j);
+        continue;
+      }
       const safe=fire && shield(1)===0;
       state=bite(state,t,safe);
       logs.push(cooled?"Tempra · fuoco spento":safe?"Fuoco parato":({gold:"Oro +€"+t.amount,ruby:"Rubino ×2",fire:"Fuoco!",incense:"Incenso"})[t.kind]);
@@ -155,7 +162,7 @@ export function NightGame({pair,card,dragon,closed,tool,relics,wear,block,blocke
   };
   const collect=()=>{
     if(dragon) return settle(pot.loot);
-    if(!chosen || done.current) return;
+    if(!chosen || chosen.offset || (chosen.checked&&!chosen.real) || done.current) return;
     stampIt(chosen.real?"AUTENTICO":"FALSO");
     AudioEngine.stamp();
     settle(chosen.real?chosen.amount:0,"Titolo falso. Incasso rifiutato.");
@@ -165,6 +172,13 @@ export function NightGame({pair,card,dragon,closed,tool,relics,wear,block,blocke
     e.currentTarget.style.setProperty("--dx",((e.clientX-r.left)/r.width-.5)*25+"px");
     e.currentTarget.style.setProperty("--dy",((e.clientY-r.top)/r.height-.5)*14+"px");
   };
+  const bankHint=verified>=0?(chosen.echo?"Carta carbone · AB trovato di fronte":"Autentico · Incassa il titolo")
+    :!remaining?"UV esauriti · Puoi rischiare su una cifra"
+    :chosen?.checked?"Falso · Scegli un’altra cifra"
+    :twin>=0?"Tieni premuto · 2 cifre per 1 verifica"
+    :!chosen?"Gratta una cifra · I BA sono già scartati"
+    :pair==="carbone"&&remaining===3&&!tiles[8-selected]?.scratched?"Gratta anche la cifra opposta"
+    :"Tieni premuta la cifra per verificarla";
   const missing=tiles.filter(t=>!t.scratched).length;
   return <>
     <div className="st-stage">
@@ -179,17 +193,17 @@ export function NightGame({pair,card,dragon,closed,tool,relics,wear,block,blocke
             <b>{remaining} <i>/ 3</i></b>
             <span>{remaining===1?"VERIFICA":"VERIFICHE"}<br/>{remaining===1?"RIMASTA":"RIMASTE"}</span>
             <div aria-hidden>{[0,1,2].map(n=><i key={n} data-on={n<remaining}/>)}</div>
-            <small>{remaining?"SERIE AB / B":"ESAURITA"}</small>
+            <small>{remaining?"AB = VERO":"ESAURITA"}</small>
           </div>
         </>}
         <div className="teeth97">{tiles.map((t,i)=><div className="tile97" key={i} data-mark={closed?null:toothMark(t,pot.heat,pair)} onPointerEnter={!closed&&t.smoke&&!t.scratched?warmMetal:undefined}>
           {!t.scratched?<ScratchCell ember={toothMark(t,pot.heat,pair)} cell={t} idx={i} onScratch={reveal} blocked={blocked} onBlockedAttempt={block}
             finished={closed} ambidestri={ambidestri} toolId={tool?.id} fill printSkin/>:
             t.isItem?<Asset id={`item-${t.itemId}`} emoji={t.symbol} alt={t.symbol} size="60%"/>:dragon?<Tooth tile={t}/>:
-              <Note twin={twin===i} cell={t} chosen={selected===i} closed={closed} remaining={remaining} onPick={()=>select(i)} onCheck={()=>verify(i)}/>}
+              <Note twin={twin===i} cell={t} chosen={active===i} closed={closed||verified>=0} remaining={remaining} onPick={()=>select(i)} onCheck={()=>verify(i)}/>}
         </div>)}</div>
         <div className="ticker97" aria-live="polite">{dragon && pot.heat===2 ? <><span>BOCCA CHIUSA · BOTTINO PERSO</span><b>€0</b></> : dragon?<><span key={line} className="k-pop">{line||"Gratta un dente"}</span><b>€{pot.gold}{pot.ruby?" × 2":""}</b></>:
-          <><b>UV {remaining}/3</b><span>{closed?"UFFICIO CAMBI · SPORTELLO B":!chosen?"Hai solo 3 verifiche. Gratta una cifra.":twin>=0?"Tieni premuto · 2 cifre per 1 verifica":pair==="carbone"&&remaining===3?(selected===4?"Il centro non ha una cifra opposta":"Gratta anche la cifra opposta"):chosen.echo?"Verifica gratis · Carta carbone":remaining?"Tieni premuta una cifra per verificarla":"Lampada esaurita · scegli un titolo"}</span></>}</div>
+          <><b>UV {remaining}/3</b><span>{closed?"UFFICIO CAMBI · SPORTELLO B":bankHint}</span></>}</div>
         {stamp&&<div className="stamp97" data-real={chosen?.real}>{stamp}</div>}
       </div>
     </div>

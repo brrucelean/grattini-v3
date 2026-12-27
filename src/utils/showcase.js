@@ -1,4 +1,5 @@
 import {ALL_IMPLANTS_META,ITEM_DEFS,GRATTATORE_DEFS,makeGrattatore,RELIC_DEFS} from "../data/items.js";
+import {applyKawaii} from "./nail.js";
 import {TOKENS} from "../data/tokens.js";
 import {CARD_TYPES} from "../data/cards.js";
 import {generateCard} from "./card.js";
@@ -19,6 +20,7 @@ export function stockShowcase(p) {
 export function showManicure(player){
   const kinds=["plastica","oro","ferro","kawaii","sacra",null,"neonato","marcione","baddie","polliceVerde","unghiaNera"];
   const nails=player.nails.map((n,i)=>{
+    if(n.hand==="piede")return {...applyKawaii(n),cremaHP:3};
     const k=kinds[i];
     if(!k)return n;
     const mod=ALL_IMPLANTS_META.find(a=>a.id===k);

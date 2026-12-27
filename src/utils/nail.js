@@ -175,7 +175,7 @@ export function degradeNailObj(nail, amount=1) {
     return newNail;
   }
   // Piede: al primo danno diventa graffiata (perde x3 ma resta usabile)
-  if (newNail.state === "piede") return {...newNail, hand:"piede", state:"graffiata"};
+  if (newNail.state === "piede") return {...newNail, hand:"piede", state:"graffiata",kawaiiToe:false};
   // Sprint 2: stati speciali fuori catena
   if (newNail.state === "polliceVerde") {
     // Buff si consuma al primo danno: torna Sana
@@ -197,6 +197,11 @@ export function degradeNailObj(nail, amount=1) {
   return newNail;
 }
 
+// Il trattamento Kawaii non deve sostituire il premio ×3 dell’alluce integro.
+export function applyKawaii(n){
+  if(n.state==="piede")return {...n,hand:"piede",kawaiiToe:true};
+  return {...n,state:healNail(n.state,"kawaii")};
+}
 // Cura verso `target` — non declassa mai. Usa nailRank così un 🦶 PIEDE (×3.0)
 // o un 🌿 POLLICE VERDE (×2.5) non vengono "curati" verso Sana (×1.0).
 export function healNail(state, target) {

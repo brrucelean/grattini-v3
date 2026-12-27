@@ -2,15 +2,19 @@ import {shuffle} from "./random.js";
 
 export function mintNotes(card) {
   const item=card.cells.find(c=>c.isItem);
-  // Solo la matrice originale può pagare il premio pieno. I falsi credibili
-  // hanno le stesse cifre di un titolo buono, quelli milionari sono esche.
-  const plausible=()=>18+Math.round(28*Math.random());
-  const amounts=[1000000,500000,card.prize || plausible(),plausible(),plausible(),plausible(),plausible(),4,2];
+  // Cinque titoli da esaminare, un solo AB. La matrice del biglietto
+  // decide se il titolo autentico è nella fascia alta o fra i tagli piccoli.
+  const large=shuffle(Array.from({length:29},(_,i)=>18+i).filter(n=>n!==card.prize));
+  const small=shuffle([2,4,5,7]);
+  const amounts=[card.prize || large.pop(),large.pop(),large.pop(),small[0],small[1],
+    1000000,500000,large.pop(),large.pop()];
+  const good=card.prize?0:3;
+  const serials=shuffle(amounts.map((_,i)=>3140+i*113));
   return shuffle(amounts.map((amount,i)=>{
-    if(i===5 && item) return {...item,kind:"item"};
-    const real=(i===2 && !!card.prize) || (i===8 && card.isWinner) || (i===7 && Math.random()<.25);
-    return {amount,real,symbol:"€",serial:(real?"AB":"BA")+"-"+(3140+i*113),
-      offset:!real && (i<2 || Math.random()<.35),scratched:false};
+    if(i===8 && item) return {...item,kind:"item"};
+    const real=i===good;
+    return {amount,real,symbol:"€",serial:(real?"AB":"BA")+"-"+serials[i],
+      offset:i>=5,scratched:false};
   }));
 }
 
@@ -57,15 +61,17 @@ export function toothMark(tile,heat,pair){
   return heat===1&&pair==="tempra"?"ice":"fire";
 }
 
+const canScan=t=>t?.scratched&&!t.isItem&&!t.offset&&!t.checked;
+
 export function uvTwin(tiles,i,pair){
   if(pair!=="carbone"||tiles.some(t=>t.checked))return -1;
   const j=tiles.length-1-i;
-  return j!==i&&tiles[i]?.scratched&&!tiles[i].isItem&&tiles[j]?.scratched&&!tiles[j].isItem?j:-1;
+  return j!==i&&canScan(tiles[i])&&canScan(tiles[j])?j:-1;
 }
 
 export const uvLeft=tiles=>3-tiles.filter(t=>t.checked&&!t.echo).length;
 export function checkNote(tiles,i,pair){
-  if(!tiles[i]?.scratched||tiles[i].isItem||tiles[i].checked||uvLeft(tiles)<=0)return tiles;
+  if(!canScan(tiles[i])||uvLeft(tiles)<=0||tiles.some(t=>t.checked&&t.real))return tiles;
   const twin=uvTwin(tiles,i,pair);
   return tiles.map((t,j)=>i===j||j===twin?{...t,checked:true,echo:j===twin}:t);
 }

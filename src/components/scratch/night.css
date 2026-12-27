@@ -97,3 +97,7 @@
  .dragon97 .tile97[data-mark]::after{transition:opacity .32s ease-out,--tooth-radius .48s ease-out}
  .dragon97 .tile97[data-mark]:is(:hover,:has(canvas:focus-visible))::after{transition:opacity .18s ease-out,--tooth-radius .45s cubic-bezier(.15,.55,.25,1)}
 }
+
+.voucher97[data-stamp=ba]{background:repeating-linear-gradient(-40deg,#3b47470c 0 2px,transparent 2px 6px),#ced6c9;border-color:#63736c;color:#495c57;cursor:default}
+.voucher97[data-stamp=ba] strong{text-decoration:line-through;text-decoration-thickness:.22cqw}
+.voucher97[data-stamp=ba] small{font-weight:bold;letter-spacing:.09em;color:#84343a}

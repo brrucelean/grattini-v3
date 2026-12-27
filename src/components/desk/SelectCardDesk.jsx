@@ -30,7 +30,7 @@ export function TicketChoice({ card, onPick, gift = false, locked = false, i = 0
     <article data-wear-card={card.id} className="tc-slip k-deal" style={{ "--i": i }} aria-label={card.name}>
       {!gift && (
         <span className="tc-edition">
-          <span aria-hidden="true">{"★".repeat(tier)}</span> {TIER[tier - 1]}
+          {card.stamped?"✓ TIMBRATO":<><span aria-hidden="true">{"★".repeat(tier)}</span> {TIER[tier - 1]}</>}
         </span>
       )}
       <button type="button" className="tc-cover" disabled={locked} data-audio="card" onClick={onPick}

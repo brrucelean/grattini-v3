@@ -193,7 +193,7 @@ export const TICKET_GUIDE = {
   },
   fintoMilionario: {
     tagline: "Banconote finte, sogni veri.",
-    how: "Solo 3 verifiche UV. Gratta le cifre, poi tieni premuta quella da verificare. Incassa un solo titolo. Serie AB autentica, massimo €46.",
+    how: "Gratta e tieni premuta una cifra. Hai 3 verifiche UV per trovare l’unico AB vero tra 5 titoli. I BA sono falsi. Senza bonus, è più facile trovare un AB da €2 a €7.",
     risk: "Se perdi o abbandoni, paghi altri €5.",
   },
   puzzle: {

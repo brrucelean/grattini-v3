@@ -29,7 +29,7 @@ export const NODE_TOOLTIPS = {
   spacciatore: "💊 Vende roba dubbia. Una volta su quattro è nervoso e ti minaccia.",
   chirurgo:    "🔪 Ti mette un'unghia finta al posto della peggiore.",
   ladro:       "🗡️ Ti blocca la strada. Combatti, gli dai un oggetto o provi a scappare.",
-  mendicante:  "🙏 Vende grattatori. Se gli lasci €5 ti regala la Tessera VIP.",
+  mendicante:  "🙏 Vende pezzi introvabili dal tabaccaio. €5 per la Tessera VIP.",
   zaino:       "🎒 Uno zaino senza padrone. Di solito è un regalo, a volte è un ladro.",
   miniboss:    "💀 Un nemico tosto. Se vinci ti fa ricco, se non te la senti puoi andartene.",
   boss:        "👹 Il padrone del quartiere. Devi batterlo per andare avanti.",

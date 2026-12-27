@@ -4,7 +4,8 @@ import {isToe} from "../../utils/wear.js";
 
 const implants=Object.fromEntries(ALL_IMPLANTS_META.map(i=>[i.id,i]));
 export const wornImplant=n=>n.state!=="morta"&&n.implantUses>0?implants[n.implant]:null;
-export const nailLabel=n=>wornImplant(n)?.name||NAIL_INFO[n.state]?.label;
+const finish=n=>n.state==="piede"&&n.kawaiiToe?"kawaii":n.state;
+export const nailLabel=n=>wornImplant(n)?.name||NAIL_INFO[finish(n)]?.label;
 const enamel={
   piede:"#eba981", plastica:"#40c7d8", ferro:"#617393", oro:"#ffba13", baddie:"#bc1649", neonato:"#ffb5c5",
   marcione:"#788733", sacra:"#fff1b7", kawaii:"#f940a1", polliceVerde:"#169556", unghiaNera:"#231734",
@@ -58,7 +59,7 @@ function Cream({hp}){
   </g>;
 }
 export function Nail({nail}){
-  const kind=wornImplant(nail)?.id||nail.state;
+  const kind=wornImplant(nail)?.id||finish(nail);
   const dark=enamel[kind];
   return <g data-nail={kind}>
     <path fill={dark?"#301a2e":"#813d3a"} d="M-5-3l2-3h6l2 3v7L2 6h-5l-2-2Z"/>
@@ -79,12 +80,12 @@ export function Nail({nail}){
   </g>;
 }
 export function NailIcon({nail,size}){
-  if(isToe(nail))return <svg width={size} height={size} viewBox="-12 -10 24 24" aria-hidden shapeRendering="crispEdges">
-    <path d="M-10 15V-3l4-6H6l4 5v19" stroke="#29172f" fill="#ae5852"/>
-    <path d="M-9 15V-3l4-5H5l3 5v18" fill="#ed9f74"/>
+  if(isToe(nail))return <svg width={size} height={size} viewBox="-13 -10 26 27" aria-hidden shapeRendering="crispEdges">
+    <path d="M-10 12V-3l4-6H6l4 5v16l-2 3H-8Z" stroke="#29172f" fill="#ae5852"/>
+    <path d="M-9 12V-3l4-5H5l3 5v15l-2 2H-7Z" fill="#ed9f74"/>
     <path d="M-8 9V-2l3-5H4l2 4v11L2 10H-4Z" fill="#f3b18d"/>
     <path d="M-7 11h10l4-1-3 2h-9Z" fill="#c3795c"/>
-    <g transform="scale(1.48 1.14)"><Nail nail={nail}/></g>
+    <g transform="scale(1.48 1.05)"><Nail nail={nail}/></g>
   </svg>;
   return <svg width={size} height={size} viewBox={nail.cremaHP>0?"-12 -9 24 24":"-10 -9 20 20"} aria-hidden shapeRendering="crispEdges">
     <path stroke="#241930" fill="#bf695a" d="M-7 16V-2l3-5h7l4 4v19Z"/>

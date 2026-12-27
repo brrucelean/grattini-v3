@@ -3,7 +3,10 @@ import { assetUrl } from "../../assets/registry.js";
 import { Typed } from "../kit/Kit.jsx";
 import { CastPortrait } from "../cast/CastPortrait.jsx";
 import { Lamp } from "../cast/Quinte.jsx";
+import {rosette} from "./securityPrint.js";
+import {ReplyMark} from "./ReplyMark.jsx";
 import "./event.css";
+import "./replies.css";
 
 // Ogni incontro ha un luogo e una sua sorgente di luce. Le scelte e i
 // prezzi arrivano da EventView, anche quando il giocatore torna a parlare.
@@ -26,7 +29,7 @@ const SCENES = {
   zaino:       ["Pensilina",         "street", "#234863"],
   segreto:     ["Porta di servizio", "secret", "#673350"],
 };
-const RED = "#b32917";
+
 
 const Setting = memo(function Setting({id,room,variant}){
   const scene=room==="secret"?assetUrl("scene-retrobottega"):null;
@@ -88,20 +91,26 @@ export function EventStage({ node, ev, cat, typedText, fullText, typingDone, onS
           </div>
           <h2>{ev.title}</h2>
           <p className="k-line"><Typed shown={typedText} text={fullText ?? typedText} /></p>
+          {ev.sharedHint && <aside className="ev-terms" style={{visibility:typingDone?"visible":"hidden"}}>{ev.sharedHint}</aside>}
         </article>
-        <section aria-label="Cosa fai?" className={`k-choices${many ? " is-many" : ""}`}>
+        <section aria-label="Cosa fai?" className={`k-choices${many ? " is-many" : ""}`} style={{"--rosette":rosette}}>
           {!typingDone && <button type="button" className="ev-skip" onClick={onSkip}>Leggi tutto　▸</button>}
           {choices.map((ch, i) => {
             const off = ch.isDisabled;
+            const exit=ch.action==="leave"||ch.action==="streamerSkip";
+            const tone=off?"off":exit?"exit":ch.risk?"danger":ch.cost?"trade":"talk";
+            const note=off ? ch.disabledNote || ch.hint : ch.hint;
             return (
-              <div key={ch.action}>
-                <button type="button" className={`k-choice k-tilt${typingDone?" k-deal":""}`} data-tilt="" data-audio="card"
-                  data-series={i} aria-disabled={off || undefined} aria-hidden={!typingDone || undefined} disabled={!typingDone}
-                  style={{ "--i": i, "--deg": 2.5, "--tone": ch.risk ? RED : undefined }}
+              <div key={ch.action} className="ev-answer" data-kind={tone}>
+                <button type="button" className={`k-choice ev-ticket k-tilt${typingDone?" k-deal":""}`}
+                  data-tilt={off?undefined:""} data-audio="card" data-series={i}
+                  aria-disabled={off || undefined} aria-hidden={!typingDone || undefined} disabled={!typingDone}
+                  style={{ "--i": i, "--deg": 2.5 }}
                   onClick={() => { if (!off) onChoice(ch.action); }}>
-                  <span className="n">{i + 1}</span>
-                  <span className="t">{ch.label}{(off ? ch.disabledNote : ch.hint) && <small>{off ? ch.disabledNote : ch.hint}</small>}</span>
-                  <span className="c">{ch.cost || ch.tag}</span>
+                  {!off && <span className="ev-thread" aria-hidden="true"/>}
+                  <span className="ev-print" aria-hidden="true"><ReplyMark choice={ch}/><b>{i+1}</b></span>
+                  <span className="ev-words">{ch.label}{note&&<small>{note}</small>}</span>
+                  {(ch.cost || ch.tag) && <span className="ev-stub">{ch.cost || ch.tag}</span>}
                 </button>
               </div>
             );

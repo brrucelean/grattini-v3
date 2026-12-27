@@ -10,7 +10,7 @@ import { NAIL_ORDER } from "../data/nails.js";
 import { ITEM_DEFS } from "../data/items.js";
 import { BIOMES, BIOME_MODIFIERS, BOSS_MIN_MONEY, CEDOLE } from "../data/biomes.js";
 import { CARD_TYPES } from "../data/cards.js";
-import { degradeNailObj, healNail, healDamagedNails, isDamagedNail } from "../utils/nail.js";
+import { degradeNailObj, applyKawaii, healDamagedNails, isDamagedNail } from "../utils/nail.js";
 import { roundMoney, fmtMoney } from "../utils/money.js";
 import { roll, pick, shuffle } from "../utils/random.js";
 import { generateCard } from "../utils/card.js";
@@ -333,7 +333,7 @@ export function useNodeHandlers({
       let nails;
       if (room.kawaii) {
         // Manicure: tutte (anche le morte) almeno Kawaii — Piede e Pollice Verde valgono di più e restano
-        nails = p.nails.map(n => ({...n, state: n.state === "morta" ? "kawaii" : healNail(n.state, "kawaii"), scratchCount: 0}));
+        nails = p.nails.map(n => ({...applyKawaii(n),scratchCount:0}));
       } else {
         // Prima le danneggiate, poi con gli slot rimasti le morte
         const damaged = p.nails.filter(isDamagedNail).length;

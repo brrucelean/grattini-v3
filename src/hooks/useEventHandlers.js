@@ -7,7 +7,7 @@ import { addFortune, doubleFortune, hasFortuneBonus } from "../utils/fortune.js"
 import { C, MAX_ITEMS } from "../data/theme.js";
 import { ITEM_DEFS, MACELLAIO_IMPLANTS, CHIRURGO_OSCURO_IMPLANTS, GRATTATORE_DEFS, makeGrattatore } from "../data/items.js";
 import { CARD_TYPES } from "../data/cards.js";
-import { degradeNailObj, healNail, healAliveNails, healDamagedNails, isDamagedNail, findWorstNailIdx, findWorstAliveIdx } from "../utils/nail.js";
+import { degradeNailObj, applyKawaii, healNail, healAliveNails, healDamagedNails, isDamagedNail, findWorstNailIdx, findWorstAliveIdx } from "../utils/nail.js";
 import { rng, roll, pick } from "../utils/random.js";
 import { generateCard } from "../utils/card.js";
 import { pickNewRelic } from "../utils/hasRelic.js";
@@ -41,6 +41,24 @@ export function useEventHandlers({
   tokenBlocksNegative, tokenTheftMult = 1, giftFromNpc,
 }) {
   const handleEventChoice = (action) => {
+    if(action.startsWith("stall_")){
+      if(currentNode.type!=="mendicante")return;
+      const offer=stallFor(player).offers.find(o=>"stall_"+o.id===action);
+      if(!offer||player.money<offer.price)return;
+      const {id,price}=offer,item=ITEM_DEFS[id],def=item||GRATTATORE_DEFS[id];
+      if(item&&player.items.length>=MAX_ITEMS)return;
+      const receipt=!item&&favorHint(player,"scontrino");
+      updatePlayer(p=>{
+        const paid={...p,money:p.money-price};
+        if(item)return {...paid,items:[...p.items,id]};
+        return keepFavor({...paid,grattatori:[...p.grattatori,makeGrattatore(id)]},"scontrino",id);
+      });
+      addLog(def.name+" nello zaino · €"+price+(receipt?" · "+receipt:""),C.cyan);
+      setItemFoundModal({emoji:def.emoji,assetId:"item-"+id,name:def.name,subtitle:"Dal Mendicante · €"+price,
+        desc:def.desc+(receipt?"\nCon lo scontrino la Guantaia ti dà una copia. Oppure dallo al Ladro per passare.":"")});
+      setScreen("map");
+      return;
+    }
     if (action.startsWith("favor_")) {
       const offer=favorOffer(player,currentNode);
       if (!offer || offer.choice.action!==action) return;
@@ -230,19 +248,13 @@ export function useEventHandlers({
         setScreen("map");
         break;
       }
-      case "barattoGrat_bottone": {
-        if (player.nails.filter(n=>n.state !== "morta").length < 2) break;
-        if (sacrifice) sacrifice.current = true;
-        updatePlayer(p => ({...stripNails(p,1), grattatori:[...p.grattatori, makeGrattatore("bottone")]}));
-        addLog("Dai un'unghia al mendicante e prendi il Bottone.", C.cyan);
-        {
-          const def = GRATTATORE_DEFS["bottone"];
-          setItemFoundModal({
-            emoji: def.emoji, name: def.name,
-            desc: def.desc,
-            subtitle: "Pagato con un'unghia",
-          });
-        }
+      case "barattoBiglietti": {
+        if(currentNode.type!=="mendicante"||player.nails.filter(n=>n.state!=="morta").length<2)break;
+        const found=["puzzle","portaFortuna"].map(id=>({...generateCard(id,player.fortune||0),owned:true,paid:0}));
+        if(sacrifice)sacrifice.current=true;
+        updatePlayer(p=>({...stripNails(p,1),scratchCards:[...p.scratchCards,...found]}));
+        addLog("Biglietti smarriti · Puzzle e Porta Sfortuna in tasca. Persa un’unghia.",C.cyan);
+        setItemFoundModal({emoji:"🎫",assetId:"hud-grattino",name:"Due biglietti smarriti",subtitle:"Pagati con un’unghia",desc:"Puzzle e Porta Sfortuna sono in tasca."});
         setScreen("map"); break;
       }
       // Elemosina al Mendicante: €5 → Tessera VIP (apre la Zona VIP del tabaccaio).
@@ -261,36 +273,15 @@ export function useEventHandlers({
         }
         setScreen("map"); break;
       }
-      case "buyGrat_bottone":
-      case "buyGrat_bullone":
-      case "buyGrat_plettro":
-      case "buyGrat_moneta_argento":
-      case "buyGrat_unghiaFinta":
-      case "buyGrat_chiaveOttone":
-      case "buyGrat_gettoneLavaggio":
       case "buyGrat_fasciaPolso":
-      case "buyGrat_guantoFerro":
-      case "buyGrat_discoRotto": {
-        const gratId = action.replace("buyGrat_", "");
-        const offers = currentNode.type === "guantaio" ? ["guantoFerro","fasciaPolso"] : stallFor(player).tools;
-        if (!offers.includes(gratId)) break;
-        const def = GRATTATORE_DEFS[gratId];
-        if (def && player.money >= def.cost) {
-          const atStall=currentNode.type==="mendicante";
-          const receipt=atStall && favorHint(player,"scontrino");
-          updatePlayer(p => {
-            const bought={...p, money:p.money-def.cost, grattatori:[...p.grattatori,makeGrattatore(gratId)]};
-            return atStall ? keepFavor(bought,"scontrino",gratId) : bought;
-          });
-          addLog(`Comprato: ${def.name}.`+(receipt?" "+receipt:""), C.cyan);
-          setItemFoundModal({
-            emoji: def.emoji, name: def.name,
-            desc: def.desc+(receipt?"\nLa Guantaia ti dà una copia gratis. Oppure dai lo scontrino al Ladro per passare.":""),
-            subtitle: `Comprato a €${def.cost}`,
-          });
-        }
-        setScreen("map");
-        break;
+      case "buyGrat_guantoFerro": {
+        if(currentNode.type!=="guantaio")break;
+        const id=action.slice("buyGrat_".length),def=GRATTATORE_DEFS[id];
+        if(player.money<def.cost)break;
+        updatePlayer(p=>({...p,money:p.money-def.cost,grattatori:[...p.grattatori,makeGrattatore(id)]}));
+        addLog("Comprato · "+def.name,C.cyan);
+        setItemFoundModal({emoji:def.emoji,name:def.name,desc:def.desc,subtitle:"Comprato a €"+def.cost});
+        setScreen("map");break;
       }
       case "openBag": {
         // G-01: 20% delle volte dentro c'è un gettone (solo quelli già in gioco)
@@ -885,7 +876,7 @@ export function useEventHandlers({
           const sacrifice = nails.findIndex(n => n.state !== "morta");
           if (sacrifice >= 0) nails[sacrifice] = {...nails[sacrifice], state: "morta"};
           for (let i = 0; i < nails.length; i++) {
-            if (nails[i].state !== "morta" && i !== sacrifice) nails[i] = {...nails[i], state: healNail(nails[i].state, "kawaii")};
+            if (nails[i].state !== "morta" && i !== sacrifice) nails[i] = applyKawaii(nails[i]);
           }
           return {...p, vecchioVisits: 3, nails, money: p.money + 200};
         });

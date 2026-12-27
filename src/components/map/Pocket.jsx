@@ -1,3 +1,4 @@
+import {itemAction} from "../../hooks/useItemHandlers.js";
 import { useLayoutEffect, useRef, useState } from "react";
 import { ITEM_DEFS } from "../../data/items.js";
 import { groupItems } from "../../utils/backpack.js";
@@ -33,8 +34,11 @@ export function Pocket({ player, onUse }) {
     <div ref={tray} className={compact ? "pk pk-compact" : "pk"} role="group" aria-label="In tasca">
       {entries.slice(start, start+perPage).map(({ id, index, name, emoji, desc, count }) => {
         const label = name + (count>1 ? " ×"+count : "");
-        return <Tooltip key={id} text={desc ? label+"\n"+desc : label}>
-          <button type="button" aria-label={label} data-audio="item" onClick={()=>onUse(index)}>
+        const info=itemAction(player,id);
+        const help=[label,info.reason||info.note,desc].filter(Boolean).join("\n");
+        return <Tooltip key={id} text={help}>
+          <button type="button" aria-label={label} data-audio="item" aria-pressed={id==="cappelloSbirro"?!!info.active:undefined}
+            data-blocked={!!info.reason} onClick={e=>{if(e.detail<=1)onUse(index)}}>
             <Asset id={`item-${id}`} emoji={emoji} size={28} />
             {!compact && <span>{name}</span>}
             {count>1 && <small>×{count}</small>}

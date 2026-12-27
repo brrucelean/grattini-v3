@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {mintNotes,dragonTeeth,bite,offerings,catMiss,catLeader} from "../src/utils/nightGames.js";
+import {checkNote,uvLeft,uvTwin,mintNotes,dragonTeeth,bite,offerings,catMiss,catLeader} from "../src/utils/nightGames.js";
 import {generateCard,matchWinSymbol} from "../src/utils/card.js";
 import {generateLabirintoGrid} from "../src/utils/map.js";
 
@@ -17,6 +17,13 @@ test("UV: nove posizioni, importi milionari sempre falsi, serie e premio coerent
     const c=generateCard("fintoMilionario",0,0,i%3===0);
     const notes=mintNotes(c);
     assert.equal(notes.length,9);
+    const candidates=notes.filter(n=>!n.isItem&&!n.offset);
+    assert.equal(candidates.length,5);
+    assert.equal(candidates.filter(n=>n.real).length,1);
+    assert.equal(candidates.filter(n=>n.amount>=18).length,3);
+    assert.equal(candidates.filter(n=>n.amount>=2&&n.amount<=7).length,2);
+    assert.equal(new Set(candidates.map(n=>n.amount)).size,5);
+    if(!c.isWinner) assert.ok(candidates.find(n=>n.real).amount<=7);
     assert.equal(notes.filter(n=>n.isItem).length,c.cells.filter(n=>n.isItem).length);
     for(const n of notes.filter(n=>!n.isItem)){
       assert.equal(n.serial.startsWith("AB-"),n.real);
@@ -76,4 +83,23 @@ test("Labirinto: scorciatoia sulla stessa via, niente cicli o salti fuori grigli
       if(grid[r][c]!=="💀") assert.equal(grid[r][c],y>r?"↓":y<r?"↑":x>c?"→":"←");
     }
   }
+});
+
+test("UV: un BA visibile non costa una verifica né la prima Carta carbone",()=>{
+  const t=Array.from({length:9},(_,i)=>({scratched:true,offset:i===0}));
+  assert.equal(uvTwin(t,8,"carbone"),-1);
+  assert.equal(checkNote(t,0,"carbone"),t);
+  assert.equal(uvLeft(t),3);
+  assert.equal(uvTwin(t,1,"carbone"),7);
+  const scanned=checkNote(t,1,"carbone");
+  assert.ok(scanned[7].echo);
+  assert.equal(uvLeft(scanned),2);
+});
+
+test("UV: quando la Carta carbone trova l’AB, la lampada non consuma altre cariche",()=>{
+  const t=Array.from({length:9},(_,i)=>({scratched:true,real:i===8}));
+  const checked=checkNote(t,0,"carbone");
+  assert.ok(checked[8].echo&&checked[8].real);
+  assert.equal(uvLeft(checked),2);
+  assert.equal(checkNote(checked,1,"carbone"),checked);
 });

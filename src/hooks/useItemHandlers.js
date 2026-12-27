@@ -4,7 +4,7 @@ import { C, MAX_ITEMS } from "../data/theme.js";
 import { NAIL_ORDER, NAIL_INFO } from "../data/nails.js";
 import { ITEM_DEFS, GRATTATORE_DEFS, makeGrattatore } from "../data/items.js";
 import { healNail, healAliveNails } from "../utils/nail.js";
-import { generateCard } from "../utils/card.js";
+import { canStamp, stampTicket } from "../utils/winningStamp.js";
 
 const stateLabel = (state) => NAIL_INFO[state]?.label || state;
 const HEAL_ONE_STEP = { marcia: "sanguinante", sanguinante: "graffiata", graffiata: "sana" };
@@ -74,7 +74,34 @@ const withoutOneItem = (items, itemId) => {
   return next;
 };
 
-export function useItemHandlers({ player, updatePlayer, addLog }) {
+// Same rules in the bag, the map shortcuts and the action handler.
+export function itemAction(player,id) {
+  const nail=NAIL_ITEMS[id];
+  if(nail)return player.nails.some(nail.canUse)?{label:"Scegli il dito"}:{reason:nail.none};
+  switch(id){
+    case "cappelloSbirro":return player.cappelloSbirroWorn
+      ?{active:true,label:"Togli",note:"Indossato · 1 utilizzo"}
+      :{label:"Indossa",note:"Nello zaino"};
+    case "timbroVincente":{
+      const cards=player.scratchCards.filter(canStamp);
+      if(!cards.length)return {reason:player.scratchCards.some(c=>c.stamped)
+        ?"Nessun altro biglietto da timbrare."
+        :"Serve un biglietto a simboli in tasca. Prova con Il Poveraccio."};
+      return {label:"Timbra "+cards.length+(cards.length===1?" biglietto":" biglietti"),
+        note:[...new Set(cards.map(c=>c.name))].join(" · ")};
+    }
+    case "clipVirale":return player.clipViraleActive?{reason:"Clip già attiva. La prossima vincita vale il doppio."}:{label:"Attiva ×2"};
+    case "manoProtesica":return player.nails.some(n=>n.state==="morta"||n.scratchCount||healNail(n.state,"sana")!==n.state)
+      ?{label:"Cura la mano"}:{reason:"Mano già in forma. Nessun dito da curare."};
+    case "tesseraVIP":return player.hasVIP?{reason:"Sei già socio VIP."}:{label:"Attiva VIP"};
+    case "giornalettoPorno":return {label:"Sfoglia"};
+    case "erba":return {label:"Apri il quaderno"};
+    case "sigaretta":case "sigarettaErba":return {label:"Usa"};
+    default:return {reason:"Oggetto non disponibile."};
+  }
+}
+
+export function useItemHandlers({ player, updatePlayer, addLog, showToast }) {
   const [itemFoundModal, setItemFoundModal] = useState(null);
   const [nailEquipModal, setNailEquipModal] = useState(null);
   const nailEquipCallbackRef = useRef(null);
@@ -82,7 +109,6 @@ export function useItemHandlers({ player, updatePlayer, addLog }) {
   const [smokeChoiceModal, setSmokeChoiceModal] = useState(null);
   const [showSmokeEffect, setShowSmokeEffect] = useState(false);
   const [showInventoryPanel, setShowInventoryPanel] = useState(false);
-  const [stampOverlay, setStampOverlay] = useState(null);
 
   const showItemFound = (emoji, name, desc, subtitle) => {
     setItemFoundModal({ emoji, name, desc, subtitle });
@@ -156,11 +182,17 @@ export function useItemHandlers({ player, updatePlayer, addLog }) {
     const itemId = player.items[itemIdx];
     const item = ITEM_DEFS[itemId];
     if (!item) return;
+    const {reason}=itemAction(player,itemId);
+    const feedback=text=>showToast({title:item.name,text,assetId:"item-"+itemId});
+    if(reason){
+      addLog(reason,C.dim);
+      feedback(reason);
+      return false;
+    }
     let used = false;
 
     if (NAIL_ITEMS[itemId]) {
-      if (player.nails.some(NAIL_ITEMS[itemId].canUse)) openNailPicker(itemId, true);
-      else addLog(NAIL_ITEMS[itemId].none, C.dim);
+      openNailPicker(itemId, true);
       return;
     }
 
@@ -174,6 +206,7 @@ export function useItemHandlers({ player, updatePlayer, addLog }) {
       case "cappelloSbirro": {
         const nowWorn = !player.cappelloSbirroWorn;
         updatePlayer(p => ({...p, cappelloSbirroWorn: nowWorn}));
+        if(!showInventoryPanel)feedback(nowWorn?"Indossato · Ti copre per un incontro.":"Tolto · È di nuovo nello zaino.");
         addLog(
           nowWorn
             ? "Cappello Sbirro in testa: ti salva una volta, ma attira guai."
@@ -183,38 +216,23 @@ export function useItemHandlers({ player, updatePlayer, addLog }) {
         break;
       }
       case "clipVirale": {
-        if (player.clipViraleActive) {
-          addLog("La Clip Virale è già attiva.", C.dim);
-        } else {
-          updatePlayer(p => ({...p, clipViraleActive: true}));
-          used = true;
-          addLog("Clip Virale: la prossima vincita vale il doppio.", C.gold);
-          setStampOverlay({ text:"● REC", color:C.red });
-          setTimeout(() => setStampOverlay(null), 1500);
-        }
+        updatePlayer(p => ({...p, clipViraleActive: true}));
+        used = true;
+        addLog("Clip Virale · La prossima vincita vale il doppio.", C.gold);
+        feedback("Attiva · Prossima vincita ×2.");
         break;
       }
       case "timbroVincente": {
-        const eligible=c=>c.owned && !c.isContrabbando && !c.bluffCard && !c.isWinner &&
-          (c.mechanic==="jolly" || c.mechanic==="match" && c.id!=="fintoMilionario");
-        const originals=player.scratchCards.filter(eligible);
-        if(!originals.length){
-          addLog("Nessuna combinazione da correggere. Timbro conservato.",C.dim);
-        }else{
-          const prints=new Map(originals.map(c=>[c,{...c,...generateCard(c.id,0,0,true),paid:c.paid,owned:true}]));
-          updatePlayer(p=>({...p,scratchCards:p.scratchCards.map(c=>prints.get(c)??c)}));
-          used=true;
-          addLog("Timbro · ristampati "+prints.size+" biglietti a simboli.",C.gold);
-          setStampOverlay({ text:"VINCENTE", color:C.gold });
-          setTimeout(() => setStampOverlay(null), 2500);
-        }
-        break;
+        const cards=player.scratchCards.filter(canStamp);
+        const prints=new Map(cards.map(c=>[c,stampTicket(c)]));
+        updatePlayer(p=>({...p,scratchCards:p.scratchCards.map(c=>prints.get(c)??c),
+          items:withoutOneItem(p.items,itemId)}));
+        const msg=cards.length===1?"Timbrato · "+cards[0].name:"Timbrati "+cards.length+" biglietti. Cercali nella tasca.";
+        addLog(msg,C.gold);
+        feedback(msg);
+        return;
       }
       case "manoProtesica": {
-        if(!player.nails.some(n=>n.state==="morta"||n.scratchCount||healNail(n.state,"sana")!==n.state)){
-          addLog("La mano è già in forma. Protesi conservata.",C.dim);
-          break;
-        }
         updatePlayer(p=>{
           const nails=healAliveNails(p.nails);
           const i=nails.findIndex(n=>n.state==="morta");
@@ -222,11 +240,12 @@ export function useItemHandlers({ player, updatePlayer, addLog }) {
           return {...p,nails};
         });
         used = true;
+        feedback(player.nails.some(n=>n.state==="morta")?"Un dito recuperato e mano curata.":"Mano curata.");
         addLog(player.nails.some(n=>n.state==="morta")?"Mano Protesica · un dito recuperato, mano curata.":"Mano Protesica · mano curata.",C.green);
         break;
       }
       case "tesseraVIP": {
-        if(player.hasVIP){addLog("Hai già la tessera VIP.",C.dim);break;}
+        feedback("Tessera attiva · Reparto VIP sbloccato dal tabaccaio.");
         updatePlayer(p => ({...p, hasVIP: true}));
         used = true;
         addLog("Tessera VIP: dal tabaccaio trovi biglietti e oggetti nuovi.", C.gold);
@@ -243,8 +262,7 @@ export function useItemHandlers({ player, updatePlayer, addLog }) {
           "Ti nascondi dietro un'edicola: +3 Fortuna per 6 tappe.",
         ];
         addLog(quotes[Math.floor(Math.random() * quotes.length)], C.magenta);
-        setStampOverlay({ text:"AMMAZZA", color: C.magenta });
-        setTimeout(() => setStampOverlay(null), 1800);
+        feedback("+3 Fortuna per 6 tappe. Occhio alla multa.");
         break;
       }
       default:
@@ -264,7 +282,6 @@ export function useItemHandlers({ player, updatePlayer, addLog }) {
     smokeChoiceModal, setSmokeChoiceModal,
     showSmokeEffect,
     showInventoryPanel, setShowInventoryPanel,
-    stampOverlay,
     showItemFound,
     handleCardItemFound,
     handleSmoke,

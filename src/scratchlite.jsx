@@ -68,7 +68,7 @@ import { MinigameTable, CoverCell, MazeGlyph } from "./components/minigame/Minig
 import { CellDesk } from "./components/desk/CellDesk.jsx";
 import { KBtn, KScreen, KWindow } from "./components/kit/Kit.jsx";
 import { Pocket } from "./components/map/Pocket.jsx";
-import { FoundModal, NailPickModal, NailLostModal, SmokeModal, SmokeCloud, DreamModal, StampOverlay, TrophyToast, TrophiesModal, RelicsModal, StatsModal } from "./components/modals/GameModals.jsx";
+import { FoundModal, NailPickModal, NailLostModal, SmokeModal, SmokeCloud, DreamModal, TrophyToast, TrophiesModal, RelicsModal, StatsModal } from "./components/modals/GameModals.jsx";
 import { Backpack } from "./components/inventory/Backpack.jsx";
 import { TokenDock } from "./components/tokens/TokenDock.jsx";
 import { TokenPouchModal } from "./components/tokens/TokenPouchModal.jsx";
@@ -407,6 +407,14 @@ export default function Grattini({ labTicket, backToLab, onPractice }) {
     return () => clearTimeout(t);
   }, [player?.nails, screen]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Avvisi che spariscono da soli (components/shell/GameToasts.jsx)
+  const [toasts, setToasts] = useState([]);
+  const showToast = useCallback(({ emoji = "🔔", title = "", text, assetId, ms = 3200 }) => {
+    const id = `${Date.now()}-${Math.random()}`;
+    setToasts(t => [...t.slice(-3), { id, emoji, title, text, assetId, ms }]);
+    setTimeout(() => setToasts(t => t.filter(x => x.id !== id)), ms);
+  }, []);
+
   // ─── HOOK: useItemHandlers ─── (prima di useNailHandlers: gli passa il popup)
   const {
     itemFoundModal, setItemFoundModal,
@@ -416,21 +424,12 @@ export default function Grattini({ labTicket, backToLab, onPractice }) {
     smokeChoiceModal, setSmokeChoiceModal,
     showSmokeEffect,
     showInventoryPanel, setShowInventoryPanel,
-    stampOverlay,
     showItemFound,
     handleCardItemFound,
     handleSmoke,
     handleSaveSmoke,
     handleUseItem,
-  } = useItemHandlers({ player, updatePlayer, addLog });
-
-  // Avvisi che spariscono da soli (components/shell/GameToasts.jsx)
-  const [toasts, setToasts] = useState([]);
-  const showToast = useCallback(({ emoji = "🔔", title = "", text, ms = 3200 }) => {
-    const id = `${Date.now()}-${Math.random()}`;
-    setToasts(t => [...t.slice(-3), { id, emoji, title, text, ms }]);
-    setTimeout(() => setToasts(t => t.filter(x => x.id !== id)), ms);
-  }, []);
+  } = useItemHandlers({ player, updatePlayer, addLog, showToast });
 
   // ─── HOOK: useNailHandlers ───
   const { playerRelicEffects, effectiveFortune, getActiveNailState, handleCellScratch, handleNailDamage, handleCombatCellScratch, consumeGrattatore } = useNailHandlers({
@@ -1177,6 +1176,12 @@ export default function Grattini({ labTicket, backToLab, onPractice }) {
             setCurrentNode({type:"evento",_isVecchio:true,id:"prova-carmelo",row:0});
             setScreen("event");
           }:null}
+          onStall={import.meta.env.VITE_GOD?()=>{
+            const node={type:"mendicante",id:"god-mercato",row:currentRow};
+            setCurrentNode(node);
+            updatePlayer(p=>({...p,npcVisits:{...p.npcVisits,mendicante:(p.npcVisits?.mendicante||0)+1}}));
+            setScreen("event");
+          }:null}
           onRefill={import.meta.env.VITE_GOD?()=>{updatePlayer(refillGod);addLog("God Mode · Scorte ripristinate.",C.cyan)}:null}
           onDemoLast={import.meta.env.VITE_SHOWCASE&&!import.meta.env.VITE_GOD?win=>{
             updatePlayer(readyTill);
@@ -1376,7 +1381,7 @@ export default function Grattini({ labTicket, backToLab, onPractice }) {
 
           <TokenDock onEquip={handleEquipToken} tokens={player.tokens} canSwap={canSwapToken(player.tokens)} />
 
-          <Pocket player={player} onUse={handleUseItem} />
+          <Pocket player={player} onUse={idx=>player.items[idx]==="erba"?setShowInventoryPanel(true):handleUseItem(idx)} />
         </div>
       )}
 
@@ -1884,7 +1889,6 @@ export default function Grattini({ labTicket, backToLab, onPractice }) {
             setNailEquipModal(null);
           }} />
       )}
-      {stampOverlay && <StampOverlay stamp={stampOverlay} />}
       {smokeChoiceModal && (
         <SmokeModal type={smokeChoiceModal.itemType} player={player}
           onSmoke={() => handleSmoke(smokeChoiceModal.itemType)} onKeep={() => handleSaveSmoke(smokeChoiceModal.itemType)} />
@@ -1911,7 +1915,7 @@ export default function Grattini({ labTicket, backToLab, onPractice }) {
               updatePlayer(p=>preparePair(p,r.id));
               addLog(r.name+" nello zaino. "+r.desc,C.gold);AudioEngine.purchase();}:null}
           player={player} maxItems={MAX_ITEMS}
-          onUseItem={(idx, itemId) => { handleUseItem(idx); if (itemId !== "cappelloSbirro") setShowInventoryPanel(false); }}
+          onUseItem={(idx, itemId) => { if(handleUseItem(idx)!==false && itemId !== "cappelloSbirro") setShowInventoryPanel(false); }}
           onToggleTool={handleRailEquipGrattatore}
           onClose={() => setShowInventoryPanel(false)}
         />

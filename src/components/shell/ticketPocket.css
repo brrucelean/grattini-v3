@@ -28,3 +28,6 @@
 .pocket97[data-empty=true]{width:min(90vw,540px)}
 .pocket97 .no-tickets{padding:20px 0 5px;border-top:2px dashed #867b59}
 @media(prefers-reduced-motion:reduce){.pocket97 .pocket-ribbon .ribbon-card{transition:none}}
+.ribbon-card .win-print{position:absolute;top:3%;left:2%;padding:2% 5%;font:clamp(10px,1.08cqw,17px)/1 Tiny5;letter-spacing:1px;color:#95ffdf;background:#063635;border:1px solid #6affca;box-shadow:0 2px 0 #020d25;transform:rotate(-5deg)}
+.ribbon-card[aria-pressed=false] .win-print{font-size:0;top:-4%;left:44%;width:11%;height:8%;padding:0;background:#68fcc1;transform:rotate(0);border:2px solid #07343a}
+.st-sealed{display:block;color:#03665b;margin:.35em 0;font:18px/1.1 Tiny5}

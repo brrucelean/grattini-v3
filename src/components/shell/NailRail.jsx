@@ -130,7 +130,7 @@ function Hand({nails,groups,active,locked,select,combat,fast,tool,mania,tools,on
           data-audio="nail" data-audio-variant={j} onPointerEnter={()=>inspect(index)} onPointerLeave={()=>inspect(null)}
           onFocus={()=>inspect(index)} onBlur={()=>inspect(null)}
           onClick={()=>{if(!locked&&!chosen&&digit.state!=="morta"){select(index)}}}>
-          {foot&&<span><NailIcon nail={digit} size={116}/></span>}
+          {foot&&<span><NailIcon nail={digit} size={91}/></span>}
           {!foot&&<b>{index+1}</b>}
         </button>
       })}
@@ -138,7 +138,7 @@ function Hand({nails,groups,active,locked,select,combat,fast,tool,mania,tools,on
     <Tooltip text={tipFor(n,info,implant,readNail(n))}>
       <div className="digit-info">
         <small>{name(i)} · {i===active?"IN USO":"DITO "+(i+1)}</small>
-        <strong style={{color:mod?visual.color:n.state==="morta"?"#ad9aaa":n.state==="unghiaNera"?"#c5c6e4":n.state==="piede"?"#93fff1":info.color}}>{mod?mod.name.replace(/^Unghia (di |da |d[’'])?/,""):info.label}</strong>
+        <strong style={{color:mod?visual.color:n.state==="morta"?"#ad9aaa":n.state==="unghiaNera"?"#c5c6e4":n.state==="piede"?"#93fff1":info.color}}>{mod?mod.name.replace(/^Unghia (di |da |d[’'])?/,""):nailLabel(n)}</strong>
         <span>{mod?"premio ×"+String(mod.prizeMult).replace(".",","):PAYS_SHORT[n.state]||"premio ×"+info.mult}</span>
         {foot&&!implant&&n.state!=="morta"&&<span className="toe-resistance">Resistenza ×3</span>}
         {implant?<NailSlotBar nail={n} chirurgo={implant}/>:<NailTierBar nail={n}/>}

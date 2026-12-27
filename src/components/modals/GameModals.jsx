@@ -146,9 +146,6 @@ export function DreamModal({ dream, onWake }) {
   );
 }
 
-export function StampOverlay({ stamp }) {
-  return <div className="md-stamp"><span>{stamp.text || stamp}</span></div>;
-}
 export function SmokeCloud({ tumor }) {
   return <div className="md-smoke"><span>💨</span><b>{tumor ? "−5 Fortuna, per sempre" : "+ Fortuna"}</b></div>;
 }

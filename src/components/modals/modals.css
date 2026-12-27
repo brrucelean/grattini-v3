@@ -12,9 +12,7 @@
 .md-nail small { font-size: 15px; color: #aa244a; }
 .md-nail:hover:enabled, .md-nail:focus-visible { background: var(--k-yellow); outline: none; }
 .md-nail:disabled { opacity: .35; filter: grayscale(1); cursor: default; }
-.md-stamp, .md-smoke { position: fixed; inset: 0; z-index: 999999; pointer-events: none; display: grid; place-content: center; justify-items: center; }
-.md-stamp > span { font: 84px/1 'Tiny5', monospace; letter-spacing: 6px; color: #e83927; padding: 20px 44px 14px; background: #fff1caf2; box-shadow: inset 0 0 0 5px #eefaff, inset 0 0 0 12px #e83927, 8px 14px 0 #081f24; animation: mdStamp .42s cubic-bezier(.2, .9, .3, 1.3) both; }
-@keyframes mdStamp { from { opacity: 0; transform: rotate(-26deg) scale(2.6); } to { opacity: 1; transform: rotate(-10deg) scale(1); } }
+.md-smoke { position: fixed; inset: 0; z-index: 999999; pointer-events: none; display: grid; place-content: center; justify-items: center; }
 .md-smoke { z-index: 99997; animation: fadeOut 2.5s forwards; font: 34px/1 'Tiny5', monospace; color: #eefaff; text-shadow: 3px 3px 0 #161d38; gap: 12px; } .md-smoke > span { font-size: 90px; } .md-smoke b { font-weight: 400; }
 .md-trophy { position: fixed; right: 26px; bottom: 90px; z-index: 99999; width: 350px; display: flex; align-items: center; gap: 16px; padding: 14px 28px; font: 16px/1.2 'Tiny5', monospace; animation: kDeal .5s cubic-bezier(.2, .9, .28, 1.28) both; }
 .md-trophy b { display: block; font-weight: 400; font-size: 23px; line-height: 1.05; margin: 3px 0; }

@@ -28,6 +28,7 @@ function RuleRailImpl({ card, player, setHuntHost, intro=false }) {
     <aside className="st-rail" aria-label="Come si vince">
       <section className="k-sheet st-rule k-drop">
         <h2>Come si vince</h2>
+        {card.stamped&&<b className="st-sealed">TIMBRATO · Combinazione garantita</b>}
         <p>{blocks?"Il Bullone blocca "+(blocks===2?"i primi due STOP grazie alla Magnetica.":"il primo STOP.")+" Incassa prima del successivo.":guide.how}</p>
         {guide.risk && <p className="is-risk">{tempra?"A 2 fuochi perdi il bottino e danneggi l’unghia. Sfiora i denti. Evita quello che si scalda.":blocks?"Uno STOP senza protezione azzera il bottino. Abbandonare costa €10.":intro && card.malus?.type==="payExtra" ? "Offre Carmelo. Nessun addebito se perdi." : guide.risk}</p>}
         {card.id === "setteEMezzo" && (

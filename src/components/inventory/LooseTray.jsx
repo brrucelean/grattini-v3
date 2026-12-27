@@ -213,6 +213,7 @@ export function PieceInfo({entry:a,action,onAction,disabled=false}) {
     <small>{a.coin?"CONTANTE":a.tool?"GRATTATORE":"OGGETTO"}</small>
     <h3>{a.name}</h3><hr className="k-dash"/>
     <p>{a.desc}</p>
+    {(a.reason||a.note)&&<strong className="piece-feedback" data-ready={!a.reason} role="status">{a.reason||a.note}</strong>}
     {a.tool&&<p>{a.usesLeft>90?"Usi illimitati":a.usesLeft===1?"1 uso rimasto":a.usesLeft+" usi rimasti"}{a.active?" · In mano":""}</p>}
     {action&&<KBtn disabled={disabled} onClick={onAction}>{action}</KBtn>}
   </div>;
