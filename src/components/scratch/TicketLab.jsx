@@ -9,7 +9,7 @@ const notes = {
   fintoMilionario:"3 verifiche UV", puzzle:"Pezzo gemello", boccaDrago:"Denti d’oro", miliardario:"Rischio STOP",
   tredici:"Rosso o nero", maledetto:"Patto di sangue", ruota:"Rullo di riserva", labirinto:"Passaggio segreto",
   grattaCombina:"Scambio", mappaTesor0:"Caccia al tesoro", doppioOnulla:"Mano ferma",
-  mahjong:"Sei coppie", jackpotMix:"Turno di notte", turistaPerSempre:"Passaporto",
+  mahjong:"Alta o bassa", jackpotMix:"Turno di notte", turistaPerSempre:"Passaporto",
 };
 
 export function TicketLab({Game,onExit}) {

@@ -2,7 +2,7 @@
 // Ricavato da simula-ricchezza.mjs. Nessun cambiamento nelle versioni storiche.
 // A parità di seme, le stesse mappe e i piani sono riproducibili. Le tecniche dipendono dalle mosse giocate.
 // Le decisioni vedono soltanto seme e tecnica della carta, mai il fronte.
-import {solvePower,solveTiles,solveWheel} from "./banco-arcade.mjs";
+import {solvePower,solveVault,solveWheel} from "./banco-arcade.mjs";
 import {bossEffect,brokerOffer} from "../src/utils/bossRules.js";
 import {createTokenState} from "../src/utils/tokens.js";
 import {pathToFileURL} from 'node:url';
@@ -64,7 +64,7 @@ function opening(card){
   // Incasso della coppia, prima riserva nelle mani senza coppia.
   if(card.arcade){
     if(card.id==="ruota")return solveWheel(card.arcade);
-    if(card.id==="mahjong")return solveTiles(card.arcade,4);
+    if(card.id==="mahjong")return solveVault(card.arcade);
     if(card.id==="jackpotMix")return solvePower(card.arcade,"ritiro");
   }
   if(card.mechanic==="collect"){

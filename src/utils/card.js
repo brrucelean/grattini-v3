@@ -332,7 +332,7 @@ export function generateCard(typeId, fortune=0, relicBonus=0, forceWin=false,bal
     );
     if (available.length > 1) {
       const i=pick(available);
-      if(arcadeTicket(type) && !balance.setteEMezzo?.legacy)extra.find={i,itemId};
+      if(arcadeTicket(type) && !balance.setteEMezzo?.legacy)extra.find={i:type.id==="mahjong"?pick([0,1,2]):i,itemId};
       else cells[i] = { symbol: itemEmoji, scratched: false, isItem: true, itemId };
     }
   }

@@ -54,7 +54,7 @@ export const NEWS_TICKER_BY_BIOME = [
   [
     "🗞 METEO — Forte vento al Quartiere Cinese. Raccomandate unghie rinforzate prima di grattare.",
     "🗞 ESTERI — Quartiere Cinese: avvistato drago d'oro sopra le lanterne. \"È solo un aquilone\" rassicura il Maestro del Tè.",
-    "🗞 CULTURA — Festival del Mahjong al Quartiere Cinese: vince il tabaccaio locale con una mano da 88.000 punti.",
+    "🗞 CRONACA — Colpo in banca al Quartiere Cinese. Spariti i contanti. Intatto il barattolo delle mance.",
     "🗞 GASTRONOMIA — Il tè del Maestro del Tè dichiarato patrimonio UNESCO. Prezzo: invariato a €5 la tazza.",
     "🗞 FLASH — Lanterne rosse del Quartiere Cinese rinnovate per il capodanno. Illuminazione visibile dallo spazio.",
     "🗞 SOCIETÀ — Al Quartiere Cinese nuovo grattino con ideogrammi: \"Se sai leggerlo, hai già vinto.\"",

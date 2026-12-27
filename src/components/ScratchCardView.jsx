@@ -371,8 +371,6 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
     const same=(c)=>!c.scratched && !c.isItem && c.symbol===newCells[idx].symbol;
     if(card.id==="puzzle" && !turn) {
       help={index:newCells.findIndex(same),text:"Pezzo gemello · nessuna usura"};
-    } else if(card.id==="mahjong" && newCells.filter(c=>c.scratched&&c.symbol===newCells[idx].symbol).length===2){
-      help={index:newCells.findIndex(same),text:"Coppia · tris scoperto"};
     } else if(card.id==="turistaPerSempre" && newCells[idx].isJolly) {
       help={index:newCells.findIndex(c=>!c.scratched&&!c.isItem),text:"Passaporto · scalo gratuito"};
     } else if(card.id==="jackpotMix" && equippedGrattatore && !turn) {

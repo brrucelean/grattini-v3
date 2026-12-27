@@ -38,7 +38,6 @@
 .pk button span {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pk-compact button {width:60px;padding-inline:1px;gap:3px}
 .pk button:is(:hover,:focus-visible) {background:#205847;translate:0 -2px;outline:2px solid var(--k-mint)}
-.pk button[aria-pressed=true] {background:#205847;box-shadow:inset 0 0 0 2px var(--k-yellow),0 3px #04191a}
 .pk small {font-size:15px;color:var(--k-yellow)}
 .pk-pages {display:flex;align-items:center;gap:9px}
 .pk-pages button {width:34px;height:36px;color:var(--k-yellow)}

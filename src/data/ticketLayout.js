@@ -44,7 +44,7 @@ export const SERIES = {
   grattaCombina:   ["12", "#ac3515", "#ffda68", "GRATTA &|COMBINA"],
   mappaTesor0:     ["13", "#006e75", "#ffb646", "LA MAPPA|DEL TESORO"],
   doppioOnulla:    ["14", "#a5143c", "#ffba81", "DOPPIO|O NULLA"],
-  mahjong:         ["15", "#036143", "#ff9f91", "IL|MAHJONG"],
+  mahjong:         ["15", "#165674", "#77ffe1", "COLPO IN|BANCA"],
   jackpotMix:      ["16", "#15636b", "#ffbf22", "LAVORO"],
   turistaPerSempre:["17", "#056ea7", "#ffd15b", "TURISTA|PER SEMPRE"],
 };

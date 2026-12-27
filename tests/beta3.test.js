@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {playArcade,printArcade,cashValue,coverMismatch} from "../src/utils/arcadeGames.js";
+import {playArcade,printArcade,cashValue} from "../src/utils/arcadeGames.js";
 import {bancoPayout} from "../src/utils/banco13.js";
 import {goldHelp,goldReadout,redeemGold,goldFactor} from "../src/utils/gold.js";
 import {ticketSettlement} from "../src/utils/ticketPlay.js";
@@ -31,16 +31,29 @@ test("Lavoro · una scelta per colonna, ritiro, scarti, soglia e sovraccarico",(
   assert.equal(run(a,8).amount,0);
   assert.equal(run({...a,floor:20},8).amount,20);
 });
-test("Mahjong · seconda occhiata, sei coppie e quarto errore",()=>{
-  const a={...printArcade({id:"mahjong",prize:55}),faces:[0,0,1,1,2,2,3,3,4,4,5,5]};
-  let s=run(a,0,2);
-  assert.equal(playArcade(s,1),s);
-  s=coverMismatch(s);
-  assert.deepEqual(s.seen,[0,2]);
-  assert.equal(run(s,...a.faces.keys()).amount,55);
-  assert.equal(run(s,0,1,2,3,4,5,"take").amount,16);
-  for(let i=0;i<3;i++)s=coverMismatch(run(s,0,2));
-  assert.equal(s.amount,0);
+test("Cassaforte · le cifre adiacenti sono diverse e non si salta una scelta",()=>{
+  for(let i=0;i<100;i++){
+    const s=printArcade({id:"mahjong",prize:65});
+    assert.ok(s.digits[0]>0 && s.digits[0]<9);
+    assert.ok(s.digits.every((n,i)=>n>=0&&n<=9&&n!==s.digits[i-1]));
+    assert.equal(run(s,"up",1,"take"),s);
+    const first=run(s,0);
+    assert.equal(run(first,0,1,"take"),first);
+  }
+});
+test("Cassaforte · premio al secondo scatto, rischio, protezione e blocco",()=>{
+  const s={...printArcade({id:"mahjong",prize:135}),digits:[7,3,9]};
+  const a=run(s,0,"up","down",1);
+  assert.equal(cashValue(a),30);
+  assert.equal(run(a,"take","up",2).amount,30);
+  assert.equal(run(a,"up",2,"take").amount,135);
+  assert.equal(run(a,"down",2,"take").amount,0);
+  assert.equal(run(s,0,"up",1,2).amount,0);
+  assert.equal(run({...s,floor:25},0,"up",1).amount,25);
+  for(const [i,direction] of [[0,"up"],[9,"down"]]){
+    const first=i?"up":"down";
+    assert.equal(run({...s,digits:[3,i,4]},0,first,1,direction,2).amount,135);
+  }
 });
 test("Ruota · tris, ritiro, riserva, stop definitivo",()=>{
   const start=(...symbols)=>run({...printArcade({id:"ruota",cells:symbols.map(symbol=>({symbol})),prize:50}),spare:1},2,1,0);
@@ -74,4 +87,32 @@ test("Smalto · tre grattate, usura conservata, nessun impianto verniciabile",as
     nail=scratchNail(nail,4);
   }
   assert.equal(nail.scratchCount,3);
+});
+test("Banco di prova · anteprime della serie e nessun dato nascosto in stampa",async t=>{
+  const {createServer}=await import("vite");
+  const vite=await createServer({configFile:false,server:{middlewareMode:true,watch:null,hmr:false},esbuild:{jsx:"automatic"},optimizeDeps:{noDiscovery:true}});
+  t.after(()=>vite.close());
+  const {TicketThumb}=await vite.ssrLoadModule("/src/components/TicketThumb.jsx");
+  const {CARD_TYPES}=await import("../src/data/cards.js");
+  const {createElement}=await import("react");
+  const {renderToStaticMarkup}=await import("react-dom/server");
+  const print=card=>renderToStaticMarkup(createElement(TicketThumb,{card}));
+  const special={mahjong:3,ruota:3,tredici:1,setteEMezzo:5,doppioOnulla:0};
+  for(const card of CARD_TYPES){
+    const html=print(card);
+    assert.ok(html.includes("thumb-"+card.id),card.id);
+    assert.equal((html.match(/class="ticket97-silver"/g)||[]).length,special[card.id]??card.rows*card.cols,card.id);
+    assert.equal(print({...card,prize:999,arcade:{digits:[1,8,2]},cells:[{symbol:"A"}]}),html);
+  }
+});
+test("Ruota · un solo premio su tre, anche se si fermano i rulli al contrario",()=>{
+  for(const reels of [[1,1,2],[1,2,3]])for(const spare of [0,1,2]){
+    const s=run({...printArcade({id:"ruota",cells:reels.map(symbol=>({symbol})),prize:0}),spare},2,1,0);
+    const outcomes=[0,1,2].map(i=>playArcade(s,i));
+    assert.deepEqual(outcomes.map(t=>t.amount),[0,1,2].map(i=>i===spare?(s.pair?60:12):0));
+    for(const t of outcomes){
+      assert.equal(cashValue(t),0);
+      assert.equal(playArcade(t,spare),t);
+    }
+  }
 });

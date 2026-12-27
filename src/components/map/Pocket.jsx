@@ -1,18 +1,16 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { GRATTATORE_DEFS, ITEM_DEFS } from "../../data/items.js";
+import { ITEM_DEFS } from "../../data/items.js";
 import { groupItems } from "../../utils/backpack.js";
 import { Asset } from "../Asset.jsx";
 import { Tooltip } from "../Tooltip.jsx";
 import "../modals/modals.css";
 
-// Gli oggetti uguali condividono un tasto. Ogni grattatore ha invece la propria usura.
-export function Pocket({ player, onEquip, onUse }) {
+// Scorciatoie per i consumabili. Gli attrezzi si scelgono sotto la mano.
+export function Pocket({ player, onUse }) {
   const tray = useRef(null);
   const [width, setWidth] = useState(0);
   const [page, setPage] = useState(0);
-  const entries = player.grattatori.map((g, index) => ({
-    ...g, index, tool:true, count:g.usesLeft, desc:GRATTATORE_DEFS[g.id]?.desc,
-  }));
+  const entries = [];
   for (const { id, count, indices } of groupItems(player.items)) {
     if (ITEM_DEFS[id]) entries.push({ ...ITEM_DEFS[id], id, index:indices[count-1], count });
   }
@@ -33,15 +31,13 @@ export function Pocket({ player, onEquip, onUse }) {
   const start = current * perPage;
   return (
     <div ref={tray} className={compact ? "pk pk-compact" : "pk"} role="group" aria-label="In tasca">
-      {entries.slice(start, start+perPage).map(({ id, index, tool, name, emoji, desc, count }) => {
-        const label = tool ? name + (count===1 ? " · 1 uso" : ` · ${count} usi`) : name + (count>1 ? " ×"+count : "");
-        return <Tooltip key={(tool ? "g"+index : "i")+id} text={desc ? label+"\n"+desc : label}>
-          <button type="button" aria-label={label} data-tool={tool ? id : undefined} data-audio="item"
-            aria-pressed={tool ? player.equippedGrattatore?.inventoryIdx === index : undefined}
-            onClick={() => tool ? onEquip(index) : onUse(index)}>
+      {entries.slice(start, start+perPage).map(({ id, index, name, emoji, desc, count }) => {
+        const label = name + (count>1 ? " ×"+count : "");
+        return <Tooltip key={id} text={desc ? label+"\n"+desc : label}>
+          <button type="button" aria-label={label} data-audio="item" onClick={()=>onUse(index)}>
             <Asset id={`item-${id}`} emoji={emoji} size={28} />
             {!compact && <span>{name}</span>}
-            {(tool || count>1) && <small>{tool ? count : "×"+count}</small>}
+            {count>1 && <small>×{count}</small>}
           </button>
         </Tooltip>;
       })}

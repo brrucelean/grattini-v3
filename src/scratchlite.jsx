@@ -1199,7 +1199,7 @@ export default function Grattini({ labTicket, backToLab, onPractice }) {
       <div style={{flex:1, width:"100%", display:"flex", overflow:"hidden", minHeight:0}}>
 
       {inRun && (
-        <NailRail tools={player.grattatori} onEquip={handleRailEquipGrattatore} toolLocked={toolLocked} mania={player.grattaMania} fast={player.fastNailDegradeMeta} wearMode={screen === "combat" || screen === "cella" ? screen : null} nails={player.nails} activeNail={player.activeNail} onSelectNail={handleSelectNail} locked={!!scratchingCard} equippedGrattatore={visibleTool} />
+        <NailRail tools={player.grattatori} onEquip={screen==="preScratch" ? undefined : handleRailEquipGrattatore} toolLocked={toolLocked} mania={player.grattaMania} fast={player.fastNailDegradeMeta} wearMode={screen === "combat" || screen === "cella" ? screen : null} nails={player.nails} activeNail={player.activeNail} onSelectNail={handleSelectNail} locked={!!scratchingCard} equippedGrattatore={visibleTool} />
       )}
 
       {/* ── DESK — area di gioco centrale, scrollabile ── */}
@@ -1369,7 +1369,7 @@ export default function Grattini({ labTicket, backToLab, onPractice }) {
 
           <TokenDock onEquip={handleEquipToken} tokens={player.tokens} canSwap={canSwapToken(player.tokens)} />
 
-          <Pocket player={player} onEquip={equipGrattatore} onUse={handleUseItem} />
+          <Pocket player={player} onUse={handleUseItem} />
         </div>
       )}
 

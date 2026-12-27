@@ -1,10 +1,10 @@
-import {useEffect,useRef,useState} from "react";
+import {useRef,useState} from "react";
 import {ScratchCell} from "../ScratchCell.jsx";
 import {PrintMark} from "../PrintMark.jsx";
 import {KBtn} from "../kit/Kit.jsx";
 import {AudioEngine} from "../../audio.js";
 import {CARD_SYMBOLS} from "../../data/cards.js";
-import {amps,printArcade,playArcade,coverMismatch,cashValue} from "../../utils/arcadeGames.js";
+import {amps,printArcade,playArcade,cashValue} from "../../utils/arcadeGames.js";
 import "./arcade.css";
 
 function Power({s,foil,tool}){
@@ -30,37 +30,46 @@ function Power({s,foil,tool}){
   </>;
 }
 
-const tileNames=["Sole","Bambù","Luna","Fiori","Monete","Porta"];
-function Face({id}){
-  const mark=[
-    <><circle r="13" fill="#db423f"/><circle r="18" strokeDasharray="3 4"/></>,
-    [-10,0,10].map(x=><path key={x} d="M0 -16V16M-3 -8H3M-3 6H3" transform={'translate('+x+' 0) rotate(12)'} strokeWidth="4"/>),
-    <path d="M6 -16A17 17 0 1 0 16 7Q-5 8 6 -16Z" fill="#3972aa"/>,
-    [0,60,120].map(a=><ellipse key={a} rx="6" ry="17" transform={'rotate('+a+')'} stroke="#ce3953"/>),
-    [[0,-10],[-10,9],[10,9]].map(([x,y])=><circle key={x} cx={x} cy={y} r="7" strokeWidth="4"/>),
-    <path stroke="#b62931" strokeWidth="4" d="M-19 -14Q0 -10 19 -14 M-16 -5H16M-10 -12L-11 17M10 -12L11 17M0 -12V-5"/>
-  ][id];
-  return <svg role="img" aria-label={tileNames[id]} viewBox="-23 -23 46 46" fill="none" stroke="#14685f" strokeWidth="2.6">{mark}</svg>;
-}
-function Pairs({s,foil,act,closed}){
-  const hold=s.up.length===2;
+function Vault({s,foil,act,closed}){
+  const n=s.open;
+  const last=s.digits[n-1];
+  const done=closed||s.amount!=null;
+  const message=s.why || (!n?"Gratta la prima cifra":s.guess?"Gratta la cifra illuminata":n===2?"Incassa o rischia gli €30":"La prossima cifra sarà…");
   return <>
-    <header><span className="arc-icon"><Face id={5}/></span><div><small>QUARTIERE CINESE</small><strong>IL MAHJONG</strong></div>
-      <b>{s.pairs.length/2} / 6</b></header>
-    <div className="arc-tiles">{s.faces.map((v,i)=>{
-      const up=s.up.includes(i),matched=s.pairs.includes(i);
-      return <div className="arc-tile" key={i} data-pair={matched} data-wrong={up&&hold}>
-        {matched||up?<Face id={v}/>:s.seen.includes(i)?
-           <button aria-label={"Rigira tessera "+(i+1)} disabled={hold||closed} onClick={()=>act(i)}>✦</button>:
-           foil(i,"Tessera "+(i+1),hold)}
-      </div>
-    })}</div>
-    <footer><span>Errori {s.errors}/4</span><b>{s.why||(hold?"Ricorda la posizione":s.up.length?"Trova la gemella":"Sei coppie · €"+s.pay)}</b></footer>
+    <header>
+      <span className="vault-dial" data-clicks={n} aria-hidden="true"/>
+      <div><small>DEPOSITO NOTTURNO</small><strong>COLPO IN BANCA</strong></div>
+      <b>€{s.pay}</b>
+    </header>
+    <div className="vault-locks">
+      {[0,1,2].map(i=>{
+        const active=!done && i===n && (!n||s.guess!=null);
+        const shown=i<n;
+        return <div key={i} data-active={active} data-open={shown} data-miss={shown&&i===n-1&&s.amount===0}>
+          <div className="vault-slot">
+            {shown?<b>{s.digits[i]}</b>:active?foil(i,"Cifra "+(i+1)):<i aria-label="Bloccata"/>}
+          </div>
+          <span>{["PARTENZA","€30","€"+s.pay][i]}</span>
+        </div>
+      })}
+    </div>
+    <div className="vault-options">
+      {["up","down"].map((direction,i)=>{
+        const count=i?last:9-last;
+        return <button type="button" key={direction} disabled={!n||done||!count} aria-pressed={s.guess===direction}
+          onClick={()=>act(direction)}>
+          <span>{i?"▼ PIÙ BASSA":"▲ PIÙ ALTA"}</span>
+          {n>0&&!done&&<small>{count} su 9</small>}
+        </button>
+      })}
+    </div>
+    <footer><span>{message}</span><b>0–9 · Mai due uguali di fila</b></footer>
   </>;
 }
 
 function Wheels({s,foil,act,closed}){
   const ready=s.stopped.length===3;
+  const revealed=s.choice!=null;
   return <>
     <header><span className="arc-icon">7</span><div><small>SALA GIOCHI · TRE RULLI</small><strong>LA RUOTA</strong></div><b>{s.stopped.length} / 3</b></header>
     <div className="arc-reels">{s.reels.map((symbol,i)=>{
@@ -72,33 +81,36 @@ function Wheels({s,foil,act,closed}){
         <b>{stop?"FERMO":"FERMA"}</b>
       </button>
     })}</div>
-    <div className="arc-reserves">{[0,1,2].map(i=><div key={i} className="arc-silver">
-      {s.choice===i?<b>{s.amount?"€"+s.amount:"×"}</b>:ready&&!closed?foil(i,"Riserva "+(i+1)):"RISERVA "+(i+1)}
-    </div>)}</div>
-    <footer><span>{s.why||(ready?"Gratta una riserva":"Ferma i tre rulli")}</span><b>{ready&&!closed?"1 su 3 · €"+s.pay:"Coppia €20 · Tris fino a €75"}</b></footer>
+    <div className="arc-reserves" data-miss={revealed&&s.amount===0}>{[0,1,2].map(i=>{
+      const picked=s.choice===i;
+      return <div key={i} className="arc-silver" data-selected={revealed?picked:undefined}>
+        {revealed?<b aria-label={picked?"La tua riserva":"Non scelta"}>{i===s.spare?"€"+s.pay:"×"}</b>:
+          ready&&!closed?foil(i,"Riserva "+(i+1)):"RISERVA "+(i+1)}
+      </div>
+    })}</div>
+    <footer><span>{revealed?"Hai scelto la "+(s.choice+1)+(s.amount?" · Presa!":" · Premio nella "+(s.spare+1)):
+      s.why||(ready?"Gratta una riserva":"Ferma i tre rulli")}</span>
+      <b>{revealed?"Riserva €"+s.amount:ready&&!closed?"1 su 3 · €"+s.pay:"Coppia €20 · Tris fino a €75"}</b>
+    </footer>
   </>;
 }
 
 export function ArcadeGame({card,closed,tool,block,blocked,ambidestri,wear,win,lose,leave,onItem}){
   const [s,set]=useState(()=>card.arcade||printArcade(card));
   const live=useRef(s);
-  useEffect(()=>{
-    if(s.up?.length!==2||closed)return;
-    const id=setTimeout(()=>{live.current=coverMismatch(s);set(live.current)},1250);
-    return ()=>clearTimeout(id);
-  },[s,closed]);
   const act=i=>{
     if(closed||live.current!==s)return;
     if(blocked && i!=="take")return block();
     const t=playArcade(s,i);
     if(t===s)return;
     set(t);live.current=t;
-    if(i!=="take"){
-      if(!s.seen?.includes(i))wear(false);
-      if(card.find?.i===i && !s.seen?.includes(i) && s.stopped?.length!==3)onItem?.(card.find.itemId);
-      if(s.pairs&&t.pairs.length>s.pairs.length)AudioEngine.clink(.75);
+    if(Number.isInteger(i)){
+      wear(false);
+      if(card.find?.i===i && s.stopped?.length!==3)onItem?.(card.find.itemId);
+      if(s.digits&&t.open>1&&t.amount!==0)AudioEngine.clink(.75);
       else AudioEngine.itemTap();
     }
+    if(i==="up"||i==="down")AudioEngine.cardTap();
     if(t.amount>0)win(t.amount,t.why);
     else if(t.amount===0)lose(t.why);
   };
@@ -107,11 +119,11 @@ export function ArcadeGame({card,closed,tool,block,blocked,ambidestri,wear,win,l
   const grab=cashValue(s);
   return <>
     <div className="st-stage"><div className={"arc-board arc-"+card.id}>
-      {s.fuses?<Power {...{s,foil,tool}}/>:s.faces?<Pairs {...{s,foil,act,closed}}/>:<Wheels {...{s,foil,act,closed}}/>}
+      {s.fuses?<Power {...{s,foil,tool}}/>:s.digits?<Vault {...{s,foil,act,closed}}/>:<Wheels {...{s,foil,act,closed}}/>}
     </div></div>
     {!closed&&<div className="st-dock">
-      <div className="st-progress" role="status">{blocked?"Scegli un grattatore":s.fuses?"Gratta nella colonna 0"+(s.picks.length+1):s.faces?"3 coppie €16 · 4 €24 · 5 €30":grab?"Incassa o rischia la coppia":s.stopped.length===3?"Un tentativo":"Scegli l’ordine"}</div>
-      <KBtn size="small" kind="dark" onClick={leave}>Lascia</KBtn>
+      <div className="st-progress" role="status">{blocked?"Scegli un grattatore":s.fuses?"Gratta nella colonna 0"+(s.picks.length+1):s.digits?(grab?"€30 disponibili":s.open?"Prima scelta · €30":"Due scatti per aprirla"):grab?"Incassa o rischia la coppia":s.stopped.length===3?"Un tentativo":"Scegli l’ordine"}</div>
+      {!(s.digits&&grab)&&<KBtn size="small" kind="dark" onClick={leave}>Lascia</KBtn>}
       {grab>0&&<KBtn onClick={()=>act("take")}>Incassa €{grab}</KBtn>}
     </div>}
   </>;
