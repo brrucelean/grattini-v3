@@ -1,3 +1,4 @@
+import {recordMilestone} from "../utils/trophyProgress.js";
 import {restPlayer, restSummary} from "../utils/inn.js";
 import {brokerOffer} from "../utils/bossRules.js";
 import {enterBoss} from "../utils/counter.js";
@@ -20,7 +21,7 @@ import { generateMap, generateLabirintoGrid, generateCombinaState, generateTesor
 import { AudioEngine } from "../audio.js";
 import { pickNewRelic } from "../utils/hasRelic.js";
 import {
-  selectNode as tokenSelectNode, markNodeOutcome, rewardMultiplier, needsCompensation,
+  selectNode as tokenSelectNode, markNodeOutcome, captureRival, rewardMultiplier, needsCompensation,
   onEnterShop, onPoliziotto, ladroMissed, claimBigliaTicket, onBossDefeated, onEnterBiome,
 } from "../utils/tokens.js";
 import { TOKENS } from "../data/tokens.js";
@@ -51,13 +52,23 @@ export function useNodeHandlers({
 }) {
   const [dreamModal, setDreamModal] = useState(null);
 
+  const visitShop = ts => {
+    const r = onEnterShop(ts, currentBiome);
+    if (r.money || r.fortune) {
+      updatePlayer(p => addFortune({...p, tokens: r.state, money: p.money + r.money}, r.fortune, 3, "Lira"));
+      addLog(r.money ? `💶 Il tabaccaio accetta la Lira del '99 come €${r.money}!` : "💶 \"Le lire? Nel '99?\" Il tabaccaio ride. −1 Fortuna per l'umiliazione.", r.money ? C.gold : C.red);
+    } else if (r.state !== ts) updatePlayer(p => ({...p, tokens: r.state}));
+  };
+
   const selectNode = (picked, rowIdx) => {
     // G-01: fotografia della pedina — da qui al ritorno sulla mappa gli effetti
     // leggono questo gettone, e il cambio è bloccato. I tiri casuali (Autoscontro,
     // Testa o Croce…) si fanno qui una volta sola, fuori dall'updater.
     let node = picked;
+    let entryTokens = player.tokens;
     if (player.tokens) {
-      const snap = tokenSelectNode(player.tokens, picked, { map });
+      const snap = tokenSelectNode(player.tokens, picked, { map, biome:currentBiome });
+      entryTokens = snap.state;
       if (snap.targetId !== picked.id) {
         node = map.rows[picked.row].find(n => n.id === snap.targetId) || picked;
         addLog(`Autoscontro: finisci da un'altra parte (${NODE_WORD[node.type] || node.type}).`, C.orange);
@@ -99,6 +110,7 @@ export function useNodeHandlers({
     // solo se non c'è alcun biglietto da giocare o oggetto da usare prima.
     const empty=!player.scratchCards.length && !player.items.length && !player.grattatori.length;
     const direct=!node.secret && (node.type==="tabaccaio" || (empty&&node.type==="locanda"));
+    if (direct && node.type==="tabaccaio" && entryTokens) visitShop(entryTokens);
     setScreen(direct ? (node.type==="tabaccaio"?"shop":"locanda") : "preScratch");
     addLog(`Tappa: ${node.secret ? "il retrobottega" : NODE_WORD[node.type] || node.type}${node.elite ? ", élite" : ""}.`, node.elite ? C.orange : C.cyan);
   };
@@ -124,14 +136,7 @@ export function useNodeHandlers({
           addLog(`Il poliziotto ti sequestra il Gettone Contraffatto. Multa: −€${r.fine}.`, C.red);
         }
       }
-      // Lira del '99 al tabaccaio
-      if (type === "tabaccaio") {
-        const r = onEnterShop(ts, currentBiome);
-        if (r.money || r.fortune) {
-          updatePlayer(p => addFortune({...p, tokens: r.state, money: p.money + r.money}, r.fortune, 3, "Lira"));
-          addLog(r.money ? `💶 Il tabaccaio accetta la Lira del '99 come €${r.money}!` : "💶 \"Le lire? Nel '99?\" Il tabaccaio ride. −1 Fortuna per l'umiliazione.", r.money ? C.gold : C.red);
-        } else if (r.state !== ts) updatePlayer(p => ({...p, tokens: r.state}));
-      }
+      if (type === "tabaccaio") visitShop(ts);
       // Biglia del Bambino: primo evento del bioma → grattino base in regalo
       if (type === "evento") {
         const r = claimBigliaTicket(ts, currentBiome);
@@ -303,6 +308,7 @@ export function useNodeHandlers({
     if (player.money < room.cost) return;
     updatePlayer(p => restPlayer(p, room, tuned));
     addLog(`${room.name} · ${restSummary(player.nails, room)}.`, C.cyan);
+    if (tuned) recordMilestone("room",room.name,unlockAchievement);
     if (tuned) addLog("Radio Sogno · +1 Fortuna per 2 tappe.", C.pink);
     if (room.isFloor) {
       if (roll(0.5)) {
@@ -340,7 +346,6 @@ export function useNodeHandlers({
     if (roll(0.2)) {
       setGameStats(s => {
         const newCount = (s.dreamsHad || 0) + 1;
-        if (newCount >= 3) unlockAchievement("dreamer");
         return {...s, dreamsHad: newCount};
       });
       const RARE_DREAM_POOL = ["boccaDrago","miliardario","tredici","ruota"];
@@ -477,6 +482,8 @@ export function useNodeHandlers({
     };
     if (result.won) {
       endFightGrattatori();
+      const photo=captureRival(player.tokens,result.rival);
+      if(photo.count) addLog(`Pellicola 35mm · ${result.rival} · ${photo.count}/3${photo.bonus?" · Rullino completo! +€"+photo.bonus:""}`, C.gold);
       const baseLoot = roundMoney(Math.max(combatFloor(currentNode?.type,currentBiome),result.playerMoney||0));
       setGameStats(s => ({...s, combatsWon: (s.combatsWon || 0) + 1}));
       updatePlayer(p => {
@@ -491,8 +498,8 @@ export function useNodeHandlers({
         const eliteMulti = currentNode?.elite ? 2 : 1;
         // Gettone (Fiche Blu −10%, Pellicola +20%…): sopra l'×2 élite, tetti in utils/tokens.js
         const tokenMult = p.tokens ? rewardMultiplier(p.tokens, { elite: !!currentNode?.elite }) : 1;
-        const tokens = p.tokens ? markNodeOutcome(p.tokens, true) : p.tokens;
-        return {...p, goldStamps:gainStamps(p,currentNode), money: p.money + roundMoney(baseLoot * eliteMulti * tokenMult), nails, tokens};
+        const tokens = p.tokens ? markNodeOutcome(captureRival(p.tokens,result.rival).state, true) : p.tokens;
+        return {...p, goldStamps:gainStamps(p,currentNode), money: roundMoney(p.money + baseLoot * eliteMulti * tokenMult + photo.bonus), nails, tokens};
       });
       addLog(stampLine(player,currentNode),C.gold);
       const eliteLoot = roundMoney(baseLoot * (currentNode?.elite ? 2 : 1));
@@ -605,8 +612,6 @@ export function useNodeHandlers({
           }
           // Victory! unlock achievements
           unlockAchievement("first_win");
-          // Intoccabile: nessuna unghia morta a fine run
-          if (player.nails.every(n => n.state !== "morta")) unlockAchievement("untouchable");
           // Il Broker offre 3 cedole per la prossima run (la schermata esisteva
           // ma non veniva mai aperta: la meta-progressione era irraggiungibile)
           setPendingCedoleOffer(shuffle(CEDOLE.filter(c => c.id !== activeCedola)).slice(0, 3));

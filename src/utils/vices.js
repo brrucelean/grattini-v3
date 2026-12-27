@@ -1,17 +1,27 @@
 import {roundMoney} from "./money.js";
 import {shuffle} from "./random.js";
-import {CARD_BALANCE} from "../data/cards.js";
+import {CARD_TYPES} from "../data/cards.js";
+
+const smallTickets=new Set(CARD_TYPES.filter(c=>c.cost<=5).map(c=>c.id));
+const bigTickets=new Set(CARD_TYPES.filter(c=>c.tier===4).map(c=>c.id));
+const smallBonus=6;
 
 export const VICES=[
-  {id:"resti",name:"Spiccioli",art:"item-moneta_argento",desc:"I premi dei biglietti di livello 1 raddoppiano. Quelli di livello 4 perdono un quarto."},
-  {id:"ripicca",name:"Ripicca",art:"item-guantoFerro",desc:"La parata perfetta restituisce 28 danni invece di 14. Gli attacchi diretti perdono il 5%."},
-  {id:"rito",name:"Scaramanzia",art:"item-cornetto",desc:"A mani nude hai +2 Fortuna. Con un attrezzo in mano hai −1 Fortuna. Anche quando compri."},
-  {id:"rosso",name:"A sangue",art:"item-sieroRicrescita",desc:"Se incassi senza attrezzi con l’unghia Sanguinante o Marcia, raddoppi il premio. Conta il dito in uso alla fine."},
-  {id:"scarto",name:"Carta straccia",art:"item-timbroVincente",desc:"Ogni biglietto da almeno €5 che chiudi a zero ti dà un timbro d’oro. Vale il prezzo pagato. A tre timbri la tessera è piena."},
+  {id:"resti",name:"Spiccioli",art:"item-moneta_argento",desc:"Listino fino a €5? Raddoppi i primi €6 del premio. Su Banco 13 e Il Maledetto perdi il 25%."},
+  {id:"ripicca",name:"Ripicca",art:"item-guantoFerro",desc:"Una parata perfetta restituisce 28 danni invece di 14. Gli attacchi diretti perdono il 5%."},
+  {id:"rito",name:"Scaramanzia",art:"item-cornetto",desc:"+2 Fortuna a mani nude. −1 Fortuna con un grattatore in mano. Conta anche quando compri."},
+  {id:"rosso",name:"A sangue",art:"item-sieroRicrescita",desc:"Premio ×2 se incassi a mani nude con l’unghia Sanguinante o Marcia. Con la Marcia raddoppi la cifra già ridotta."},
+  {id:"scarto",name:"Carta straccia",art:"item-timbroVincente",desc:"Perdi un biglietto pagato almeno €5 e prendi 1 timbro d’oro. Se lo abbandoni o la tessera è piena, niente timbro."},
 ];
 export const hasVice=(p,id)=>!!p?.vices?.some(v=>v.id===id);
+
+// Scaramanzia e A sangue condividono la stessa rinuncia. Possono sommarsi
+// nella partita, ma non costringono a scegliere due volte le mani nude.
+const bareHand=v=>v.id==="rito"||v.id==="rosso";
 export function drawVices(p){
-  return shuffle(VICES.filter(v=>!hasVice(p,v.id))).slice(0,2);
+  const pool=shuffle(VICES.filter(v=>!hasVice(p,v.id)));
+  if(pool.length>2 && bareHand(pool[0]) && bareHand(pool[1]))return [pool[0],pool[2]];
+  return pool.slice(0,2);
 }
 export function pickVice(p,id){
   const vice=p.viceOffers?.find(v=>v.id===id);
@@ -19,12 +29,18 @@ export function pickVice(p,id){
   return {...p,vices:vice?[...(p.vices||[]),vice]:p.vices||[],viceOffers:null};
 }
 export function applyVicePrizes(p,id,amount,apply){
-  const tier=CARD_BALANCE[id]?.tier;
-  if(hasVice(p,"resti")&&(tier===1||tier===4)){
-    amount=Math.max(1,roundMoney(amount*(tier===1?2:.75)));
-    apply("Spiccioli",amount,tier===1?2:.75);
+  if(!(amount>0))return;
+  if(hasVice(p,"resti")){
+    if(smallTickets.has(id)){
+      const bonus=Math.min(amount,smallBonus);
+      amount=roundMoney(amount+bonus);
+      apply("Spiccioli",amount,amount===2*bonus?2:undefined);
+    }else if(bigTickets.has(id)){
+      amount=Math.max(1,roundMoney(amount*.75));
+      apply("Spiccioli",amount,.75);
+    }
   }
-  if(hasVice(p,"rosso")&&!p.equippedGrattatore&&["sanguinante","marcia"].includes(p.nails?.[p.activeNail]?.state))
+  if(hasVice(p,"rosso")&&!p.equippedGrattatore&&["sanguinante","marcia"].includes(p.nails?.[p.activeNail??0]?.state))
     apply("A sangue",amount*2,2);
 }
 export const viceFortune=p=>hasVice(p,"rito")?(p.equippedGrattatore?-1:2):0;

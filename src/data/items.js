@@ -64,11 +64,11 @@ export const ALL_IMPLANTS_META = [
 // ─── RELIQUIE (persistenti per tutta la run) ─────────────────
 // Si trovano come loot raro. Non si consumano. Effetto passivo permanente.
 export const RELIC_DEFS = {
-  malocchio:    { name:"Malocchio",        emoji:"🧿", desc:"Nella Bocca del Drago due fuochi diventano incenso.", effect:"trapToJolly",   rarity:"rara" },
-  cornetto:     { name:"Cornetto Rosso",   emoji:"🌶️", desc:"La Fortuna non scende mai sotto 1.",  effect:"minFortune1",   rarity:"rara" },
-  manekiNeko:   { name:"Maneki Neko",      emoji:"🐱", desc:"Vincite +10%. In combattimento la zona blu è più larga.", effect:"globalWinBoost", rarity:"epica" },
-  occhioTigre:  { name:"Occhio di Tigre",  emoji:"🐯", desc:"Ignora il primo fuoco di ogni biglietto e il primo colpo di ogni scontro.", effect:"firstHitShield", rarity:"epica" },
-  dadoTruccato: { name:"Dado Truccato",    emoji:"🎲", desc:"Quando rischi una vincita raddoppi al 65%, non al 50%.", effect:"riggedDice",    rarity:"rara" },
+  malocchio:    { name:"Malocchio",        emoji:"🧿", desc:"Bocca del Drago · 2 dei 4 fuochi diventano incenso. Il dente caldo resta pericoloso.", effect:"trapToJolly",   rarity:"rara" },
+  cornetto:     { name:"Cornetto Rosso",   emoji:"🌶️", desc:"Fortuna minima +1. Con l’Unghia Finta, +1 petalo sui biglietti pagati persi. Massimo 4.",  effect:"minFortune1",   rarity:"rara" },
+  manekiNeko:   { name:"Maneki Neko",      emoji:"🐱", desc:"Premi dei biglietti +10%. Nei duelli la zona del Perfetto passa dal 12% al 20%.", effect:"globalWinBoost", rarity:"epica" },
+  occhioTigre:  { name:"Occhio di Tigre",  emoji:"🐯", desc:"Ferma il primo fuoco del Drago e il primo colpo alle unghie di ogni duello.", effect:"firstHitShield", rarity:"epica" },
+  dadoTruccato: { name:"Dado Truccato",    emoji:"🎲", desc:"Raddoppio dopo la vincita al 65%. Doppio o Nulla dal tabaccaio guadagna 15 punti percentuali.", effect:"riggedDice",    rarity:"rara" },
 };
 
 // ─── GRATTATORI (equipaggiabili al posto dell'unghia) ────────

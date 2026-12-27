@@ -86,7 +86,7 @@ import { TOKENS, TOKEN_RARITY, TOKEN_RELEASE, PEDINARO, NPC_GIFT_CHANCE } from "
 import {
   activeToken, createTokenState, pouchCapacity, acquireToken, resolveFullPouch, equipToken, discardToken,
   canSwapToken, onNodeResolved, returnToMap, onNegativeEvent, theftMult,
-  openPedinaro, barterToken, compensationOffer, claimNpcGift,
+  openPedinaro, barterToken, barterChange, drawDistinct, compensationOffer, claimNpcGift,
   mapGenParams, onMapGenerated, rewindPlayer, callTelefono, telefonoTarget,
   dadoOptions, rollDado, chargesLeft, firstHitShield,
 } from "./utils/tokens.js";
@@ -176,7 +176,7 @@ export default function Grattini({ labTicket, backToLab, onPractice }) {
     showReliquie, setShowReliquie,
     discoveredRelics, discoverRelic,
     discoverToken, discoveredTokens, resetMeta,
-    enabledRelics, setEnabledRelics,
+    enabledRelics, toggleRelic, relicOverflow,
     showAllTimeStats, setShowAllTimeStats,
     unlockAchievement,
     updateAllTimeStats,
@@ -644,7 +644,7 @@ export default function Grattini({ labTicket, backToLab, onPractice }) {
     updatePlayer(p => ({...p, tokens: {...p.tokens, counters: {...p.tokens.counters, metPedinaro: true}}}));
     setPedinaroVisit(r.visit);
     [r.visit.sale, r.visit.barter].filter(Boolean).forEach(o => discoverToken(o.id)); // visto = in collezione
-    setPedinaroLine(!r.visit.sale ? PEDINARO_LINES.empty
+    setPedinaroLine(!r.visit.sale && !r.visit.barter ? PEDINARO_LINES.empty
       : r.visit.first ? PEDINARO_LINES.first + (r.visit.gift ? PEDINARO_LINES.gift : "")
       : PEDINARO_LINES.back[Math.floor(Math.random() * PEDINARO_LINES.back.length)]);
     AudioEngine.tokenInsert();
@@ -669,10 +669,12 @@ export default function Grattini({ labTicket, backToLab, onPractice }) {
   const handlePedinaroBarterToken = (giveId, wantId) => {
     try {
       barterToken(player.tokens, giveId, wantId, { biome: currentBiome }); // valida prima: lancia se non si può
-      updatePlayer(p => ({...p, tokens: barterToken(p.tokens, giveId, wantId, { biome: currentBiome })}));
+      const change=barterChange(giveId);
+      if(change) unlockAchievement("change");
+      updatePlayer(p => ({...p, money:roundMoney(p.money+change), tokens: barterToken(p.tokens, giveId, wantId, { biome: currentBiome })}));
       discoverToken(wantId);
       AudioEngine.tokenInsert();
-      addLog(`Dai ${TOKENS[giveId].name} e prendi ${TOKENS[wantId].name}.`, C.gold);
+      addLog(`Dai ${TOKENS[giveId].name} e prendi ${TOKENS[wantId].name}${change?" + €"+change+" di resto":""}.`, C.gold);
       pedinaroDone(wantId, PEDINARO_LINES.barter);
     } catch { AudioEngine.error(); }
   };
@@ -697,15 +699,11 @@ export default function Grattini({ labTicket, backToLab, onPractice }) {
   // La valigetta del boss (30%): due gettoni non posseduti, di qualsiasi rarità.
   const offerBossBag = tokens => {
     const pool = TOKEN_RELEASE.filter(id => id !== "ottone" && !tokens.pouch.includes(id));
-    const ids = [];
-    while (ids.length < Math.min(2, pool.length)) {
-      const id = pool[Math.floor(Math.random() * pool.length)];
-      if (!ids.includes(id)) ids.push(id);
-    }
+    const ids = drawDistinct(pool,2);
     if (!ids.length) return false;
     ids.forEach(discoverToken);
     setTokenChoice({ ids, biome:currentBiome, source: "Dalla valigetta del boss", title: "Nella valigetta del boss",
-      sub: "Tra le sue carte c'erano due pedine. Una è tua." });
+      sub: ids.length===1 ? "È l’ultima che ti manca." : "Tra le sue carte c'erano due pedine. Una è tua." });
     return true;
   };
 
@@ -1187,6 +1185,13 @@ export default function Grattini({ labTicket, backToLab, onPractice }) {
             setScreen("event");
           }:null}
           onDemoEvent={import.meta.env.VITE_GOD?type=>{
+            if(type==="vizi"){
+              const offers=drawVices(player);
+              if(!offers.length){addLog("Hai già tutti i Vizi.",C.cyan);return;}
+              updatePlayer(p=>({...p,viceOffers:offers}));
+              setScreen("map");
+              return;
+            }
             if(type==="locanda"){setScreen("locanda");return;}
             if(type==="pedinaro"){openPedinaroVisit();setScreen("pedinaro");return;}
             const node={type,id:"god-"+type,row:currentRow};
@@ -1472,6 +1477,7 @@ export default function Grattini({ labTicket, backToLab, onPractice }) {
             onEnd={handleCombatEnd}
             onCellScratch={handleCombatCellScratch}
             onGrattatoreConsumed={consumeGrattatore}
+            onDoubleShield={()=>unlockAchievement("double_shield")}
             onCombo={() => { unlockAchievement("combo_master"); setGameStats(s => ({...s, combosFired: (s.combosFired || 0) + 1})); }}
             onNailHeal={(count) => updatePlayer(p => ({ ...p, nails: healDamagedNails(p.nails, count) }))}
             onNailDamage={(count) => {
@@ -1861,7 +1867,7 @@ export default function Grattini({ labTicket, backToLab, onPractice }) {
       )}
       {/* ═══ FINESTRE (components/modals/GameModals.jsx) ═══ */}
       {(screen==="map"||screen==="cedole") && player?.viceOffers && (screen==="cedole"||player.maniaOffer==null) && !nailDeathFlash && !itemFoundModal && !queuedTokenModal && !pendingToken && !tokenChoice && !showInventoryPanel && !purseOpen &&
-        <Vizi legacy={screen==="cedole"} offers={player.viceOffers} second={!!player.vices?.length} onPick={id=>{
+        <Vizi player={player} legacy={screen==="cedole"} offers={player.viceOffers} second={!!player.vices?.length} onPick={id=>{
           const v=player.viceOffers.find(s=>s.id===id);
           if(screen==="cedole"){
             if(v)setStored(STORAGE_KEYS.nextVice,id);
@@ -1967,11 +1973,7 @@ export default function Grattini({ labTicket, backToLab, onPractice }) {
 
       {showReliquie && (
         <RelicsModal discovered={discoveredRelics} enabled={enabledRelics} onClose={() => setShowReliquie(false)}
-          onToggle={(id) => setEnabledRelics(prev => {
-            const next = prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id];
-            setStored(STORAGE_KEYS.relicsEnabled, next);
-            return next;
-          })} />
+          overflow={relicOverflow} onToggle={toggleRelic} />
       )}
 
       {/* ═══ COLLEZIONE PEDINE (G-01) — sostituisce i Vintage nella home ═══ */}

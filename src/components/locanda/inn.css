@@ -81,10 +81,8 @@
 .inn-knob-area{touch-action:none;cursor:grab}
 .inn-knob-area:active{cursor:grabbing}
 .inn-knob{pointer-events:none}
+.inn-night[data-done=true] .inn-console{background:radial-gradient(ellipse at bottom,#44357a,#101633 78%)}
 @media(prefers-reduced-motion:no-preference){
-  .inn-night[data-done=true]:after{content:"";position:absolute;inset:0;pointer-events:none;animation:inn-blink .92s ease-in-out}
+  .inn-night[data-done=true] .inn-lamps i{animation:inn-breathe 4.8s ease-in-out infinite alternate}
 }
-@keyframes inn-blink{
-  0%,100%{box-shadow:inset 0 0 0 #020517}
-  44%,55%{box-shadow:inset 0 55cqh 4cqh #020517,inset 0 -55cqh 4cqh #020517}
-}
+@keyframes inn-breathe{to{box-shadow:0 0 1.4cqw .25cqw #a58dff;background:#b8d7ff}}

@@ -1,4 +1,4 @@
-import { pouchCapacity } from "../../utils/tokens.js";
+import { pouchCapacity, liraChance } from "../../utils/tokens.js";
 import { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { TOKENS } from "../../data/tokens.js";
@@ -114,6 +114,9 @@ export function TokenDock({tokens,canSwap=false,onEquip}) {
     {detail&&<KWindow title="Pedina" width={560} onClose={()=>show(null)} footer={<>
       {canSwap&&detail!==tokens.equipped&&<KBtn onClick={()=>{onEquip(detail);show(null)}}>Usa</KBtn>}
       <KBtn kind="plain" onClick={()=>show(null)}>Chiudi</KBtn></>}>
-      <TokenCard id={detail}/></KWindow>}
+      <TokenCard id={detail}/>
+      {detail==="pellicola" && <p className="token-status">Rullino · {tokens.counters.portraits?.length||0}/3 · {tokens.counters.portraits?.join(" · ") || "Nessun ritratto"}</p>}
+      {detail==="lira99" && <p className="token-status">Prossimo tabaccaio · {Math.round(liraChance(tokens)*100)}% di accettazione</p>}
+      {detail==="debito" && <p className="token-status">{tokens.counters.debitoPaid?"Anticipo già riscosso":"Anticipo disponibile · €30"}</p>}</KWindow>}
   </>;
 }

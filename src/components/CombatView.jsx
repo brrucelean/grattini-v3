@@ -231,7 +231,7 @@ function TimingBar({ mode = "attack", risk, speed = 1.5, onResult, perfectWiden 
 
 // ─── COMBAT COMPONENT — DUELLO HP ────────────────────────────
 // tokenCombat (G-01): { firstHitShield } Goccia di Mercurio · { stealMult } Sassolino
-export function CombatView({ onCut, onTear, enemy, node, biome, player, onEnd, onNailDamage, onNailHeal, onCellScratch, onGrattatoreConsumed, onCombo, onEquipGrattatore, onToolLockChange, tokenCombat = {} }) {
+export function CombatView({ onCut, onTear, enemy, node, biome, player, onEnd, onNailDamage, onNailHeal, onCellScratch, onGrattatoreConsumed, onDoubleShield, onCombo, onEquipGrattatore, onToolLockChange, tokenCombat = {} }) {
   // Nome mostrato all'utente: usa il flavor (displayName) se presente, altrimenti
   // la specie. Le lookup stats/pool/sprite restano su enemy.name (la specie).
   const featured = !!BOSS_SPRITE[enemy.name];
@@ -267,9 +267,12 @@ export function CombatView({ onCut, onTear, enemy, node, biome, player, onEnd, o
   // → qui si traduce in zona PERFETTO più larga) si sommano.
   const perfectWiden = (grEffect === "widePerfect" ? (gear.value || 0.06) : 0)
     + (hasRelic(player, "globalWinBoost") ? 0.04 : 0);
-  // Occhio di Tigre: primo colpo subito in QUESTO combattimento completamente assorbito.
-  const tigerShieldLeftRef = useRef(hasRelic(player, "firstHitShield") || !!tokenCombat.firstHitShield);
-  const shieldLabel = hasRelic(player, "firstHitShield") ? "Occhio di Tigre" : "Goccia di Mercurio";
+  // Ogni fonte assorbe un colpo distinto. Il furto e la parata perfetta
+  // si risolvono prima di consumare la protezione.
+  const protections = useRef([
+    hasRelic(player,"firstHitShield") && "Occhio di Tigre",
+    tokenCombat.firstHitShield && "Goccia di Mercurio"
+  ].filter(Boolean));
   // ELITE: nodi ★ — non solo loot ×2 (in handleCombatEnd) ma anche fight più
   // dura. Scala HP/scudo e aggiunge +1 step ai colpi nemici (isEliteFight sotto).
   const isEliteFight = !!enemy.isElite;
@@ -355,7 +358,7 @@ export function CombatView({ onCut, onTear, enemy, node, biome, player, onEnd, o
   const terms = {
     loot, fury: Math.max(0, turn - FURY_TURN + 1), elite: isEliteFight,
     theftMultiplier: tokenCombat.stealMult ?? 1, shield: stats.shieldPerDef,
-    armor: player.noCombatDegradeMeta, firstShield: tigerShieldLeftRef.current,
+    armor: player.noCombatDegradeMeta, firstShield: protections.current.length>0,
     immune: enemy.isBoss && (grEffect === "bossShield" || player.guantoBossActive),
   };
   const startCombat = () => { setPhase("player"); dealTurn(); };
@@ -589,7 +592,7 @@ export function CombatView({ onCut, onTear, enemy, node, biome, player, onEnd, o
 
   // Attacco nemico risolto dal tempismo di parata
   const applyEnemyAttack = (c, quality) => {
-    const risk=duelRisk(c,{...terms,firstShield:tigerShieldLeftRef.current},lootRef.current);
+    const risk=duelRisk(c,{...terms,firstShield:protections.current.length>0},lootRef.current);
     const steal = requested => {
       const value = requested;
       lootRef.current -= value;
@@ -625,14 +628,15 @@ export function CombatView({ onCut, onTear, enemy, node, biome, player, onEnd, o
       steal(partial?risk.partial:risk.full);
       return;
     }
-    if(tigerShieldLeftRef.current){
-      tigerShieldLeftRef.current=false;
+    if(protections.current.length>0){
+      const shieldLabel=protections.current.shift();
+      if(shieldLabel==="Goccia di Mercurio" && hasRelic(player,"firstHitShield"))onDoubleShield?.();
       imprint(c,"Protetto",shieldLabel,"safe");
       pushLog(shieldLabel+" ferma il colpo.");
       spawnFloater("SALVO!",FX.gold,"player",true);
       return;
     }
-    const penalty=gloveShield({...terms,firstShield:tigerShieldLeftRef.current},risk,quality);
+    const penalty=gloveShield({...terms,firstShield:protections.current.length>0},risk,quality);
     if(penalty){
       shieldRef.current+=penalty;
       setEnemyShield(shieldRef.current);
@@ -677,7 +681,7 @@ export function CombatView({ onCut, onTear, enemy, node, biome, player, onEnd, o
       // Carte nemico extra (es. 4a del Napoletano) si risolvono senza parata
       for (let k = 3; k < enemyPlan.length; k++) {
         setCurrentExchange(k);
-        const row = lineFor(enemyPlan[k],{...terms,firstShield:tigerShieldLeftRef.current});
+        const row = lineFor(enemyPlan[k],{...terms,firstShield:protections.current.length>0});
         setReceipt(r => ({...r, rows:[...r.rows,row]}));
         AudioEngine.duelCue("napoletano",1.3);
         const ec = enemyPlan[k];
@@ -795,6 +799,7 @@ export function CombatView({ onCut, onTear, enemy, node, biome, player, onEnd, o
   const finishWin = () => {
     onEnd({
       won: true,
+      rival:enemy.name,
       duelGear:committed,
       playerMoney: loot,
       nailHeals: 0,    // già applicate live via onNailHeal (mantenuto: letto in handleCombatEnd)

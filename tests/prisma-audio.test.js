@@ -34,3 +34,17 @@ test("Mini cassa · solo percussioni a tempo su temi lenti e boss",()=>{
     assert.equal(sounds.length,heavy ? 40 : 80);
   }
 });
+
+import {dreamChord} from "../src/utils/radioSogno.js";
+test("Radio Sogno · accordi con rilascio, nessuna pausa alla fine del ciclo",()=>{
+  const voices=[];
+  const param={setValueAtTime(){},linearRampToValueAtTime(){},setTargetAtTime(){}};
+  const ac={createGain:()=>({gain:param,connect(){}}),createOscillator:()=>({
+    frequency:{},connect(){},start(t){this.at=t},stop(t){voices.push([this.at,t,this.frequency.value])}
+  })};
+  for(let i=0;i<9;i++)dreamChord(ac,{},i*4.8,i);
+  assert.equal(voices.length,90);
+  assert.ok(voices.every(([a,b,hz])=>a<b && hz>40 && hz<1500));
+  for(let i=0;i<8;i++)assert.ok(voices[i*10][1]>voices[(i+1)*10][0]);
+  assert.deepEqual(voices.slice(0,10).map(a=>a[2]),voices.slice(-10).map(a=>a[2]));
+});

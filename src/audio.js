@@ -1,3 +1,4 @@
+import { dreamChord } from "./utils/radioSogno.js";
 import {createMiniCassa} from "./utils/miniCassa.js";
 import { musicClock } from "./utils/musicClock.js";
 import { toolSounds, playTouch, noiseBand, timbreFor } from "./utils/touchSound.js";
@@ -12,22 +13,23 @@ export const AudioEngine = (() => {
   let masterLimiter = null;     // contiene jackpot/impatti senza alzare gli hover
   let bgIntervalId = null;
   let musicBus = null;
+  let sleeping = false;
   let speaker=false, drumBus=null, beatBox=null;
-  const releaseBus=bus=>{
+  const releaseBus=(bus,fade=.012)=>{
     if(!bus)return;
     const now=bus.context.currentTime;
     bus.gain.setValueAtTime(bus.gain.value,now);
-    bus.gain.linearRampToValueAtTime(0,now+.012);
-    setTimeout(()=>bus.disconnect(),32);
+    bus.gain.linearRampToValueAtTime(0,now+fade);
+    setTimeout(()=>bus.disconnect(),fade*1000+20);
   };
   const releaseDrums=()=>{
     releaseBus(drumBus);
     drumBus=null;
     beatBox=null;
   };
-  const releaseMusic=()=>{
+  const releaseMusic=(fade)=>{
     releaseDrums();
-    releaseBus(musicBus);
+    releaseBus(musicBus,fade);
     musicBus=null;
   };
   const clearMusic = () => {
@@ -582,6 +584,15 @@ export const AudioEngine = (() => {
       } catch(e) {}
     },
     // ── Ambient music ─────────────────────────────────────────
+    // La radio prende temporaneamente il posto del tema corrente, anche con la Cassa.
+    sleepRadio() {
+      releaseMusic(.16);
+      sleeping=true;
+      return () => {
+        sleeping=false;
+        releaseMusic(.55);
+      };
+    },
     setSpeaker: enabled=>{
       speaker=enabled;
       if(!speaker)releaseDrums();
@@ -668,11 +679,17 @@ export const AudioEngine = (() => {
       // SFX. Vale soprattutto per explore, che parte nelle prime schermate.
       const MUSIC_MIX = 0.58;
       let i = 0;
-      const schedule=musicClock(th.t/1000,(at)=>{
+      const ensureBus=()=>{
         if(!musicBus){
           musicBus=ctx.createGain();
           musicBus.connect(getMaster());
         }
+        return musicBus;
+      };
+      let chord=0;
+      const ambient=musicClock(4.8,at=>dreamChord(ctx,ensureBus(),at,chord++));
+      const schedule=musicClock(th.t/1000,(at)=>{
+        ensureBus();
         if(speaker){
           if(!beatBox){
             drumBus=ctx.createGain();
@@ -692,10 +709,13 @@ export const AudioEngine = (() => {
         i++;
       });
       const step=()=>{
-        if(hushed || masterVolume===0)return schedule(null);
+        const active=sleeping ? ambient : schedule;
+        if (sleeping) schedule(null);
+        else { ambient(null); chord=0; }
+        if(hushed || masterVolume===0)return active(null);
         let ac;
         try { ac=ctx || getCtx(); } catch { return; }
-        schedule(ac.state==="running"?ac.currentTime:null);
+        active(ac.state==="running"?ac.currentTime:null);
       };
       step();
       bgIntervalId = setInterval(step, 40);

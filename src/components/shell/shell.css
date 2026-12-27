@@ -214,3 +214,5 @@ html .thumb-tool .take-tool b{align-self:stretch;background:linear-gradient(125d
 @container (min-height:571px) and (max-height:620px){
  .hand97:has(.thumb-tool) .digit-info{padding-block:6px;gap:4px;margin-bottom:7px}
 }
+
+.token-status{padding:10px 14px;background:#1a2851;border-left:3px solid #aebffd;color:#f6eeff;font:20px/1.15 Tiny5}

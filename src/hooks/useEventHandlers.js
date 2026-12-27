@@ -244,7 +244,7 @@ export function useEventHandlers({
           nails[worst] = {...nails[worst], state:"sana", implant: impl.id, implantUses: impl.uses, scratchCount:0};
           return {...p, money: p.money - implCost, nails};
         });
-        setGameStats(s => { const n = (s._chirurgoUses || 0) + 1; if (n >= 3) unlockAchievement("surgeon"); return {...s, _chirurgoUses: n}; });
+        setGameStats(s => ({...s,_chirurgoUses:(s._chirurgoUses||0)+1}));
         addLog(`${impl.name} al posto dell'unghia peggiore.`, impl.id === "oro" ? C.gold : C.cyan);
         setScreen("map");
         break;

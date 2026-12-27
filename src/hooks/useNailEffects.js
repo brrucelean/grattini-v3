@@ -1,3 +1,4 @@
+import { recordMilestone } from "../utils/trophyProgress.js";
 import { useState, useRef, useEffect } from "react";
 import { C } from "../data/theme.js";
 import { AudioEngine } from "../audio.js";
@@ -47,6 +48,7 @@ export function useNailEffects({ sacrifice, player, screen, gameStats, unlockAch
   useEffect(() => {
     // Aspetta il render che contiene anche il bottino dell'ultimo boss.
     if (screen === "cedole" && prevScreenRef.current !== "cedole") {
+      if (player?.nails?.length && player.nails.every(n=>n.state!=="morta")) unlockAchievement("untouchable");
       updateAllTimeStats({...gameStats, _isWin: true});
     }
     if (screen === "gameOver" && prevScreenRef.current !== "gameOver") {
@@ -69,6 +71,12 @@ export function useNailEffects({ sacrifice, player, screen, gameStats, unlockAch
     }
     if (!player?.tumore) prevTumoreRef.current = false;
   }, [player?.tumore]);
+
+  useEffect(()=>{
+    if(!player || player.godMode || screen==="title" || screen==="ticketLab") return;
+    recordMilestone("cash",player.money,unlockAchievement);
+    recordMilestone("implants",gameStats._chirurgoUses||0,unlockAchievement);
+  },[player?.money,player?.godMode,gameStats._chirurgoUses,unlockAchievement,screen]);
 
   // ─── MONEY BLING ANIMATION ──────────────────────────────────
   useEffect(() => {

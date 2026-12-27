@@ -13,11 +13,36 @@ import {roundMoney} from "./money.js";
 
 import {
   TOKENS, TOKEN_RARITY, TOKEN_CAPS, POUCH_SIZES, BASE_TOKEN,
-  DANGER_NODES, COMBAT_NODES, NPC_TOKEN_GIFTS, PEDINARO,
+  DANGER_NODES, NPC_TOKEN_GIFTS, PEDINARO,
 } from "../data/tokens.js";
 import { rng as defaultRng } from "./random.js";
 
 const num = (id) => TOKENS[id]?.n || {};
+
+// Si consuma una sola estrazione per posto anche quando il tiro si ripete.
+export function drawDistinct(pool, size, rng = defaultRng) {
+  const available = [...new Set(pool)];
+  const out = [];
+  while (available.length && out.length < size) {
+    out.push(available.splice(Math.floor(rng() * available.length), 1)[0]);
+  }
+  return out;
+}
+
+export function liraChance(ts) {
+  const n=num("lira99");
+  return Math.min(n.maxP, n.acceptP*(1+(ts.counters.liraMisses||0)));
+}
+
+// Tre ritratti diversi sullo stesso rullino. Il progresso resta cambiando pedina.
+export function captureRival(ts, name) {
+  const roll=ts?.counters?.portraits||[];
+  if(!name || !ts?.snapshot || activeToken(ts)!=="pellicola" || roll.length>=3 || roll.includes(name))
+    return {state:ts, bonus:0, count:0};
+  const portraits=roll.concat(name);
+  return {state:{...ts,counters:{...ts.counters,portraits}},count:portraits.length,
+    bonus:portraits.length===3 ? num("pellicola").contactBonus : 0};
+}
 
 // ── Stato ────────────────────────────────────────────────────
 
@@ -162,7 +187,7 @@ function spendCharge(ts, id, biome) {
 // ricaricare o cambiare idea non li ritiri. `map` serve all'Autoscontro.
 // Restituisce { state, targetId } — targetId può differire dal nodo scelto
 // se l'Autoscontro rimbalza.
-export function selectNode(ts, node, { map, rng = defaultRng } = {}) {
+export function selectNode(ts, node, { map, rng = defaultRng, biome = 0 } = {}) {
   const tokenId = activeToken(ts);
   const rolls = {};
   let targetId = node.id;
@@ -178,8 +203,13 @@ export function selectNode(ts, node, { map, rng = defaultRng } = {}) {
     }
   }
   if (tokenId === "testaCroce") rolls.coin = rng() < 0.5 ? "testa" : "croce";
-  if (tokenId === "lira99") rolls.liraAccepted = rng() < num(tokenId).acceptP;
-  if (tokenId === "invisibile") rolls.ladroMissed = rng() < num(tokenId).ladroMissP;
+  if (tokenId === "lira99" && node.type === "tabaccaio") {
+    rolls.liraAccepted = rng() < liraChance(ts);
+  }
+  if (tokenId === "invisibile" && node.type === "ladro" && chargesLeft(ts, tokenId, biome)) {
+    rolls.ladroMissed = true;
+    ts = spendCharge(ts, tokenId, biome);
+  }
 
   const target = targetId === node.id ? node : (map?.rows[node.row] || []).find(n => n.id === targetId) || node;
   return { state: { ...ts, snapshot: { nodeId: targetId, tokenId, row: target.row, nodeType: target.type, rolls } }, targetId };
@@ -195,7 +225,7 @@ function tokenPriceDelta(ts, kind, ctx = {}) {
   if (kind === "tabaccaio") {
     if (id === "testaCroce") return ts.snapshot?.rolls.coin === "testa" ? -n.swing : n.swing;
     let d = n.shopDelta || 0;
-    if (ctx.card) d += n.cardPriceDelta || 0;
+    d += (ctx.card ? n.cardPriceDelta : n.gearDelta) || 0;
     if (id === "umore" && (ctx.money || 0) > n.richAt) d += n.richShopDelta;
     return d;
   }
@@ -322,18 +352,12 @@ export function onMapGenerated(ts, map, { rng = defaultRng } = {}) {
   const n = num(ts.equipped);
   if (ts.equipped === "nero") {
     const cands = map.rows.slice(3, 9).flat().filter(x => DANGER_NODES.includes(x.type) && !x.elite && !x.secret);
-    const chosen = new Set();
-    while (chosen.size < Math.min(n.extraElites, cands.length)) {
-      chosen.add(cands[Math.floor(rng() * cands.length)].id);
-    }
+    const chosen = new Set(drawDistinct(cands.map(x => x.id), n.extraElites, rng));
     return { ...map, rows: map.rows.map(row => row.map(x => (chosen.has(x.id) ? { ...x, elite: true } : x))) };
   }
   if (n.extraLadri) {
     const cands = map.rows.slice(2, 9).flat().filter(x => LADRO_SWAPPABLE.includes(x.type) && !x.secret && !x.elite && !x._isVecchio);
-    const chosen = new Set();
-    while (chosen.size < Math.min(n.extraLadri, cands.length)) {
-      chosen.add(cands[Math.floor(rng() * cands.length)].id);
-    }
+    const chosen = new Set(drawDistinct(cands.map(x => x.id), n.extraLadri, rng));
     return { ...map, rows: map.rows.map(row => row.map(x => (chosen.has(x.id) ? { ...x, type: "ladro" } : x))) };
   }
   return map;
@@ -343,7 +367,7 @@ export function onMapGenerated(ts, map, { rng = defaultRng } = {}) {
 // Solo vicini diretti (±1 posizione) delle uscite attuali, niente segreti,
 // niente colonna del boss né di convergenza pre-boss.
 export function dadoOptions(ts, map, fromNode, biome) {
-  if (ts.equipped !== "dado" || ts.snapshot || chargesLeft(ts, "dado", biome) <= 0) return [];
+  if (!isActive(ts, "dado") || ts.snapshot || chargesLeft(ts, "dado", biome) <= 0) return [];
   const { minRow, maxRow } = num("dado");
   if (fromNode.row < minRow || fromNode.row > maxRow) return [];
   const next = [...(map.rows[fromNode.row + 1] || [])].sort((a, b) => a.x - b.x);
@@ -371,7 +395,7 @@ export function rollDado(ts, map, fromNode, targetId, biome) {
 // `targetId`: il segreto da aprire (telefonoTarget). Anche il numero
 // sbagliato consuma carica e €1.
 export function callTelefono(ts, biome, { rng = defaultRng, targetId = null } = {}) {
-  if (ts.equipped !== "telefono" || ts.snapshot || chargesLeft(ts, "telefono", biome) <= 0) {
+  if (!isActive(ts, "telefono") || ts.snapshot || chargesLeft(ts, "telefono", biome) <= 0) {
     throw new Error("Telefono non disponibile");
   }
   const n = num("telefono");
@@ -384,11 +408,11 @@ export function callTelefono(ts, biome, { rng = defaultRng, targetId = null } = 
 // ── Eventi di nodo ───────────────────────────────────────────
 
 // Fortuna aggiuntiva mentre sei nel nodo (Mezzo Corno, Moneta Incollata,
-// penitenza del Santino). `row` = colonna del nodo.
+// penitenza del Santino). La colonna stampata sulla mappa è row + 1.
 export function fortuneModifier(ts, row = ts.snapshot?.row) {
   const id = activeToken(ts);
   let f = 0;
-  if (id === "mezzoCorno" && row != null) f += row % 2 === 0 ? 1 : -1;
+  if (id === "mezzoCorno" && row != null) f += (row + 1) % 2 === 0 ? 1 : -1;
   if (id === "incollata") f += num(id).fortune;
   if (id === "prisma" && ts.snapshot?.nodeType === "evento") f += num(id).eventFortune;
   if (ts.counters.fortunePenalty) f += ts.counters.fortunePenalty.amount;
@@ -398,12 +422,16 @@ export function fortuneModifier(ts, row = ts.snapshot?.row) {
 
 // Ingresso nel tabaccaio: Lira del '99. Restituisce { state, money, fortune }.
 export function onEnterShop(ts, biome) {
-  if (!isActive(ts, "lira99")) return { state: ts, money: 0, fortune: 0 };
+  const snap = ts.snapshot;
+  if (!isActive(ts, "lira99") || snap?.nodeType !== "tabaccaio" || snap.liraUsed)
+    return { state: ts, money: 0, fortune: 0 };
   const n = num("lira99");
-  if (ts.snapshot?.rolls.liraAccepted) return { state: ts, money: n.value, fortune: 0 };
-  if (ts.counters.shame[biome]) return { state: ts, money: 0, fortune: 0 };
-  const counters = { ...ts.counters, shame: { ...ts.counters.shame, [biome]: true } };
-  return { state: { ...ts, counters }, money: 0, fortune: n.shameFortune };
+  const accepted = snap.rolls.liraAccepted;
+  const shame = !accepted && !ts.counters.shame[biome];
+  const counters = { ...ts.counters, liraMisses: accepted ? 0 : (ts.counters.liraMisses || 0) + 1 };
+  if (shame) counters.shame = { ...counters.shame, [biome]: true };
+  const state = { ...ts, counters, snapshot: { ...snap, liraUsed: true } };
+  return { state, money: accepted ? n.value : 0, fortune: shame ? n.shameFortune : 0 };
 }
 
 // Il Ladro della Pedina Invisibile non ti vede: salta il combattimento.
@@ -476,10 +504,12 @@ export function onNodeResolved(ts, node, { won = ts.snapshot?.won ?? null, biome
     money += n.lossMoney; log.push(`Dente d'Oro: €${n.lossMoney}`);
   }
 
-  // Ferro da Stiro: nodi consecutivi senza combattere.
-  if (COMBAT_NODES.includes(node.type)) counters.calmNodes = 0;
-  else counters.calmNodes += 1;
-  const press=id==="ferroStiro" && counters.calmNodes>0 && counters.calmNodes%n.every===0;
+  // Conta il duello reale, anche in locanda. Un Ladro schivato è una tappa tranquilla.
+  if (won !== null) counters.calmNodes = 0;
+  else if (node.type !== "start") counters.calmNodes += 1;
+  const press=id==="ferroStiro" && node.type!=="start" && counters.calmNodes>0 && counters.calmNodes%n.every===0;
+  if (id==="ferroStiro" && !press && node.type!=="start")
+    log.push(`Ferro da Stiro · tappe tranquille ${counters.calmNodes % n.every}/${n.every}`);
   if (press) {
     money += n.money; log.push(`Ferro da Stiro · usura parziale azzerata, +€${n.money}`);
   }
@@ -490,8 +520,8 @@ export function onNodeResolved(ts, node, { won = ts.snapshot?.won ?? null, biome
   const trail=counters.flipperTrail||[];
   const bounce=trail.length===2 && trail[0]===node.type && trail[1]!==node.type;
   counters.flipperTrail=id==="flipper" && !tiltWasOn && !bounce ? [...trail.slice(-1),node.type] : [];
-  counters.streak = node.type === counters.streakType ? counters.streak + 1 : 1;
-  counters.streakType = node.type;
+  counters.streak = id !== "flipper" ? 0 : node.type === counters.streakType ? counters.streak + 1 : 1;
+  counters.streakType = id === "flipper" ? node.type : null;
   counters.tilt = 0;
   if (id === "flipper" && !tiltWasOn) {
     if (bounce) { money += n.money; log.push("Flipper · rimbalzo, +€"+n.money); }
@@ -505,9 +535,11 @@ export function onNodeResolved(ts, node, { won = ts.snapshot?.won ?? null, biome
   const tick = (c) => (!c ? null : c.fresh ? { ...c, fresh: false } : c.nodes - 1 > 0 ? { ...c, nodes: c.nodes - 1 } : null);
   counters.fortunePenalty = tick(counters.fortunePenalty);
   counters.aura = tick(counters.aura);
-  if (counters.prismaCrack > 0 && ts.snapshot?.won !== false) counters.prismaCrack -= 1;
+  if (counters.prismaCrack > 0 && !(ts.snapshot?.tokenId === "prisma" && won === false)) counters.prismaCrack -= 1;
+  // Le coordinate delle tappe segrete si ripetono in ogni quartiere.
+  const unlocked = node.type === "boss" && won ? [] : ts.unlocked;
 
-  return { state: { ...ts, counters }, money, log, nailDamage, confetti, ...(press?{press:true}:{}) };
+  return { state: { ...ts, counters, unlocked }, money, log, nailDamage, confetti, ...(press?{press:true}:{}) };
 }
 
 // Ritorno sulla mappa: si scongela il gettone.
@@ -562,17 +594,18 @@ export function pedinaroOffer(ts, { rng = defaultRng, pool = Object.keys(TOKENS)
     const byRarity = {};
     pool.forEach(id => {
       const t = TOKENS[id];
+      if (k === 0 && t.barterOnly) return;
       if (t.rarity !== "base" && !taken.has(id)) (byRarity[t.rarity] ||= []).push(id);
     });
     const rarities = Object.keys(byRarity);
-    if (!rarities.length) break;
+    if (!rarities.length) continue;
     const total = rarities.reduce((s, r) => s + TOKEN_RARITY[r].weight, 0);
     let r = rng() * total;
     let rarity = rarities[rarities.length - 1];
     for (const cand of rarities) { r -= TOKEN_RARITY[cand].weight; if (r < 0) { rarity = cand; break; } }
     const list = byRarity[rarity];
     const id = list[Math.floor(rng() * list.length)];
-    offer.push(id);
+    offer[k] = id;
     taken.add(id);
   }
   return {
@@ -595,6 +628,7 @@ export function openPedinaro(ts, { rng = defaultRng, pool } = {}) {
 }
 
 // Prezzo di baratto: il gettone dato deve valere almeno il 60% di quello preso.
+export const barterChange = giveId => num(giveId).barterChange || 0;
 export const barterNeed = (wantId) => Math.ceil(TOKEN_RARITY[TOKENS[wantId].rarity].price * PEDINARO.barterRatio);
 export const canBarterWith = (giveId, wantId) => giveId !== BASE_TOKEN && barterValue(giveId) >= barterNeed(wantId);
 
@@ -628,12 +662,7 @@ export const needsCompensation = (ts, biome) => !(ts.acquired[biome] > 0);
 
 export function compensationOffer(ts, { rng = defaultRng, pool: allowed = Object.keys(TOKENS) } = {}) {
   const pool = allowed.filter(id => TOKENS[id].rarity === "comune" && !inPouch(ts, id));
-  const out = [];
-  while (out.length < Math.min(2, pool.length)) {
-    const id = pool[Math.floor(rng() * pool.length)];
-    if (!out.includes(id)) out.push(id);
-  }
-  return out;
+  return drawDistinct(pool, 2, rng);
 }
 
 // Un gettone a caso tra quelli ammessi e non posseduti (drop da zaino,

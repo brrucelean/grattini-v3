@@ -1,6 +1,7 @@
 let practice=false;
 export const setPractice=value=>{practice=value};
-const scratchStorage = () => (practice || import.meta.env?.VITE_TICKET_LAB || import.meta.env?.VITE_SHOWCASE) ? null : localStorage;
+export const isPractice=()=>!!(practice || import.meta.env?.VITE_TICKET_LAB || import.meta.env?.VITE_SHOWCASE);
+const scratchStorage = () => isPractice() ? null : localStorage;
 // ─── LOCALSTORAGE HELPERS ────────────────────────────────────
 // Safe read/write JSON in localStorage. Swallow quota/JSON errors
 // silently — meta progression non è critica, meglio un fallback
@@ -12,6 +13,7 @@ export const STORAGE_KEYS = {
   portraits:         "grattini_portraits",
   nextVice:          'grattini_nextVice',
   recipes:           'grattini_recipes',
+  trophyProgress:    'grattini_trophyProgress',
   achievements:      'grattini_achievements',
   cedola:            'grattini_cedola',
   relicsDiscovered:  'grattini_relics_discovered',

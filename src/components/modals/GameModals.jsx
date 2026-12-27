@@ -5,8 +5,12 @@ import {LooseTray} from "../inventory/LooseTray.jsx";
 import {ArchiveWindow} from "../desk/ArchiveWindow.jsx";
 import {AudioEngine} from "../../audio.js";
 import { PrintMark } from "../PrintMark.jsx";
-import { ACHIEVEMENTS } from "../../data/achievements.js";
+import "./trophies.css";
+import { currentCounts, goals, trophyProgress } from "../../utils/trophyProgress.js";
+import { ACHIEVEMENTS, TROPHY_HINTS } from "../../data/achievements.js";
 import { CARD_TYPES } from "../../data/cards.js";
+import { RELIC_START_SLOTS } from "../../utils/hasRelic.js";
+import "./relics.css";
 import { RELIC_DEFS } from "../../data/items.js";
 import {NailIcon,nailLabel} from "../shell/NailArt.jsx";
 import { MAX_ITEMS } from "../../data/theme.js";
@@ -154,6 +158,7 @@ export function SmokeCloud({ tumor }) {
 }
 
 const trophyArt = {
+  change:"item-moneta_argento", double_shield:"item-occhioTigre",
   first_win:"🏆", rico:"💰", paperone:"item-oro", untouchable:"combat-difesa",
   surgeon:"item-coltelloAffilato", gambler:"🍒", dreamer:"🌙", combo_master:"⚡",
   scratcher:"nail-sana", broke:"🍀", triple7:"7️⃣",
@@ -192,21 +197,32 @@ function Medal({entry}) {
 export function TrophiesModal({ unlocked={}, onClose }) {
   const earned=ACHIEVEMENTS.filter(a=>unlocked[a.id]).map(a=>({...a,key:a.id}));
   const missing=ACHIEVEMENTS.filter(a=>!unlocked[a.id]);
-  const [list,show]=useState(false);
+  const open=missing.filter(a=>!a.secret);
+  const hidden=missing.filter(a=>a.secret);
+  const [tab,show]=useState(earned.length ? 0 : 1);
+  const counts=currentCounts(), rooms=trophyProgress().rooms||[];
+  const entries=tab===1 ? open : hidden;
   return <ArchiveWindow label="Medagliere" title="I trofei" onClose={onClose}
     headRight={<Progress n={earned.length} tot={ACHIEVEMENTS.length} onClose={onClose}/>}>
     <div className="archive-tabs">
-      <KBtn size="small" kind={list?"dark":""} aria-pressed={!list} data-audio="card" onClick={()=>show(false)}>Medaglie</KBtn>
-      <KBtn size="small" kind={list?"":"dark"} aria-pressed={list} data-audio="card" onClick={()=>show(true)}>Da conquistare · {missing.length}</KBtn>
+      {["Medaglie · "+earned.length,"Sfide · "+open.length,"Segreti · "+hidden.length].map((label,i)=>
+        <KBtn key={i} size="small" kind={tab===i?"":"dark"} aria-pressed={tab===i} data-audio="card" onClick={()=>show(i)}>{label}</KBtn>)}
     </div>
-    {list?<section className="archive-list">
-      {missing.map(a=><article key={a.id} className="k-sheet">
+    {tab!==0?<section className="trophy-grid">
+      {entries.map(a=><article key={a.id} data-secret={a.secret}>
         <b>{a.secret?"?":<TrophyStamp entry={a}/>}</b>
-        <div><h3>{a.secret?"Segreto":a.name}</h3>{a.secret?"Da scoprire":a.desc}</div>
+        <div><h3>{a.secret?"Segreto "+String(1+ACHIEVEMENTS.indexOf(a)).padStart(2,"0"):a.name}</h3>
+          {a.secret ? TROPHY_HINTS[a.id] : a.desc}
+          {goals[a.id] && <div className="trophy-track">
+            <progress aria-label={a.name} value={counts[a.id]} max={goals[a.id]}/>
+            <span>{a.id==="surgeon"?"Record ":""}{Math.floor(counts[a.id])}/{goals[a.id]}</span>
+          </div>}
+          {a.id==="dreamer"&&rooms.length>0&&<small>✓ {rooms.join(" · ")}</small>}
+        </div>
       </article>)}
-      {!missing.length&&<p>Hai conquistato tutte le medaglie.</p>}
+      {!entries.length&&<p>{tab===1?"Hai superato tutte le sfide.":"Hai svelato tutti i segreti."}</p>}
     </section>:<LooseTray archive kind="medals" entries={earned} stamp="AL MERITO" empty="Qui andrà la tua prima medaglia."
-      emptyNote="Apri «Da conquistare» per vedere gli obiettivi. I trofei segreti si svelano quando li ottieni."
+      emptyNote="Apri «Sfide» per vedere gli obiettivi. I trofei segreti si svelano quando li ottieni."
       art={a=><Medal entry={a}/>}>
       {a=><div className="loose-note k-sheet">
         <small>{a.secret?"TROFEO SEGRETO":"TROFEO"} · N° {String(1+ACHIEVEMENTS.findIndex(x=>x.id===a.id)).padStart(2,"0")}</small>
@@ -218,20 +234,34 @@ export function TrophiesModal({ unlocked={}, onClose }) {
   </ArchiveWindow>;
 }
 
-export function RelicsModal({ discovered=[], enabled=[], onToggle, onClose }) {
+export function RelicsModal({ discovered=[], enabled=[], overflow=0, onToggle, onClose }) {
+  const full = enabled.length >= RELIC_START_SLOTS;
   const all=Object.entries(RELIC_DEFS);
   const known=all.filter(([id])=>discovered.includes(id)).map(([id,def])=>({...def,id,key:id,active:enabled.includes(id)}));
   return <ArchiveWindow label="Reliquiario" title="Le reliquie" z={99000} onClose={onClose}
     headRight={<Progress n={known.length} tot={all.length} onClose={onClose}/>}>
+    <div className="relic-rack" aria-live="polite">
+      <div>
+        <strong>Alla partenza · {enabled.length}/{RELIC_START_SLOTS}</strong>
+        <span>{overflow ? "Tieni le prime due. Le altre restano nella raccolta." :
+          "Quelle che trovi in partita si aggiungono alle tue."}</span>
+      </div>
+      {Array.from({length:RELIC_START_SLOTS},(_,i)=>{
+        const id=enabled[i], r=RELIC_DEFS[id];
+        return r ? <button type="button" key={id} onClick={()=>onToggle(id)} aria-label={"Togli "+r.name}>
+          <Asset id={"item-"+id} size={40} emoji={r.emoji}/>{r.name}<b>×</b>
+        </button> : <span className="relic-space" key={i}>Posto libero</span>;
+      })}
+    </div>
     <LooseTray archive kind="velvet" entries={known} stamp="EX VOTO" empty="Non hai ancora trovato reliquie."
-      emptyNote="I mini boss e i boss possono lasciarne una. Torna qui per scegliere quali portare nella prossima partita."
-      help={"Prossima partita · "+known.filter(a=>a.active).length+" in tasca. Scegline una per cambiare."}>
+      emptyNote="Sconfiggi un boss o cerca le teche segrete. Anche i mini boss possono lasciarti una reliquia."
+      help={full?"Togli una reliquia con × per liberare un posto.":"Scegli una reliquia e portala nella prossima partita."}>
       {a=><div className="loose-note k-sheet">
         <small>{a.active?"IN TASCA":"NEL RELIQUIARIO"} · {a.rarity.toUpperCase()}</small>
         <div className="inspect97"><Asset key={a.id} id={"item-"+a.id} emoji={a.emoji} size={114}/></div>
         <h3>{a.name}</h3><hr className="k-dash"/><p>{a.desc}</p>
-        <KBtn size="small" kind={a.active?"red":""} aria-pressed={a.active} onClick={()=>onToggle(a.id)}>
-          {a.active?"Lascia qui":"Porta in partita"}
+        <KBtn size="small" kind={a.active?"red":""} disabled={full&&!a.active} aria-pressed={a.active} onClick={()=>onToggle(a.id)}>
+          {a.active?"Lascia qui":full?"Libera un posto con ×":"Porta in partita"}
         </KBtn>
       </div>}
     </LooseTray>

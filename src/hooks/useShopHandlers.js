@@ -1,3 +1,4 @@
+import {recordMilestone} from "../utils/trophyProgress.js";
 import {seriesOffer} from "../utils/cut.js";
 import {availableCash} from "../utils/counter.js";
 import { C, MAX_ITEMS } from "../data/theme.js";
@@ -91,7 +92,7 @@ export function useShopHandlers({ onPurchased, player, gameStats, updatePlayer, 
     if (type === "pay") {
       updatePlayer(p => ({...p, money: roundMoney(p.money - amount)}));
       addLog(`Slot: −€${amount}.`, C.dim);
-      if ((gameStats.slotPlays || 0) + 1 >= 5) unlockAchievement("gambler");
+      recordMilestone("slot",1,unlockAchievement);
       setGameStats(s => ({...s, slotPlays: (s.slotPlays || 0) + 1}));
     } else if (type === "win") {
       updatePlayer(p => ({...p, money: roundMoney(p.money + amount)}));

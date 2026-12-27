@@ -1,6 +1,6 @@
 import {fmtMoney} from "../../utils/money.js";
 import {useState} from "react";
-import {pouchCapacity,canBarterWith,barterNeed,barterValue,canSwapToken} from "../../utils/tokens.js";
+import {pouchCapacity,canBarterWith,barterNeed,barterValue,barterChange,canSwapToken} from "../../utils/tokens.js";
 import {TOKENS,TOKEN_RARITY,PEDINARO} from "../../data/tokens.js";
 import {KBtn,Typed,useTyped} from "../kit/Kit.jsx";
 import {CastPortrait} from "../cast/CastPortrait.jsx";
@@ -37,7 +37,7 @@ function Offer({id,mode,i,visit,tokens,money,tickets,onBuy,onBarterToken,onBarte
         </KBtn>
         {give?<div className="pd-swap">
           {givers.length>1&&<button aria-label="Riserva precedente" onClick={()=>setOffset((offset+givers.length-1)%givers.length)}>◀</button>}
-          <KBtn size="small" onClick={()=>onBarterToken(give,id)}><Pedina id={give} size={23}/>Dai {TOKENS[give].name} (€{barterValue(give)})</KBtn>
+          <KBtn size="small" onClick={()=>onBarterToken(give,id)}><Pedina id={give} size={23}/>Dai {TOKENS[give].name} {barterChange(give) ? "+ €"+barterChange(give)+" di resto" : "(€"+barterValue(give)+")"}</KBtn>
           {givers.length>1&&<button aria-label="Riserva successiva" onClick={()=>setOffset((offset+1)%givers.length)}>▶</button>}
         </div>:<small>Oppure una pedina di riserva da almeno €{barterNeed(id)}.</small>}
       </>}

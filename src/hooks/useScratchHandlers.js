@@ -184,8 +184,6 @@ export function useScratchHandlers({
         const newMoney = roundMoney(p.money + finalPrize);
         // Gettone Aura: una bella vincita accende l'aura (+1 Fortuna per 2 nodi)
         if (p.tokens) p = {...p, tokens: onScratchWin(p.tokens, finalPrize)};
-        if (newMoney >= 500) unlockAchievement("rico");
-        if (newMoney >= 1000) unlockAchievement("paperone");
         if (streakBonus > 0) addLog(`${newConsec} vincite di fila: premio +${Math.round(streakBonus*100)}%.`, C.gold);
         // lastWonPrize: premio da raddoppiare col Doppio o Nulla
         return {...p, money: newMoney, consecutiveWins: newConsec, lastWonPrize: finalPrize};

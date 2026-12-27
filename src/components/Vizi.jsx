@@ -1,5 +1,6 @@
 import {useLayoutEffect,useRef} from "react";
 import {Asset} from "./Asset.jsx";
+import {viceHint} from "../utils/viceHints.js";
 import "./Vizi.css";
 
 // Due matrici speculari, come sul retro di un mazzo di carte da bar.
@@ -23,7 +24,7 @@ function Frontispiece({art,moon}){
   </span>;
 }
 
-export function Vizi({offers,onPick,second=false,legacy=false}){
+export function Vizi({offers,onPick,player,second=false,legacy=false}){
   const dialog=useRef(null),title=useRef(null),resolved=useRef(false);
   useLayoutEffect(()=>{
     const box=dialog.current;
@@ -47,13 +48,14 @@ export function Vizi({offers,onPick,second=false,legacy=false}){
     </header>
     <div className="viz-stesa">
       {offers.map((offer,i)=><button type="button" className="viz-carta" key={offer.id} onClick={()=>choose(offer.id)}
-        aria-labelledby={"viz-label-"+i} aria-describedby={"viz-desc-"+i}>
+        aria-labelledby={"viz-label-"+i} aria-describedby={"viz-desc-"+i+" viz-hint-"+i}>
         <Frontispiece art={offer.art} moon={!!i}/>
         <strong id={"viz-label-"+i}>{offer.name}</strong>
         <span className="viz-voce" id={"viz-desc-"+i}>{offer.desc}</span>
+        <span className="viz-hint" id={"viz-hint-"+i}>{viceHint(offer,legacy?null:player)}</span>
         <span className="viz-firma" aria-hidden="true">Lo prendo</span>
       </button>)}
     </div>
-    <button className="viz-passo" type="button" onClick={()=>choose(null)}>Rifiuto entrambi</button>
+    <button className="viz-passo" type="button" onClick={()=>choose(null)}>{offers.length===2?"Rifiuto entrambi":"Passo"}</button>
   </dialog>;
 }

@@ -16,6 +16,7 @@ export function RadioSogno({scene,room,price,risk,gap,onBack,onRest}) {
   const [bands] = useState(stations);
   const [step, setStep] = useState(0);
   const [value, setValue] = useState(50);
+  const [asleep, setAsleep] = useState(false);
   const [locked, setLocked] = useState(false);
   const dial = useRef(null);
   const drag = useRef(null);
@@ -27,9 +28,20 @@ export function RadioSogno({scene,room,price,risk,gap,onBack,onRest}) {
   const calm = useReducedMotion();
   const done = step===bands.length;
 
+  useEffect(()=>{
+    if (done) return AudioEngine.sleepRadio();
+  },[done]);
+
+  const sleep = () => {
+    if (gap>0 || asleep) return;
+    AudioEngine.breath();
+    setAsleep(true);
+    onRest(done);
+  };
+
   // Move only the illuminated band and the pickup meter. No frame-by-frame React renders.
   useEffect(()=>{
-    if (done) return;
+    if (done || asleep) return;
     const el = dial.current;
     let frame, last=performance.now(), held=0, elapsed=0, caught=false;
     const tune = now => {
@@ -47,16 +59,17 @@ export function RadioSogno({scene,room,price,risk,gap,onBack,onRest}) {
       el.parentElement.style.setProperty("--center", center+"%");
       el.parentElement.style.setProperty("--hold", Math.min(1, held/740));
       if (held>=740) {
-        AudioEngine.paperNote(step+2);
-        if(step===2) AudioEngine.breath();
+        if(step<2) AudioEngine.paperNote(step+2);
         setLocked(false);
         setStep(step+1);
       } else frame=requestAnimationFrame(tune);
     };
     frame=requestAnimationFrame(tune);
     return ()=>cancelAnimationFrame(frame);
-  },[step,done,calm,bands]);
+  },[step,done,calm,bands,asleep]);
 
+  // Durante il sogno casuale resta solo la stanza dietro al messaggio.
+  if(asleep) return <img className="inn-room" alt="" src={scene}/>;
   return <div className="inn-night" data-done={done}>
     <img className="inn-room" alt="" src={scene}/>
     <div className="inn-bed-head">
@@ -64,8 +77,8 @@ export function RadioSogno({scene,room,price,risk,gap,onBack,onRest}) {
       <span>{room.name} · {price}</span>
     </div>
     <div className="inn-how" aria-live="polite">
-      <strong>{done ? "Sonno profondo" : "Radio Sogno"}</strong>
-      {done ? "Hai trovato tutte e tre le frequenze." : "Gira la manopola o trascina l’ago. Tienilo nella luce."}
+      <strong>Radio Sogno</strong>
+      {done ? "Segnale limpido. Chiudi gli occhi quando vuoi." : "Gira la manopola o trascina l’ago. Tienilo nella luce."}
     </div>
     <div className="inn-radio" data-locked={locked||done}>
       <div className="inn-grille"><i>RS</i></div>
@@ -84,7 +97,7 @@ export function RadioSogno({scene,room,price,risk,gap,onBack,onRest}) {
             onChange={e=>adjust(+e.target.value)}/>
           <div className="inn-meter"/>
         </div>
-        <div className="inn-station">{done ? "Buonanotte" : locked ? phases[step]+"…" : "Cerca il segnale"}</div>
+        <div className="inn-station">{done ? "In onda · Notturno" : locked ? phases[step]+"…" : "Cerca il segnale"}</div>
       </div>
       <div className="inn-knob-area" aria-hidden="true"
         onPointerDown={e=>{
@@ -106,8 +119,8 @@ export function RadioSogno({scene,room,price,risk,gap,onBack,onRest}) {
       <div><b>{done?"Bonus pronto":"Con 3 segnali"} · +1 Fortuna per 2 tappe</b>
         <span>{risk || "Nessun furto"}{!done && " · Dormi subito per saltare il bonus"}</span>
       </div>
-      <button className="inn-go" disabled={gap>0} onClick={()=>onRest(done)}>
-        {gap>0 ? "Mancano €"+fmtMoney(gap) : (done?"Dormi col bonus":"Dormi subito")+" · "+price}
+      <button className="inn-go" disabled={gap>0} onClick={sleep}>
+        {gap>0 ? "Mancano €"+fmtMoney(gap) : (done?(room.isFloor?"Dormi col bonus":"Paga e dormi"):"Dormi subito")+" · "+price}
       </button>
     </div>
   </div>;

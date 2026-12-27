@@ -106,7 +106,7 @@ test("dopo la scelta del nodo il gettone è bloccato e fotografato", () => {
   // anche forzando equipped, gli effetti leggono la fotografia
   const hacked = { ...ts, equipped: "ficheTruccata" };
   assert.equal(activeToken(hacked), "ficheBlu");
-  assert.equal(priceMultiplier(hacked, "tabaccaio"), 0.9);
+  assert.equal(priceMultiplier(hacked, "tabaccaio"), 0.75);
   ts = returnToMap(ts);
   assert.equal(canSwapToken(ts), true);
 });
@@ -215,8 +215,8 @@ test("cariche non ripristinate cambiando gettone", () => {
 
 test("Mezzo Corno: pari +1, dispari −1", () => {
   const ts = withPouch(["mezzoCorno"]);
-  assert.equal(fortuneModifier(ts, 4), 1);
-  assert.equal(fortuneModifier(ts, 5), -1);
+  assert.equal(fortuneModifier(ts, 3), 1);
+  assert.equal(fortuneModifier(ts, 4), -1);
 });
 
 test("Lira del '99: accettata, altrimenti umiliazione una volta per bioma", () => {
@@ -229,11 +229,14 @@ test("Lira del '99: accettata, altrimenti umiliazione una volta per bioma", () =
   assert.equal(r.fortune, 0);
 });
 
-test("Pedina Invisibile: il ladro può non vederti", () => {
-  const ts = selectNode(withPouch(["invisibile"]), ladro, { rng: fixed(0.05) }).state;
+test("Pedina Invisibile • il primo Ladro si evita, il secondo ti vede, il quartiere rinnova la carica", () => {
+  let ts = selectNode(withPouch(["invisibile"]), tabaccaio).state;
+  assert.equal(chargesLeft(ts,"invisibile",0),1);
+  ts = selectNode(returnToMap(ts), ladro, { biome:0 }).state;
   assert.equal(ladroMissed(ts), true);
-  const seen = selectNode(withPouch(["invisibile"]), ladro, { rng: fixed(0.5) }).state;
+  const seen = selectNode(returnToMap(ts), ladro, { biome:0 }).state;
   assert.equal(ladroMissed(seen), false);
+  assert.equal(ladroMissed(selectNode(returnToMap(seen), ladro, { biome:1 }).state), true);
 });
 
 test("Ferro da Stiro: €20 ogni 5 nodi senza combattere, reset al combattimento", () => {
