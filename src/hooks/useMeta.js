@@ -87,7 +87,8 @@ export function useMeta() {
     setStored(STORAGE_KEYS.alltime, updated);
   }, []);
 
-  // Impostazioni → azzera progressi. parts: { trophies, relics, tokens, stats }.
+  // Aggiorna anche i conteggi letti direttamente dallo storage dopo un reset parziale.
+  const [, refreshCounts] = useState(0);
   // Solo dati locali della metaprogressione; la run in corso non si tocca.
   const resetMeta = useCallback((parts) => {
     if (parts.trophies) {
@@ -96,6 +97,8 @@ export function useMeta() {
       removeStored(STORAGE_KEYS.totalScratches); // contatore dei trofei "gratta N volte"
     }
     if (parts.recipes) {removeStored(STORAGE_KEYS.recipes); removeStored(STORAGE_KEYS.knownPairs);}
+    if (parts.tickets) removeStored(STORAGE_KEYS.tickets);
+    if (parts.cedola) {setActiveCedola(null);removeStored(STORAGE_KEYS.cedola);}
     if (parts.nextVice) removeStored(STORAGE_KEYS.nextVice);
     if (parts.relics) {
       setDiscoveredRelics([]); removeStored(STORAGE_KEYS.relicsDiscovered);
@@ -103,6 +106,7 @@ export function useMeta() {
     }
     if (parts.tokens) { setDiscoveredTokens([]); removeStored(STORAGE_KEYS.tokensDiscovered); }
     if (parts.stats) removeStored(STORAGE_KEYS.alltime);
+    refreshCounts(n=>n+1);
   }, []);
 
   return {

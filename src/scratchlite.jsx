@@ -1,3 +1,4 @@
+import {readTicketCollection,recordTickets} from "./utils/ticketCollection.js";
 import {hasRelic} from "./utils/hasRelic.js";
 import {PrintSettings} from "./components/cast/PrintSettings.jsx";
 import {Vizi} from "./components/Vizi.jsx";
@@ -225,6 +226,10 @@ export default function Grattini({ labTicket, backToLab, onPractice }) {
   const minigame = useRef(null);
   const placeRef=useRef();
   const inMini=["labirinto","grattaCombina","mappaTesor0"].includes(screen);
+  const openedTicket=inMini?minigame.current?.card:scratchingCard;
+  useEffect(()=>{
+    if(screen!=="title" && player && !labTicket)recordTickets(player.scratchCards,openedTicket);
+  },[player?.scratchCards,openedTicket,screen,labTicket]);
   const activity=scratchingCard?.name || (inMini?minigame.current?.card?.name:null) || nodeTitle(currentNode);
   placeRef.current="Quartiere "+(currentBiome+1)+" · Tappa "+Math.max(1,currentRow)+" · "+activity;
   const updatePlayer = useCallback((updates) => {
@@ -1246,7 +1251,7 @@ export default function Grattini({ labTicket, backToLab, onPractice }) {
       }}>
 
       {screen === "title" && (
-        <TitleScreen onPractice={onPractice}
+        <TitleScreen onPractice={onPractice} ticketCount={readTicketCollection().length}
           onStart={startGame}
           activeCedola={activeCedola}
           onRemoveCedola={() => {
@@ -1982,10 +1987,11 @@ export default function Grattini({ labTicket, backToLab, onPractice }) {
       {castOpen&&<PrintSettings onClose={()=>openCast(false)}/>}
       {showResetProgress && (
         <ResetProgress onReset={resetMeta} onClose={() => setShowResetProgress(false)} counts={{
-          trophies: `${Object.keys(achievements).length} sbloccati`,
-          relics: `${discoveredRelics.length} scoperte`,
-          tokens: `${discoveredTokens.length} scoperte`,
-          stats: `${getStored(STORAGE_KEYS.alltime, {}).totalRuns || 0} partite`,
+          trophies: Object.keys(achievements).length,
+          relics: discoveredRelics.length,
+          tokens: discoveredTokens.length,
+          tickets: readTicketCollection().length,
+          stats: getStored(STORAGE_KEYS.alltime, {}).totalRuns || 0,
         }} />
       )}
 

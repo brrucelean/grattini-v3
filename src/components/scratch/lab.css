@@ -1,35 +1,68 @@
 .lab97 {
-  --slot:min(14.1vw,28.2vh); --gap:min(1.35vw,2.4vh);
+  --slot:min(14.1vw,27.5vh);--gap:min(1.35vw,2.4vh);
   display:flex;flex-direction:column;align-items:center;width:100%;height:100dvh;overflow:auto;
-  padding:2.4vh 0;font:clamp(14px,min(1.29vw,2.25vh),22px)/1.1 Tiny5,monospace;color:#ffefc5;
-  background:repeating-linear-gradient(#0000 0 3px,#0001 3px 4px),radial-gradient(ellipse at 38% 30%,#16244f,#050c23 80%);
+  padding:2.4vh 0;font:clamp(14px,min(1.29vw,2.25vh),22px)/1.1 Tiny5,monospace;color:#e0eefe;
+  background:repeating-linear-gradient(#0000 0 3px,#0001 3px 4px),radial-gradient(ellipse at 42% 32%,#232656,#070c20 79%);
 }
 .lab97 header,.lab97 section{width:calc(6 * var(--slot) + 5 * var(--gap))}
-.lab97 header {display:flex;align-items:center;gap:1em;padding-bottom:1.55vh;border-bottom:4px double #bca367;margin:auto 0 2.4vh}
-.lab-sign {display:grid;place-items:center;width:1em;height:1.07em;background:#f8eabd;color:#112630;font-size:2.55em;box-shadow:0 4px #a68045}
+.lab97 header{display:flex;align-items:center;gap:1em;padding-bottom:1.55vh;border-bottom:3px double #8798d6;margin:auto 0 2.4vh}
 .lab97 h1 {margin:0;font:2.07em/.98 Tiny5,monospace}
-.lab97 small,.lab-stamp {letter-spacing:.11em;text-transform:uppercase;color:#ffd059}
-.lab-stamp {margin-left:.5em;transform:rotate(-4deg);background:#ae351e;color:#ffe9b7;padding:.45em .66em;outline:1px dashed #ffdc8a;outline-offset:-4px}
-.lab-note {margin-left:auto;text-align:right;line-height:1.32;color:#bacbdc}
-.lab97 section{display:grid;grid-template-columns:repeat(6,var(--slot));gap:2.4vh var(--gap);margin-bottom:auto}
+.lab97 small,.lab-stamp{letter-spacing:.11em;text-transform:uppercase;color:#b1ccff}
+.lab-note{margin-left:auto;text-align:right;line-height:1.32;color:#bacbee}
+.lab-count{padding:.37em .62em;color:#e5c4ff;background:#121633;border:1px solid #8363aa;font:1.25em Tiny5}
 .lab97 button,.lab-controls button{cursor:pointer;background:transparent;border:0;font:inherit;color:inherit;padding:0}
+.lab97 button.lab-stamp{padding:.6em 1em;border:2px solid #788dca;background:#111837;box-shadow:0 4px #03061c}
+.lab97 button.lab-stamp:hover{background:#242d67}
+.lab97 section{display:grid;grid-template-columns:repeat(6,var(--slot));gap:2.4vh var(--gap);margin-bottom:auto}
 .lab97 section>button{display:grid;gap:1.14vh;grid-template-rows:auto 3.75vh;transition:transform .15s}
-.lab-strip {display:flex;align-items:center;font-size:.95em;gap:.45em;background:#0a1128;box-shadow:0 3px #030818,inset 0 0 0 1px #2f3f63}
-.lab-strip b {height:100%;width:1.9em;background:#1f2b4e;color:#ffcf55;font-weight:400;display:grid;place-items:center}
-.lab97 section>button:is(:hover,:focus-visible){transform:translateY(-3px)}
-.lab97 button:is(:hover,:focus-visible) .lab-strip {background:#ffc942;color:#191d33;box-shadow:0 3px #a75e1e}
-.lab-draw>span:first-child {aspect-ratio:4/3;display:grid;place-items:center;border:2px dashed #e0b95588;background:#070f29}
-.lab-draw>span:first-child b {display:grid;place-items:center;transform:rotate(8deg);width:1em;height:1.21em;font:3.3em Tiny5;color:#121d2f;background:#f6cb59;box-shadow:-5px 5px #b43a23,-9px 9px #f4e3b2}
-.lab-controls {position:fixed;top:clamp(7px,1.3vh,17px);left:50%;transform:translateX(-50%);z-index:99999;display:flex;gap:5px;font:clamp(14px,1.85vh,22px) Tiny5,monospace;color:#ffe8b1}
-.lab-controls button {padding:.45em .82em;box-shadow:inset 0 0 0 2px #354466,0 3px #061418;background:#111c3c}
-.lab-controls button:is(:hover,:focus-visible){background:#ffcf55;color:#131d33;box-shadow:0 3px #b66a23}
+.lab-strip{display:flex;align-items:center;font-size:min(.95em,1.31vw,2.38vh);gap:.45em;background:#1f285b;box-shadow:0 3px #030818,inset 0 0 0 1px #636ca1}
+.lab-strip b{height:100%;width:1.9em;background:#b8d5ff;color:#101738;font-weight:400;display:grid;place-items:center}
+.lab97 section>button:enabled:is(:hover,:focus-visible){transform:translateY(-3px)}
+.lab97 button:enabled:is(:hover,:focus-visible) .lab-strip{background:#acd5fe;color:#131d33;box-shadow:0 3px #6062b4}
+.lab97 section>button:disabled{cursor:default;opacity:.69}
+.lab97 :disabled .lab-strip{background:#0b1128;color:#adbadd;box-shadow:none}
+.lab97 :disabled .lab-strip b{background:#1d2746;color:#b7c8e8}
+.lab-back,.lab-draw>span:first-child{width:100%;aspect-ratio:4/3;display:grid;place-items:center}
+.lab-back{position:relative;color:#6079a8;border:1px solid #535f8b;background:repeating-radial-gradient(ellipse at center,#39437455 0 1px,transparent 1.5px 5px),linear-gradient(134deg,#17224a,#0c1027 55%,#282044);box-shadow:inset 0 0 0 5px #0e1430,inset 0 0 0 6px #384367,0 4px 5px #01041688}
+.lab-back:after{content:"";position:absolute;inset:5px;border:1px dashed #7a8fc344}
+.lab-back svg{width:18%;filter:drop-shadow(0 3px 0 #090b22)}
+.lab-draw>span:first-child{border:2px dashed #ca9cf0;background:#19143a}
+.lab-draw>span:first-child b{display:grid;place-items:center;transform:rotate(8deg);width:1em;height:1.21em;font:3.3em Tiny5;color:#121d2f;background:#d3dfff;box-shadow:-5px 5px #855ace,-9px 9px #f4c3f4}
+.lab-empty{text-align:center;margin:0 auto auto;padding:5vh 0}
+.lab-stack{width:min(24vw,43vh);margin:0 auto 8vh;display:grid;filter:drop-shadow(0 10px 24px #04041c)}
+.lab-stack .lab-back{grid-area:1/1;border:2px solid #988bcc;color:#cfdaff;background:repeating-radial-gradient(ellipse at center,#8ca4ff2e 0 1px,transparent 2px 6px),linear-gradient(134deg,#414789,#131438 55%,#4a2962)}
+.lab-stack .lab-back:first-child{transform:translate(-41%,7%) rotate(-14deg);filter:brightness(.7)}
+.lab-stack .lab-back:nth-child(2){transform:translate(41%,7%) rotate(14deg);filter:brightness(.7)}
+.lab-empty h2{margin:0;font:2.35em Tiny5;color:#f1e4ff}
+.lab-empty p{margin:1vh 0 3vh;font:1.23em/1.35 Tiny5;color:#c2d5ff}
+.lab-empty button{font:1.35em Tiny5;padding:.55em 1.6em;background:linear-gradient(110deg,#a4d3ff,#fae4ff,#f9bae4);color:#091334;box-shadow:0 5px #5559a4,0 9px #030514}
+.lab-empty button:hover{filter:brightness(1.1)}
+.lab-controls{position:fixed;top:clamp(7px,1.3vh,17px);left:50%;transform:translateX(-50%);z-index:99999;display:flex;gap:5px;font:clamp(14px,1.85vh,22px) Tiny5,monospace;color:#ffe8b1}
+.lab-controls button{padding:.45em .82em;box-shadow:inset 0 0 0 2px #354466,0 3px #061418;background:#111c3c}
+.lab-controls button:is(:hover,:focus-visible){background:#b3cafe;color:#131d33;box-shadow:0 3px #6168bf}
 @media (prefers-reduced-motion:reduce){.lab97 section>button{transition:none}}
-.lab97{background:radial-gradient(ellipse at 40% 15%,#0d3445,#060c20);color:#e0eefe}
-.lab97 .lab-stamp,.lab97 .lab-note,.lab97 small{color:#9eccfb}
-.lab97 button.lab-stamp{padding:.32em .7em;border:2px solid #6f9dcb}
-.lab97 .lab-stamp:hover{background:#0e317c}
-.lab97 [data-fresh=true] .lab-strip{background:#0f2054;color:#c4e1ff;box-shadow:inset 0 0 0 2px #71b4f7}
-.lab97 [data-fresh=true] .lab-strip b{background:#9ccdff;color:#0a1e2b}
-.lab97 [data-fresh=true] .lab-strip:after{content:"B3";margin-left:auto;margin-right:.45em;color:#fc91bf}
-.lab97 section button:hover .lab-strip{background:#acd5fe;color:#131d33;box-shadow:0 3px #1a3c85}
 html .tm-rail button.b3-practice{color:#a7d3ff;letter-spacing:.04em;border-bottom:1px dashed #6898c7}
+
+/* Le etichette restano su una riga anche sui telefoni in orizzontale. */
+@media(max-height:540px) and (orientation:landscape){
+  .lab97{font-size:clamp(10px,2.9vh,14px);padding:1.4vh 0;--slot:min(14.1vw,26vh)}
+  .lab-strip{font-size:min(1.32vw,2.45vh);gap:.22em}
+  .lab-empty{padding:1vh 0}
+  .lab-stack{width:37vh}
+}
+@media(max-aspect-ratio:6/5){
+  .lab97{--slot:29vw;--gap:2vw;padding:3vh 0 5vh}
+  .lab97 header,.lab97 section{width:91vw}
+  .lab97 header{flex-wrap:wrap;gap:.6em}
+  .lab97 h1{font-size:clamp(18px,5.6vw,32px)}
+  .lab97 small{font-size:.77em}
+  .lab-count{font-size:1.05em}
+  .lab97 button.lab-stamp{margin-left:auto;padding:.45em}
+  .lab-note{order:4;flex-basis:100%;text-align:left}
+  .lab97 section{grid-template-columns:repeat(3,var(--slot));gap:1.65vh var(--gap)}
+  .lab97 section>button{gap:.65vh;grid-template-rows:auto minmax(24px,3.35vh)}
+  .lab-strip{font-size:min(2.88vw,16px);gap:.24em}
+  .lab-stack{width:43vw}
+  .lab-empty{width:90vw}
+  .lab-empty h2{font-size:min(6.7vw,34px)}
+}

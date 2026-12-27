@@ -11,24 +11,28 @@ const scratchStorage = () => isPractice() ? null : localStorage;
 export const STORAGE_KEYS = {
   film:              "grattini_film",
   portraits:         "grattini_portraits",
-  nextVice:          'grattini_nextVice',
-  knownPairs:        "grattini_pairs",
-  recipes:           'grattini_recipes',
-  trophyPins:        'grattini_trophyPins',
-  trophyProgress:    'grattini_trophyProgress',
-  achievements:      'grattini_achievements',
-  cedola:            'grattini_cedola',
-  relicsDiscovered:  'grattini_relics_discovered',
-  relicsEnabled:     'grattini_relics_enabled',
-  vintageLegacy:     'grattini_vintage', // meccanica rimossa: solo per cancellare i vecchi dati
-  tokensDiscovered:  'grattini_tokens_discovered', // G-01: catalogo gettoni scoperti
-  alltime:           'grattini_alltime',
-  totalScratches:    'grattini_totalScratches',
+  // Profilo pubblico separato dai salvataggi di collaudo. Le preferenze
+  // grafiche sopra restano condivise. Questo prefisso resta stabile.
+  tickets:           'grattini_public_tickets',
+  nextVice:          'grattini_public_nextVice',
+  knownPairs:        "grattini_public_pairs",
+  recipes:           'grattini_public_recipes',
+  trophyPins:        'grattini_public_trophyPins',
+  trophyProgress:    'grattini_public_trophyProgress',
+  achievements:      'grattini_public_achievements',
+  cedola:            'grattini_public_cedola',
+  relicsDiscovered:  'grattini_public_relics_discovered',
+  relicsEnabled:     'grattini_public_relics_enabled',
+  vintageLegacy:     'grattini_public_vintage', // meccanica rimossa: solo per cancellare i vecchi dati
+  tokensDiscovered:  'grattini_public_tokens_discovered', // G-01: catalogo gettoni scoperti
+  alltime:           'grattini_public_alltime',
+  totalScratches:    'grattini_public_totalScratches',
 };
 
 export function getStored(key, fallback) {
   try {
-    const raw = scratchStorage()?.getItem(key);
+    // Il Banco può consultare solo i tipi sbloccati, mai il resto del profilo.
+    const raw = (key===STORAGE_KEYS.tickets ? localStorage : scratchStorage())?.getItem(key);
     if (raw == null) return fallback;
     return JSON.parse(raw);
   } catch {
