@@ -12,7 +12,7 @@ function stampedToken(p) {
   return id===(ts.snapshot?.tokenId??ts.equipped)?id:null;
 }
 
-const pairs=[
+export const ticketPairs=[
   {
     id:"tempra",name:"Tempra",tools:["bullone"],token:"ottone",partner:"Gettone d’Ottone",
     on:c=>c.id==="boccaDrago",
@@ -54,7 +54,7 @@ const linked=(p,pair)=>pair.token?stampedToken(p)===pair.token:hasRelic(p,pair.r
 const usable=g=>!!g&&g.usesLeft!==0;
 export function isLinked(p,id){
   const g=p?.equippedGrattatore;
-  return usable(g)&&pairs.some(pair=>pair.id===id&&pair.tools.includes(g.id)&&linked(p,pair));
+  return usable(g)&&ticketPairs.some(pair=>pair.id===id&&pair.tools.includes(g.id)&&linked(p,pair));
 }
 
 // Una sola proposta affianca il biglietto. Prima della prima grattata
@@ -62,7 +62,7 @@ export function isLinked(p,id){
 export function ticketPair(p,card,{intro=false,abandoned=false,hint=false}={}){
   if(!p||intro||abandoned||card?.bluffCard||card?.isContrabbando||!(card?.paid>0))return null;
   let suggestion=null;
-  for(const pair of pairs){
+  for(const pair of ticketPairs){
     if(!pair.on(card,p)||!linked(p,pair))continue;
     if(usable(p.equippedGrattatore)&&pair.tools.includes(p.equippedGrattatore.id))
       return {...pair,active:true,tool:p.equippedGrattatore.id};
@@ -76,7 +76,7 @@ export function ticketPair(p,card,{intro=false,abandoned=false,hint=false}={}){
 
 export function synergyChips(p){
   const rows=[];
-  for(const pair of pairs){
+  for(const pair of ticketPairs){
     if(!linked(p,pair)||(pair.id==="lira"&&p.npcFavors?.lira!==undefined))continue;
     const active=isLinked(p,pair.id);
     const tool=active?p.equippedGrattatore:p.grattatori?.find(g=>usable(g)&&pair.tools.includes(g.id));
@@ -98,4 +98,12 @@ export function settleDraw(sum,gained,pair,used){
   const next=Math.round((sum+gained)*10)/10;
   const burn=next>7.5 && !used && pair?.id==="bruciata" && pair.active;
   return {sum:burn?sum:next,burn:!!burn};
+}
+
+// Si annotano le combinazioni che la barra Effetti ha già mostrato.
+export function notePairs(p){
+  if(!p?.grattatori || p.godMode)return p;
+  const known=p.knownPairs||[];
+  const added=synergyChips(p).map(c=>c.key.slice(5)).filter(id=>!known.includes(id));
+  return added.length?{...p,knownPairs:[...known,...added]}:p;
 }

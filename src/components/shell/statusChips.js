@@ -96,11 +96,11 @@ export function getStatusChips(player) {
     key: "clip", name: "Clip Virale", tip: "La prossima vincita vale il doppio.",
     color: C.gold, iconId: "hud-clip", emoji: "🎬", label: "×2", active: true,
   });
-  if (player.items.includes("cappelloSbirro")) out.push({
+  if (player.cappelloSbirroWorn && player.items.includes("cappelloSbirro")) out.push({
     key: "cappello", name: "Cappello Sbirro",
-    tip: player.cappelloSbirroWorn ? "Cappello in testa. Lo togli dallo zaino." : "Cappello nello zaino: così non serve. Indossalo dallo zaino.",
-    color: player.cappelloSbirroWorn ? C.gold : C.dim, iconId: "hud-cappello", emoji: "🎩",
-    label: player.cappelloSbirroWorn ? "SU" : "GIÙ", active: player.cappelloSbirroWorn, openInventory: true,
+    tip: "Mostralo una volta al poliziotto, al ladro o allo spacciatore per passare. Finché lo indossi attiri guai.",
+    color: C.gold, iconId: "item-cappelloSbirro",
+    label: "Indossato", active: true, openInventory: true,
   });
   out.push(...synergyChips(player));
   if (player.equippedGrattatore) {

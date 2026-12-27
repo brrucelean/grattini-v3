@@ -12,5 +12,4 @@
 html .pk button[aria-pressed=true]{background:#0d1f56;outline:2px solid #91c8ff;box-shadow:inset 0 -3px #88bef4}
 html .pk button[aria-pressed=true]::after{content:"✓";position:absolute;right:2px;top:1px;background:#8ec6ff;color:#092332;font:14px Tiny5}
 .pk button[data-blocked=true]:not(:hover){opacity:.61}
-.rb-bag .worn-hat{display:grid;place-items:center;filter:drop-shadow(0 1px 3px #5fafff)}
 html .pk button[aria-pressed=true]{position:relative}

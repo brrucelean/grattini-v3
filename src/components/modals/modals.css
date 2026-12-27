@@ -9,8 +9,6 @@
 .md-nail small { font-size: 15px; color: #aa244a; }
 .md-nail:hover:enabled, .md-nail:focus-visible { background: var(--k-yellow); outline: none; }
 .md-nail:disabled { opacity: .35; filter: grayscale(1); cursor: default; }
-.md-smoke { position: fixed; inset: 0; z-index: 999999; pointer-events: none; display: grid; place-content: center; justify-items: center; }
-.md-smoke { z-index: 99997; animation: fadeOut 2.5s forwards; font: 34px/1 'Tiny5', monospace; color: #eefaff; text-shadow: 3px 3px 0 #161d38; gap: 12px; } .md-smoke > span { font-size: 90px; } .md-smoke b { font-weight: 400; }
 .md-trophy { position: fixed; right: 26px; bottom: 90px; z-index: 99999; width: 350px; display: flex; align-items: center; gap: 16px; padding: 14px 28px; font: 16px/1.2 'Tiny5', monospace; animation: kDeal .5s cubic-bezier(.2, .9, .28, 1.28) both; }
 .md-trophy b { display: block; font-weight: 400; font-size: 23px; line-height: 1.05; margin: 3px 0; }
 
@@ -103,3 +101,25 @@
  @keyframes pass-drop{from{opacity:0;translate:0 -22px;rotate:-3deg}}
  @keyframes pass-stamp{0%{scale:2;opacity:0}70%{scale:.93;opacity:1}100%{scale:1}}
 }
+
+/* Le due esposizioni sono limitate ai bordi. Nessun filtro sul tavolo. */
+.smoke-rim{position:fixed;inset:0;pointer-events:none;z-index:99989;overflow:hidden}
+.smoke-bank{position:absolute;inset:0 auto 0 0;width:17%;overflow:hidden;mask-image:linear-gradient(to right,#000,transparent);animation:mist-life 6.7s ease both}
+.smoke-bank:nth-child(2){left:auto;right:0;scale:-1 1}
+.smoke-bank i{position:absolute;left:var(--drift);top:var(--pos)}
+.smoke-rim[data-flavor=ash] .smoke-bank{background:linear-gradient(90deg,#c7d6ef55,transparent 83%)}
+.smoke-rim[data-flavor=ash] .smoke-bank:before,.smoke-rim[data-flavor=ash] .smoke-bank:after{content:"";position:absolute;inset:-33% -36%;background:radial-gradient(ellipse 32% 28% at 50% 54%,#b4c8dd09,#edfcff5c 48%,transparent 72%),radial-gradient(ellipse at 30% 74%,#c9d6f5a1,transparent 37%),radial-gradient(ellipse at 55% 26%,#ecf4ff96,transparent 39%);animation:mist-rise 7s ease-in-out infinite alternate}
+.smoke-rim[data-flavor=ash] .smoke-bank:after{animation-delay:-5s;scale:-.83 1.2}
+.smoke-rim[data-flavor=ash] i{width:4px;height:7px;rotate:26deg;background:#e4eeff;box-shadow:0 1px 5px #ffe0db;animation:ash-fall 3.8s linear var(--delay) infinite}
+.smoke-rim[data-flavor=ash] i:nth-child(3n){background:#ffa089;height:3px;box-shadow:0 0 7px 2px #f75542}
+.smoke-rim[data-flavor=aura] .smoke-bank{background:linear-gradient(90deg,#7521fa73,#3988fc33,transparent)}
+.smoke-rim[data-flavor=aura] i{width:115%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,transparent 44%,#8845ff22 53%,#71adff8c 59%,#bd8afbcc 60%,#ef95ff6b 63%,transparent 70%);animation:aura-drift 5s ease-in-out var(--delay) infinite alternate}
+.smoke-flash{position:absolute;top:11%;left:50%;translate:-50% 0;display:flex;align-items:center;gap:12px;padding:8px 24px 8px 14px;background:linear-gradient(112deg,#27385b,#11152d 60%,#422859);border:2px solid #bdaafd;box-shadow:0 5px #100f29;color:#f8f6ff;font:21px/1.1 Tiny5;animation:mist-life 2.35s both}
+.smoke-flash small{display:block;color:#b9c9ff;font-size:15px;letter-spacing:1.5px;text-transform:uppercase}
+.smoke-flash b{font-weight:400}
+.smoke-flash[data-loss=true]{border-color:#ff8eac;color:#ffb5b4}
+@keyframes mist-life{0%,100%{opacity:0}10%,65%{opacity:1}}
+@keyframes mist-rise{from{transform:translate(-9%,19%) rotate(-12deg)}to{transform:translate(5%,-21%) rotate(9deg)}}
+@keyframes ash-fall{from{transform:translateY(-85px) rotate(0);opacity:0}25%,65%{opacity:1}to{transform:translateY(145px) rotate(218deg);opacity:0}}
+@keyframes aura-drift{from{transform:translate(-95%,-52%) scale(.71)}to{transform:translate(-66%,-29%) scale(1.46)}}
+@media(prefers-reduced-motion:reduce){.smoke-bank{display:none}}

@@ -9,7 +9,7 @@ import { KBtn, KWindow } from "../kit/Kit.jsx";
 const PARTS = [
   { key: "trophies", label: "Trofei", note: "tutti i trofei sbloccati" },
   { key: "relics", label: "Reliquie", note: "quelle scoperte e quelle attive" },
-  { key: "recipes", label: "Quaderno", note: "le ricette scoperte nello zaino" },
+  { key: "recipes", label: "Quaderno", note: "le ricette e gli abbinamenti scoperti" },
   { key: "nextVice", label: "Vizio ereditato", note: "solo quello in attesa per la prossima partita" },
   { key: "tokens", label: "Pedine", note: "la collezione dei gettoni" },
   { key: "stats", label: "Statistiche", note: "partite, vittorie, soldi e biglietti" },

@@ -13,7 +13,7 @@ import { CARD_TYPES } from "../../data/cards.js";
 import { RELIC_START_SLOTS } from "../../utils/hasRelic.js";
 import "./relics.css";
 import { RELIC_DEFS } from "../../data/items.js";
-import {NailIcon,nailLabel} from "../shell/NailArt.jsx";
+import {NailIcon} from "../shell/NailArt.jsx";
 import { MAX_ITEMS } from "../../data/theme.js";
 import { assetIdByName } from "../../assets/nameIndex.js";
 import { fmtMoney } from "../../utils/money.js";
@@ -134,30 +134,7 @@ export function FoundModal({ found, onClose }) {
   );
 }
 
-export function NailPickModal({ item, result, nails, activeNail, canPick, onPick, onStore, onCancel, onDone }) {
-  if (result) return <Notice title="Fatto" figure={<span style={{ fontSize: 80 }}><PrintMark symbol={result.emoji}/></span>} buttons={<KBtn onClick={onDone}>Ok</KBtn>}><div className="md-text"><p>{result.text}</p></div></Notice>;
-  return (
-    <Notice label={item.fromZaino ? "Dallo zaino" : "Hai trovato"} title={item.name} width={nails.length > 5 ? 820 : 700}
-      figure={<Asset id={assetIdByName(item.name)} emoji={item.emoji} size={92} />}
-      buttons={<KBtn kind="plain" onClick={item.fromZaino ? onCancel : onStore}>{item.fromZaino ? "Annulla" : "Metti nello zaino"}</KBtn>}>
-      <div className="md-text"><p>{item.desc}</p></div>
-      <div className="md-ask">Su quale unghia?</div>
-      <div className="md-nails">
-        {nails.map((n, i) => {
-          const label=nailLabel(n), ok = canPick(n);
-          return (
-            <button key={i} type="button" disabled={!ok} data-tilt={ok ? "" : undefined} className="k-tilt md-nail" onClick={() => onPick(i, n)}
-              aria-label={`${label}${i === activeNail ? ", in uso" : ""}`}>
-              <NailIcon nail={n} size={66}/>
-              <span>{label}</span>
-              {i === activeNail && <small>In uso</small>}
-            </button>
-          );
-        })}
-      </div>
-    </Notice>
-  );
-}
+export {NailPickModal} from "./NailCare.jsx";
 
 export function NailLostModal({ onClose }) {
   return (
@@ -168,7 +145,7 @@ export function NailLostModal({ onClose }) {
 }
 
 export function SmokeModal({ type, player, onSmoke, onKeep }) {
-  const { weed, count, fifth, ticks, bonus } = smokePreview(player || {}, type);
+  const { weed, count, fifth, ticks, bonus, overlap } = smokePreview(player || {}, type);
   const full = !player || player.items.length >= MAX_ITEMS;
   return (
     <Notice label="Hai trovato" title={weed ? "Canna" : "Sigaretta"} tone={weed ? "#1b3a7e" : "#58616b"} z={99999} width={540}
@@ -177,6 +154,7 @@ export function SmokeModal({ type, player, onSmoke, onKeep }) {
       <div className="md-text">
         {fifth ? <p className="is-bad">Quinta fumata. Perdi 5 Fortuna per tutta la partita e salti il bonus.</p>
           : <p>+{bonus} Fortuna per 4 tappe.{!player?.tumore && ` È la fumata ${count} su 5. Alla quinta perdi 5 Fortuna per tutta la partita.`}</p>}
+        {overlap && <p>{weed?"Ancora una · aloni viola per pochi secondi.":"Ancora una · fumo e cenere ai bordi per pochi secondi."}</p>}
         {weed && <p>Cura subito l’unghia in uso.</p>}
         <p>Fra {ticks} biglietti in tutto l’unghia in uso diventa {weed ? "Pollice Verde (premi ×2,5)" : "Nera (premi al 40%)"}.</p>
         {(weed ? player?.sigarettaTicks : player?.erbaTicks) === ticks && <p>Scadono insieme. Prevale Pollice Verde.</p>}
@@ -193,8 +171,18 @@ export function DreamModal({ dream, onWake }) {
   );
 }
 
-export function SmokeCloud({ tumor }) {
-  return <div className="md-smoke"><span>💨</span><b>{tumor ? "−5 Fortuna, per sempre" : "+ Fortuna"}</b></div>;
+export function SmokeCloud({effect}) {
+  const {weed,overlap,fifth,bonus}=effect;
+  return <div className="smoke-rim" data-flavor={weed?"aura":"ash"} data-heavy={overlap}>
+    {overlap&&[0,1].map(side=><div aria-hidden="true" key={side} className="smoke-bank">
+      {Array.from({length:weed?5:13},(_,i)=><i key={i} style={{"--n":i,"--drift":(i*31+side*7)%89+"%","--pos":(i*73+side*11)%100+"%","--delay":-(i*0.43+side*1.6)+"s"}}/>)}
+    </div>)}
+    <div role="status" className="smoke-flash" data-loss={fifth}>
+      <Asset id={weed?"item-sigarettaErba":"item-sigaretta"} size={48} pixel={false}/>
+      <div><small>{fifth?"Quinta fumata":overlap?(weed?"Vista doppia":"Nebbia fitta"):weed?"Canna":"Sigaretta"}</small>
+      <b>{fifth?"−5 Fortuna per la partita":"+"+bonus+" Fortuna · 4 tappe"}</b></div>
+    </div>
+  </div>;
 }
 
 function TrophyStamp({entry}) {

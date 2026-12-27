@@ -37,3 +37,16 @@
 .tb-spec dt{margin-bottom:3px}
 .tb-spec dt[data-kind=contro]{color:#ff97af}
 @media(prefers-reduced-motion:reduce){.tb-piece{animation:none}.tb-spin,.tb-foam button img{transition:none}}
+
+.k-window:has(.pouch-desk) {animation:pouch-lift .31s cubic-bezier(.15,.83,.26,1) both;transform-origin:50% 100%}
+@keyframes pouch-lift{from{transform:translateY(25%) perspective(1000px) rotateX(12deg) scale(.93);opacity:.2}}
+.k-window:has(.pouch-desk)>header{padding-block:11px 15px}
+.k-window:has(.pouch-desk)>.k-body{padding:10px 15px 17px}
+.pouch-desk .tb-steel{min-height:500px}
+.pouch-desk .tb-info{font-size:21px;line-height:1.16}
+.pouch-desk .tb-spec h3{font-size:40px}
+.pouch-desk .tb-spec dt{font-size:16px}
+.pouch-desk .tb-box{max-width:415px}
+.pouch-desk .tb-nav button{min-width:60px;font-size:19px}
+.pouch-actions{display:flex;align-items:center;justify-content:space-between;border-top:1px solid #8389bd77;margin-top:8px;padding-top:20px}
+@media(prefers-reduced-motion:reduce){.k-window:has(.pouch-desk){animation:none}}

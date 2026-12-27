@@ -4,6 +4,11 @@ export const recipes=[
   {id:"ditale",tag:"Grattatore",parts:["bottone","cerotto"]},
   {id:"sigarettaErba",tag:"Consumabile",parts:["erba","sigaretta"]},
   {id:"benda",tag:"Protezione",parts:["cerotto","cremaRinforzante"]},
+  {id:"fasciaPolso",tag:"Duello",parts:["benda","cerotto"]},
+  {id:"plettro",tag:"Grattatore",parts:["discoRotto","coltelloAffilato"]},
+  {id:"timbroVincente",tag:"Biglietti",parts:["smalto","bottone"]},
+  {id:"sieroRicrescita",tag:"Cura",parts:["disinfettante","cremaRinforzante"]},
+  {id:"guantoFerro",tag:"Duello",parts:["fasciaPolso","bullone"]},
 ].map(r=>({...r,...(ITEM_DEFS[r.id]||GRATTATORE_DEFS[r.id])}));
 export function findPair([a,b]){
   if(a===b)return null;
@@ -13,6 +18,7 @@ export const hasPart=(p,id)=>p.items.includes(id)||p.grattatori.some(g=>g.id===i
 export function recipeBlock(p,r){
   if(!r)return "Ricetta sconosciuta";
   if(!r.parts.every(id=>hasPart(p,id)))return "Manca materiale";
+  if(ITEM_DEFS[r.id] && p.items.length>=MAX_ITEMS && !r.parts.some(id=>p.items.includes(id)))return "Zaino pieno";
   return "";
 }
 // Il risultato è sempre un pezzo fisico. Nessuna attivazione alla creazione.

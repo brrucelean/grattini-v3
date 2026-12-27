@@ -1,62 +1,90 @@
 import {useState} from "react";
 import {Asset} from "../Asset.jsx";
-import {KBtn} from "../kit/Kit.jsx";
 import {GRATTATORE_DEFS,ITEM_DEFS} from "../../data/items.js";
 import {findPair,hasPart,recipeBlock,recipes} from "../../utils/crafting.js";
+import {ticketPairs,synergyChips} from "../../utils/ticketSynergies.js";
 import "./pairs.css";
 
-function Parts({player,parts,result,trial=false}){
-  return <div className="pairparts">{parts.map((id,i)=>{
-    const def=ITEM_DEFS[id]||GRATTATORE_DEFS[id];
-    return <div key={i} data-missing={!trial&&!hasPart(player,id)}>
-      <Asset id={"item-"+id} size={57} emoji={def.emoji}/>
-      <span>{def.name.replace(" Rinforzante","")}</span>
-    </div>;
-  })}<div className="pair-output">{result?<Asset id={"item-"+result.id} size={62} emoji={result.emoji}/>:<b style={{fontSize:54}}>?</b>}<span>Risultato</span></div></div>;
+const pieces=["bottone","cerotto","erba","sigaretta","cremaRinforzante","discoRotto","coltelloAffilato","smalto","disinfettante","bullone","chiaveOttone","moneta_argento","ottone","ficheBlu","minFortune1","riggedDice"];
+const sketches=["ditale","sigarettaErba","benda","fasciaPolso","plettro","timbroVincente","sieroRicrescita","guantoFerro"];
+const partName=id=>(ITEM_DEFS[id]||GRATTATORE_DEFS[id])?.name.replace(" Rinforzante","")||"?";
+function Sketch({id}){
+  if(!id)return <i className="nb-unknown">?</i>;
+  const part=pieces.indexOf(id);
+  const i=part<0?sketches.indexOf(id):part;
+  if(id==="retino")return <svg viewBox="0 0 72 72" fill="none" stroke="#26205e" strokeWidth="2" aria-hidden="true">
+    <g transform="rotate(-16 36 36)"><rect x="11" y="12" width="50" height="48" rx="3"/>
+      {Array.from({length:64},(_,n)=><circle key={n} cx={15+(n%8)*6} cy={15+Math.floor(n/8)*6} r={.7+(n%8)*.21} stroke="none" fill="#26205e"/>)}</g></svg>;
+  if(i<0)return <Asset id={"item-"+id} size={65} pixel={false}/>;
+  return <i className="nb-sketch" aria-hidden="true" data-sheet={part<0?"result":"part"}
+    style={{backgroundPosition:(i%4)*100/3+"% "+Math.floor(i/4)*100/(part<0?1:3)+"%"}}/>;
+}
+
+function Diagram({parts,labels,output,player,effect}){
+  return <div className="nb-equation">
+    {parts.map((id,i)=><div key={i} data-missing={!effect&&!!id&&!hasPart(player,id)}>
+      <Sketch id={id}/><span>{labels?.[i]||partName(id)}</span></div>)}
+    {!effect&&<div><Sketch id={output?.id}/><span>{output?"Risultato":"Da scoprire"}</span></div>}
+  </div>;
 }
 
 export function PairBook({player,onPrepare,suggested=null,onBack}){
   const [picked,select]=useState(suggested);
   const [done,mark]=useState(null);
-  const learned=recipes.filter(r=>player.knownRecipes?.includes(r.id));
-  const help=onPrepare?"Trascina un pezzo sopra un altro nello zaino. Qui restano solo le tue scoperte.":"Puoi fare esperimenti sulla mappa o dal tabaccaio.";
-  if(picked){
-    const r=findPair(picked);
-    const result=done==="ok"?r:null;
-    const known=r&&learned.includes(r);
-    const attempt=()=>{
-      if(!onPrepare||recipeBlock(player,r)){mark("fail");return;}
-      onPrepare(r);
-      mark("ok");
-    };
-    return <section className="pairbook">
-      <div role="status">{result?"È nello zaino. La ricetta è nel quaderno.":done?"Hai ancora entrambi i pezzi.":"Solo se funziona userai entrambi i pezzi."}</div>
-      <div className="pairstrip single"><article data-active="true">
-        <header><span>Quaderno</span><b>{result?"Creato":done?"Tentativo":known?"Già scoperta":"Al buio"}</b></header>
-        <h3>{result?.name||(done?"Non si combinano":known?r.name:"Cosa ne viene fuori?")}</h3>
-        <Parts player={player} parts={picked} result={result||(known?r:null)} trial/>
-        <p>{result?.desc||(done?"Prova con un altro pezzo.":known?r.desc:"Se non funziona, rimetti tutto nello zaino.")}</p>
-        <footer>{done?<KBtn size="small" onClick={()=>{mark(null);select(null)}}>Apri il quaderno</KBtn>:<>
-          <KBtn size="small" kind="dark" onClick={onBack}>Annulla</KBtn>
-          <KBtn size="small" disabled={!onPrepare} onClick={attempt}>Prova</KBtn></>}</footer>
-      </article></div>
-    </section>;
-  }
-  return <section className="pairbook">
-    <div role="status">{help}</div>
-    <div className={"pairstrip"+(learned.length<=1?" single":"")}>
-      {!learned.length&&<article><header>Quaderno degli esperimenti</header><h3>Prima pagina bianca</h3>
-        <p>Quando due pezzi funzionano insieme, qui trovi la ricetta per rifarli. Se sbagli, tieni tutto.</p>
-        <footer><KBtn size="small" onClick={onBack}>Torna allo zaino</KBtn></footer></article>}
-      {learned.map((r,i)=>{
-        const block=recipeBlock(player,r);
-        return <article key={r.id}>
-          <header><span>0{i+1} / {r.tag}</span><b>Scoperta</b></header>
-          <h3>{r.name}</h3><Parts player={player} parts={r.parts} result={r}/>
-          <p>{r.desc}</p>
-          <footer><KBtn size="small" disabled={!!block||!onPrepare} onClick={()=>select(r.parts)}>{block||"Prepara"}</KBtn></footer>
-        </article>;
-      })}
+  const [effects,toggle]=useState(false);
+  const [page,go]=useState(0);
+  const live=synergyChips(player);
+  const linked=id=>live.find(c=>c.key==="pair-"+id);
+  const seen=r=>player.godMode||player.knownPairs?.includes(r.id)||!!linked(r.id);
+  const learned=r=>player.knownRecipes?.includes(r.id);
+  const list=effects?ticketPairs:recipes;
+  const known=effects?seen:learned;
+  const entry=picked?findPair(picked):list[page];
+  const visible=entry&&(done==="ok"||known(entry));
+  const block=recipeBlock(player,effects?null:entry);
+  const open=(i,isEffect=effects)=>{go(i);toggle(isEffect);select(null);mark(null)};
+  const attempt=()=>{
+    if(!onPrepare||done)return;
+    if(block){mark("fail");return;}
+    onPrepare(entry);mark("ok");go(recipes.indexOf(entry));
+  };
+  return <section className="pairbook" aria-label="Quaderno degli esperimenti">
+    <nav aria-label="Sezioni del quaderno">
+      <button aria-pressed={!effects} onClick={()=>open(0,false)}>Ricette　{recipes.filter(learned).length}/{recipes.length}</button>
+      <button aria-pressed={effects} onClick={()=>open(0,true)}>Abbinamenti　{ticketPairs.filter(seen).length}/{ticketPairs.length}</button>
+    </nav>
+    <div className="nb-bind">
+      <div className="nb-index">
+        <h3>{effects?"Coppie speciali":"I miei esperimenti"}</h3>
+        <p>{effects?"Tieni un grattatore insieme a una pedina attiva o a una reliquia.":"Trascina un pezzo sull’altro nello zaino. Se sbagli, li tieni entrambi."}</p>
+        <div>{list.map((r,i)=>{
+          const discovered=known(r);
+          const id=effects?r.token||r.relic:r.id;
+          return <button key={r.id} aria-pressed={entry===r} onClick={()=>open(i)}>
+            <small>0{i+1}</small><Sketch id={discovered?id:(effects?r.tools[0]:r.parts[0])}/>
+            <span>{discovered?r.name:"+  ?"}</span></button>;
+        })}</div>
+      </div>
+      <article key={effects+"-"+page+"-"+done+"-"+!!picked} aria-live="polite">
+        <header><span>{picked&&!done?"Prova":effects?"Abbinamento":"Ricetta"} {entry?"0"+(list.indexOf(entry)+1):""}</span>
+          <b>{done==="ok"?"Creato":done==="fail"?"Nessun consumo":visible?(effects?linked(entry.id)?.label||"Annotato":entry.tag):"Al buio"}</b></header>
+        <h3>{visible?entry.name:done?"Non si combinano":picked?"Cosa ne esce?":"Appunto incompleto"}</h3>
+        {effects ? <>
+          <Diagram player={player} effect parts={[entry.tools[0],visible?entry.token||entry.relic:null]}
+            labels={[visible?entry.tools.map(partName).join(" o "):partName(entry.tools[0]),visible?entry.partner:"?"]}/>
+          <p>{visible?entry.tip:"Prova questo attrezzo con "+(entry.token?"una pedina diversa.":"una reliquia.")+" Quando la coppia compare in Effetti, la ritrovi qui."}</p>
+        </> : <>
+          <Diagram player={player} parts={picked||(visible?entry.parts:[entry.parts[0],null])} output={visible?entry:null}/>
+          <p>{done==="fail"?(entry?block+". Hai tenuto i pezzi.":"Prova un’altra coppia. I due pezzi sono ancora nello zaino."):visible?entry.desc:picked?"I pezzi si consumano solo se la prova riesce.":"Ho disegnato il primo pezzo. Con cosa potrei combinarlo?"}</p>
+        </>}
+        <footer>
+          {done?<button onClick={()=>done==="ok"?open(page):onBack()}>{done==="ok"?"Vedi ricetta":"Riprova nello zaino"}</button>:picked?<><button onClick={onBack}>Annulla</button><button disabled={!onPrepare} onClick={attempt}>Prova</button></>:<>
+            <button aria-label="Pagina precedente" onClick={()=>open((page+list.length-1)%list.length)}>←</button>
+            {effects||!visible?<button onClick={onBack}>Torna allo zaino</button>:
+              <button disabled={!!block||!onPrepare} onClick={()=>select(entry.parts)}>{block||(!onPrepare?"Prepara sulla mappa":"Prepara")}</button>}
+            <button aria-label="Pagina successiva" onClick={()=>open((page+1)%list.length)}>→</button></>}
+        </footer>
+      </article>
     </div>
   </section>;
 }

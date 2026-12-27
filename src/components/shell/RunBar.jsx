@@ -167,7 +167,7 @@ function RunBarImpl({ player, onCast, onDemoEvent, onRefill, onDemoLetter, onDem
         {onOpenInventory && !hideInventoryButton && (
           <button type="button" className="rb-key rb-bag" data-audio="none" onClick={onOpenInventory} aria-expanded={inventoryOpen}
             aria-label={`Zaino, ${bag} oggetti${inventoryOpen ? ", aperto" : ""}`}>
-            {player.cappelloSbirroWorn?<span className="worn-hat" role="img" aria-label="Cappello indossato"><Asset id="item-cappelloSbirro" size={30}/></span>:<Asset id="hud-zaino" emoji="🎒" size={25} />}Zaino <strong>{bag}</strong>
+            <Asset id="hud-zaino" emoji="🎒" size={25} />Zaino <strong>{bag}</strong>
           </button>
         )}
       </div>

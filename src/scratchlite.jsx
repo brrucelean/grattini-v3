@@ -22,6 +22,7 @@ import {Mania} from "./components/Mania.jsx";
 import {finishMania,resolveSeal} from "./utils/mania.js";
 import { finishFortuneNode } from "./utils/fortune.js";
 import { combatToolAllowed } from "./utils/grattatore.js";
+import {notePairs} from "./utils/ticketSynergies.js";
 import {preparePair} from "./utils/crafting.js";
 import { ticketExtras, creditExtras, tickSmoke, smokeNote } from "./utils/ticketExtras.js";
 import { useScratchHandlers, washAfterTicket } from "./hooks/useScratchHandlers.js";
@@ -70,7 +71,6 @@ import { KBtn, KScreen, KWindow } from "./components/kit/Kit.jsx";
 import { Pocket } from "./components/map/Pocket.jsx";
 import { FoundModal, NailPickModal, NailLostModal, SmokeModal, SmokeCloud, DreamModal, TrophyToast, TrophiesModal, RelicsModal, StatsModal } from "./components/modals/GameModals.jsx";
 import { Backpack } from "./components/inventory/Backpack.jsx";
-import { TokenDock } from "./components/tokens/TokenDock.jsx";
 import { TokenPouchModal } from "./components/tokens/TokenPouchModal.jsx";
 import { TokenCollection } from "./components/tokens/TokenCollection.jsx";
 import { ResetProgress } from "./components/desk/ResetProgress.jsx";
@@ -140,6 +140,10 @@ export default function Grattini({ labTicket, backToLab, onPractice }) {
   // ─── GAME STATE ─────────────────────────────────────────────
   const [screen, setScreen] = useState("title");
   const [player, setPlayer] = useState(null);
+  const knownPairs=player?.knownPairs;
+  useEffect(()=>{
+    if(knownPairs?.length)setStored(STORAGE_KEYS.knownPairs,knownPairs);
+  },[knownPairs]);
   useEffect(()=>{
     if(import.meta.env.VITE_GOD && screen==="map")setPlayer(refillGod);
   },[screen,setPlayer]);
@@ -234,7 +238,7 @@ export default function Grattini({ labTicket, backToLab, onPractice }) {
       if(next.cappelloSbirroWorn && !next.items.includes("cappelloSbirro"))next={...next,cappelloSbirroWorn:false};
       // Ka-ching! quando il money aumenta
       if (next.money > p.money) AudioEngine.cash();
-      return next;
+      return notePairs(next);
     });
   }, []);
 
@@ -298,7 +302,7 @@ export default function Grattini({ labTicket, backToLab, onPractice }) {
     if(import.meta.env.VITE_GOD)finalPlayer=stockGod(finalPlayer);
     else if(import.meta.env.VITE_SHOWCASE)finalPlayer=stockShowcase(finalPlayer);
     if(import.meta.env.VITE_SHOWCASE&&!import.meta.env.VITE_GOD)finalPlayer={...finalPlayer,viceOffers:drawVices(finalPlayer)};
-    setPlayer({...finalPlayer, knownRecipes:finalPlayer.knownRecipes??getStored(STORAGE_KEYS.recipes,[]), runLedger:openLedger(finalPlayer)});
+    setPlayer(notePairs({...finalPlayer, knownPairs:getStored(STORAGE_KEYS.knownPairs,[]), knownRecipes:finalPlayer.knownRecipes??getStored(STORAGE_KEYS.recipes,[]), runLedger:openLedger(finalPlayer)}));
     setMinigameResult(null);
     minigame.current = null;
     setNailDeathFlash(false);
@@ -1393,7 +1397,6 @@ export default function Grattini({ labTicket, backToLab, onPractice }) {
           />
           </Suspense>
 
-          <TokenDock onEquip={handleEquipToken} tokens={player.tokens} canSwap={canSwapToken(player.tokens)} />
 
           <Pocket player={player} onUse={idx=>player.items[idx]==="erba"?setShowInventoryPanel(true):handleUseItem(idx)} />
         </div>
@@ -1887,7 +1890,7 @@ export default function Grattini({ labTicket, backToLab, onPractice }) {
           canPick={n => !!nailEquipCallbackRef.current?.nailFilter(n)}
           onPick={(i, n) => {
             const cb = nailEquipCallbackRef.current;
-            setNailEquipResult({ emoji: nailEquipModal.emoji, text: cb.resultText(i, n) });
+            setNailEquipResult({ index:i, before:n, text: cb.resultText(i, n) });
             cb.onNailSelect(i);
             nailEquipCallbackRef.current = null;
           }}
@@ -1908,7 +1911,7 @@ export default function Grattini({ labTicket, backToLab, onPractice }) {
         <SmokeModal type={smokeChoiceModal.itemType} player={player}
           onSmoke={() => handleSmoke(smokeChoiceModal.itemType)} onKeep={() => handleSaveSmoke(smokeChoiceModal.itemType)} />
       )}
-      {showSmokeEffect && <SmokeCloud tumor={player?.smokesTotal===5} />}
+      {showSmokeEffect && inRun && <SmokeCloud key={showSmokeEffect.count} effect={showSmokeEffect} />}
       {dreamModal && <DreamModal dream={dreamModal} onWake={() => { dreamModal.onConfirm?.(); setDreamModal(null); setScreen("map"); }} />}
 
       {/* ═══ INVENTARIO SLIDE-IN — usabile in qualsiasi momento ═══ */}

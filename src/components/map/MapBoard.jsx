@@ -12,9 +12,10 @@ import { useReducedMotion } from "../../hooks/useReducedMotion.js";
 import { Asset } from "../Asset.jsx";
 import { Tooltip } from "../Tooltip.jsx";
 import { Pedina } from "./Pedina.jsx";
+import { TokenDock } from "../tokens/TokenDock.jsx";
 import { TokenPanel } from "../tokens/TokenPanel.jsx";
 import { TOKENS } from "../../data/tokens.js";
-import { isSecretOpen, secretThreshold as tokenSecretThreshold } from "../../utils/tokens.js";
+import { canSwapToken, isSecretOpen, secretThreshold as tokenSecretThreshold } from "../../utils/tokens.js";
 import { FAMILY, nodeFamily } from "./mapTheme.js";
 import { Skyline } from "./Skyline.jsx";
 
@@ -43,8 +44,9 @@ export function MapBoard({ player, map, currentRow, visitedNodes, onSelectNode, 
   // Dado Scheggiato: modalità "scegli il nuovo percorso"
   const [dadoPicking, setDadoPicking] = useState(false);
   const pedinaId = tokens?.equipped || "ottone";
-  const [panelOpen, setPanelOpen] = useState(false);
+  const [inspectedToken, inspectToken] = useState(null);
 
+  useEffect(() => { if (pedinaId !== "dado") setDadoPicking(false); }, [pedinaId]);
   const [pinned,pin]=useState(null);
   const [inspected, inspect] = useState(null);
   const boardRef = useRef(null);
@@ -84,7 +86,7 @@ export function MapBoard({ player, map, currentRow, visitedNodes, onSelectNode, 
   useEffect(() => () => clearTimeout(timer.current), []);
   const choose = (node) => {
     if (moving || timer.current) return;
-    setPanelOpen(false);
+    inspectToken(null);
     inspect(null);
     if (reducedMotion) { onSelectNode(node, node.row); return; }
     setMoving(node);
@@ -140,6 +142,7 @@ export function MapBoard({ player, map, currentRow, visitedNodes, onSelectNode, 
   const activeColumn = mirror ? cols - step : step - 1;
 
   return (
+    <>
     <section className="mb" aria-label="Mappa del quartiere" style={{ "--district": ACCENTS[currentBiome] }}>
       <header className="mb-header">
         <div className="mb-series" aria-label={"Zona "+(currentBiome+1)}><small>ZONA</small><b>0{currentBiome+1}</b></div>
@@ -249,9 +252,9 @@ export function MapBoard({ player, map, currentRow, visitedNodes, onSelectNode, 
           }}>
             <div key={pedinaNode?.id || "start"} className={moving ? "mb-hop" : ""}>
               {tokens ? (
-                <Tooltip text={`${TOKENS[pedinaId]?.name || "Pedina"} \nClicca per la scheda.`}>
-                  <button type="button" onClick={() => setPanelOpen(o => !o)}
-                    aria-label={`Pedina: ${TOKENS[pedinaId]?.name}. Apri la scheda`} aria-expanded={panelOpen}>
+                <Tooltip text={`${TOKENS[pedinaId]?.name || "Pedina"} \nApri il portapedine.`}>
+                  <button type="button" aria-haspopup="dialog" onClick={() => inspectToken(pedinaId)}
+                    aria-label={`Pedina: ${TOKENS[pedinaId]?.name}. Apri il portapedine`} aria-expanded={!!inspectedToken}>
                     <Pedina id={pedinaId} size={Math.min(42, tile - 2)} />
                   </button>
                 </Tooltip>
@@ -264,12 +267,6 @@ export function MapBoard({ player, map, currentRow, visitedNodes, onSelectNode, 
             Scegli una tappa bordata in viola. Diventerà élite.
             <button type="button" onClick={() => setDadoPicking(false)}>Annulla</button>
           </div>
-        )}
-        {panelOpen && tokens && (
-          <TokenPanel tokens={tokens} onClose={() => setPanelOpen(false)}
-            onEquip={(id) => onEquipToken?.(id)} onDiscard={(id) => onDiscardToken?.(id)}
-            powers={tokenPowers} dadoPicking={dadoPicking}
-            onDado={() => { setDadoPicking(p => !p); setPanelOpen(false); }} />
         )}
       </div>
       <footer className="mb-foot">
@@ -297,5 +294,13 @@ export function MapBoard({ player, map, currentRow, visitedNodes, onSelectNode, 
           inspected?.tooltip || (mod && <><b>{mod.label}</b> {mod.desc.replace("🔮 ", "")}</>)}
       </div>
     </section>
+    {tokens && <TokenDock tokens={tokens} canSwap={canSwapToken(tokens)}
+      onEquip={onEquipToken} onInspect={inspectToken} />}
+    {tokens && inspectedToken && <TokenPanel tokens={tokens} chosen={inspectedToken}
+      onSelect={inspectToken} onClose={() => inspectToken(null)}
+      onEquip={onEquipToken} onDiscard={onDiscardToken}
+      powers={tokenPowers} dadoPicking={dadoPicking}
+      onDado={() => { setDadoPicking(p => !p); inspectToken(null); }} />}
+    </>
   );
 }

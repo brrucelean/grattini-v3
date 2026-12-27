@@ -34,7 +34,7 @@ export function Backpack({ player, onPrepare, toolAllowed=()=>true, maxItems=8, 
   };
   return <KWindow label={"Oggetti "+items.length+"/"+maxItems+" · Grattatori "+player.grattatori.length}
     title="Zaino" width={1110} z={99995} onClose={onClose}
-    headRight={<><KBtn size="small" onClick={()=>{suggest(null);toggle(!book)}}>{book?"Fruga nello zaino":"Quaderno"+(count?" · "+count:"")}</KBtn><VipCard has={!!player.hasVIP}/><KBtn size="small" kind="plain" onClick={onClose}>Chiudi</KBtn></>}>
+    headRight={<><KBtn size="small" onClick={()=>{suggest(null);toggle(!book)}}>{book?"Fruga nello zaino":"Quaderno · "+count+"/"+recipes.length}</KBtn><VipCard has={!!player.hasVIP}/><KBtn size="small" kind="plain" onClick={onClose}>Chiudi</KBtn></>}>
     {book?<PairBook onBack={()=>{suggest(null);toggle(false)}} suggested={suggested} player={player} onPrepare={onPrepare}/>:<LooseTray kind="satchel" entries={entries}
       matchPair={onPrepare?(a,b)=>({parts:[a.id,b.id]}):null}
       onPair={r=>{suggest(r.parts);toggle(true)}} onDoublePick={usePiece} help={onPrepare?"Sovrapponi due pezzi per fare una prova. Doppio clic per usare.":"Trascina per frugare. Doppio clic per usare, impugnare o posare."} stamp="FONDO ZAINO" empty="Lo zaino è vuoto. Fai un salto dal tabaccaio.">

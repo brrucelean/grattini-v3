@@ -1,5 +1,5 @@
 import { applySmoke, readMagazine, smokePreview } from "../utils/fortune.js";
-import { useState, useRef, useCallback } from "react";
+import { useState, useRef, useCallback, useEffect } from "react";
 import { C, MAX_ITEMS } from "../data/theme.js";
 import { NAIL_ORDER, NAIL_INFO } from "../data/nails.js";
 import { ITEM_DEFS, GRATTATORE_DEFS, makeGrattatore } from "../data/items.js";
@@ -107,7 +107,12 @@ export function useItemHandlers({ player, updatePlayer, addLog, showToast }) {
   const nailEquipCallbackRef = useRef(null);
   const [nailEquipResult, setNailEquipResult] = useState(null);
   const [smokeChoiceModal, setSmokeChoiceModal] = useState(null);
-  const [showSmokeEffect, setShowSmokeEffect] = useState(false);
+  const [showSmokeEffect, setShowSmokeEffect] = useState(null);
+  useEffect(()=>{
+    if(!showSmokeEffect)return;
+    const timer=setTimeout(()=>setShowSmokeEffect(null),showSmokeEffect.overlap?6800:2400);
+    return ()=>clearTimeout(timer);
+  },[showSmokeEffect]);
   const [showInventoryPanel, setShowInventoryPanel] = useState(false);
 
   const showItemFound = (emoji, name, desc, subtitle) => {
@@ -154,10 +159,10 @@ export function useItemHandlers({ player, updatePlayer, addLog, showToast }) {
   };
 
   const handleSmoke = useCallback((itemType) => {
-    const {weed, fifth, ticks, bonus, count} = smokePreview(player, itemType);
+    const view=smokePreview(player,itemType);
+    const {weed, fifth, ticks, bonus, count} = view;
     setSmokeChoiceModal(null);
-    setShowSmokeEffect(true);
-    setTimeout(() => setShowSmokeEffect(false), 2500);
+    setShowSmokeEffect(view);
     updatePlayer(p => {
       const next = applySmoke(p, itemType);
       if (!weed) return next;

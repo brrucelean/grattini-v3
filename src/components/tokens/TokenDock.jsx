@@ -1,17 +1,15 @@
-import { pouchCapacity, liraChance } from "../../utils/tokens.js";
+import { pouchCapacity } from "../../utils/tokens.js";
 import { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { TOKENS } from "../../data/tokens.js";
 import { Pedina } from "../map/Pedina.jsx";
-import { KBtn, KWindow } from "../kit/Kit.jsx";
-import { TokenBench } from "./TokenBench.jsx";
 import { AudioEngine } from "../../audio.js";
 import { useReducedMotion } from "../../hooks/useReducedMotion.js";
 import "../shell/shell.css";
 
-export function TokenDock({tokens,canSwap=false,onEquip}) {
+export function TokenDock({tokens,canSwap=false,onEquip,onInspect}) {
   const box=useRef(null),hand=useRef(null),engine=useRef(null),skip=useRef(false);
-  const [detail,show]=useState(null), [drag,setDrag]=useState(null);
+  const [drag,setDrag]=useState(null);
   const calm=useReducedMotion();
   const [sheet,setSheet]=useState(0);
   const all=tokens?.pouch||[];
@@ -93,7 +91,7 @@ export function TokenDock({tokens,canSwap=false,onEquip}) {
           <button aria-label="Pedine successive" onClick={()=>setSheet((page+1)%sheets)}>▶</button>
         </nav>:<small>{canSwap?"Trascina sulla mappa":"Custodia"}</small>}</div>
       <div ref={box} className="dock-track" onPointerMove={e=>engine.current?.nudge(e)}>
-        {ids.map(id=><button type="button" key={id} data-id={id} aria-pressed={id===tokens.equipped} aria-label={TOKENS[id].name}
+        {ids.map(id=><button type="button" key={id} data-id={id} aria-haspopup="dialog" aria-pressed={id===tokens.equipped} aria-label={TOKENS[id].name}
           style={{opacity:drag?.id===id?0:1}} onDragStart={e=>e.preventDefault()}
           onPointerDown={e=>{
             if(!e.isPrimary||e.button!==0)return;
@@ -107,16 +105,9 @@ export function TokenDock({tokens,canSwap=false,onEquip}) {
             setDrag({x:e.clientX,y:e.clientY,id,over:canSwap&&!!over(e)?.closest(".mb-board")});
           }}
           onPointerUp={e=>release(e,true)} onLostPointerCapture={e=>release(e)} onPointerCancel={e=>release(e)}
-          onClick={e=>{if(!e.detail||!skip.current)show(id)}}><Pedina id={id} size={40}/></button>)}
+          onClick={e=>{if(!e.detail||!skip.current)onInspect(id)}}><Pedina id={id} size={40}/></button>)}
       </div>
-      <button className="dock-name" onClick={()=>show(tokens.equipped)}><small>{drag?"In mano":"In uso"}</small>{TOKENS[drag?.id||tokens.equipped].name}</button>
+      <button className="dock-name" aria-haspopup="dialog" onClick={()=>onInspect(tokens.equipped)}><small>{drag?"In mano":"In uso"}</small>{TOKENS[drag?.id||tokens.equipped].name}</button>
     </section>
-    {detail&&<KWindow title="Pedina" width={790} onClose={()=>show(null)} footer={<>
-      {canSwap&&detail!==tokens.equipped&&<KBtn onClick={()=>{onEquip(detail);show(null)}}>Usa</KBtn>}
-      <KBtn kind="plain" onClick={()=>show(null)}>Chiudi</KBtn></>}>
-      <TokenBench ids={all} selected={detail} onSelect={show} label={id=>id===tokens.equipped?"In uso":"Riserva"}/>
-      {detail==="pellicola" && <p className="token-status">Rullino · {tokens.counters.portraits?.length||0}/3 · {tokens.counters.portraits?.join(" · ") || "Nessun ritratto"}</p>}
-      {detail==="lira99" && <p className="token-status">Prossimo tabaccaio · {Math.round(liraChance(tokens)*100)}% di accettazione</p>}
-      {detail==="debito" && <p className="token-status">{tokens.counters.debitoPaid?"Anticipo già riscosso":"Anticipo disponibile · €30"}</p>}</KWindow>}
   </>;
 }

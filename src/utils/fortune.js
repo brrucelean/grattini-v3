@@ -71,8 +71,9 @@ export function smokePreview(p, itemType) {
   const weed = itemType === "sigarettaErba";
   const count = (p.smokesTotal || 0) + 1;
   const fifth = count >= 5 && !p.tumore;
-  const ticks = (weed ? p.erbaTicks || 0 : p.sigarettaTicks || 0) + (weed ? 4 : 3);
-  return { weed, count, fifth, ticks, bonus: fifth ? 0 : weed ? 2 : 1 };
+  const remaining = (weed ? p.erbaTicks : p.sigarettaTicks) || 0;
+  const ticks = remaining + (weed ? 4 : 3);
+  return { weed, count, fifth, ticks, overlap:remaining>0, bonus: fifth ? 0 : weed ? 2 : 1 };
 }
 
 export function applySmoke(p, itemType) {
