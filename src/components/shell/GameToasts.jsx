@@ -13,7 +13,7 @@ export function GameToasts({ toasts }) {
       {toasts.map(t => (
         <div key={t.id} role="status" style={{ animation: `shOut ${t.ms}ms steps(8) forwards` }}>
           <div className="sh-toast k-drop">
-            <span style={{ fontSize: 32, lineHeight: 1 }}>{t.assetId?<Asset id={t.assetId} size={38}/>:<PrintMark symbol={t.emoji}/>}</span>
+            <span style={{ fontSize: 32, lineHeight: 1 }}>{t.assetId?<Asset id={t.assetId} size={44} pixel={false}/>:<PrintMark symbol={t.emoji}/>}</span>
             <span>{t.title && <b>{t.title}</b>}{t.text}</span>
           </div>
         </div>

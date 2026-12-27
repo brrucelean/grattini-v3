@@ -123,3 +123,33 @@
 @keyframes ash-fall{from{transform:translateY(-85px) rotate(0);opacity:0}25%,65%{opacity:1}to{transform:translateY(145px) rotate(218deg);opacity:0}}
 @keyframes aura-drift{from{transform:translate(-95%,-52%) scale(.71)}to{transform:translate(-66%,-29%) scale(1.46)}}
 @media(prefers-reduced-motion:reduce){.smoke-bank{display:none}}
+
+/* Vetrina degli avvisi. Il riflesso si ferma sul bordo della figura. */
+.md-night[data-wide=true] .md-emblem:not(:has(.cast-actor)){
+ border-radius:9px;
+ border:2px solid transparent;
+ background:
+  radial-gradient(ellipse at 50% 80%,#a799ff52,transparent 11%) padding-box,
+  repeating-radial-gradient(ellipse at 50% 105%,transparent 0 8px,#aec2ff0f 8px 9px) padding-box,
+  radial-gradient(ellipse at 50% 45%,#63458d,#1d204f 58%,#070d25) padding-box,
+  var(--iridescence) border-box;
+ box-shadow:inset 0 0 0 4px #0e1130,inset 0 0 24px #06041c;
+}
+.md-night .md-emblem:not(:has(.cast-actor))::before{
+ animation:none;
+ inset:0;
+ width:100%;
+ height:100%;
+ aspect-ratio:auto;
+ transform:none;
+ mask:none;
+ opacity:1;
+ background:linear-gradient(116deg,transparent 11%,#f7d8ff22 20%,transparent 22% 28%,#afcfff21 28% 30%,transparent 31% 68%,#ffb3da19 72%,transparent 78%) calc(50% + var(--shift)) center/150% 100%;
+}
+.md-night .md-emblem:not(:has(.cast-actor))::after{
+ content:"✦";color:#fff3ff;position:absolute;top:14%;right:18%;font:23px Georgia;
+ text-shadow:0 0 8px #f8a6fc,0 0 14px #f8abfb,-151px 137px 2px #cbdcff;
+ pointer-events:none
+}
+.md-night .md-emblem .relief:has(>img){scale:1.32}
+.md-night .md-emblem .relief>img{max-width:145px;max-height:151px;object-fit:contain}

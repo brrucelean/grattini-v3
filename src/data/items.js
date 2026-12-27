@@ -4,9 +4,9 @@
 export const ITEM_DEFS = {
   cerotto:     { name:"Cerotto", desc:"Cura un'unghia di 1 stato, fino a Sana.", cost:3, rarity:"comune", emoji:"🩹", nailEquip:true },
   disinfettante:{ name:"Disinfettante", desc:"Cura 2 stati. Un’unghia Nera torna Sana e guadagna una protezione.", cost:5, rarity:"comune", emoji:"💧", nailEquip:true },
-  sigaretta:     { name:"Sigaretta", desc:"+1 Fortuna per 4 tappe. Dopo 3 biglietti l'unghia in uso diventa Nera. La quinta che fumi ti toglie 5 Fortuna.", cost:5, rarity:"comune", emoji:"🚬", global:true },
+  sigaretta:     { name:"Sigaretta", desc:"+1 Fortuna per 4 tappe. Dopo 3 biglietti l'unghia in uso diventa Nera. Alla quinta fumata tra sigarette e canne perdi 5 Fortuna per la partita al posto del bonus.", cost:5, rarity:"comune", emoji:"🚬", global:true },
   erba:{ name:"Erba", desc:"Solo dallo spacciatore. Trascinala su un altro pezzo nello zaino.", cost:8, rarity:"media", emoji:"🌿", ingredient:true },
-  sigarettaErba: { name:"Canna", desc:"Cura il dito, +2 Fortuna per 4 tappe. Pollice Verde dopo 4 biglietti. Alla quinta fumata, −5 permanente al posto del bonus.", cost:15, rarity:"media", emoji:"🌿", global:true },
+  sigarettaErba: { name:"Canna", desc:"Cura il dito, +2 Fortuna per 4 tappe. Pollice Verde dopo 4 biglietti. Alla quinta fumata tra sigarette e canne perdi 5 Fortuna per la partita al posto del bonus.", cost:15, rarity:"media", emoji:"🌿", global:true },
   cremaRinforzante:{ name:"Crema Rinforzante", desc:"L'unghia ignora i prossimi 3 danni.", cost:10, rarity:"media", emoji:"🧴", nailEquip:true, cremaEquip:true },
   cappelloSbirro:{ name:"Cappello Sbirro", desc:"Se lo indossi scaccia una volta poliziotto, ladro o spacciatore. Attira guai.", cost:15, rarity:"rara", emoji:"🎩", global:true },
   sieroRicrescita:{ name:"Siero Ricrescita", desc:"Un'unghia Morta torna Sana.", cost:25, rarity:"rara", emoji:"💉", nailEquip:true },

@@ -259,7 +259,13 @@ export const TICKET_GUIDE = {
     how: "Trova 4 simboli uguali oppure 3 uguali e il jolly. Il jolly scopre anche una casella gratis, se ne resta una.",
   },
 };
-export function ticketGuide(card) {
+// Carmelo copre gli addebiti, non i danni alle unghie.
+export const waivedFee = (card,intro) => !!intro && card?.malus?.type==="payExtra";
+export function ticketGuide(card, {intro=false}={}) {
+  if(waivedFee(card,intro))return {...TICKET_GUIDE[card.id],risk:card.mechanic==="collect"
+    ?"STOP azzera il bottino. Lasciare è gratis."
+    :"Offre Carmelo. Se perdi o lasci, non paghi."};
+  if(intro && card?.id==="puzzle")return {...TICKET_GUIDE.puzzle,risk:"Se perdi o lasci, l’unghia subisce 1 danno."};
   if(card?.id==="fintoMilionario" && (card.bluffCard || card.isContrabbando)) return {how:"Contrabbando. Trova 3 simboli uguali. Anche una vincita può essere falsa.",risk:"Se perdi o abbandoni, paghi altri €5."};
   return TICKET_GUIDE[card?.id] || { tagline: "", how: card?.desc || "" };
 }

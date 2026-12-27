@@ -1,174 +1,140 @@
-import {PixelIcon} from "../PixelIcon.jsx";
-import { useEffect } from "react";
-import { BIOMES, BOSS_MIN_MONEY } from "../../data/biomes.js";
-import { Asset } from "../Asset.jsx";
-import { Pedina } from "../map/Pedina.jsx";
-import { TokenCard } from "../tokens/TokenCard.jsx";
-import { Counter } from "../cast/Quinte.jsx";
-import { KBtn, Typed, useTyped } from "../kit/Kit.jsx";
+import {useEffect} from "react";
+import {BIOMES,BOSS_MIN_MONEY} from "../../data/biomes.js";
+import {NAIL_INFO} from "../../data/nails.js";
+import {recipes} from "../../utils/crafting.js";
+import {ticketPairs} from "../../utils/ticketSynergies.js";
+import {CUT_MIN} from "../../utils/cut.js";
+import {Asset} from "../Asset.jsx";
+import {NailIcon} from "../shell/NailArt.jsx";
+import {Pedina} from "../map/Pedina.jsx";
+import {TokenCard} from "../tokens/TokenCard.jsx";
+import {Counter} from "../cast/Quinte.jsx";
+import {KBtn,Typed,useTyped} from "../kit/Kit.jsx";
 import "./tutorial.css";
 
-// ─── LE ISTRUZIONI DI NONNO CARMELO — quattro pagine ─────────────
-// La sua voce in alto, a sinistra un disegno con i pezzi veri del gioco, a
-// destra quattro regole. Le regole sono verificate sul codice: docs/REGOLE.md.
-
-const NAILS = [
-  ["sana", "Sana", "tutto", "#9bc3eb"], ["graffiata", "Graffiata", "tutto", "#ffcf38"],
-  ["sanguinante", "Sanguina", "tutto", "#ffa94d"], ["marcia", "Marcia", "25%", "#ff7a5f"], ["morta", "Morta", "niente", "#8c97a8"],
-];
-function NailsArt() {
-  return (
-    <>
-      <span className="k-label">Quanto ti paga un premio</span>
-      <div className="tu-nails">
-        {NAILS.map(([id, label, pays, tone]) => (
-          <div key={id} style={{ "--tone": tone }}>
-            <div className="pic"><Asset id={`nail-${id}`} emoji="💅" size={78} pixel={false} /></div>
-            <div style={{ color: tone }}>{label}</div><div style={{ fontSize: 22 }}>{pays}</div>
-          </div>
-        ))}
-      </div>
-      <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-        <Asset id="nail-kawaii" emoji="💅" size={62} pixel={false} />
-        <span style={{ fontSize: 19 }}><span style={{ color: "#ff9ed2" }}>Kawaii</span> paga il doppio. È la manicure più cara della locanda.</span>
-      </div>
-    </>
-  );
-}
-
-const CARDS = [["combat-combattimento", "Attacco", "fa danno", "#a22d1c"], ["combat-difesa", "Parata", "difesa a tempo", "#2b4d9c"], ["combat-denaro", "Premio", "soldi se vinci", "#8a5a12"]];
-function CombatArt() {
-  return (
-    <>
-      <span className="k-label">Le carte che gratti</span>
-      <div className="tu-cards">
-        {CARDS.map(([asset, name, text, tone], i) => (
-          <div key={name} className="k-sheet k-tilt k-foil k-deal" data-tilt="" style={{ "--tone": tone, "--i": i + 3 }}>
-            <PixelIcon kind={["sword","shield","coin"][i]} size={78} /><b>{name}</b>{text}
-          </div>
-        ))}
-      </div>
-      <span className="k-label">Poi fermi il cursore</span>
-      <div>
-        <div className="tu-zone"><i /></div>
-        <div className="k-spread" style={{ marginTop: 14 }}><span style={{ color: "#ff9c86" }}>Rosso: debole</span><span style={{ color: "#accef0" }}>Blu · perfetto</span><span style={{ color: "#ffcf38" }}>Giallo: buono</span></div>
-      </div>
-    </>
-  );
-}
-
-const PATH = [["spr-tabaccaio", "Compri"], ["spr-ladro", "Combatti"], ["spr-locanda", "Ti curi"], ["spr-evento", "Rischi"], ["spr-boss", "Boss"]];
-function MapArt() {
-  return (
-    <>
-      <span className="k-label">Una tappa per colonna</span>
-      <div className="tu-path">
-        {PATH.map(([sprite, label], i) => (
-          <div key={label}><div className={`pic${i === 4 ? " is-boss" : ""}`}><Asset id={sprite} emoji="?" size={66} /></div>{label}</div>
-        ))}
-      </div>
-      <span className="k-label">Quanti soldi devi mostrare al boss</span>
-      <div className="tu-doors">
-        {BIOMES.map(b => <div key={b.id} className="k-sheet"><b>€{BOSS_MIN_MONEY[b.boss]}</b>{b.boss}</div>)}
-      </div>
-    </>
-  );
-}
-
-function TokenArt() {
-  return (
-    <>
-      <span className="k-label">Ogni pedina ha la sua scheda</span>
-      <TokenCard id="ficheBlu" />
-      <span className="k-label">Per strada ne trovi altre</span>
-      <div style={{ display: "flex", justifyContent: "space-between" }}>
-        {["ottone", "monetaVicolo", "madreperla", "vhs", "specchietto", "santino"].map((id, i) => <span key={id} className="k-sway" style={{ "--i": i }}><Pedina id={id} size={56} /></span>)}
-      </div>
-    </>
-  );
-}
-
-const PAGES = [
-  {
-    tab: "Le dita", title: "Cinque unghie, cinque vite", tone: "#1b3a7e", Art: NailsArt,
-    voice: "Quando sei entrato ti ho contato le dita. Avevi ancora tutte le unghie.",
-    rules: [
-      "Hai 5 unghie. Se muoiono tutte, hai perso.",
-      "Ogni casella consuma una tacca. Dopo 4, 3 o 2 tacche l’unghia peggiora.",
-      "Se un'unghia muore passi alla prossima, e il biglietto continua.",
-      "Ti regalo un Bottone. Selezionalo tra i grattatori per salvare le unghie. Vale un biglietto.",
-    ],
-  },
-  {
-    tab: "Il duello", title: "Tre carte per turno", tone: "#c42f1f", Art: CombatArt,
-    voice: "Al primo che ti dice «dammi la mano», guarda cosa tiene nell’altra.",
-    rules: [
-      "Porta a zero la vita del nemico prima di finire le unghie.",
-      "Contro i boss le carte restano sul tavolo finché le giochi tutte e 9. Ogni 3 carte con lo stesso dito, l’unghia peggiora.",
-      "Leggi le mosse del rivale. Gioca Carica e poi Affondo per 12 danni extra. La lamina blu indica un bonus.",
-      "Parata a tempo. Nel blu pari e contrattacchi, nel rosso il colpo passa.",
-    ],
-  },
-  {
-    tab: "La strada", title: "Quattro quartieri, quattro boss", tone: "#a8530c", Art: MapArt,
-    voice: "Quattro quartieri. A ogni porta ti fanno aprire il portafoglio.",
-    rules: [
-      "Scegli una tappa per colonna. Prima di entrare puoi grattare fino a 3 biglietti.",
-      "Il boss ti fa entrare solo se hai abbastanza soldi. Non te li prende.",
-      "Se ne hai meno, torni all'inizio della mappa con soldi e biglietti.",
-      "Finisci un biglietto da almeno €5 per ottenere Taglio. Puoi spostare la prima mossa del prossimo boss in fondo.",
-    ],
-  },
-  {
-    tab: "La pedina", title: "Il gettone che cammina per te", tone: "#5a4aa8", Art: TokenArt,
-    voice: "Questo gettone era del telefono qui fuori. Il telefono l’hanno tolto. Lui sa ancora la strada.",
-    rules: [
-      "La pedina ti rappresenta sulla mappa. Cliccala per leggere la scheda.",
-      "Ognuna ha un vantaggio e quasi sempre un difetto.",
-      "Parti con 3 posti. Puoi arrivare a 5 e poi a 10. Usi una pedina alla volta.",
-      "La cambi solo sulla mappa, prima di scegliere la tappa.",
-    ],
-  },
-];
-
-export function TutorialDesk({ page, onPage, onDone }) {
-  const ch = PAGES[page] || PAGES[0];
-  const { shown, skip } = useTyped(ch.voice);
-  const last = page === PAGES.length - 1;
-
-  // ← → per sfogliare
-  useEffect(() => {
-    const onKey = (e) => {
-      if (e.key === "Escape") { e.preventDefault(); onDone(); }
-      if (e.key === "ArrowRight") { e.preventDefault(); last ? onDone() : onPage(page + 1); }
-      if (e.key === "ArrowLeft" && page > 0) { e.preventDefault(); onPage(page - 1); }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [page, last, onPage, onDone]);
-
-  const { Art } = ch;
-  return (
-    <div className="k-felt tu">
-      <div className="k-column" style={{ "--w": "1120px" }}>
-        <Counter id="vecchio" label="Nonno Carmelo" onSkip={skip}>
-            <div><h2 style={{ marginBottom: 8 }}>Nonno Carmelo</h2><p className="k-line" style={{ fontSize: 22 }}><Typed shown={shown} text={ch.voice} /></p></div>
-        </Counter>
-        <article key={page} className="tu-book" aria-label={ch.title}>
-          <section className="k-plate tu-art" aria-label="Disegno"><Art /></section>
-          <section className="k-sheet tu-rules" aria-label="Regole">
-            <h2>{ch.title}</h2>
-            <ol>{ch.rules.map((rule, i) => <li key={i}><b>{i + 1}</b>{rule}</li>)}</ol>
-          </section>
-        </article>
-        <footer className="k-spread" style={{ flexShrink: 0, paddingBottom: 10 }}>
-          <KBtn kind="dark" onClick={onDone} style={{ minWidth: 170 }}>Chiudi · Esc</KBtn>
-          <nav aria-label="Pagine" className="tu-tabs">
-            {PAGES.map((p, i) => <button key={p.tab} type="button" onClick={() => onPage(i)} aria-current={i === page ? "step" : undefined}>{i + 1}. {p.tab}</button>)}
-          </nav>
-          <KBtn onClick={last ? onDone : () => onPage(page + 1)} style={{ minWidth: 170 }}>{last ? "Al banco" : "Avanti"}</KBtn>
-        </footer>
-      </div>
+function NailsArt(){
+  return <>
+    <span className="k-label">Quanto resta del premio</span>
+    <div className="tu-nails">
+      {["sana","graffiata","sanguinante","marcia","morta"].map(state=>
+        <div key={state}><div className="pic"><NailIcon nail={{state}} size={65}/></div>
+          {state==="sanguinante"?"Sanguina":NAIL_INFO[state].label}
+          <b>{state==="morta"?"Stop":NAIL_INFO[state].mult*100+"%"}</b>
+        </div>)}
     </div>
-  );
+    <div className="tu-caption"><NailIcon nail={{state:"kawaii"}} size={57}/><span><b>Kawaii · premio ×2</b>Le perline lo distinguono dallo smalto.</span></div>
+  </>;
+}
+
+function CombatArt(){
+  return <>
+    <span className="k-label">Carte in mano</span>
+    <div className="tu-hands">{[9,6,3].map(n=><div key={n}>
+      <div>{Array.from({length:n},(_,i)=><i key={i} style={{"--i":i-(n-1)/2}}/>)}</div>
+      <b>{n}</b>{n===9?"Inizio":n===6?"Secondo turno":"Terzo turno"}
+    </div>)}</div>
+    <span className="k-label">Parata · ferma la barra al centro</span>
+    <div className="tu-zone duel-track"><i/></div>
+    <div className="tu-zones"><span>Rosso · mancata</span><span>Oro · parziale</span><span>Blu · perfetta</span></div>
+  </>;
+}
+
+function MapArt(){
+  return <>
+    <span className="k-label">Un percorso possibile</span>
+    <div className="tu-path">{[["tabaccaio","Compri"],["ladro","Combatti"],["locanda","Riposi"],["evento","Rischi"],["boss","Boss"]].map(([id,label])=>
+      <div key={id}><div className="pic"><Asset id={"spr-"+id} size={66} pixel={false}/></div>{label}</div>)}
+    </div>
+    <span className="k-label">Saldo minimo per entrare</span>
+    <div className="tu-doors">{BIOMES.map(b=><div key={b.id}><b>€{BOSS_MIN_MONEY[b.boss]}</b>{b.boss}</div>)}</div>
+  </>;
+}
+
+function TokenArt(){
+  return <>
+    <span className="k-label">Esempio · la Fiche Blu</span>
+    <TokenCard id="ficheBlu"/>
+    <div className="tu-tokens">{["ottone","monetaVicolo","madreperla","vhs","specchietto","santino"].map((id,i)=>
+      <span key={id} className="k-sway" style={{"--i":i}}><Pedina id={id} size={54}/></span>)}</div>
+  </>;
+}
+
+function BagArt(){
+  return <>
+    <span className="k-label">Zaino · Quaderno</span>
+    <div className="tu-paper"><b>I miei esperimenti</b><div><Asset id="item-bottone" size={78} pixel={false}/> + <i>?</i> = <i>?</i></div>
+    <small>{recipes.length} ricette　/　{ticketPairs.length} abbinamenti</small></div>
+    <div className="tu-caption"><Asset id="hud-zaino" size={62} pixel={false}/><span><b>Prova al buio</b>Una coppia sbagliata non consuma nulla.</span></div>
+  </>;
+}
+
+const PAGES=[
+  {tab:"Le dita",title:"Proteggi le unghie",Art:NailsArt,
+    voice:"Le monetine le ritrovi. Le dita, un po’ meno.",
+    rules:["Parti con cinque unghie. Se le perdi tutte, la partita finisce.",
+      "Scegli un dito prima di grattare. Il contatore indica quanti gesti restano prima che peggiori.",
+      "Usa il Bottone per evitare l’usura di un biglietto. Se vinci, aggiunge il 20%, almeno €1.",
+      "Lo smalto protegge per tre grattate. Sul ferro non si applica."]},
+  {tab:"Duello",title:"Tre carte per turno",Art:CombatArt,
+    voice:"Se quello alza il pugno, io terrei pronta una Parata.",
+    rules:["Guarda la prossima mossa del rivale. Trascina le carte per riordinarle.",
+      "Gioca tre carte. Il turno avanza da solo. Ne peschi altre nove solo a mano vuota.",
+      "Contro un attacco gioca Parata. Ferma il cursore nel blu per bloccare il colpo e contrattaccare.",
+      "Contro i boss leggi le mosse sulle carte. Un Attacco subito dopo Carica fa +12 danni. La finitura è estetica."]},
+  {tab:"Mappa",title:"Arriva dal boss",Art:MapArt,
+    voice:"I soldi li vogliono vedere. Per fortuna basta quello.",
+    rules:["Scegli una tappa collegata alla tua. Se vedi «Grattane uno», puoi giocare fino a tre biglietti.",
+      "Raggiungi la cifra richiesta per sfidare il boss. I soldi restano tuoi.",
+      "Se ti manca qualcosa riparti da inizio zona con soldi e biglietti.",
+      "Completa un biglietto pagato almeno €"+CUT_MIN+" per ottenere Taglio. Anche se perdi, puoi spostare in fondo la prima mossa del boss."]},
+  {tab:"Pedine",title:"Scegli cosa rischiare",Art:TokenArt,
+    voice:"Con la Fiche Blu spendo meno al banco. Poi faccio a botte per due spicci.",
+    rules:["Tocca la pedina sulla mappa o il suo nome nella barra in basso.",
+      "Seleziona un pezzo nella valigetta. Trascinalo per ruotarlo e leggi vantaggi e rischi.",
+      "Premi Usa questa prima della tappa. Puoi avere una sola pedina attiva.",
+      "Il portapedine ha tre posti. Durante la partita può salire a cinque e poi a dieci."]},
+  {tab:"Zaino",title:"Unisci due oggetti",Art:BagArt,
+    voice:"Io scrivo tutto. Tranne il secondo pezzo, se no che gusto c’è?",
+    rules:["Sulla mappa apri lo zaino. Trascina un pezzo su un altro e premi Prova.",
+      "Se funziona, consumi i due pezzi. Il risultato finisce nello zaino e il Quaderno ricorda la ricetta.",
+      "Negli Abbinamenti un grattatore lavora insieme a una pedina o reliquia. I due pezzi restano separati.",
+      "Apri Effetti per vedere le coppie disponibili. Nel Quaderno ritrovi anche quelle scoperte in passato."]},
+];
+
+export function TutorialDesk({page,onPage,onDone}){
+  const ch=PAGES[page]||PAGES[0];
+  const {shown,skip}=useTyped(ch.voice);
+  const last=page===PAGES.length-1;
+  useEffect(()=>{
+    const onKey=e=>{
+      if(e.key==="Escape"){e.preventDefault();onDone()}
+      if(e.key==="ArrowRight"){e.preventDefault();last?onDone():onPage(page+1)}
+      if(e.key==="ArrowLeft"&&page>0){e.preventDefault();onPage(page-1)}
+    };
+    window.addEventListener("keydown",onKey);
+    return ()=>window.removeEventListener("keydown",onKey);
+  },[page,last,onPage,onDone]);
+  const {Art}=ch;
+  return <div className="k-felt tu">
+    <div className="k-column" style={{"--w":"1120px"}}>
+      <Counter id="vecchio" label="Nonno Carmelo" onSkip={skip}>
+        <div><h2>Nonno Carmelo</h2><p className="k-line"><Typed shown={shown} text={ch.voice}/></p></div>
+      </Counter>
+      <article key={page} className="tu-book" aria-label={ch.title}>
+        <section className="tu-art" aria-label="Esempio"><Art/></section>
+        <section className="tu-rules" aria-label="Regole" aria-live="polite">
+          <small>Appunti di Carmelo　 /　 0{page+1} di 0{PAGES.length}</small>
+          <h2>{ch.title}</h2>
+          <ol>{ch.rules.map((rule,i)=><li key={i}><b>{i+1}</b>{rule}</li>)}</ol>
+        </section>
+      </article>
+      <footer className="k-spread">
+        <KBtn kind="dark" onClick={onDone}>Chiudi · Esc</KBtn>
+        <nav aria-label="Pagine" className="tu-tabs">
+          {PAGES.map((p,i)=><button key={p.tab} type="button" onClick={()=>onPage(i)} aria-current={i===page?"step":undefined}>{p.tab}</button>)}
+        </nav>
+        <KBtn onClick={last?onDone:()=>onPage(page+1)}>{last?"Al banco":"Avanti →"}</KBtn>
+      </footer>
+    </div>
+  </div>;
 }

@@ -168,7 +168,7 @@ export default function Grattini({ labTicket, backToLab, onPractice }) {
   const gameStats = {...counters, ...player?.runLedger, balance: player?.money || 0};
   const [firstScratchShown, setFirstScratchShown] = useState(false);
   const [cellaProgress, setCellaProgress] = useState(0); // graffi al muro in cella (0-8 = evaso)
-  const [tutorialPage, setTutorialPage] = useState(0); // capitolo del quaderno: 0 dita · 1 duello · 2 strada · 3 pedina
+  const [tutorialPage, setTutorialPage] = useState(0); // capitolo del quaderno: 0 dita · 1 duello · 2 strada · 3 pedina · 4 zaino
   // ─── HOOK: useMeta ───
   const {
     achievements,
@@ -311,7 +311,7 @@ export default function Grattini({ labTicket, backToLab, onPractice }) {
     setCurrentRow(0);
     setVisitedNodes([]);
     setLog([]);
-    setCarmeloLog(["Grattali tutti e tre. Tieni un premio.\nIl Bottone te lo regalo io."]);
+    setCarmeloLog(["Tre grattini, un premio a scelta.\nIl Bottone te lo regalo io."]);
     setPreScratchCount(0);
     setIntroCardsLeft(3);
     setIntroPrizes([]);
@@ -744,7 +744,7 @@ export default function Grattini({ labTicket, backToLab, onPractice }) {
       pedinaro: () => { openPedinaroVisit(); setScreen("pedinaro"); },
       gift: (npc) => giftFromNpc(npc, { always: true }),
       vip: () => updatePlayer(p => ({...p, hasVIP: !p.hasVIP})), // tessera VIP sì/no
-      toast: (text = "La Fascia da Polso si è consumata.") => showToast({ emoji: "🥊", title: "Grattatore finito", text }),
+      toast: (text = "La Fascia da Polso si è consumata.") => showToast({ assetId:"item-fasciaPolso", title: "Grattatore finito", text }),
     };
   }, [grantToken, giftFromNpc]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -1264,11 +1264,11 @@ export default function Grattini({ labTicket, backToLab, onPractice }) {
         />
       )}
 
-      {/* ═══ TUTORIAL — Il quaderno di Nonno Carmelo, 4 capitoli (components/intro/TutorialDesk.jsx) ═══ */}
+      {/* ═══ TUTORIAL — Il quaderno di Nonno Carmelo, 5 capitoli (components/intro/TutorialDesk.jsx) ═══ */}
       {screen === "tutorialNails" && (
         <div style={{ flex:1, minHeight:0, width:"100%", display:"flex" }}>
           <TutorialDesk page={tutorialPage}
-            onPage={(p) => setTutorialPage(Math.max(0, Math.min(3, p)))}
+            onPage={setTutorialPage}
             onDone={() => setScreen("introScratch")} />
         </div>
       )}
@@ -1908,8 +1908,8 @@ export default function Grattini({ labTicket, backToLab, onPractice }) {
           }} />
       )}
       {smokeChoiceModal && (
-        <SmokeModal type={smokeChoiceModal.itemType} player={player}
-          onSmoke={() => handleSmoke(smokeChoiceModal.itemType)} onKeep={() => handleSaveSmoke(smokeChoiceModal.itemType)} />
+        <SmokeModal type={smokeChoiceModal.itemType} fromBag={smokeChoiceModal.fromBag} player={player}
+          onSmoke={() => handleSmoke(smokeChoiceModal.itemType)} onKeep={() => smokeChoiceModal.fromBag ? setSmokeChoiceModal(null) : handleSaveSmoke(smokeChoiceModal.itemType)} />
       )}
       {showSmokeEffect && inRun && <SmokeCloud key={showSmokeEffect.count} effect={showSmokeEffect} />}
       {dreamModal && <DreamModal dream={dreamModal} onWake={() => { dreamModal.onConfirm?.(); setDreamModal(null); setScreen("map"); }} />}

@@ -164,7 +164,8 @@ export function useItemHandlers({ player, updatePlayer, addLog, showToast }) {
     setSmokeChoiceModal(null);
     setShowSmokeEffect(view);
     updatePlayer(p => {
-      const next = applySmoke(p, itemType);
+      const source=smokeChoiceModal?.fromBag?{...p,items:withoutOneItem(p.items,itemType)}:p;
+      const next = applySmoke(source, itemType);
       if (!weed) return next;
       // Anche la quinta dose cura l'unghia, ma non dà il bonus Fortuna.
       const nails = p.nails.map((n, i) =>
@@ -175,7 +176,7 @@ export function useItemHandlers({ player, updatePlayer, addLog, showToast }) {
     const effect = fifth ? "Quinta fumata. −5 Fortuna per tutta la partita."
       : `Fumata ${count}. +${bonus} Fortuna per 4 tappe.`;
     addLog(`${effect} Tra ${ticks} biglietti arriva ${weed ? "il Pollice Verde" : "l'unghia Nera"}.`, fifth ? C.red : C.green);
-  }, [player, updatePlayer, addLog]);
+  }, [player, updatePlayer, addLog, smokeChoiceModal]);
 
   const handleSaveSmoke = useCallback((itemType) => {
     setSmokeChoiceModal(null);
@@ -204,8 +205,7 @@ export function useItemHandlers({ player, updatePlayer, addLog, showToast }) {
     switch (itemId) {
       case "sigaretta":
       case "sigarettaErba": {
-        setSmokeChoiceModal({ itemType: itemId });
-        used = true;
+        setSmokeChoiceModal({ itemType: itemId, fromBag:true });
         break;
       }
       case "cappelloSbirro": {

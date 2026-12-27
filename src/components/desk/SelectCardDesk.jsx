@@ -10,10 +10,10 @@ const firstLook = {
   fortunaFlash: ["Trova una coppia."],
   setteEMezzo: ["Batti il banco senza superare 7½.", "Se sballi, l’unghia peggiora."],
   portaFortuna: ["Trova 4 simboli uguali."],
-  fintoMilionario: ["Trova il titolo vero. Hai 3 verifiche.", "Perdi o lasci? Paghi 5 €."],
-  puzzle: ["Trova 3 forme uguali.", "Se perdi o lasci, subisci 1 o 2 danni."],
+  fintoMilionario: ["Trova il titolo vero. Hai 3 verifiche."],
+  puzzle: ["Trova 3 forme uguali."],
   boccaDrago: ["Incassa prima del secondo fuoco.", "Al secondo perdi tutto e subisci 1 danno."],
-  miliardario: ["Incassa prima dello STOP.", "STOP azzera il premio. Lasciare costa 10 €."],
+  miliardario: ["Incassa prima dello STOP."],
   ruota: ["Ferma i rulli. Incassa la coppia o tenta il tris."],
   doppioOnulla: ["Segui la pista fino alla bandiera.", "Tocchi il rosso? Un danno."],
   mahjong: ["La prossima cifra sarà più alta o più bassa?"],
@@ -23,8 +23,8 @@ const TIER = ["Comune", "Media", "Rara", "Leggendaria"];
 
 // La superficie resta ferma. Solo il cartoncino interno si inclina.
 export function TicketChoice({ card, onPick, gift = false, locked = false, i = 0 }) {
-  const guide = ticketGuide(card);
-  const [goal,risk]=(gift && firstLook[card.id]) || [guide.how,guide.risk];
+  const guide = ticketGuide(card,{intro:gift});
+  const [goal,risk=guide.risk]=(gift && firstLook[card.id]) || [guide.how,guide.risk];
   const tier = Math.min(4, Math.max(1, card.tier || 1));
   return (
     <article data-wear-card={card.id} className="tc-slip k-deal" style={{ "--i": i }} aria-label={card.name}>

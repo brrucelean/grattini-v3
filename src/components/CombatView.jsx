@@ -211,15 +211,15 @@ function TimingBar({ mode = "attack", risk, speed = 1.5, onResult, perfectWiden 
   return (
     <div className="cb-timing" onPointerDown={lock} role="dialog" aria-label={isAttack ? "Colpisci" : "Para"}
       style={{ "--tone": result ? (result === "miss" ? "#b32917" : "#0f2566") : isAttack ? "#b32917" : "#2b4d9c" }}>
-      <div className="k-paper k-pop">
+      <div className="k-paper cb-meter k-pop">
         <h2 key={result || "go"} className={result ? "k-pop" : undefined}>{said || (isAttack ? "Colpisci!" : theft ? "Ferma il furto!" : "Para il colpo!")}</h2>
         <p>Ferma il cursore nel blu.</p>
-        <div className="cb-track" style={{ background: `linear-gradient(90deg, #c42f1f ${z(GOOD[0])}, #ffcf38 ${z(GOOD[0])} ${z(PERFECT[0])}, #4d8ac6 ${z(PERFECT[0])} ${z(PERFECT[1])}, #ffcf38 ${z(PERFECT[1])} ${z(GOOD[1])}, #c42f1f ${z(GOOD[1])})` }}>
+        <div className="cb-track duel-track" style={{"--good-a":z(GOOD[0]),"--perfect-a":z(PERFECT[0]),"--perfect-b":z(PERFECT[1]),"--good-b":z(GOOD[1])}}>
           <i style={{ left: z(pos) }} />
         </div>
         <div className="cb-legend">
           <span>Rosso · {isAttack ? "metà danno" : price(risk.full)}</span>
-          <span>Giallo · {isAttack ? "danno pieno" : price(risk.partial)}</span>
+          <span>Oro · {isAttack ? "danno pieno" : price(risk.partial)}</span>
           <span>Blu · {isAttack ? "+40% danno" : "pari e contrattacchi"}</span>
         </div>
         <span className="k-btn is-red" style={{ visibility: result ? "hidden" : "visible" }}>Fermalo <span className="k-tear">spazio</span></span>
@@ -935,12 +935,12 @@ export function CombatView({ onRecord, onCut, onTear, enemy, node, biome, player
       }} cutKey={player.bossCut} tactics={tactics} onPreview={setHoverCard} nextMove={nextMove} hand={hand} played={revealedIdxs} turn={turn} onPlay={onCellRevealed}
         disabled={phase!=="player" || revealedIdxs.length>=3 || busy}
         Scratch={CombatCardScratch} nailState={activeNailState} onDeadAttempt={warnDeadNail}/>
-      {deadNailWarn && <div className="cb-center" style={{ pointerEvents: "none" }}><div className="st-block k-pop" style={{ position: "static" }}>Quest'unghia è morta. Scegline un'altra a sinistra.</div></div>}
+      {deadNailWarn && <div className="cb-center" style={{ pointerEvents: "none" }}><div className="st-block k-pop" style={{ position: "static" }}>Unghia morta. Scegli un altro dito.</div></div>}
       {phase === "win" && (
         <div className="cb-center">
-          <section className="k-paper k-pop k-shine" style={{ position: "relative", padding: "24px 54px 30px", textAlign: "center", minWidth: 420 }}>
+          <section className="cb-prize k-pop k-shine" style={{ position: "relative", padding: "24px 54px 30px", textAlign: "center", minWidth: 420 }}>
             <h2 className="k-title">{featured ? "Saldo finale" : "Hai vinto!"}</h2>
-            <div style={{ fontSize: 64, lineHeight: 1, color: "#0f2566", margin: "10px 0 6px" }}>€{fmtMoney(victoryTotal)}</div>
+            <div style={{ fontSize: 64, lineHeight: 1, color: "#ffd1eb", margin: "10px 0 6px" }}>€{fmtMoney(victoryTotal)}</div>
             <div style={{ fontSize: 18, lineHeight: 1.3, marginBottom: 18 }}>
               {victoryTotal !== victoryBase && <div>Bottino €{fmtMoney(victoryBase)}{isEliteFight ? ", doppio perché era élite" : ""}{victoryTokenMult !== 1 ? `, pedina ${victoryTokenMult > 1 ? "+" : "−"}${Math.round(Math.abs(victoryTokenMult - 1) * 100)}%` : ""}</div>}
               {victoryBase>loot && <div>Premio minimo del duello €{victoryBase}</div>}

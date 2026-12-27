@@ -93,7 +93,7 @@ export function useNailHandlers({ player, updatePlayer, triggerNpcComment, scrat
     const emoji = g.emoji || "🔧";
     const text = grattatoreGoneText(g, usesLeft);
     addLog(`${emoji} ${text}`, C.orange);
-    showToast?.({ emoji, text, title: usesLeft > 0 ? "Effetto finito" : "Grattatore finito" });
+    showToast?.({ emoji, assetId:g.id ? "item-"+g.id : undefined, text, title: usesLeft > 0 ? "Effetto finito" : "Grattatore finito" });
   }, [addLog, showToast]);
 
   // Consuma 1 uso del grattatore equipaggiato (grattini, fine fight per Fascia

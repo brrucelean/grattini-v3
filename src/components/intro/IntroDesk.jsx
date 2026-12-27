@@ -36,7 +36,7 @@ export function IntroDesk({ messages, cards, prizes, onGuide, buttonIndex, equip
             <h2 className="tc-ruling">{winners.length===1 ? "Il tuo premio" : "Tieni un solo premio"}</h2>
             <div className="tc-display">
               {winners.map((ip, idx) => (
-                <button key={idx} type="button" data-audio="coin" className="tc-prize k-sheet k-tilt k-foil k-deal" data-tilt="" style={{ "--i": idx }} onClick={() => onPocket(ip)}>
+                <button key={idx} type="button" data-audio="coin" className="tc-prize k-tilt k-foil k-deal" data-tilt="" style={{ "--i": idx }} onClick={() => onPocket(ip)}>
                   <span>{ip.cardName}</span>
                   <span className="tc-value">€{fmtMoney(Math.max(0, ip.prize))}</span>
                   <span className="k-btn">{winners.length===1 ? "Incassa" : "Tieni questo"}</span>
@@ -47,15 +47,15 @@ export function IntroDesk({ messages, cards, prizes, onGuide, buttonIndex, equip
         ) : cards.length > 0 && (
           <>
             <h2 className="tc-ruling">{prizes.length ? (cards.length === 1 ? "Ultimo biglietto" : "Ne restano " + cards.length) : "Scegli il primo biglietto"}
-              <span>{prizes.length ? "Miglior premio €" + fmtMoney(best) : "Gratis"}</span></h2>
+              <span>{prizes.length ? "In gioco · €" + fmtMoney(best) : "Gratis"}</span></h2>
             <div className="tc-display">
               {cards.map((card, i) => (
                 <TicketChoice key={card.id} i={i} card={card} gift onPick={() => onScratch(card)} />
               ))}
             </div>
             <footer className="tc-foot">
-              <button type="button" className="tc-guide" onClick={onGuide}>Come si gioca?</button>
-              <p>{best > 0 ? "Se esci adesso perdi il premio." : !prizes.length ? "Perdi l’ultima unghia e sei fuori." : "Completa i tre biglietti e scegli il premio."}</p>
+              <button type="button" className="tc-guide" aria-label="Come si gioca?" onClick={onGuide}>Come si gioca?</button>
+              <p>{best > 0 ? "Se esci adesso perdi il premio." : !prizes.length ? "Gratta i tre omaggi e incassa un solo premio." : "Completa i tre biglietti e scegli il premio."}</p>
               <KBtn kind="dark" size="small" onClick={onRefuse}>{best > 0 ? "Esci senza premio" : "Passa alla mappa"}</KBtn>
             </footer>
           </>

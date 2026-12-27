@@ -20,7 +20,7 @@ import { createPortal } from "react-dom";
 import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import { NAIL_INFO } from "../data/nails.js";
 import { ITEM_DEFS } from "../data/items.js";
-import { CARD_SYMBOLS, lossLine, ticketGuide } from "../data/cards.js";
+import { CARD_SYMBOLS, lossLine, ticketGuide, waivedFee } from "../data/cards.js";
 import { AudioEngine } from "../audio.js";
 import { roll, pick, shuffle } from "../utils/random.js";
 import { KBtn, KWindow } from "./kit/Kit.jsx";
@@ -550,7 +550,7 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
         ? " Il Bullone ti salva dalla penalità."
         : " Stavolta il Bullone non è bastato.";
     }
-    const malusType = ignoreMalus || (intro && card.malus?.type==="payExtra") ? null : card.malus?.type;
+    const malusType = ignoreMalus || waivedFee(card,intro) ? null : card.malus?.type;
     if (malusType === "payExtra" || malusType === "nailDamage") msg += ` ${card.malus.desc}`;
     onDone({
       win: false,
@@ -577,7 +577,7 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
   const toOverlay = (node) => (overlayHost && node) ? createPortal(node, overlayHost) : null;
   const toSide = (node) => (gameHost && node) ? createPortal(node, gameHost) : null;
 
-  const guide = ticketGuide(card);
+  const guide = ticketGuide(card,{intro});
   // Avviso "non puoi grattare" (unghia morta, grattatore da combattimento)
   const blockBanner = deadNailWarn && <div role="alert" className="st-block k-pop">{deadNailWarn}</div>;
   const isMinigame = MINIGAME_MECHANICS.has(card.mechanic);
@@ -778,7 +778,7 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
         </div>
       ))}
       {toSide(reducedByRot && !equippedGrattatore && (
-        <div className="st-note is-bad"><b>Unghia marcia</b>Qualunque premio vale solo il 25%. Prima di iniziare scegli un dito sano o un grattatore.</div>
+        <div className="st-note is-bad"><b>Unghia marcia</b>{scratchedWhileMarcia.current || scratched>0 ? 'Unghia marcia durante la grattata. Resta il 25% del premio.' : 'Premio al 25%. Cambia dito o impugna un grattatore prima di iniziare.'}</div>
       ))}
       {toSide(settlement?.player?.prizeSeal && !finished && (
         <div className="st-note"><b>GrattaMania ×3</b>Il prossimo premio vale il triplo. Se perdi, il sigillo resta.</div>
@@ -801,7 +801,7 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
       ))}
 
       {/* ═══ ESITI, POSATI SUL BIGLIETTO ═══ */}
-      {toOverlay(revealMsg && <div className="st-toast k-pop">{revealMsg}</div>)}
+      {toOverlay(revealMsg && <div role="status" className="st-toast k-pop">{revealMsg}</div>)}
       {winFound && !finished && (
         <WinPanel cancelled={!!invalid} amountLabel={"€"+payout.total}
           tool={equippedGrattatore} beats={beats} cost={intro ? 0 : card.paid??card.cost} chain={night ? Math.min(scratched,4) : winning.length} detail={detail.join(" · ")}
@@ -814,7 +814,7 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
           reason={lossReason()} />
       )}
       {toOverlay(finished && (
-        <div className="st-toast k-pop">{winFound && !cancelled ? `Hai vinto €${payout.total}!` : winFound ? "Vincita annullata" : scratched >= totalCells ? "Niente, prossima volta" : "Biglietto lasciato"}</div>
+        <div role="status" className="st-toast k-pop">{winFound && !invalid ? (intro ? "Premio in gioco" : "Premio ritirato") : winFound ? "Vincita annullata" : showNoWin ? (extra.refund ? "Rimborso ricevuto" : "Nessun premio") : "Biglietto lasciato"}</div>
       ))}
 
       {askAboutRot && (
@@ -823,7 +823,7 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
             <KBtn kind="plain" onClick={() => { onAdviceShown?.(); setNailAdviceDismissed(true); }}>Continua lo stesso</KBtn>
             <KBtn kind="red" onClick={() => handleFinish(false)}>Lascia il biglietto</KBtn>
           </>}>
-          <p style={{ margin: 0, fontSize: 20, lineHeight: 1.35 }}>Se vinci, prendi solo il 25% del premio. Puoi lasciare questo biglietto e grattare il prossimo con un'unghia messa meglio.</p>
+          <p style={{ margin: 0, fontSize: 20, lineHeight: 1.35 }}>Se vinci, prendi il 25% del premio. Se lasci, perdi il biglietto e si applicano le eventuali penalità.</p>
         </KWindow>
       )}
     </div>

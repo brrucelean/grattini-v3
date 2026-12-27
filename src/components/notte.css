@@ -134,3 +134,50 @@ html body .rb .rb-heat i:not([data-hit=true]){background:#242043;box-shadow:inse
 html body .rb .gold-coupon i:not([data-hit=true]){background:#1b193a;border-color:#726393;color:#8d82bb}
 html body .rb .rb-effects i{border-top-color:#dacbff}
 html body :is(.rb-controls,.st-bar) .sh-pill:not(.rb-key){background:none;border-color:#5f5e98;box-shadow:none}
+
+/* Stessa scala cromatica sul banco di prova di Carmelo e nel duello. */
+.duel-track{
+ background:linear-gradient(90deg,#d24564 var(--good-a,26%),#edb265 var(--good-a,26%) var(--perfect-a,44%),#4483ff var(--perfect-a,44%) var(--perfect-b,56%),#edb265 var(--perfect-b,56%) var(--good-b,74%),#d24564 var(--good-b,74%));
+}
+.tu .q-counter.q-vecchio,.tc-intro .q-counter.q-vecchio{
+ background:radial-gradient(ellipse at 82% 0,#38317370,transparent 58%),linear-gradient(120deg,#1e254e,#0b102c 74%);
+ border-block:2px solid;border-image:var(--iridescence) 1;box-shadow:0 6px 12px #02061b80
+}
+.tu .q-vecchio .q-dialog h2,.tc-intro .q-vecchio .q-dialog h2{color:#ffc1e6}
+.tc-intro .tc-foot .tc-guide{color:#e2ecff;border:1px solid #9298de;border-radius:4px;padding:10px 15px;background:linear-gradient(135deg,#242d5c,#251c43);box-shadow:0 4px #090a20}
+.tc-intro .tc-foot .tc-guide:before{content:"✦";margin-right:9px;color:#ffbddb}
+.tc-intro .tc-foot .tc-guide:hover{border-color:#ffc1ea;translate:0 -2px}
+html .tc-intro .first-stroke{border-color:#ada7ff78}
+html .tc-intro .first-stroke .stroke-grip{background:linear-gradient(116deg,#b3daff,#f1ddff,#ffb5df);color:#161434;box-shadow:0 3px #575193}
+html .tc-intro .first-stroke .stroke-grip[aria-pressed=true]{color:#fff3ff;background:#402457;box-shadow:0 0 0 1px #ffbde6,0 4px #120e21}
+.st-result[role=status],.tc-intro .tc-prize,.cb .cb-center .cb-prize,.cb .cb-timing .cb-meter,.sh-toasts .sh-toast,.md-trophy[role=status],.st-note:not(.ticket-pair),.st-block.k-pop,.st-toast.k-pop{
+ --ink-accent:#b7d9ff;
+ --plate-color:#171f4a;
+ border:2px solid transparent;
+ border-radius:7px;
+ background:repeating-linear-gradient(123deg,#9c89ff08 0 1px,transparent 1px 5px) padding-box,linear-gradient(114deg,var(--plate-color),#0b102b 75%,#211b45) padding-box,var(--iridescence) border-box;
+ color:#f0f3ff;
+ box-shadow:inset 0 1px #ffffff42,0 4px #403972,0 10px 16px #02051c7a;
+ text-shadow:0 2px #090920;
+}
+.sh-toasts .sh-toast b,.md-trophy .k-label,.st-note:not(.ticket-pair) b{color:var(--ink-accent)}
+.sh-toasts .sh-toast b,.md-trophy .k-label{color:#ffc6ed}
+.sh-toast img,.md-trophy img{filter:drop-shadow(0 3px 4px #02051c)}
+.md-trophy[role=status],.st-toast.k-pop,.st-block.k-pop{pointer-events:none}
+.tc-intro .tc-prize .tc-value{color:#ffc8ec;border-color:#938cc2}
+.cb .cb-prize .k-title,.cb .cb-meter h2{color:#e3ddff}
+.cb .cb-timing .cb-legend span:nth-child(1){color:#ffabb8}
+.cb .cb-timing .cb-legend span:nth-child(2){color:#ffda90}
+.cb .cb-timing .cb-legend span:nth-child(3){color:#aed2ff}
+.st-note.is-bad:not(.ticket-pair),.st-block.k-pop{--plate-color:#591638;--ink-accent:#ffb6c1;border-color:#f390ad;box-shadow:0 4px #611d48,0 9px 13px #09082277}
+.st-note.ticket-pair:not([data-active=true]){--pair-ink:#a9c7ff;background:linear-gradient(117deg,#182648,#151631);border-color:#797bcf}
+.md-night .md-pouch{background:linear-gradient(125deg,#221940,#121736);border:1px solid #8489ca}
+.md-night .md-pouch strong,.md-night .md-pouch i[data-new=true]:after{color:#ffcdf2}
+.md-night .md-pouch i[data-new=true]{outline-color:#debfff}
+@media (prefers-reduced-motion:no-preference){
+ .st-note{animation:side-note-in .24s ease-out both}
+ @keyframes side-note-in{from{opacity:.4;translate:8px 0}}
+}
+.st-result[role=status].is-lost .amount{color:#ffb0ca}
+.st-result[role=status].is-saved .amount,.st-result[role=status] .st-acts{color:#c6dbff}
+.cb-prize .gold-slip{color:#fbdbff;background:#392150;border-color:#ffc8ec;box-shadow:0 3px #100e2d}

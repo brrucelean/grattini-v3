@@ -138,25 +138,25 @@ export {NailPickModal} from "./NailCare.jsx";
 
 export function NailLostModal({ onClose }) {
   return (
-    <Notice label="Ahia" title="Hai perso un'unghia" tone="#a8281a" z={100000} figure={<Asset id="nail-morta" emoji="💀" size={100} pixel={false} />} buttons={<KBtn onClick={onClose}>Continua</KBtn>}>
-      <div className="md-text"><p>Passi da solo alla prossima unghia viva. Per farla ricrescere ci vogliono il Siero o una buona stanza in locanda.</p></div>
+    <Notice label="Ahia" title="Hai perso un'unghia" tone="#a8281a" z={100000} figure={<NailIcon nail={{state:"morta"}} size={88}/>} buttons={<KBtn onClick={onClose}>Continua</KBtn>}>
+      <div className="md-text"><p>Passi alla prossima unghia viva. Per far ricrescere quella persa usa il Siero o scegli in locanda una stanza con cure sufficienti.</p></div>
     </Notice>
   );
 }
 
-export function SmokeModal({ type, player, onSmoke, onKeep }) {
+export function SmokeModal({ type, fromBag, player, onSmoke, onKeep }) {
   const { weed, count, fifth, ticks, bonus, overlap } = smokePreview(player || {}, type);
   const full = !player || player.items.length >= MAX_ITEMS;
   return (
-    <Notice label="Hai trovato" title={weed ? "Canna" : "Sigaretta"} tone={weed ? "#1b3a7e" : "#58616b"} z={99999} width={540}
-      figure={<Asset id={weed ? "item-sigarettaErba" : "item-sigaretta"} emoji={weed ? "🌿" : "🚬"} size={92} />}
-      buttons={<><KBtn onClick={onSmoke}>Fumala ora</KBtn><KBtn kind="plain" onClick={onKeep} disabled={full}>{full ? "Zaino pieno" : "Nello zaino"}</KBtn></>}>
+    <Notice label={fromBag?"Dallo zaino":"Hai trovato"} title={weed ? "Canna" : "Sigaretta"} tone={weed ? "#1b3a7e" : "#58616b"} z={99999} width={540}
+      figure={<Asset id={weed ? "item-sigarettaErba" : "item-sigaretta"} pixel={false} size={116} />}
+      buttons={<><KBtn onClick={onSmoke}>Fumala ora</KBtn><KBtn kind="plain" onClick={onKeep} disabled={full&&!fromBag}>{fromBag ? "Lasciala nello zaino" : full ? "Zaino pieno" : "Nello zaino"}</KBtn></>}>
       <div className="md-text">
         {fifth ? <p className="is-bad">Quinta fumata. Perdi 5 Fortuna per tutta la partita e salti il bonus.</p>
           : <p>+{bonus} Fortuna per 4 tappe.{!player?.tumore && ` È la fumata ${count} su 5. Alla quinta perdi 5 Fortuna per tutta la partita.`}</p>}
         {overlap && <p>{weed?"Ancora una · aloni viola per pochi secondi.":"Ancora una · fumo e cenere ai bordi per pochi secondi."}</p>}
-        {weed && <p>Cura subito l’unghia in uso.</p>}
-        <p>Fra {ticks} biglietti in tutto l’unghia in uso diventa {weed ? "Pollice Verde (premi ×2,5)" : "Nera (premi al 40%)"}.</p>
+        {weed && <p>Cura il dito attivo se l’unghia è ancora viva.</p>}
+        <p>Tra {ticks} biglietti l’unghia in uso diventa {weed ? "Pollice Verde (premi ×2,5)" : "Nera (premi al 40%)"}.</p>
         {(weed ? player?.sigarettaTicks : player?.erbaTicks) === ticks && <p>Scadono insieme. Prevale Pollice Verde.</p>}
       </div>
     </Notice>
@@ -191,9 +191,9 @@ function TrophyStamp({entry}) {
 
 export function TrophyToast({ trophy }) {
   return (
-    <div className="k-paper md-trophy k-shine" role="status">
+    <div className="md-trophy" role="status">
       <span style={{ fontSize: 44, lineHeight: 1 }}><TrophyStamp entry={trophy}/></span>
-      <span><span className="k-label">Trofeo</span><b>{trophy.name}</b>{trophy.desc}</span>
+      <span><span className="k-label">Spilla sbloccata</span><b>{trophy.name}</b>{trophy.desc}</span>
     </div>
   );
 }
