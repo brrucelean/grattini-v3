@@ -1,107 +1,53 @@
-import { useRef } from "react";
-import { ITEM_DEFS, GRATTATORE_DEFS } from "../data/items.js";
-import { CARD_TYPES, ticketGuide } from "../data/cards.js";
+import {availableCash,breakSeal,sealEnvelope,pawnRelic,recoverRelic} from "../utils/counter.js";
+import { AudioEngine } from "../audio.js";
+import { C } from "../data/theme.js";
+import { fmtMoney } from "../utils/money.js";
+import { useState } from "react";
+import { ticketGuide } from "../data/cards.js";
 import { TABACCAIO_LINES } from "../data/art.js";
-import { rng } from "../utils/random.js";
-import { cardPrice, itemPrice } from "../utils/shop.js";
+import { pick } from "../utils/random.js";
 import { ShopDesk } from "./shop/ShopDesk.jsx";
-
-
+import { shopStock } from "./shop/stock.js";
 import { useSlot } from "./shop/useSlot.js";
 
-export function ShopView({ player, onBuyCard, onBuyItem, onBuyGrattatore, onLeave, onScratch, onScratchCard, onSlotResult, currentRow=0, currentBiome=0 }) {
-  const punchline = useRef(TABACCAIO_LINES[Math.floor(rng() * TABACCAIO_LINES.length)]);
+function describeTicket(entry) {
+  const { card } = entry;
+  const { how, risk } = ticketGuide(card);
+  const tooltip = `${how}\nPremio massimo €${card.maxPrize}.${risk ? `\n${risk}` : ""}`;
+  return { ...entry, tooltip };
+}
 
-  const slot = useSlot(player.money, onSlotResult);
+export function ShopView({ player, updatePlayer, addLog, onBuyCard, onBuyItem, onBuyGrattatore, onLeave, onScratch, onScratchCard, onSlotResult, currentRow=0, currentBiome=0, shopVisit=0 }) {
+  const [punchline] = useState(() => pick(TABACCAIO_LINES));
+  const slot = useSlot(availableCash(player), onSlotResult);
+  function operate(type,id){
+    const action={
+      seal:p=>sealEnvelope(p,currentBiome), open:breakSeal,
+      pawn:p=>pawnRelic(p,currentBiome,id), redeem:recoverRelic,
+    }[type];
+    const next=action(player);
+    if(next===player)return "";
+    const message={
+      seal:"Busta sigillata. Puoi spendere €"+fmtMoney(availableCash(next))+" al banco.",
+      open:"Sigillo rotto. Il saldo è di nuovo disponibile.",
+      pawn:next.pledge?.relic.name+" in pegno. Ricevi €"+next.pledge?.advance+".",
+      redeem:player.pledge?.relic.name+" è di nuovo attiva. Paghi €"+player.pledge?.due+".",
+    }[type];
+    updatePlayer(action);
+    addLog(message,C.gold);
+    AudioEngine.paperNote(type==="open"?0:3);
+    return message;
+  }
+  const stock = shopStock(player, currentBiome, currentRow, shopVisit, import.meta.env.VITE_SHOWCASE);
 
-  // ─── CATALOG FILTERS ─────────────────────────────────────────
-  const baseCards = [
-    CARD_TYPES[0], CARD_TYPES[1], CARD_TYPES[2],
-    ...(player.money >= 5  ? [CARD_TYPES[3]] : []),
-    ...(player.money >= 10 ? [CARD_TYPES[4]] : []),
-    ...(player.money >= 20 ? [CARD_TYPES[5]] : []),
-    ...(player.money >= 30 && currentRow >= 3 ? [CARD_TYPES[6]] : []),
-    ...(player.money >= 50 && currentRow >= 5 ? [CARD_TYPES[7]] : []),
-    ...(player.money >= 100 && currentRow >= 6 ? [CARD_TYPES[8]] : []),
-    ...(player.money >= 15 ? [CARD_TYPES[9]] : []),
-    ...(player.money >= 20 && player.lastWonPrize > 0 ? [CARD_TYPES[13]] : []),
-    ...(player.money >= 20 && currentRow >= 3 ? [CARD_TYPES.find(c => c.id === "jackpotMix")] : []).filter(Boolean),
-  ];
-  const biomeCardsByBiome = {
-    0: ["fortunaFlash","setteEMezzo","portaFortuna","ruota"],
-    1: ["ruota","doppioOnulla","jackpotMix"],
-    2: ["miliardario","tredici","mappaTesor0"],
-    3: ["mahjong","turistaPerSempre","grattaCombina"],
-  };
-  const biomePromo = (biomeCardsByBiome[currentBiome] || [])
-    .map(id => CARD_TYPES.find(c => c.id === id))
-    .filter(c => c && player.money >= c.cost);
-  const seenIds = new Set(baseCards.map(c => c?.id).filter(Boolean));
-  const shopCards = import.meta.env.VITE_SHOWCASE ? CARD_TYPES : [...baseCards, ...biomePromo.filter(c => !seenIds.has(c.id))];
-
-  const stockSeed = (currentBiome * 1000) + (currentRow * 31) + (player.scratchCards.length * 7);
-  const prng = (() => {
-    let a = stockSeed | 0;
-    return () => {
-      a |= 0; a = a + 0x6D2B79F5 | 0;
-      let t = a; t = Math.imul(t ^ t >>> 15, t | 1);
-      t ^= t + Math.imul(t ^ t >>> 7, t | 61);
-      return ((t ^ t >>> 14) >>> 0) / 4294967296;
-    };
-  })();
-  const stock = (arr, p, maxSlots) => {
-    if (arr.length === 0) return arr;
-    const shuffled = [...arr].sort(() => prng() - 0.5);
-    const picked = shuffled.filter(() => prng() < p);
-    return picked.slice(0, maxSlots);
-  };
-
-  const shopItems = ["cerotto","disinfettante","sigaretta"];
-  const shopGrattatori = ["bottone","bullone"];
-  const mediumItems = player.money >= 8 ? stock(["cremaRinforzante"], 0.50, 2) : [];
-  const mediumGrattatori = player.money >= 10 ? stock(["unghiaFinta","coltelloAffilato"], 0.55, 2) : [];
-  const sottoBanco = player.money >= 15 ? stock(["giornalettoPorno"], 0.30, 1) : [];
-  const rareItems = player.money >= 15 ? stock(["cappelloSbirro","smalto"], 0.30, 1) : [];
-  const rareGrattatori = player.money >= 15 ? stock(["plettro","moneta_argento","discoRotto","chiaveOttone","fasciaPolso","guantoFerro"], 0.30, 2) : [];
-  const legendaryGrattatori = player.money >= 40 ? stock(["moneta_oro"], 0.12, 1) : [];
-  const vipGrattatori = (currentBiome >= 2 && player.money >= 2000) ? ["portaChiavi"] : [];
-  const vipItems = player.hasVIP ? ["sieroRicrescita","gettoneLavaggio","manoProtesica"] : [];
-  const vipCards = player.hasVIP ? [
-    ...(player.money >= 15 ? [CARD_TYPES.find(t=>t.id==="labirinto")] : []),
-    ...(player.money >= 25 ? [CARD_TYPES.find(t=>t.id==="grattaCombina")] : []),
-    ...(player.money >= 35 ? [CARD_TYPES.find(t=>t.id==="mappaTesor0")] : []),
-    ...(currentBiome === 3 && player.money >= 40 ? [CARD_TYPES.find(t=>t.id==="turistaPerSempre")] : []),
-  ].filter(Boolean) : [];
-
-  const cardRarity = (card) => {
-    const t = card.tier || 1;
-    if (t >= 4) return "leggendaria";
-    if (t >= 3) return "rara";
-    if (t >= 2) return "media";
-    return "comune";
-  };
-
-  const allGrattatoriIds = [...shopGrattatori, ...mediumGrattatori, ...rareGrattatori, ...legendaryGrattatori, ...vipGrattatori];
-  const allConsumabili = [...shopItems, ...mediumItems, ...rareItems, ...sottoBanco];
-
-  // Prezzo mostrato = prezzo pagato (sconti e cedola Monopolio inclusi)
-  const priceOfCard = (c) => cardPrice(player, currentBiome, c);
-  const priceOfItem = (def) => itemPrice(player, currentBiome, def.cost);
-
-  const tip = (c) => `${ticketGuide(c).how}\nPremio massimo €${c.maxPrize}.${ticketGuide(c).risk ? `\n${ticketGuide(c).risk}` : ""}`;
-  const shelf = (ids, defs, extra = {}) => ids.map(id => defs[id] ? { id, def: defs[id], price: priceOfItem(defs[id]), rarity: defs[id].rarity, ...extra } : null).filter(Boolean);
   return (
     <ShopDesk
-      player={player}
-      punchline={punchline.current}
-      cards={shopCards.map(c => ({ card: c, price: priceOfCard(c), rarity: cardRarity(c), tooltip: tip(c) }))}
-      vipCards={vipCards.map(c => ({ card: c, price: priceOfCard(c), rarity: "VIP", tooltip: tip(c) }))}
-      grattatori={shelf(allGrattatoriIds, GRATTATORE_DEFS).map(g => g.id === "portaChiavi" ? { ...g, rarity: "VIP" } : g)}
-      consumabili={shelf(allConsumabili, ITEM_DEFS)}
-      vipItems={vipItems.map(id => {
-        const def = ITEM_DEFS[id] || GRATTATORE_DEFS[id];
-        return def ? { id, def, price: priceOfItem(def), rarity: "VIP", isGrattatore: !ITEM_DEFS[id] } : null;
-      }).filter(Boolean)}
+      {...stock}
+      player={player} onCounter={operate}
+      currentBiome={currentBiome}
+      punchline={punchline}
+      cards={stock.cards.map(describeTicket)}
+      vipCards={stock.vipCards.map(describeTicket)}
       slot={slot}
       broker={{ offer: !player.brokerLoan && player.money < 30, debt: player.brokerLoan || 0, onAccept: () => onBuyItem("__brokerLoan__") }}
       onBuyCard={onBuyCard} onBuyItem={onBuyItem} onBuyGrattatore={onBuyGrattatore}

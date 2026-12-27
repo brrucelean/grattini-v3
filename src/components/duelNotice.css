@@ -1,0 +1,37 @@
+/* Sotto il ventaglio in strada e sopra il banco nelle quattro sale. */
+.duel-note{
+  flex:1;min-width:0;container-type:inline-size;color:#1c2330;--ink:#873127;
+  background:linear-gradient(90deg,#ebd6a5,#fff4d2 52%,#e6ce9e);
+  box-shadow:0 3px #8e6539,2px 6px #0007;
+}
+.duel-note[data-ink="blue"]{--ink:#20476d}
+.duel-note[data-ink="ochre"]{--ink:#764110}
+.duel-note[data-ink="safe"]{--ink:#00604f}
+.duel-note-line{
+  padding:0 1.65cqw;min-height:44px;display:grid;align-items:center;
+  grid-template-columns:auto 1fr auto;gap:1.75cqw;
+  background:repeating-linear-gradient(#30151308 0 1px,transparent 1px 3px),
+  radial-gradient(circle,#172525 0 2px,transparent 2.4px) left center/9px 10px repeat-y,
+  radial-gradient(circle,#172525 0 2px,transparent 2.4px) right center/9px 10px repeat-y;
+  font:clamp(14px,3.05cqw,25px)/1 Tiny5,monospace;
+  animation:duel-print .18s steps(5) backwards;
+}
+.duel-note-line small,.bk-desk .duel-note-line small{
+  display:block;margin:0;padding:5px .9cqw;color:#fff4d6;background:var(--ink);
+  font:clamp(12px,2.2cqw,18px)/1 Tiny5,monospace;letter-spacing:0;
+}
+.duel-note-line strong{color:var(--ink);font-weight:400}
+.duel-note-line span{border-left:2px dashed #634b3966;padding:6px 1.4cqw;font-size:clamp(14px,2.72cqw,22px)}
+.duel-note[data-stamp=true] strong{
+  border:2px solid currentColor;justify-self:start;rotate:-2deg;padding:1px 6px 2px;
+  text-transform:uppercase;animation:duel-imprint .22s cubic-bezier(.27,.76,.27,1.3) backwards;
+}
+.bk-desk .duel-note-line{min-height:54px}
+html .cb-main[data-opening=false] .cb-move.is-done[data-stamp=true]{opacity:.87}
+html .cb-main[data-opening=false] .cb-move.is-done[data-stamp=true] b{color:#8fddc6}
+@keyframes duel-print{from{clip-path:inset(0 0 80%)}to{clip-path:inset(0)}}
+@keyframes duel-imprint{from{opacity:0;transform:scale(1.38) rotate(-8deg)}}
+@media (prefers-reduced-motion:reduce){
+  .duel-note-line,.duel-note[data-stamp=true] strong{animation:none}
+}
+.bank-hint .duel-caution{max-width:28cqw;color:#ffbaa4;border-left:3px solid #e65d42;padding-left:9px;line-height:1.12}

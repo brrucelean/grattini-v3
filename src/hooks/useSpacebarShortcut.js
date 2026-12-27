@@ -17,7 +17,7 @@ export function useSpacebarShortcut({ screen, victoryRevealed, revealVictory, st
     if (screen === "combat") return; // il duello gestisce spazio e tempismo
     const onKey = e => {
       if (e.code !== "Space" || e.repeat || e.defaultPrevented ||
-          e.target.closest?.('button,input,[role="dialog"]') || document.querySelector('[aria-modal="true"]')) return;
+          e.target.closest?.('button,input,select,[role="dialog"]') || document.querySelector('[aria-modal="true"]')) return;
       e.preventDefault();
       globalSpaceRef.current?.();
     };

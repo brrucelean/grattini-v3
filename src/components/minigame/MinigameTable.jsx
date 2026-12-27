@@ -151,13 +151,13 @@ export function MinigameTable({ ticketId, status, hint, children, actions = [], 
               <div style={{width:"100%"}}>
                 {result.kind === "win"
                   ? <WinPanel cost={card.cost} amountLabel={result.amount ? `€${result.amount}` : "€0"} detail={result.detail} onOk={onContinue} okLabel="Avanti" />
-                  : <NoWinPanel reason={result.detail} onOk={onContinue} />}
+                  : <NoWinPanel extra={result.extra} reason={result.detail} onOk={onContinue} />}
               </div>
             )}
             {!result && next && !next.exit && !scouted && onScout && maze.prize>0 && (
               <KBtn kind="plain" size="small" disabled={!canScout} onClick={scout}
-                title={canScout ? tool.name+" perde un uso. Un solo indizio per biglietto." : "Equipaggia un grattatore a usi limitati"}>
-                {canScout ? "Sbircia · 1 uso" : "Sbircia · serve un attrezzo"}
+                title={canScout ? tool.name+" perde un uso. Un solo indizio per biglietto." : "Prima di aprire il biglietto equipaggia un attrezzo a usi limitati."}>
+                {canScout ? "Sbircia · 1 uso" : "Sbircia · equipaggia prima di aprire"}
               </KBtn>
             )}
             {!result && actions.filter(Boolean).map(({ label, kind, ...a }) => (
@@ -165,7 +165,7 @@ export function MinigameTable({ ticketId, status, hint, children, actions = [], 
             ))}
           </div>
         </div></div>
-        <RightRail player={player} onEquipGrattatore={onEquipGrattatore} log={log} setGameHost={null} />
+        <RightRail locked={frame.toolLocked} player={player} onEquipGrattatore={onEquipGrattatore} log={log} setGameHost={null} />
       </div>
     </div>
   );

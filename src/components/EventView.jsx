@@ -1,3 +1,4 @@
+import { MAX_ITEMS } from "../data/theme.js";
 import { VECCHIO_DIALOGHI } from "../data/art.js";
 import { useState, useEffect, useRef } from "react";
 import { MACELLAIO_IMPLANTS, CHIRURGO_OSCURO_IMPLANTS, GRATTATORE_DEFS } from "../data/items.js";
@@ -102,7 +103,8 @@ export function EventView({ node, player, onChoice }) {
           : player.bluffsBought > 0 ? "Rieccoti, fratello. L'altra volta è stata sfiga. Stavolta è roba vera."
           : "Quelli di sopra ti vendono la speranza. Io ho le copie carbone. Che ti serve?",
         choices: [
-          { label: "Canna", hint: "+2 Fortuna per 4 tappe e cura l'unghia in uso.", action: "buyHerb", ...pay(8) },
+          { label: "Erba", hint: "Un ingrediente per i tuoi esperimenti nello zaino.", action: "buyHerb", ...pay(8),
+            ...(player.items.length>=MAX_ITEMS?{condition:false,disabledNote:"Zaino pieno. Libera un posto."}:{}) },
           { label: "Biglietto di contrabbando", hint: "Lui dice che paga. La sua faccia dice altro.", action: "buyContra", ...pay(25) },
           { label: "Biglietto «vincente garantito»", hint: "Se è vero, vince. Se è taroccato, niente premio e un'unghia rovinata.", action: "buyFalsoVincente", ...pay(15), risk: true },
           leave(),
@@ -179,8 +181,8 @@ export function EventView({ node, player, onChoice }) {
           : "Alt! Tutti questi biglietti... lei non mi sembra un pensionato.",
         choices: [
           ...(player.cappelloSbirroWorn ? [hat] : []),
-          { label: fine === 40 ? "Paga la multa doppia" : "Paga la multa", hint: fine === 40 ? "Si tiene anche il giornaletto." : "Paghi e vai.", action: "pagaMulta", ...pay(fine) },
-          ...(player.money < 20 ? [
+          { label: fine === 40 ? "Paga la multa doppia" : "Paga la multa", hint: fine === 40 ? "Il rischio dura 6 tappe." : "Paghi e vai.", action: "pagaMulta", ...pay(fine) },
+          ...(player.money < fine ? [
             { label: "Paga con un'unghia", hint: "La prima unghia viva muore.", action: "multaNail", ...payNail },
             ...(!player.cappelloSbirroWorn ? [{ label: "«Non ho un euro»", hint: "Due manganellate: le unghie perdono 2 stati in tutto.", action: "manganellata", cost: "−2 stati", risk: true }] : []),
           ] : []),

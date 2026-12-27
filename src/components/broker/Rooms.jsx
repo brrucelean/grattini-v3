@@ -1,7 +1,7 @@
 import {CastPortrait} from "../cast/CastPortrait.jsx";
 import {Booth} from "./Booth.jsx";
 import {Sign} from "../PixelIcon.jsx";
-import {lineFor} from "./ledger.js";
+import {attackTerms,lineFor} from "./ledger.js";
 
 
 export const rooms={
@@ -55,7 +55,8 @@ export function Forecast({boss,enemyPlan,activeEx,terms,receipt,turn,end,win,jam
   const printer=boss==="boss";
   const taxi=boss==="romanaccio";
   const current=enemyPlan[activeEx];
-  const risk=taxi&&!end&&!win&&current?.effect==="stealMoney"?lineFor(current,terms).split("€")[1]:null;
+  const risk=taxi&&!end&&!win&&current?.effect==="stealMoney"
+    ? Math.min(terms.loot,attackTerms(current,terms.fury,terms.elite,terms.theftMultiplier).stealVal) : 0;
   return <div className={"bk-audit"+(jam?" jam":"")} aria-label="Mosse dell'avversario">
     {printer?<Printer jam={jam}/>:<header className="r-panel">
       <span>{rooms[boss].heading}</span>

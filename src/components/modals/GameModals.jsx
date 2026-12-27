@@ -1,3 +1,4 @@
+import { smokePreview } from "../../utils/fortune.js";
 import {useRef,useState} from "react";
 import {LooseTray} from "../inventory/LooseTray.jsx";
 import {ArchiveWindow} from "../desk/ArchiveWindow.jsx";
@@ -106,16 +107,18 @@ export function NailLostModal({ onClose }) {
 }
 
 export function SmokeModal({ type, player, onSmoke, onKeep }) {
-  const weed = type === "sigarettaErba";
+  const { weed, count, fifth, ticks, bonus } = smokePreview(player || {}, type);
   const full = !player || player.items.length >= MAX_ITEMS;
   return (
     <Notice label="Hai trovato" title={weed ? "Canna" : "Sigaretta"} tone={weed ? "#1f7a52" : "#58616b"} z={99999} width={540}
       figure={<Asset id={weed ? "item-sigarettaErba" : "item-sigaretta"} emoji={weed ? "🌿" : "🚬"} size={92} />}
       buttons={<><KBtn onClick={onSmoke}>Fumala ora</KBtn><KBtn kind="plain" onClick={onKeep} disabled={full}>{full ? "Zaino pieno" : "Nello zaino"}</KBtn></>}>
       <div className="md-text">
-        <p>{weed ? "+2 Fortuna per 4 tappe e cura l'unghia in uso." : "+1 Fortuna per 4 tappe."}</p>
-        <p>{weed ? "Dopo 4 biglietti l'unghia diventa Pollice Verde: premi più alti." : "Dopo 3 biglietti l'unghia in uso diventa Nera: premi più bassi."}</p>
-        {(player?.smokesTotal || 0) >= 4 && !player.tumore && <p className="is-bad">Questa è la quinta: perdi 5 Fortuna per tutta la partita.</p>}
+        {fifth ? <p className="is-bad">Quinta fumata. Perdi 5 Fortuna per tutta la partita e salti il bonus.</p>
+          : <p>+{bonus} Fortuna per 4 tappe.{!player?.tumore && ` È la fumata ${count} su 5. Alla quinta perdi 5 Fortuna per tutta la partita.`}</p>}
+        {weed && <p>Cura subito l’unghia in uso.</p>}
+        <p>Fra {ticks} biglietti in tutto l’unghia in uso diventa {weed ? "Pollice Verde (premi ×2,5)" : "Nera (premi al 40%)"}.</p>
+        {(weed ? player?.sigarettaTicks : player?.erbaTicks) === ticks && <p>Scadono insieme. Prevale Pollice Verde.</p>}
       </div>
     </Notice>
   );

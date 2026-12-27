@@ -1,3 +1,6 @@
+import {Vizi} from "./components/Vizi.jsx";
+import {enterBoss} from "./utils/counter.js";
+import {VICES,drawVices,pickVice} from "./utils/vices.js";
 import { PrintMark } from "./components/PrintMark.jsx";
 import { ticketSettlement } from "./utils/ticketPlay.js";
 import { canChangeScratchTool, creditLiveMinigame } from "./utils/ticketSession.js";
@@ -13,7 +16,13 @@ import { useNailEffects } from "./hooks/useNailEffects.js";
 import { useNailHandlers } from "./hooks/useNailHandlers.js";
 import { useItemHandlers } from "./hooks/useItemHandlers.js";
 import { useShopHandlers } from "./hooks/useShopHandlers.js";
-import { useScratchHandlers } from "./hooks/useScratchHandlers.js";
+import {Mania} from "./components/Mania.jsx";
+import {finishMania,chooseMania} from "./utils/mania.js";
+import { finishFortuneNode } from "./utils/fortune.js";
+import { combatToolAllowed, buttonPrize } from "./utils/grattatore.js";
+import {preparePair} from "./utils/crafting.js";
+import { ticketExtras, creditExtras, tickSmoke, smokeNote } from "./utils/ticketExtras.js";
+import { useScratchHandlers, washAfterTicket } from "./hooks/useScratchHandlers.js";
 import { useNodeHandlers } from "./hooks/useNodeHandlers.js";
 import { useEventHandlers } from "./hooks/useEventHandlers.js";
 import { useSpacebarShortcut } from "./hooks/useSpacebarShortcut.js";
@@ -136,7 +145,7 @@ export default function Grattini({ labTicket, backToLab }) {
   const [preScratchCount, setPreScratchCount] = useState(0);
   const [scratchingCard, setScratchingCard] = useState(null);
   const [toolChoice, setToolChoice] = useState(null);
-  const toolLocked = !canChangeScratchTool(toolChoice, scratchingCard, player);
+  const [duelLocked,setDuelLocked]=useState(false);
   const [combatEnemy, setCombatEnemy] = useState(null);
   const [, setIntroCardsLeft] = useState(3);
   const [introPrizes, setIntroPrizes] = useState([]); // prizes from both intro cards, not yet pocketed
@@ -201,7 +210,8 @@ export default function Grattini({ labTicket, backToLab }) {
 
   const updatePlayer = useCallback((updates) => {
     setPlayer(p => {
-      const next = recordBalance(p, typeof updates === "function" ? updates(p) : {...p, ...updates});
+      let next = recordBalance(p, typeof updates === "function" ? updates(p) : {...p, ...updates});
+      if(next.cappelloSbirroWorn && !next.items.includes("cappelloSbirro"))next={...next,cappelloSbirroWorn:false};
       // Ka-ching! quando il money aumenta
       if (next.money > p.money) AudioEngine.cash();
       return next;
@@ -266,7 +276,8 @@ export default function Grattini({ labTicket, backToLab }) {
       }
     }
     if(import.meta.env.VITE_SHOWCASE)finalPlayer=stockShowcase(finalPlayer);
-    setPlayer({...finalPlayer, runLedger:openLedger(finalPlayer)});
+    if(import.meta.env.VITE_SHOWCASE)finalPlayer={...finalPlayer,viceOffers:drawVices(finalPlayer)};
+    setPlayer({...finalPlayer, knownRecipes:getStored(STORAGE_KEYS.recipes,[]), runLedger:openLedger(finalPlayer)});
     setMinigameResult(null);
     minigame.current = null;
     setNailDeathFlash(false);
@@ -300,6 +311,12 @@ export default function Grattini({ labTicket, backToLab }) {
   // qui: messo subito nel mazzo diventava un quarto biglietto dell'intro (di cui
   // si intasca un solo premio) e "Rifiuta" lo buttava via.
   const leaveIntro = () => {
+    const inherited=VICES.find(v=>v.id===getStored(STORAGE_KEYS.nextVice,null));
+    if(inherited){
+      updatePlayer(p=>({...p,vices:[inherited]}));
+      removeStored(STORAGE_KEYS.nextVice);
+      addLog("Vizio ereditato · "+inherited.name+". "+inherited.desc,C.gold);
+    }
     if (player.bonusStartCard) {
       const bonusCard = {...generateCard(player.bonusStartCard), owned: true};
       updatePlayer(p => ({...p, scratchCards: [...p.scratchCards, bonusCard], bonusStartCard: null}));
@@ -698,7 +715,8 @@ export default function Grattini({ labTicket, backToLab }) {
         const i = nails.findIndex(n => n.state !== "morta");
         if (i >= 0) nails[i] = degradeNailObj(nails[i], 1);
       }
-      return {...p, nails, money: Math.max(0, p.money + r.money), tokens: returnToMap(r.state)};
+      const next={...p, nails, money: Math.max(0, p.money + r.money), tokens: returnToMap(r.state)};
+      return currentNode?.type==="start" ? next : finishFortuneNode(next);
     });
     r.log.forEach(line => addLog(`🪙 ${line}`, C.gold));
     if (r.confetti) { setConfettiBurst(true); setTimeout(() => setConfettiBurst(false), 3500); }
@@ -716,8 +734,13 @@ export default function Grattini({ labTicket, backToLab }) {
 
   const [minigameResult, setMinigameResult] = useState(null);
   const minigame = useRef(null);
+  const inMini=["labirinto","grattaCombina","mappaTesor0"].includes(screen);
+  const toolLocked = (screen==="combat" && duelLocked) || inMini || !canChangeScratchTool(toolChoice,scratchingCard,player);
+  const toolAllowed = g=>screen!=="combat" || combatToolAllowed(g,combatEnemy?.isBoss);
+  const visibleTool=screen==="cella" || !toolAllowed(player?.equippedGrattatore) ? null : player?.equippedGrattatore;
   const beginMinigame = card => {
-    minigame.current = {card, settled:false};
+    const tool=player.equippedGrattatore;
+    minigame.current = {card, settled:false, tool:["bonusChance","healAll"].includes(tool?.effect)?tool:null};
     setMinigameResult(null);
   };
 
@@ -741,7 +764,7 @@ export default function Grattini({ labTicket, backToLab }) {
     player, currentNode, currentBiome, effectiveFortune,
     updatePlayer, addLog, unlockAchievement, showItemFound, discoverRelic,
     setScreen, setCombatEnemy, setGameStats, setCellaProgress,
-    setItemFoundModal, setSmokeChoiceModal,
+    setItemFoundModal,
     handleSelectCard, grantToken,
     tokenBlocksNegative, tokenTheftMult, giftFromNpc,
   });
@@ -782,6 +805,7 @@ export default function Grattini({ labTicket, backToLab }) {
   const handleRailEquipGrattatore = (idx) => {
     if (toolLocked) return;
     if (player.equippedGrattatore?.inventoryIdx === idx) unequipGrattatore();
+    else if(!toolAllowed(player.grattatori[idx])) addLog("Questo attrezzo non si usa in questo duello.",C.orange);
     else equipGrattatore(idx);
   };
 
@@ -800,21 +824,34 @@ export default function Grattini({ labTicket, backToLab }) {
   // tutto scoperto, con il cartello dell'esito e CONTINUA.
   // Incasso, storico e statistiche passano tutti dallo stesso punto.
   // La guardia copre anche due pressioni prima del render del cartello.
-  const settleMinigame = amount => {
+  const settleMinigame = (amount,abandoned=false) => {
     const active = minigame.current;
     if (!active || active.settled) return false;
     active.settled = true;
-    const {total, steps, nextWins} = ticketSettlement(amount, active.card.id, {player, currentBiome, returnScreen, paid:active.card.paid});
+    const boosted=active.tool?.effect==="bonusChance"?buttonPrize(amount,active.tool.value):amount;
+    const {total, steps, nextWins} = ticketSettlement(boosted, active.card.id, {player, currentBiome, returnScreen, paid:active.card.paid});
     const live = returnScreen === "streamerMap";
+    const extra=ticketExtras(player,active.card,total,{abandoned});
+
+    if(boosted>amount)steps.unshift({label:active.tool.name,delta:boosted-amount});
+    active.extra=extra;
     active.prize = total;
     active.adjustments = steps.map(({label,delta})=>label+" "+(delta>0?"+":"−")+"€"+Math.abs(delta));
+    active.adjustments.push(...extra.lines);
+    if(smokeNote(player))active.adjustments.push(smokeNote(player));
+    if(active.tool?.effect==="healAll")active.adjustments.push("Autolavaggio · unghie vive curate");
     if (live && !total) active.adjustments.push("Diretta −€"+Math.min(player.money,10));
     updatePlayer(p => {
       const paid = creditMinigame({...p,consecutiveWins:nextWins}, active.card, total);
       const next = total && p.clipViraleActive ? {...paid,clipViraleActive:false} : paid;
-      return live ? creditLiveMinigame(next, amount) : next;
+      const credited=tickSmoke(live ? creditLiveMinigame(next, amount) : next);
+      const wash=active.tool?.effect==="healAll";
+      const settled=finishMania(credited,{profit:total>(active.card.paid||0),abandoned,wash,target:player.activeNail,receipt:{name:active.card.name,prize:total}},degradeNailObj);
+      return wash?washAfterTicket(settled):settled;
     });
-    if (active.adjustments.length) addLog(active.adjustments.join(" · ") + ". Incasso €" + total + ".", total ? C.gold : C.red);
+    if(extra.lines.length) updatePlayer(p=>creditExtras(p,extra));
+    if(active.tool)consumeGrattatore();
+    if (active.adjustments.length) addLog(active.adjustments.join(" · ") + (total?". Incasso €"+total+".":"."), total||extra.refund ? C.gold : C.red);
     if (live && total) {
       addLog(player.items.length<MAX_ITEMS ? "Clip Virale nello zaino." : "Zaino pieno. Niente Clip Virale.", C.cyan);
       if (giftFromNpc?.("streamer")) addLog("La chat ti regala il Gettone VHS.", C.magenta);
@@ -825,13 +862,13 @@ export default function Grattini({ labTicket, backToLab }) {
   const endMinigame = (result, revealAll) => {
     if (!settleMinigame(result.amount || 0)) return;
     revealAll?.();
-    const {prize,adjustments} = minigame.current;
-    setMinigameResult({...result,amount:prize,detail:[result.detail,...adjustments].join(" · ")});
+    const {prize,adjustments,extra} = minigame.current;
+    setMinigameResult({...result,extra,amount:prize,detail:[result.detail,...(prize?adjustments:adjustments.filter(a=>!extra.lines.includes(a)))].join(" · ")});
   };
   const closeMinigame = () => {
     if (!minigame.current) return;
     // Anche lasciare un biglietto da €0 consuma la carta già tolta dalla mano.
-    if (!minigame.current.settled) settleMinigame(0);
+    if (!minigame.current.settled) settleMinigame(0,true);
     const prize = minigame.current.prize;
     minigame.current = null;
     setMinigameResult(null);
@@ -869,13 +906,13 @@ export default function Grattini({ labTicket, backToLab }) {
   // un grattino: equipaggiare è già "prendere in mano" l'attrezzo.
   const globalNailState = player?.nails?.[player?.activeNail ?? 0]?.state ?? "sana";
   const baseNailCursor = nailCursor(screen === "gameOver" ? "scheletro" : globalNailState);
-  const globalNailCursor = screen!=="cella" && player?.equippedGrattatore
-    ? grattatoreCursor(player.equippedGrattatore.id, baseNailCursor)
+  const globalNailCursor = visibleTool
+    ? grattatoreCursor(visibleTool.id, baseNailCursor)
     : baseNailCursor;
 
   // Neon dimming: glow effects fade when few nails alive
   const aliveCount = player?.nails?.filter(n => n.state !== "morta").length ?? 5;
-  const neonDim = aliveCount <= 1 ? 0.3 : aliveCount <= 2 ? 0.5 : aliveCount <= 3 ? 0.7 : 1.0;
+  const neonDim = !player || ["title","gameOver","victory","cedole"].includes(screen) ? 1 : aliveCount <= 1 ? 0.3 : aliveCount <= 2 ? 0.5 : aliveCount <= 3 ? 0.7 : 1.0;
 
   const bioPal = BIOME_PALETTE[currentBiome] || BIOME_PALETTE[0];
 
@@ -925,7 +962,7 @@ export default function Grattini({ labTicket, backToLab }) {
     pain: player?.nails ? player.nails.filter(n => !["sana", "kawaii"].includes(n.state)).length / player.nails.length : 0,
     liquid: liquidOn,
   };
-  const inRun = !!player && !["title","tutorialNails"].includes(screen);
+  const inRun = !!player && !["title","tutorialNails","gameOver","cedole","victory"].includes(screen);
   // Scontrino a fianco anche sulla soglia del nodo (preScratch): si legge
   // cosa è appena successo mentre si decide se entrare. Nei dialoghi (event)
   // no: la scena del personaggio prende tutto lo spazio (proprietario, 2026-09-19).
@@ -976,7 +1013,7 @@ export default function Grattini({ labTicket, backToLab }) {
       ...visualWrapperStyle(activeTokenVisual, reducedMotion, tokenVisualCtx),
     }}>
     {/* I coriandoli dello Spumante sono una raffica al primo nodo del bioma, non uno sfondo fisso */}
-    <FingerCursor side={handSide(player?.nails?.[player?.activeNail],player?.activeNail??0)} state={globalNailState} calm={reducedMotion} off={(screen!=="cella" && !!player?.equippedGrattatore) || !player}/>
+    <FingerCursor side={handSide(player?.nails?.[player?.activeNail],player?.activeNail??0)} state={globalNailState} calm={reducedMotion} off={!!visibleTool || !player}/>
     <TokenVisualLayer reducedMotion={reducedMotion} money={player?.money || 0}
       overlay={activeTokenVisual?.overlay === "confetti" && !tokenPreview && !confettiBurst ? null : activeTokenVisual?.overlay} />
     {/* ── STAGE — sempre grafica desktop: almeno 1280×720 virtuali, scalati
@@ -1104,6 +1141,17 @@ export default function Grattini({ labTicket, backToLab }) {
       {/* ── HUD PERSISTENTE (tutte le screen tranne title e tutorial) ── */}
       {inRun && (
         <RunBar onDemoCell={()=>{setCellaProgress(0);setScreen("cella")}}
+          onDemoBoss={import.meta.env.VITE_SHOWCASE ? zone=>{
+            const name=BIOMES[zone].boss;
+            setCurrentBiome(zone);
+            setMap(makeMap(zone));
+            setCurrentRow(0);
+            setVisitedNodes([]);
+            setCurrentNode({type:"boss",bossName:name,id:"prova-boss",row:0});
+            updatePlayer(p=>enterBoss({...p,money:Math.max(p.money,BOSS_MIN_MONEY[name])}));
+            setCombatEnemy({name,isBoss:true});
+            setScreen("combat");
+          }:null}
           onDemoFight={()=>{setCurrentNode({type:"ladro",id:"demo",row:0});setCombatEnemy({name:"Ladro"});setScreen("combat")}}
           onDemoShop={import.meta.env.VITE_SHOWCASE && screen==="map"?()=>setScreen("shop"):null} onTickets={()=>setTicketPocket(true)} onSlip={screen==="map"?()=>openSlip(true):null} onPurse={()=>openPurse(true)} player={player} onOpenInventory={toggleInventoryPanel} inventoryOpen={showInventoryPanel} moneyBling={moneyBling} />
       )}
@@ -1112,7 +1160,7 @@ export default function Grattini({ labTicket, backToLab }) {
       <div style={{flex:1, width:"100%", display:"flex", overflow:"hidden", minHeight:0}}>
 
       {inRun && (
-        <NailRail tools={player.grattatori} onEquip={handleRailEquipGrattatore} toolLocked={toolLocked} mania={player.grattaMania} fast={player.fastNailDegradeMeta} wearMode={screen === "combat" || screen === "cella" ? screen : null} nails={player.nails} activeNail={player.activeNail} onSelectNail={handleSelectNail} locked={!!scratchingCard} equippedGrattatore={screen==="cella"?null:player.equippedGrattatore} />
+        <NailRail tools={player.grattatori} onEquip={handleRailEquipGrattatore} toolLocked={toolLocked} mania={player.grattaMania} fast={player.fastNailDegradeMeta} wearMode={screen === "combat" || screen === "cella" ? screen : null} nails={player.nails} activeNail={player.activeNail} onSelectNail={handleSelectNail} locked={!!scratchingCard} equippedGrattatore={visibleTool} />
       )}
 
       {/* ── DESK — area di gioco centrale, scrollabile ── */}
@@ -1261,7 +1309,7 @@ export default function Grattini({ labTicket, backToLab }) {
             reachableNodes={getReachableNodes()}
             onSelectNode={selectNode}
             currentBiome={currentBiome}
-            playerFortuna={effectiveFortune || player.fortune || 0}
+            playerFortuna={effectiveFortune ?? player.fortune ?? 0}
             tokens={player.tokens}
             onEquipToken={handleEquipToken}
             onDiscardToken={handleDiscardToken}
@@ -1280,7 +1328,7 @@ export default function Grattini({ labTicket, backToLab }) {
       {screen === "shop" && player && (
         <div style={{ flex:1, minHeight:0, width:"100%", display:"flex" }}>
           <Suspense fallback={<LazyFallback />}>
-          <ShopView
+          <ShopView updatePlayer={updatePlayer} addLog={addLog} shopVisit={gameStats.nodesVisited}
             player={player}
             currentRow={currentRow}
             currentBiome={currentBiome}
@@ -1340,7 +1388,7 @@ export default function Grattini({ labTicket, backToLab }) {
       {screen === "combat" && player && combatEnemy && (
         <div style={{flex:1, minHeight:0, width:"100%", display:"flex", flexDirection:"column", overflow:"hidden"}}>
           <Suspense fallback={<LazyFallback />}>
-          <CombatView
+          <CombatView onToolLockChange={setDuelLocked}
             key={combatRunId /* Gettone VHS: riavvolgere rimonta il combattimento da capo */}
             tokenCombat={player.tokens ? { firstHitShield: firstHitShield(player.tokens), stealMult: tokenTheftMult } : undefined}
             onEquipGrattatore={handleRailEquipGrattatore}
@@ -1470,8 +1518,8 @@ export default function Grattini({ labTicket, backToLab }) {
               const inGrid = tr >= 0 && tr < 4 && tc >= 0 && tc < 4;
               const targetSeen = inGrid && ls.revealed.has(`${tr},${tc}`);
               return (
-            <MinigameTable result={minigameResult} onContinue={closeMinigame} ticketId="labirinto" maze={ls} onScout={consumeGrattatore} accent="#1f7a4a"
-              frame={{ player, onPurse:()=>openPurse(true), gameStats, biome: BIOMES[currentBiome], log, onEquipGrattatore: handleRailEquipGrattatore }}
+            <MinigameTable result={minigameResult} onContinue={closeMinigame} ticketId="labirinto" maze={ls} onScout={minigame.current?.tool?null:consumeGrattatore} accent="#1f7a4a"
+              frame={{ player, toolLocked, onPurse:()=>openPurse(true), gameStats, biome: BIOMES[currentBiome], log, onEquipGrattatore: handleRailEquipGrattatore }}
               status={[["BOTTINO", `€${ls.prize}`], ["A CASELLA", `€${CELL_PRIZE}`]]}
               hint={!inGrid ? "La freccia porta fuori: incassa." : targetSeen ? "Torni su una casella già vista: non paga." : jump ? "Segui la freccia o salta una casella senza riscuotere i suoi €8." : "Gratta la casella indicata dalla freccia"}
               actions={[
@@ -1582,7 +1630,7 @@ export default function Grattini({ labTicket, backToLab }) {
           return (
             <div style={{ flex:1, minHeight:0, width:"100%", display:"flex" }}>
               <MinigameTable result={minigameResult} onContinue={closeMinigame} ticketId="grattaCombina" accent="#9a2a66"
-                frame={{ player, onPurse:()=>openPurse(true), gameStats, biome: BIOMES[currentBiome], log, onEquipGrattatore: handleRailEquipGrattatore }}
+                frame={{ player, toolLocked, onPurse:()=>openPurse(true), gameStats, biome: BIOMES[currentBiome], log, onEquipGrattatore: handleRailEquipGrattatore }}
                 status={[["BOTTINO", `€${cs.prize}`], ["COMBO", `${cs.combos}/3`]]}
                 hint="Le ultime due scoperte, A e B, devono essere uguali"
                 actions={[
@@ -1657,7 +1705,7 @@ export default function Grattini({ labTicket, backToLab }) {
           return (
             <div style={{ flex:1, minHeight:0, width:"100%", display:"flex" }}>
               <MinigameTable result={minigameResult} onContinue={closeMinigame} ticketId="mappaTesor0" accent="#8a5a12"
-                frame={{ player, onPurse:()=>openPurse(true), gameStats, biome: BIOMES[currentBiome], log, onEquipGrattatore: handleRailEquipGrattatore }}
+                frame={{ player, toolLocked, onPurse:()=>openPurse(true), gameStats, biome: BIOMES[currentBiome], log, onEquipGrattatore: handleRailEquipGrattatore }}
                 status={[["BOTTINO", `€${ts.prize}`], ["DIAMANTI", `${ts.foundTreasures}/2`]]}
                 hint="Il numero dice a quanti passi è il diamante più vicino"
                 actions={[
@@ -1694,7 +1742,7 @@ export default function Grattini({ labTicket, backToLab }) {
       )}
       {/* ═══ VICTORY ═══ */}
       {/* ═══ CEDOLE DEL BROKER — meta-progressione post-vittoria ═══ */}
-      {screen === "cedole" && pendingCedoleOffer && (
+      {screen === "cedole" && pendingCedoleOffer && !player?.viceOffers && (
         <div style={{ flex:1, minHeight:0, width:"100%", display:"flex" }}>
           <CedoleDesk offer={pendingCedoleOffer} active={CEDOLE.find(c => c.id === activeCedola)}
             onPick={(cedola) => {
@@ -1713,19 +1761,19 @@ export default function Grattini({ labTicket, backToLab }) {
             onNewRun={() => setScreen("title")} onTrophies={() => setShowTrophies(true)}
             stats={[
               ["UNGHIE VIVE", `${player.nails.filter(n=>n.state!=="morta").length}/${player.nails.length}`, C.green],
-              ["GRATTATE", gameStats.cardsScratched],
-              ["VINTE", gameStats.scratchWins||0, C.green],
-              ["PERSE", gameStats.scratchLosses||0, C.red],
+              ["BIGLIETTI GRATTATI", gameStats.cardsScratched],
+              ["VINCENTI", gameStats.scratchWins||0, C.green],
+              ["PERDENTI", gameStats.scratchLosses||0, C.red],
               ["GUADAGNATO", `€${fmtMoney(gameStats.moneyEarned)}`, C.gold],
               ["NODI", gameStats.nodesVisited],
               ["MIGLIOR PREMIO", `€${gameStats.bestPrize||0}`, C.gold],
-              ["COMBATTIMENTI VINTI", gameStats.combatsWon||0, C.green],
+              ["DUELLI VINTI", gameStats.combatsWon||0, C.green],
               ["COMBO", gameStats.combosFired||0],
               ["SALDO INIZIALE", `€${fmtMoney(gameStats.openingMoney)}`],
               ["PICCO", "€"+fmtMoney(player.peakMoney||player.money), C.gold],
               ["SPESE", `€${fmtMoney(gameStats.moneySpent)}`],
               ["PRESTITI", `€${fmtMoney(gameStats.borrowed)}`],
-              ["RIMBORSI", `€${fmtMoney(gameStats.repaid)}`],
+              ["RIMBORSI E RISCATTI", `€${fmtMoney(gameStats.repaid)}`],
               ["DUELLI PERSI", gameStats.combatsLost||0],
             ]}
             canvas={
@@ -1736,6 +1784,23 @@ export default function Grattini({ labTicket, backToLab }) {
         </div>
       )}
       {/* ═══ FINESTRE (components/modals/GameModals.jsx) ═══ */}
+      {(screen==="map"||screen==="cedole") && player?.viceOffers && (screen==="cedole"||player.maniaOffer==null) && !nailDeathFlash && !itemFoundModal && !queuedTokenModal && !pendingToken && !tokenChoice && !showInventoryPanel && !purseOpen &&
+        <Vizi legacy={screen==="cedole"} offers={player.viceOffers} second={!!player.vices?.length} onPick={id=>{
+          const v=player.viceOffers.find(s=>s.id===id);
+          if(screen==="cedole"){
+            if(v)setStored(STORAGE_KEYS.nextVice,id);
+            else removeStored(STORAGE_KEYS.nextVice);
+            updatePlayer(p=>({...p,viceOffers:null}));
+            return;
+          }
+          updatePlayer(p=>pickVice(p,id));
+          addLog(v?v.name+" · "+v.desc:"Lasci i vizi sul banco.",v?C.gold:C.dim);
+        }}/>}
+      {player?.maniaOffer!=null && !nailDeathFlash && !itemFoundModal && !queuedTokenModal && !showInventoryPanel && !purseOpen &&
+        ["map","shop","preScratch","selectCard"].includes(screen) && !scratchingCard &&
+        <Mania step={player.maniaOffer}
+          accept={()=>{updatePlayer(p=>chooseMania(p,true));addLog("GrattaMania · prossimo biglietto ×"+(2+player.maniaOffer)+".",C.orange)}}
+          decline={()=>{updatePlayer(p=>chooseMania(p,false));addLog("Ti fermi. Serie e febbre azzerate.",C.cyan)}}/>}
       {itemFoundModal && <FoundModal found={itemFoundModal} onClose={() => setItemFoundModal(null)} />}
       {nailEquipModal && player && (
         <NailPickModal item={nailEquipModal} result={nailEquipResult} nails={player.nails} activeNail={player.activeNail}
@@ -1764,7 +1829,7 @@ export default function Grattini({ labTicket, backToLab }) {
         <SmokeModal type={smokeChoiceModal.itemType} player={player}
           onSmoke={() => handleSmoke(smokeChoiceModal.itemType)} onKeep={() => handleSaveSmoke(smokeChoiceModal.itemType)} />
       )}
-      {showSmokeEffect && <SmokeCloud tumor={!!player?.tumore} />}
+      {showSmokeEffect && <SmokeCloud tumor={player?.smokesTotal===5} />}
       {dreamModal && <DreamModal dream={dreamModal} onWake={() => { dreamModal.onConfirm?.(); setDreamModal(null); setScreen("map"); }} />}
 
       {/* ═══ INVENTARIO SLIDE-IN — usabile in qualsiasi momento ═══ */}
@@ -1775,9 +1840,16 @@ export default function Grattini({ labTicket, backToLab }) {
           setReturnScreen(screen);
           handleSelectCard(idx);
         }:null}/>}
-      {purseOpen && player && <Purse player={player} onClose={()=>openPurse(false)}/>}
-      {showInventoryPanel && player && (
-        <Backpack toolLocked={toolLocked}
+      {purseOpen && inRun && <Purse player={player} onClose={()=>openPurse(false)}/>}
+      {showInventoryPanel && inRun && (
+        <Backpack toolLocked={toolLocked} toolAllowed={toolAllowed}
+          onPrepare={["map","shop","preScratch","selectCard","node"].includes(screen)&&!scratchingCard&&!toolLocked?
+            r=>{
+              const next=preparePair(player,r.id);
+              if(next===player)return;
+              setStored(STORAGE_KEYS.recipes,next.knownRecipes);
+              updatePlayer(p=>preparePair(p,r.id));
+              addLog(r.name+" nello zaino. "+r.desc,C.gold);AudioEngine.purchase();}:null}
           player={player} maxItems={MAX_ITEMS}
           onUseItem={(idx, itemId) => { handleUseItem(idx); if (itemId !== "cappelloSbirro") setShowInventoryPanel(false); }}
           onToggleTool={handleRailEquipGrattatore}

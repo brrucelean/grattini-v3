@@ -6,6 +6,8 @@ import { NightGame, Pact } from "./scratch/NightGames.jsx";
 import { catMiss } from "../utils/nightGames.js";
 import { catVisits, quickScratchIndices, openGift } from "../utils/blackCat.js";
 import { CatChoice, CatLeap, CatReceipt } from "./scratch/BlackCat.jsx";
+import {maniaFactor} from "../utils/mania.js";
+import {ticketExtras,petalsPerLoss} from "../utils/ticketExtras.js";
 import { payingCells, ticketSettlement } from "../utils/ticketPlay.js";
 import { collectRisk, STOP_COUNT } from "../utils/collectRisk.js";
 import { createPortal } from "react-dom";
@@ -22,7 +24,7 @@ import { ScratchCell } from "./ScratchCell.jsx";
 
 import { ticketLayout, inset } from "../data/ticketLayout.js";
 import { applyTrapToJolly, matchWinSymbol, matchWinPrize, setteEMezzoPrize } from "../utils/card.js";
-import { combatOnlyScratchBlock } from "../utils/grattatore.js";
+import { buttonPrize, combatOnlyScratchBlock } from "../utils/grattatore.js";
 import { TicketHeader, ticketLight } from "./TicketHeader.jsx";
 
 const RUOTA_SYMS = CARD_SYMBOLS.ruota;
@@ -231,11 +233,11 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
       case "doublePrize": p *= 2; break;
       case "quadPrize":   p *= 4; break;
       case "x5teleport":  p *= 5; break;
-      case "bonusChance": p *= 1 + (equippedGrattatore.value || 0.1); break;
       default: break;
     }
-    if (grattaMania) p *= 2;
+
     if (relicEffects.includes("globalWinBoost")) p *= 1.10;
+    if(equippedGrattatore?.effect==="bonusChance")return buttonPrize(p,equippedGrattatore.value);
     return Math.round(p);
   };
 
@@ -552,7 +554,7 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
     onDone({
       win: false,
       prize: malusType === "payExtra" ? -card.malus.amount : 0,
-      message: msg, cellsScratched: scratched,
+      message: msg, cellsScratched: scratched, abandoned:!showNoWin,
       applyNailMalus: malusType === "nailDamage",
       malusAmount: card.malus?.amount || 0,
     });
@@ -586,13 +588,15 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
   const winning = winFound && !invalid && !night && !casino ? payingCells(cells,card,winSymbol,order.current) : [];
   const payout = ticketSettlement(invalid?0:winPrize,card.id,settlement);
   const intro = settlement?.returnScreen==="introScratch";
+  const extra=ticketExtras(settlement?.player,card,payout.total,{intro});
   const detail = stake>1 ? ["Patto ×"+stake] : [];
   if (invalid) {
     detail.push(cancelled ? "L’unghia ha rovinato il biglietto." : "Biglietto falso. Perdi uno stato dell’unghia.");
   } else if (winFound) {
+    detail.push(...extra.lines);
     const nail = nailPrizeBreakdown(winPrize,winPrizeFull);
     const tool = equippedGrattatore;
-    const mult = {doublePrize:2,quadPrize:4,x5teleport:5,bonusChance:1+(tool?.value||.1)}[tool?.effect];
+    const mult = {doublePrize:2,quadPrize:4,x5teleport:5}[tool?.effect];
     const implant = IMPLANT_PRIZE_MULT[nailImplant];
     if (isCat && winning.some(i=>cells[i]?.isJolly)) detail.push("Tris + jolly");
     if (isSette) detail.push(runningSum===7.5?"7½ esatto":"Banco battuto");
@@ -602,7 +606,8 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
     if (nail) detail.push(nail.label+" ×"+nail.percent+"%");
     if (implant && implant!==1) detail.push("Impianto ×"+implant);
     if (mult) detail.push(tool.name+" ×"+mult);
-    if (grattaMania) detail.push("GrattaMania ×2");
+    if(tool?.effect==="bonusChance")detail.push(tool.name+" +"+Math.round((tool.value??.2)*100)+"% (min. €1)");
+
     if (relicEffects.includes("globalWinBoost")) detail.push("Maneki Neko +10%");
     for(const step of payout.steps) detail.push(step.label+(step.delta>0?" +":" −")+"€"+Math.abs(step.delta));
   }
@@ -750,11 +755,16 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
       </div>}
 
       {/* ═══ AVVISI NELLA COLONNA DI DESTRA ═══ */}
+      {toSide(!intro && !finished && !winFound && !showNoWin && card.paid>0 && !card.bluffCard && !card.isContrabbando && settlement?.player && petalsPerLoss(settlement.player)>0 && (
+        <div className="st-note luck-slip"><b>Fortuna · {settlement.player.petals||0}/4</b>
+          {(settlement.player.petals||0)+petalsPerLoss(settlement.player)>=4?"Se perdi recuperi €"+String(Math.min(card.paid,25)).replace(".",",")+".":"Se perdi, +"+petalsPerLoss(settlement.player)+(petalsPerLoss(settlement.player)===1?" petalo.":" petali.")+" A 4 recuperi fino a €25."}
+        </div>
+      ))}
       {toSide(reducedByRot && !equippedGrattatore && (
         <div className="st-note is-bad"><b>Unghia marcia</b>Qualunque premio vale solo il 25%. Prima di iniziare scegli un dito sano o un grattatore.</div>
       ))}
       {toSide(grattaMania && !finished && (
-        <div className="st-note is-bad"><b>GrattaMania</b>Premio doppio. Ma ogni casella consuma un'unghia a caso.</div>
+        <div className="st-note is-bad"><b>GrattaMania</b>Premio ×{maniaFactor(settlement.player)}. A fine biglietto, {maniaFactor(settlement.player)-1} {maniaFactor(settlement.player)===2?"danno":"danni"} sul dito in uso. Anche con un attrezzo.</div>
       ))}
       {toSide(!guide.risk && card.malus && card.malus.type !== "nailBleed" && !finished && (
         <div className="st-note is-bad"><b>Se perdi</b>{card.malus.desc}</div>
@@ -780,7 +790,7 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
           aside={!invalid && scratched < totalCells && !locked ? "o continua a grattare" : null}/>
       )}
       {showNoWin && !finished && (
-        <NoWinPanel onOk={() => handleFinish(false)} okLabel={finalIntroTicket ? "Vai ai premi" : "Avanti"}
+        <NoWinPanel extra={extra} onOk={() => handleFinish(false)} okLabel={finalIntroTicket ? "Vai ai premi" : "Avanti"}
           reason={finalIntroTicket ? `${lossReason()} Hai finito i tre biglietti: ora scegli quale premio tenere.` : lossReason()} />
       )}
       {toOverlay(finished && (

@@ -7,11 +7,15 @@ import { fmtMoney, roundMoney } from "../../utils/money.js";
 import "./table.css";
 
 // La ricevuta sostituisce i comandi sotto il biglietto. I simboli restano leggibili.
-export function NoWinPanel({ reason, onOk, okLabel = "Avanti" }) {
+export function NoWinPanel({ extra,reason, onOk, okLabel = "Avanti" }) {
+  useEffect(()=>{
+    if(extra?.refund) AudioEngine.cash();
+  },[extra?.refund]);
   return (
-    <div role="status" className="k-paper st-result is-lost">
+    <div role="status" className={"k-paper st-result "+(extra?.refund?"is-saved":"is-lost")}>
       <div>
-        <div className="amount">Non hai vinto</div>
+        <div className="amount">{extra?.refund?extra.lines[0]:"Non hai vinto"}</div>
+        {!!extra?.lines?.length && <div className="st-acts">{extra.lines.slice(extra.refund?1:0).join(" · ")}</div>}
         <div className="why" style={{ marginTop: 6 }}>{reason}</div>
       </div>
       <KBtn onClick={onOk}>{okLabel}</KBtn>
@@ -52,7 +56,7 @@ export function WinPanel({ amountLabel, cost=0, chain=0, detail, onOk, okLabel, 
         <small>{title}</small>
         <div className="amount" aria-hidden>€{fmtMoney(calm ? amount : shown)}</div>
       </div>
-      <div className="why">{parts.map((line,i)=><span key={i} style={{"--beat":i}}>{line}</span>)}</div>
+      <div className="why">{parts.map((line,i)=><span key={i} className={line.startsWith("Grazie alla Fortuna")?"st-luck":""} style={{"--beat":i}}>{line}</span>)}</div>
       <div style={{ display:"grid", gap:6, justifyItems:"center" }}>
         <KBtn aria-label={okLabel+" "+amountLabel} onClick={onOk}>{okLabel}</KBtn>
         {aside && <span style={{ fontSize:16 }}>{aside}</span>}

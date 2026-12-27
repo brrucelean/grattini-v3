@@ -1,0 +1,58 @@
+.viz-negozio{
+  box-sizing:border-box; margin:auto; padding:16px 32px 18px; border:0;
+  width:min(860px,99vw); max-height:98vh; background:transparent;
+  font:20px/1.12 Tiny5,monospace; color:#ffedc8; text-align:center;
+  scrollbar-color:#866748 #130f17
+}
+.viz-negozio::backdrop{
+  background:radial-gradient(ellipse at 32% 38%,#174b47aa,transparent 58%),
+    radial-gradient(ellipse at 72% 45%,#5f2129bb,transparent 52%),#050a14ed;
+  backdrop-filter:blur(4px)
+}
+.viz-negozio header>span{
+  display:flex; align-items:center; justify-content:center; gap:15px;
+  color:#e7bc6c; letter-spacing:4px; font-size:15px; text-transform:uppercase
+}
+.viz-negozio header>span:before,.viz-negozio header>span:after{
+  content:""; width:80px; border-block:1px solid #c39a5a; height:3px
+}
+.viz-negozio h2{
+  margin:4px 0 8px; font:clamp(34px,6.6vh,56px)/1 Tiny5,monospace;
+  text-shadow:0 3px #884025,0 6px #100f1b; outline:none
+}
+.viz-negozio p{margin:0; color:#eedcc4}
+.viz-stesa{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:28px; margin:clamp(20px,4vh,40px) 0}
+.viz-negozio button{font:inherit; cursor:pointer; color:inherit}
+.viz-negozio button:focus-visible{outline:3px solid #fff3ae; outline-offset:6px}
+.viz-negozio .viz-carta{
+  --ground:#092d32; --haze:#27876d; --lip:#7cd3ac; --lean:-1.6deg;
+  position:relative; isolation:isolate; display:flex; flex-direction:column; align-items:center;
+  padding:15px 25px 20px; color:#fff1cc; border:3px solid #e6bb76; border-radius:11px;
+  background:repeating-linear-gradient(45deg,#150c260e 0 1px,transparent 1px 3px),
+    radial-gradient(ellipse 66% 52% at 50% 24%,var(--haze),transparent),linear-gradient(var(--ground) 47%,#0b111c);
+  box-shadow:inset 0 0 0 5px var(--ground),inset 0 0 0 6px #dcb875b0,0 4px #825338,0 6px #361e19,5px 16px 29px #03020bb3;
+  transform:rotate(var(--lean))
+}
+.viz-negozio .viz-carta+.viz-carta{--ground:#44182c;--haze:#b2493f;--lip:#ff9771;--lean:1.6deg}
+.viz-incisione{display:grid;place-items:center; width:100%;height:clamp(100px,20vh,170px);font-size:clamp(57px,11.6vh,98px)}
+.viz-incisione>*{grid-area:1/1}
+.viz-incisione svg{width:100%;height:clamp(100px,20vh,170px);color:#eeca88;filter:drop-shadow(0 2px #16152688)}
+.viz-incisione img{filter:drop-shadow(3px 4px #190e22ba) drop-shadow(0 0 13px #fff3b568)}
+.viz-carta strong{
+  font:clamp(25px,4vh,34px)/1 Tiny5,monospace; color:#ffdf98;
+  text-shadow:2px 3px #090a15; margin:8px 0 10px
+}
+.viz-voce{flex:1; font-size:clamp(17px,2.7vh,21px);line-height:1.18; text-wrap:balance; margin-bottom:16px}
+.viz-firma{width:100%; border-top:2px dashed #e2bd7177; padding-top:11px; color:var(--lip); text-transform:uppercase; letter-spacing:3px; font-size:17px}
+.viz-firma:before,.viz-firma:after{content:"◆"; display:inline-block; font-size:11px; margin:0 12px}
+.viz-negozio .viz-passo{padding:9px 22px; background:#0b0c1dbf; border:1px solid #b59977}
+.viz-negozio button:hover,.viz-negozio button:focus-visible{filter:brightness(1.17); border-color:#fff1b1}
+.viz-carta:is(:hover,:focus-visible) .viz-firma{color:#fff3b0}
+@media (prefers-reduced-motion:no-preference){
+ .viz-stesa{animation:viz-deal .24s ease-out}
+ .viz-carta,.viz-incisione img{transition:transform .19s ease-out,filter .19s}
+ .viz-carta:is(:hover,:focus-visible){transform:translateY(-7px)}
+ .viz-carta:is(:hover,:focus-visible) img{transform:translateY(-3px) scale(1.08)}
+ .viz-carta:active{transform:translateY(1px)}
+ @keyframes viz-deal{from{transform:translateY(18px);opacity:0}}
+}

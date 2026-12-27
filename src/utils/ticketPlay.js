@@ -1,3 +1,5 @@
+import {applyVicePrizes} from "./vices.js";
+import {maniaFactor} from "./mania.js";
 import {goldFactor} from "./gold.js";
 import { CARD_BALANCE } from "../data/cards.js";
 import { BIOME_MODIFIERS } from "../data/biomes.js";
@@ -42,6 +44,8 @@ export function ticketSettlement(prize, id, {player={},currentBiome=0,returnScre
     if (total !== next) steps.push({label, delta:next-total});
     total = next;
   }
+  applyVicePrizes(player,id,total,apply);
+  if(player.grattaMania)apply("GrattaMania ×"+maniaFactor(player),total*maniaFactor(player));
   if (returnScreen === "streamerMap") apply("Diretta",Math.round(total*1.5));
   const streamerMultiplied = total;
   if (player.clipViraleActive) apply("Clip Virale",total*2);

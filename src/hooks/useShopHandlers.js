@@ -1,3 +1,4 @@
+import {availableCash} from "../utils/counter.js";
 import { C, MAX_ITEMS } from "../data/theme.js";
 import { CARD_TYPES } from "../data/cards.js";
 import { ITEM_DEFS, GRATTATORE_DEFS, makeGrattatore } from "../data/items.js";
@@ -10,8 +11,8 @@ import { AudioEngine } from "../audio.js";
 export function useShopHandlers({ player, gameStats, updatePlayer, addLog, setGameStats, setCardSelectMode, setScreen, setReturnScreen, effectiveFortune, unlockAchievement, setItemFoundModal, currentBiome = 0 }) {
   // Etichette di sconto/rincaro per log e riepilogo ("" se prezzo pieno).
   // Include il gettone equipaggiato (Fiche Blu −10%, Fiche Truccata +15%…).
-  const discountLabels = () => {
-    const pct = Math.round((1 - shopPriceMult(player, currentBiome)) * 100);
+  const discountLabels = (card = false) => {
+    const pct = Math.round((1 - shopPriceMult(player, currentBiome, { card })) * 100);
     if (pct > 0) return { tag: ` [-${pct}%]`, note: `, sconto ${pct}%` };
     if (pct < 0) return { tag: ` [+${-pct}%]`, note: `, rincaro ${-pct}%` };
     return { tag: "", note: "" };
@@ -25,12 +26,12 @@ export function useShopHandlers({ player, gameStats, updatePlayer, addLog, setGa
     const type = CARD_TYPES.find(t => t.id === cardId);
     if (!type || !printStock(player,cardId)) return;
     const finalCost = cardPrice(player, currentBiome, type);
-    if (player.money < finalCost) { AudioEngine.error(); return; }
+    if (availableCash(player) < finalCost) { AudioEngine.error(); return; }
     const riggedBonus = (cardId === "doppioOnulla" && hasRelic(player, "riggedDice")) ? 0.15 : 0;
     const card = {...generateCard(cardId, effectiveFortune, riggedBonus), owned: true};
     updatePlayer(p => purchaseTicket(p, card, finalCost));
     AudioEngine.purchase();
-    const { tag, note } = discountLabels();
+    const { tag, note } = discountLabels(true);
     const mult = monopolioMult(player, type);
     const monopolioSuffix = mult > 1 ? ` [monopolio ×${mult}]` : "";
     addLog(`Comprato: ${type.name} (€${fmtMoney(finalCost)}${tag}${monopolioSuffix})`, C.green);
@@ -51,7 +52,7 @@ export function useShopHandlers({ player, gameStats, updatePlayer, addLog, setGa
     const item = ITEM_DEFS[itemId];
     if (!item) return;
     const finalCost = itemPrice(player, currentBiome, item.cost);
-    if (player.money < finalCost) { AudioEngine.error(); return; }
+    if (availableCash(player) < finalCost) { AudioEngine.error(); return; }
     if (player.items.length >= MAX_ITEMS) { AudioEngine.error(); addLog("Zaino pieno: usa o butta un oggetto.", C.red); return; }
     pay(finalCost);
     AudioEngine.purchase();
@@ -70,7 +71,7 @@ export function useShopHandlers({ player, gameStats, updatePlayer, addLog, setGa
     const def = GRATTATORE_DEFS[gratId];
     if (!def) return;
     const finalCost = itemPrice(player, currentBiome, def.cost);
-    if (player.money < finalCost) { AudioEngine.error(); return; }
+    if (availableCash(player) < finalCost) { AudioEngine.error(); return; }
     pay(finalCost);
     AudioEngine.purchase();
     updatePlayer(p => ({...p, grattatori: [...p.grattatori, makeGrattatore(gratId)]}));

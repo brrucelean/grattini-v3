@@ -157,7 +157,7 @@ function NailRailImpl({ tools=[], onEquip, toolLocked, mania, fast, nails, activ
     <nav aria-label="Unghie" className="sh-rail">
       <header><span className="k-label">Le tue unghie</span><span style={{ fontSize: 18 }}>{alive}/{nails.length}</span></header>
       {wearMode && <WearMeter mode={wearMode} nails={nails} activeNail={activeNail}
-        tool={wearMode==="combat" ? equippedGrattatore : null} />}
+        tool={wearMode==="combat" && ["widePerfect","bossShield"].includes(equippedGrattatore?.effect) ? equippedGrattatore : null} />}
       <Hand groups={groups} tools={tools} onEquip={onEquip} toolLocked={toolLocked} tool={equippedGrattatore} mania={mania}
         combat={!!wearMode} fast={fast} nails={nails} active={activeNail} locked={locked} select={onSelectNail}/>
       {/* Grattatore equipaggiato: sostituisce l'unghia nel gesto */}

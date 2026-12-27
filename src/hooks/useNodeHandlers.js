@@ -1,3 +1,6 @@
+import {enterBoss} from "../utils/counter.js";
+import {drawVices} from "../utils/vices.js";
+import { addFortune, loseFortunePoint } from "../utils/fortune.js";
 import {combatFloor,gainStamps,stampLine} from "../utils/gold.js";
 import { useState } from "react";
 import { C } from "../data/theme.js";
@@ -9,7 +12,7 @@ import { degradeNailObj, healNail, healDamagedNails, isDamagedNail } from "../ut
 import { roundMoney, fmtMoney } from "../utils/money.js";
 import { roll, pick, shuffle } from "../utils/random.js";
 import { generateCard } from "../utils/card.js";
-import { combatOnlyScratchBlock, grattatoreSpentAtFightEnd } from "../utils/grattatore.js";
+import { combatOnlyScratchBlock, grattatoreSpentAtFightEnd, spendCommittedDuelGear, grattatoreGoneText } from "../utils/grattatore.js";
 import { generateMap, generateLabirintoGrid, generateCombinaState, generateTesoroState } from "../utils/map.js";
 import { AudioEngine } from "../audio.js";
 import { pickNewRelic } from "../utils/hasRelic.js";
@@ -64,22 +67,9 @@ export function useNodeHandlers({
     setPreScratchCount(0);
     setGameStats(s => ({...s, nodesVisited: s.nodesVisited + 1}));
 
-    // Fortune decay
+    // La Fortuna scala al ritorno sulla mappa, dopo aver giocato la tappa.
     updatePlayer(p => {
-      let fort = p.fortune;
-      let fTurns = p.fortuneTurns;
-      if (fTurns > 0) {
-        fTurns--;
-        if (fTurns <= 0) { fort = 0; addLog("La Fortuna è finita.", C.dim); }
-      }
-      // GrattaMania decay
-      let gm = p.grattaMania;
-      let gmT = p.grattaManiaTurns;
-      if (gm) {
-        gmT++;
-        if (gmT > 3) { gm = false; gmT = 0; addLog("GrattaMania finita.", C.green); }
-      }
-      return {...p, boughtHere:{}, fortune: fort, fortuneTurns: fTurns, grattaMania: gm, grattaManiaTurns: gmT};
+      return {...p, boughtHere:{}};
     });
 
     // Start nodes just advance to the next row
@@ -131,8 +121,7 @@ export function useNodeHandlers({
       if (type === "tabaccaio") {
         const r = onEnterShop(ts, currentBiome);
         if (r.money || r.fortune) {
-          updatePlayer(p => ({...p, tokens: r.state, money: p.money + r.money,
-            fortune: (p.fortune || 0) + r.fortune, fortuneTurns: r.fortune ? Math.max(p.fortuneTurns || 0, 3) : p.fortuneTurns}));
+          updatePlayer(p => addFortune({...p, tokens: r.state, money: p.money + r.money}, r.fortune, 3, "Lira"));
           addLog(r.money ? `💶 Il tabaccaio accetta la Lira del '99 come €${r.money}!` : "💶 \"Le lire? Nel '99?\" Il tabaccaio ride. −1 Fortuna per l'umiliazione.", r.money ? C.gold : C.red);
         } else if (r.state !== ts) updatePlayer(p => ({...p, tokens: r.state}));
       }
@@ -182,6 +171,8 @@ export function useNodeHandlers({
         setScreen("map");
         return;
       }
+      if(player.pledge)addLog(player.pledge.relic.name+" resta in vetrina. Hai perso il pegno.",C.orange);
+      updatePlayer(enterBoss);
       // bossDebt (cedola Prestito del Broker): penale al Bioma 0 boss
       if (player.bossDebt && currentBiome === 0) {
         const debt = player.bossDebt;
@@ -275,7 +266,7 @@ export function useNodeHandlers({
     // applicato in ScratchCardView (IMPLANT_PRIZE_MULT).
     const activeNail = player.nails[player.activeNail];
     const guaranteedImplants = ["sacra", "neonato", "marcione", "baddie"];
-    if (activeNail && guaranteedImplants.includes(activeNail.implant) && (activeNail.implantUses || 0) > 0 && !card.isWinner) {
+    if (activeNail && guaranteedImplants.includes(activeNail.implant) && (activeNail.implantUses || 0) > 0 && !card.isWinner && !card.bluffCard && !card.isContrabbando) {
       const rebuilt = { ...generateCard(card.id, effectiveFortune, 0, true), owned: card.owned, paid:card.paid };
       updatePlayer(p => {
         const nc = [...p.scratchCards]; nc[idx] = rebuilt; return { ...p, scratchCards: nc };
@@ -302,7 +293,7 @@ export function useNodeHandlers({
           const steps = Math.max(1, Math.floor((sanaIdx - idx) / 2));
           return {...n, state: NAIL_ORDER[Math.min(idx + steps, sanaIdx)], scratchCount: Math.floor(n.scratchCount / 2)};
         });
-        return {...p, nails, grattaMania: false, grattaManiaTurns: 0};
+        return {...p, nails, grattaMania: false, grattaManiaTurns: 0, fever:0, feverProfit:false, maniaOffer:null};
       });
       addLog("Hai dormito per terra. Le unghie rovinate salgono di 1 stato.", C.dim);
       if (roll(0.5)) {
@@ -334,7 +325,7 @@ export function useNodeHandlers({
           return {...n, state: "sana", scratchCount: 0};
         });
       }
-      return {...p, money: roundMoney(p.money - room.cost), nails, grattaMania: false, grattaManiaTurns: 0};
+      return {...p, money: roundMoney(p.money - room.cost), nails, grattaMania: false, grattaManiaTurns: 0, fever:0, feverProfit:false, maniaOffer:null};
     });
 
     addLog(`${room.name}: unghie curate.`, C.green);
@@ -373,7 +364,7 @@ export function useNodeHandlers({
           effect: "+2 Fortuna per 3 tappe",
           effectColor: C.green,
           onConfirm: () => {
-            updatePlayer(p => ({...p, fortune: p.fortune + 2, fortuneTurns: Math.max(p.fortuneTurns, 3)}));
+            updatePlayer(p => addFortune(p, 2, 3, "Sogno"));
             addLog("Sogno: +2 Fortuna per 3 tappe.", C.green);
           },
         },
@@ -438,7 +429,7 @@ export function useNodeHandlers({
           effect: "−1 Fortuna",
           effectColor: C.red,
           onConfirm: () => {
-            updatePlayer(p => ({...p, fortune: Math.max(0, p.fortune - 1)}));
+            updatePlayer(loseFortunePoint);
             addLog("Sogno: −1 Fortuna.", C.red);
           },
         },
@@ -461,7 +452,7 @@ export function useNodeHandlers({
           effect: "+2 Fortuna per 1 tappa",
           effectColor: C.gold,
           onConfirm: () => {
-            updatePlayer(p => ({...p, fortune: p.fortune + 2, fortuneTurns: Math.max(p.fortuneTurns, 1)}));
+            updatePlayer(p => addFortune(p, 2, 1, "Sogno"));
             addLog("Sogno: +2 Fortuna per 1 tappa.", C.gold);
           },
         },
@@ -487,7 +478,14 @@ export function useNodeHandlers({
         updatePlayer(p => ({...p, guantoBossActive: false}));
         addLog("Il Guanto da BOSS si rompe. Ha retto fino in fondo.", C.gold);
       }
-      if (grattatoreSpentAtFightEnd(player, { isBoss: wasBossFight })) consumeGrattatore({ notifyUses: true });
+      const used=result.duelGear;
+      if (!used || !grattatoreSpentAtFightEnd({equippedGrattatore:used},{isBoss:wasBossFight}))return;
+      if(player.equippedGrattatore?.inventoryIdx===used.inventoryIdx && player.equippedGrattatore.id===used.id){
+        consumeGrattatore({ notifyUses: true });
+      }else if(player.grattatori[used.inventoryIdx]?.id===used.id){
+        updatePlayer(p=>spendCommittedDuelGear(p,used,wasBossFight));
+        addLog(grattatoreGoneText(used,player.grattatori[used.inventoryIdx].usesLeft-1),C.orange);
+      }
     };
     if (result.won) {
       endFightGrattatori();
@@ -564,6 +562,9 @@ export function useNodeHandlers({
           }
         }
         const nextBiome = currentBiome + 1;
+        // Il Vizio del boss finale si sceglie per la prossima partita.
+        const viceOffers=drawVices(nextBiome < BIOMES.length ? player : {});
+        updatePlayer(p=>({...p,viceOffers}));
         if (nextBiome < BIOMES.length) {
           // Advance to next biome
           setCurrentBiome(nextBiome);
@@ -584,11 +585,7 @@ export function useNodeHandlers({
           if (mod) {
             addLog(mod.desc, BIOMES[nextBiome].color);
             if (mod.startFortune) {
-              updatePlayer(p => ({
-                ...p,
-                fortune: (p.fortune || 0) + mod.startFortune,
-                fortuneTurns: Math.max(p.fortuneTurns || 0, mod.startFortuneTurns || 3),
-              }));
+              updatePlayer(p => addFortune(p, mod.startFortune, mod.startFortuneTurns || 3, "Quartiere"));
             }
           }
           if (nextBiome === 3) {

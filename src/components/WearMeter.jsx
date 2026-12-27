@@ -15,9 +15,10 @@ const SPECIAL = {
 
 export function forecast(nail, card, tool, mania, fast) {
   if (nail.state === "morta") return {note:"Unghia morta"};
+  if (card && mania && tool) return {note:"L’attrezzo protegge dalle grattate. Resta il danno della GrattaMania."};
   if (SPECIAL[card?.id]) return {note:SPECIAL[card.id]};
   if (tool) return {note:card && combatOnlyScratchBlock(tool) ? "Posa l’attrezzo da duello." : "Grattatore in uso. Nessuna usura."};
-  if (card && mania) return {note:"Un dito a caso per casella. Ogni 3 grattate sullo stesso dito perdi uno stato."};
+
   if (hasChirurgoImplant(nail)) return {note:card ? "Impianto · "+nail.implantUses+" "+(nail.implantUses===1?"biglietto":"biglietti") : "Impianto protetto"};
   const limit = card ? ticketWear(card.tier, fast) : FIXED_WEAR;
   const left = remainingWear(nail, limit, !!card);

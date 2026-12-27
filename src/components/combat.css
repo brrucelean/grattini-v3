@@ -4,7 +4,8 @@
 .cb-foe { flex-shrink: 0; display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 20px; align-items: center; padding: 12px 22px 14px 16px;
   background: repeating-conic-gradient(#6f1a15 0 25%, #66170f 0 50%) 0 0 / 4px 4px; box-shadow: inset 0 0 0 3px #3c0d0b, inset 0 0 0 5px #e8bd57, 4px 7px 0 var(--k-shade); }
 .cb-foe.is-hit { animation: cbHit .32s steps(6); }
-@keyframes cbHit { 0% { translate: 0 0; filter: brightness(2.2); } 25% { translate: 10px -3px; } 55% { translate: -7px 2px; filter: none; } 100% { translate: 0 0; } }
+/* Il ritratto è già centrato con translate:-50%. Non sostituire quel centro durante il colpo. */
+@keyframes cbHit { 0% { transform:translate(0,0); filter: brightness(2.2); } 25% { transform:translate(10px,-3px); } 55% { transform:translate(-7px,2px); filter: none; } 100% { transform:translate(0,0); } }
 .cb-face { width: 108px; height: 108px; overflow: hidden; display: grid; place-items: center; box-shadow: 0 0 0 3px var(--k-cream), 0 0 0 5px var(--k-ink), 3px 9px 0 3px #2a0806;
   background: repeating-conic-gradient(from 6deg at 50% 42%, #ffcf38 0 9deg, #ff9f4a 9deg 20deg); }
 .cb-face img { transform: translate(calc(var(--tx, 0) * 5px), calc(var(--ty, 0) * 5px)); animation: kBreathe 2.6s steps(4) infinite; mix-blend-mode: multiply; }

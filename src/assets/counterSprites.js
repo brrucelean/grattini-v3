@@ -196,6 +196,30 @@ const giornalettoPorno=sprite(tilt(12,
   p("#ffe5f6","M66 84V69H80Z",ink,2)+shine(66,39)+shine(31,63,.7)),
   grad("cover","741995 ef178c ff6e40 ff1468 7e25ae"),.93);
 
-const items={cerotto,disinfettante,sigaretta,sigarettaErba,cremaRinforzante,cappelloSbirro,
+const erba=sprite(tilt(9,
+  box(14,7,72,86,6,"#85ded36e",ink,3.8)+box(18,10,64,80,4,"#9dffe733","#bcfdfa",1.3)+
+  p("#154237","M17 81L23 65 34 68 45 63 58 67 72 56 83 63V88H17Z")+
+  repeat(27,i=>dot(22+(i*19)%58,70+(i*13)%16,2+i%4,["#bdde54","#648f23","#9dd942","#267740"][i%4],"#064032",.8))+
+  g("translate(3 23) scale(.8)",leaf)+box(12,13,76,6,2,"#f84d76",ink,2)+l("#ffb9cf","M17 15H83",1)+
+  p("#ffffff65","M20 22H32L20 58ZM78 29L68 83H78Z")+shine(76,24,.8)),
+  grad("leaf","d3ff56 66eb23 02a656 045442"));
+const gelFilm=grad("gel","dcffff 78e6ff 217ece 163980",true);
+const benda=sprite(tilt(-24,
+  box(9,24,82,56,11,"url(#gel)",ink,3.6)+box(12,27,76,49,9,"#efffff42","#deffff",1.6)+
+  repeat(7,i=>l("#1743879e","M"+(19+i*10)+" 30v44",1.4))+
+  dot(51,51,21,"#e7fffc",ink,2)+p("#ed3153","M45 37H57V45H65V57H57V65H45V57H37V45H45Z",ink,1.3)+
+  l(white,"M18 31H79",3)+bubble(24,62,4)+bubble(77,42,3)+shine(75,29,.82)),gelFilm);
+const ditale=sprite(tilt(-19,
+  box(20,29,60,62,16,"url(#gel)",ink,3.3)+
+  box(16,54,68,31,9,"#3dd9db",ink,3)+box(20,57,60,24,6,"#68fbed","#d4ffff",1.5)+
+  g("translate(50 71) scale(.53)",dolphin)+
+  repeat(2,i=>repeat(3,j=>dot(26+i*48,64+j*6,1.4,"#026096")))+
+  dot(50,38,29,"#72361a",ink,3.8)+dot(50,34,28,gold,ink,3.2)+dot(50,34,20,"#c56523","#ffea81",2)+
+  dot(50,34,17,"#e8902d","#814122",1)+
+  repeat(4,i=>dot(43+i%2*14,27+Math.floor(i/2)*14,4.4,ink,"#ffd76c",1.8))+
+  l("#fff5d5","M30 23Q35 13 48 12",3)+shine(69,18,.97)),gelFilm);
+
+const items={erba,ditale,benda,cerotto,disinfettante,sigaretta,sigarettaErba,cremaRinforzante,cappelloSbirro,
   sieroRicrescita,smalto,timbroVincente,clipVirale,manoProtesica,tesseraVIP,giornalettoPorno};
 export const counterSprites=Object.fromEntries(Object.entries(items).map(([name,url])=>["item-"+name,url]));
+counterSprites["cursor-item-ditale"]=ditale.replaceAll("384","56");

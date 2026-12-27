@@ -1,0 +1,25 @@
+.pairbook {padding:8px 8px 18px;font:21px/1.1 'Tiny5',monospace;color:#f6e5bc}
+.pairbook [role=status]{text-align:center;margin:0 0 18px}
+.pairstrip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.pairstrip article{--ink:#6b261f;--felt:#44202a;padding:17px 16px 21px;display:flex;flex-direction:column;position:relative;background:repeating-linear-gradient(#2715150b 0 1px,transparent 1px 3px),linear-gradient(115deg,#e1cc99,#fff0c7 45%,#e0c58f);color:#25192a;box-shadow:0 5px #90693d,4px 11px #040d16;transition:transform .18s}
+.pairstrip article:nth-child(2){--ink:#23445d;--felt:#15283c}
+.pairstrip article:last-child{--ink:#0d534d;--felt:#08352e}
+.pairstrip header,.pairstrip footer{display:flex;justify-content:space-between;align-items:center;gap:6px;color:var(--ink)}
+.pairstrip header{border-bottom:2px dashed #58412788;padding-bottom:8px;font-size:17px;letter-spacing:1px;text-transform:uppercase}
+.pairstrip header b{transform:rotate(-4deg);padding:3px 6px;border:2px solid;font-weight:400}
+.pairstrip article[data-active=true]{outline:3px solid #ffc943;transform:translateY(-5px)}
+.pairstrip h3{margin:11px 0;font:32px/1 'Tiny5',monospace;color:var(--ink)}
+.pairparts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));position:relative;padding:14px 0;background:radial-gradient(ellipse at 50% 0%,#fff2,transparent 80%),var(--felt);color:#ffebbe;box-shadow:inset 0 0 0 3px #20172a,inset 0 5px 12px #000b,0 2px #fff9}
+.pairparts:before{content:"+";position:absolute;top:32%;left:33%;transform:translateX(-50%);font-size:28px;color:#fec957}
+.pairparts>div{display:grid;justify-items:center;gap:6px;font-size:17px;text-align:center}
+.pairparts>div>:first-child{filter:drop-shadow(3px 6px 0 #0006)}
+.pairparts>div[data-missing=true]{filter:grayscale(1);opacity:.66}
+.pairstrip p{margin:14px 1px 20px;font-size:20px;line-height:1.13}
+.pairstrip footer{margin-top:auto;min-height:54px;padding-top:12px;border-top:2px dashed #58412788;justify-content:center}
+.pairstrip footer .k-btn{font-size:16px;letter-spacing:1px;padding:10px 12px}
+.pairparts:after{content:"→";position:absolute;left:66%;top:32%;transform:translateX(-50%);font-size:27px;color:#fec957}
+.pairparts>div{grid-template-rows:66px auto;align-items:center;font-size:16px}
+.pair-output{color:#ffdc76;background:radial-gradient(closest-side,#ffbf4a50,transparent)}
+.pairstrip small{padding:0 0 8px;color:#7a2c20;font-size:16px}
+.satchel .loose-piece[data-pair=true]{outline:3px dashed #ffdb67;outline-offset:3px;border-radius:50%;box-shadow:0 0 25px #ffae46aa}
+.pairstrip.single{grid-template-columns:minmax(0,445px);justify-content:center}

@@ -1,3 +1,6 @@
+import {useState} from "react";
+import {recipes} from "../../utils/crafting.js";
+import {PairBook} from "./PairBook.jsx";
 import { ITEM_DEFS } from "../../data/items.js";
 import { Tooltip } from "../Tooltip.jsx";
 import { KBtn, KWindow } from "../kit/Kit.jsx";
@@ -14,20 +17,27 @@ function VipCard({ has }) {
   );
 }
 
-export function Backpack({ player, maxItems=8, toolLocked=false, onUseItem, onToggleTool, onClose }) {
+export function Backpack({ player, onPrepare, toolAllowed=()=>true, maxItems=8, toolLocked=false, onUseItem, onToggleTool, onClose }) {
+  const [book,toggle]=useState(false);
+  const [suggested,suggest]=useState(null);
+  const count=recipes.filter(r=>player.knownRecipes?.includes(r.id)).length;
+  const blocked=a=>a.tool && (toolLocked||(!a.active&&!toolAllowed(a)));
   const items=player.items.map((id,index)=>({...ITEM_DEFS[id],id,index,key:"i"+index+"-"+id}));
   const entries=[...toolEntries(player),...items].sort((a,b)=>a.index-b.index);
   const usePiece=a=>{
+    if(a.ingredient){suggest(null);toggle(true);return;}
     if(a.tool){
-      if(!toolLocked)onToggleTool(a.index,a.active);
+      if(!blocked(a))onToggleTool(a.index,a.active);
     }else onUseItem(a.index,a.id);
   };
   return <KWindow label={"Oggetti "+items.length+"/"+maxItems+" · Grattatori "+player.grattatori.length}
     title="Zaino" width={1110} z={99995} onClose={onClose}
-    headRight={<><VipCard has={!!player.hasVIP}/><KBtn size="small" kind="plain" onClick={onClose}>Chiudi</KBtn></>}>
-    <LooseTray kind="satchel" entries={entries} onDoublePick={usePiece} help="Trascina per frugare. Doppio clic per usare, impugnare o posare." stamp="FONDO ZAINO" empty="Lo zaino è vuoto. Fai un salto dal tabaccaio.">
-      {a=><PieceInfo entry={a} action={a.tool ? toolLocked?"Scelta bloccata":a.active?"Posa":"Impugna" : "Usa"} disabled={a.tool&&toolLocked}
+    headRight={<><KBtn size="small" onClick={()=>{suggest(null);toggle(!book)}}>{book?"Fruga nello zaino":"Quaderno"+(count?" · "+count:"")}</KBtn><VipCard has={!!player.hasVIP}/><KBtn size="small" kind="plain" onClick={onClose}>Chiudi</KBtn></>}>
+    {book?<PairBook onBack={()=>{suggest(null);toggle(false)}} suggested={suggested} player={player} onPrepare={onPrepare}/>:<LooseTray kind="satchel" entries={entries}
+      matchPair={onPrepare?(a,b)=>({parts:[a.id,b.id]}):null}
+      onPair={r=>{suggest(r.parts);toggle(true)}} onDoublePick={usePiece} help={onPrepare?"Sovrapponi due pezzi per fare una prova. Doppio clic per usare.":"Trascina per frugare. Doppio clic per usare, impugnare o posare."} stamp="FONDO ZAINO" empty="Lo zaino è vuoto. Fai un salto dal tabaccaio.">
+      {a=><PieceInfo entry={a} action={a.ingredient?"Come si abbina?":a.tool ? toolLocked?"Scelta bloccata":a.active?"Posa":blocked(a)?"Non in questo duello":"Impugna" : "Usa"} disabled={blocked(a)}
         onAction={()=>usePiece(a)}/>}
-    </LooseTray>
+    </LooseTray>}
   </KWindow>;
 }

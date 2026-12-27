@@ -1,3 +1,4 @@
+import { applySmoke, readMagazine, smokePreview } from "../utils/fortune.js";
 import { useState, useRef, useCallback } from "react";
 import { C, MAX_ITEMS } from "../data/theme.js";
 import { NAIL_ORDER, NAIL_INFO } from "../data/nails.js";
@@ -23,10 +24,10 @@ const NAIL_ITEMS = {
     log: i => [`Cerotto sull'unghia ${i+1}.`, C.green],
   },
   disinfettante: {
-    modalDesc: "L'unghia sale di 2 stati, fino a Sana.",
+    modalDesc: "Cura due stati. Un’unghia Nera torna Sana.",
     none: "Nessuna unghia da curare.",
-    canUse: n => !!HEAL_ONE_STEP[n.state],
-    apply: n => ({...n, state: NAIL_ORDER[Math.min(NAIL_ORDER.indexOf(n.state) + 2, NAIL_ORDER.indexOf("sana"))], scratchCount: 0}),
+    canUse: n => !!HEAL_ONE_STEP[n.state] || n.state==="unghiaNera",
+    apply: n => ({...n, state: n.state==="unghiaNera"?"sana":NAIL_ORDER[Math.min(NAIL_ORDER.indexOf(n.state) + 2, NAIL_ORDER.indexOf("sana"))], scratchCount: 0}),
     result: (i, before, after) => `Da ${stateLabel(before.state)} a ${stateLabel(after.state)}.`,
     log: i => [`Disinfettante sull'unghia ${i+1}.`, C.green],
   },
@@ -34,9 +35,17 @@ const NAIL_ITEMS = {
     modalDesc: "Un'unghia Morta torna Sana.",
     none: "Non hai unghie morte.",
     canUse: n => n.state === "morta",
-    apply: n => ({...n, state: "sana", scratchCount: 0}),
+    apply: n => ({...n, state: "sana", scratchCount: 0, implant:null, implantUses:0, cremaHP:0, smalto:0}),
     result: i => "È ricresciuta: di nuovo Sana.",
     log: i => [`Siero sull'unghia ${i+1}: è di nuovo Sana.`, C.magenta],
+  },
+  benda: {
+    modalDesc: ITEM_DEFS.benda.desc,
+    none:"Non hai unghie vive.",
+    canUse:n=>n.state!=="morta",
+    apply:n=>({...n,state:HEAL_ONE_STEP[n.state]||(n.state==="unghiaNera"?"sanguinante":n.state),scratchCount:0,cremaHP:(n.cremaHP||0)+4}),
+    result:(i,before,after)=>stateLabel(after.state)+" · protezione +4.",
+    log:i=>["Benda al gel sul dito "+(i+1)+" · 4 danni assorbibili.",C.green],
   },
   cremaRinforzante: {
     modalDesc: "L'unghia ignora i prossimi 3 danni.",
@@ -52,7 +61,7 @@ const NAIL_ITEMS = {
     canUse: n => n.state !== "morta" && !(n.smalto > 0),
     // Piede e Pollice Verde valgono più di Kawaii: prendono lo smalto e basta
     apply: n => ({...n, smalto: 3, state: healNail(n.state, "kawaii"), scratchCount: 0}),
-    result: i => "È Kawaii e ignora i prossimi 3 danni.",
+    result: (i,before,after) => stateLabel(after.state)+" · ignora i prossimi 3 danni.",
     log: i => [`Smalto sull'unghia ${i+1}: ignora 3 danni.`, C.pink],
   },
 };
@@ -119,37 +128,23 @@ export function useItemHandlers({ player, updatePlayer, addLog }) {
   };
 
   const handleSmoke = useCallback((itemType) => {
-    const isCanna = itemType === "sigarettaErba";
-    const fortBonus = isCanna ? 2 : 1;
-    const fortTurns = 4; // Beta 5 rebalance: sigaretta 3->4 turni
-    // Sprint 2: ticks risk/reward — sigaretta rapida e rischiosa, erba lenta ma benefica
-    const tickCount = isCanna ? 4 : 3; // Beta 5 rebalance: sigaretta 2->3 grattate prima del malus
+    const {weed, fifth, ticks, bonus, count} = smokePreview(player, itemType);
     setSmokeChoiceModal(null);
     setShowSmokeEffect(true);
     setTimeout(() => setShowSmokeEffect(false), 2500);
     updatePlayer(p => {
-      const newSmokes = (p.smokesTotal || 0) + 1;
-      const getTumore = !p.tumore && newSmokes >= 5;
-      // La canna cura l'unghia attiva (senza declassarla)
-      const nails = isCanna ? p.nails.map((n, i) =>
+      const next = applySmoke(p, itemType);
+      if (!weed) return next;
+      // Anche la quinta dose cura l'unghia, ma non dà il bonus Fortuna.
+      const nails = p.nails.map((n, i) =>
         i === p.activeNail && n.state !== "morta" ? {...n, state: healNail(n.state, "sana"), scratchCount: 0} : n
-      ) : p.nails;
-      return {
-        ...p, nails,
-        fortune: getTumore ? (p.fortune - 5) : (p.fortune + fortBonus),
-        fortuneTurns: getTumore ? 9999 : Math.max(p.fortuneTurns, fortTurns),
-        smokesTotal: newSmokes,
-        tumore: getTumore || p.tumore,
-        // Accumula ticks — se ne fumi un'altra dello stesso tipo, si somma
-        sigarettaTicks: isCanna ? (p.sigarettaTicks || 0) : (p.sigarettaTicks || 0) + tickCount,
-        erbaTicks:      isCanna ? (p.erbaTicks || 0) + tickCount : (p.erbaTicks || 0),
-      };
+      );
+      return {...next, nails};
     });
-    addLog(isCanna
-      ? `Fumi: +${fortBonus} Fortuna per ${fortTurns} tappe. Tra ${tickCount} biglietti: Pollice Verde.`
-      : `Fumi: +${fortBonus} Fortuna per ${fortTurns} tappe. Tra ${tickCount} biglietti: unghia Nera.`,
-      C.green);
-  }, [updatePlayer, addLog]);
+    const effect = fifth ? "Quinta fumata. −5 Fortuna per tutta la partita."
+      : `Fumata ${count}. +${bonus} Fortuna per 4 tappe.`;
+    addLog(`${effect} Tra ${ticks} biglietti arriva ${weed ? "il Pollice Verde" : "l'unghia Nera"}.`, fifth ? C.red : C.green);
+  }, [player, updatePlayer, addLog]);
 
   const handleSaveSmoke = useCallback((itemType) => {
     setSmokeChoiceModal(null);
@@ -200,37 +195,38 @@ export function useItemHandlers({ player, updatePlayer, addLog }) {
         break;
       }
       case "timbroVincente": {
-        if (player.scratchCards.length === 0) {
-          addLog("Non hai biglietti da timbrare.", C.dim);
-        } else {
-          // Rigenerate come vincenti: cambiare solo isWinner/prize lasciava le
-          // celle perdenti, e la vista paga solo le combinazioni che si vedono.
-          updatePlayer(p => ({
-            ...p,
-            scratchCards: p.scratchCards.map(c => {
-              const won = generateCard(c.id, 0, 0, true);
-              const prize = Math.max(won.prize || 10, c.maxPrize || 50);
-              return {
-                ...won, name: c.name, owned: c.owned, prize,
-                ...(won.doppioStake !== undefined && { doppioStake: prize }),
-              };
-            }),
-          }));
-          used = true;
-          addLog("Timbro: tutti i biglietti in tasca ora vincono.", C.gold);
+        const eligible=c=>c.owned && !c.isContrabbando && !c.bluffCard && !c.isWinner &&
+          (c.mechanic==="jolly" || c.mechanic==="match" && c.id!=="fintoMilionario");
+        const originals=player.scratchCards.filter(eligible);
+        if(!originals.length){
+          addLog("Nessuna combinazione da correggere. Timbro conservato.",C.dim);
+        }else{
+          const prints=new Map(originals.map(c=>[c,{...c,...generateCard(c.id,0,0,true),paid:c.paid,owned:true}]));
+          updatePlayer(p=>({...p,scratchCards:p.scratchCards.map(c=>prints.get(c)??c)}));
+          used=true;
+          addLog("Timbro · ristampati "+prints.size+" biglietti a simboli.",C.gold);
           setStampOverlay({ text:"VINCENTE", color:C.gold });
           setTimeout(() => setStampOverlay(null), 2500);
         }
         break;
       }
       case "manoProtesica": {
-        // Tutte le vive almeno Sane (Kawaii/Piede/Pollice Verde restano)
-        updatePlayer(p => ({...p, nails: healAliveNails(p.nails)}));
+        if(!player.nails.some(n=>n.state==="morta"||n.scratchCount||healNail(n.state,"sana")!==n.state)){
+          addLog("La mano è già in forma. Protesi conservata.",C.dim);
+          break;
+        }
+        updatePlayer(p=>{
+          const nails=healAliveNails(p.nails);
+          const i=nails.findIndex(n=>n.state==="morta");
+          if(i>=0)nails[i]={...nails[i],state:"sana",implant:null,implantUses:0,scratchCount:0,smalto:0,cremaHP:0};
+          return {...p,nails};
+        });
         used = true;
-        addLog("Mano Protesica: tutte le unghie vive sono Sane.", C.green);
+        addLog(player.nails.some(n=>n.state==="morta")?"Mano Protesica · un dito recuperato, mano curata.":"Mano Protesica · mano curata.",C.green);
         break;
       }
       case "tesseraVIP": {
+        if(player.hasVIP){addLog("Hai già la tessera VIP.",C.dim);break;}
         updatePlayer(p => ({...p, hasVIP: true}));
         used = true;
         addLog("Tessera VIP: dal tabaccaio trovi biglietti e oggetti nuovi.", C.gold);
@@ -238,13 +234,7 @@ export function useItemHandlers({ player, updatePlayer, addLog }) {
       }
       // Sprint 5: Giornaletto porno — fortune boost + tracking per Poliziotto
       case "giornalettoPorno": {
-        updatePlayer(p => ({
-          ...p,
-          fortune: (p.fortune || 0) + 3,
-          fortuneTurns: Math.max(p.fortuneTurns || 0, 6),
-          giornalettoRead: true, // flag persiste fino a prossimo Poliziotto
-          giornalettoTicks: 6,
-        }));
+        updatePlayer(readMagazine);
         used = true;
         const quotes = [
           "Sfogli il giornaletto: +3 Fortuna per 6 tappe.",

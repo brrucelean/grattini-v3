@@ -1,3 +1,4 @@
+import {availableCash} from "./counter.js";
 import { CARD_BALANCE } from "../data/cards.js";
 import { BIOME_MODIFIERS } from "../data/biomes.js";
 import { roundMoney } from "./money.js";
@@ -46,7 +47,7 @@ export const itemPrice = (player, biome, baseCost) =>
 export const printStock=(player,id)=>Math.max(0,2-(player.boughtHere?.[id]||0));
 export function purchaseTicket(player,card,price) {
   const count=printStock(player,card.id);
-  if(!count || price>player.money) return player;
+  if(!count || price>availableCash(player)) return player;
   return {...player,money:roundMoney(player.money-price),
     boughtHere:{...player.boughtHere,[card.id]:3-count},
     scratchCards:[...player.scratchCards,{...card,owned:true,paid:price}]};

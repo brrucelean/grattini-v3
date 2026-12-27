@@ -17,7 +17,10 @@ function Face({entry,size}) {
   return <Asset id={"item-"+entry.id} size={size} emoji={entry.emoji}/>;
 }
 
-export function LooseTray({entries,kind,stamp,empty,children,archive=false,help,art,emptyNote,depth=HEIGHT,onDoublePick}) {
+export function LooseTray({entries,kind,stamp,empty,children,archive=false,help,art,emptyNote,depth=HEIGHT,onDoublePick,matchPair,onPair}) {
+  const pairing=useRef(null);
+  pairing.current={matchPair,onPair};
+  const [mixPreview,highlight]=useState(null);
   const base=useRef(null),engine=useRef(null);
   const press=useRef(null),lastClick=useRef(null);
   const quickPick=!!onDoublePick;
@@ -61,6 +64,28 @@ export function LooseTray({entries,kind,stamp,empty,children,archive=false,help,
     const nodes=Array.from(el.querySelectorAll(".loose-piece"));
     const pieces=bodiesFor(entries,calm,depth);
     let held=null,last=0,frame=0,lastClink=0,until=0,point=null;
+    let match=null,lit=[];
+    function hilite(a,b,recipe){
+      if(match===recipe || (recipe && lit[0]===nodes[a] && lit[1]===nodes[b]))return;
+      lit.forEach(node=>delete node.dataset.pair);
+      match=recipe;
+      lit=recipe?[nodes[a],nodes[b]]:[];
+      lit.forEach(node=>node.dataset.pair="true");
+      highlight(recipe);
+    }
+    const seekPair=q=>{
+      if(!pairing.current.matchPair||!press.current?.dragged)return;
+      const from=pieces.indexOf(held);
+      let to=-1,near=Infinity,recipe=null;
+      pieces.forEach((v,i)=>{
+        if(i===from)return;
+        const d=Math.hypot(v.x-q.x,v.y-q.y);
+        if(d>v.r*1.14 || d>=near)return;
+        const r=pairing.current.matchPair(entries[from],entries[i]);
+        if(r){to=i;near=d;recipe=r;}
+      });
+      hilite(from,to,recipe);
+    };
     const gravity={x:0,y:0};
     const draw=()=>{
       pieces.forEach((p,i)=>{
@@ -106,6 +131,7 @@ export function LooseTray({entries,kind,stamp,empty,children,archive=false,help,
           held.x=Math.max(held.r,Math.min(WIDTH-held.r,q.x));
           held.y=Math.max(held.r,Math.min(depth-held.r,q.y));
           held.vx=Math.max(-500,Math.min(500,dx*24));held.vy=Math.max(-500,Math.min(500,dy*24));
+          seekPair(q);
           if(!calm)held.a=Math.max(-24,Math.min(24,dx));
         }else if(!calm){
           const speed=Math.min(230,Math.hypot(dx,dy)*11);
@@ -122,6 +148,10 @@ export function LooseTray({entries,kind,stamp,empty,children,archive=false,help,
       },
       release(e){
         if(!held || (e?.pointerId!=null&&e.pointerId!==active))return;
+        if(e?.type==="pointerup")seekPair(coords(e));
+        const recipe=match;
+        hilite(-1,-1,null);
+        if(recipe && e?.type==="pointerup")pairing.current.onPair?.(recipe);
         held.spin=held.vx*.6;held=null;active=null;point=null;wake();
       },
       mix(){
@@ -171,7 +201,7 @@ export function LooseTray({entries,kind,stamp,empty,children,archive=false,help,
         {!calm && entries.length>0&&<KBtn size="small" kind="dark" onClick={()=>engine.current?.mix()}>Scuoti</KBtn>}</div>
     </div>
     <aside aria-live="polite">
-      {entry ? children(entry) : <div className="loose-note k-sheet"><small>RICEVITORIA</small>
+      {mixPreview?<div className="loose-note k-sheet"><small>ESPERIMENTO</small><h3 style={{fontSize:72}}>?</h3><p>Rilascia per provare la coppia.</p><strong>Se non funziona, tieni tutto.</strong></div>:entry ? children(entry) : <div className="loose-note k-sheet"><small>RICEVITORIA</small>
         <h3>{stamp}</h3><hr className="k-dash"/><p>{entries.length?"Prendi un pezzo per guardarlo da vicino.":emptyNote||empty}</p></div>}
     </aside>
   </div>;

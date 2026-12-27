@@ -37,13 +37,14 @@ if (import.meta.env?.DEV && typeof window !== "undefined") {
 export const setteEMezzoPrize = (total) => (total === 7.5 ? SETTE_PRIZES.exact : SETTE_PRIZES.beat);
 
 // Banco: 2 carte già scoperte, totale da 4 a 7. Mai 7½: nessuno lo batterebbe.
-function _makeBanco() {
+function _makeBanco(hard = false) {
   for (let att = 0; att < 60; att++) {
     const cards = [pick(CARD_RANKS), pick(CARD_RANKS)].map(_makePlayingCard);
     const total = cards[0].value + cards[1].value;
-    if (total >= SETTE_BANCO.min && total <= SETTE_BANCO.max) return { cards, total };
+    if (total >= (hard ? SETTE_BANCO.max : SETTE_BANCO.min) && total <= SETTE_BANCO.max) return { cards, total };
   }
-  return { cards: ["2", "3"].map(_makePlayingCard), total: 5 };
+  return hard ? { cards: ["3", "4"].map(_makePlayingCard), total: 7 }
+    : { cards: ["2", "3"].map(_makePlayingCard), total: 5 };
 }
 
 const _drawHand = () => Array.from({ length: 4 }, () => _makePlayingCard(pick(CARD_RANKS)));
@@ -164,7 +165,17 @@ export function generateCard(typeId, fortune=0, relicBonus=0, forceWin=false) {
   const cb = CARD_BALANCE[type.id];
   const baseWinChance = cb?.winChance ?? 0.18;
   // forceWin = vincita garantita (usata da impianti come Unghia Sacra/Neonato/Marcia/Baddie)
-  const isWinner = forceWin || roll(baseWinChance + Math.min(Math.max(fortune, 0), 5) * 0.06 + relicBonus);
+  // Una penalità relativa lascia una possibilità anche ai biglietti rari.
+  const penalty = Math.min(Math.max(-fortune, 0), 5) * 0.12;
+  const luck = Math.min(Math.max(fortune, 0), 5) * 0.06 + relicBonus;
+  const draw = forceWin ? null : rng();
+  const isWinner = forceWin || draw < baseWinChance * (1 - penalty) + luck;
+  // Stesso tiro, stesse reliquie. Escludi i giochi dove una stampa
+  // "perdente" può comunque pagare (es. la coppia della Ruota).
+  const directWin = (type.mechanic === "match" && type.id !== "fintoMilionario")
+    || type.mechanic === "jolly" || type.mechanic === "doppioOnulla";
+  const fortuneHelped = directWin && !forceWin && fortune > 0 && isWinner
+    && draw >= baseWinChance + relicBonus;
   // EV-calibrated prize roll — usa prizeMin/prizeMax di CARD_BALANCE (single source of truth).
   // Fallback a type.cost/type.maxPrize per eventuali carte senza balance entry.
   const pMin = cb?.prizeMin ?? type.cost;
@@ -176,10 +187,9 @@ export function generateCard(typeId, fortune=0, relicBonus=0, forceWin=false) {
 
   // ── setteemezzo mechanic ─────────────────────────────────────
   if (type.mechanic === "setteemezzo") {
-    const banco = _makeBanco();
+    const banco = _makeBanco(!forceWin && penalty > 0 && roll(penalty));
     // Fortuna e reliquie: +6 punti di vincita per livello, come sugli altri
     // biglietti. Una mano fortunata non sballa, ma il giocatore non lo sa.
-    const luck = Math.min(Math.max(fortune, 0), 5) * 0.06 + relicBonus;
     const hand = forceWin ? _makeSafeHand(7)
       : luck > 0 && roll(luck / (1 - baseWinChance)) ? _makeSafeHand(banco.total)
       : _drawHand();
@@ -324,5 +334,5 @@ export function generateCard(typeId, fortune=0, relicBonus=0, forceWin=false) {
     if (available.length > 1) cells[pick(available)] = { symbol: itemEmoji, scratched: false, isItem: true, itemId };
   }
 
-  return { ...type, ...extra, isWinner, prize, cells, symbols: cells.map(c => c.symbol), scratchCount: 0 };
+  return { ...type, ...extra, isWinner, fortuneHelped, prize, cells, symbols: cells.map(c => c.symbol), scratchCount: 0 };
 }

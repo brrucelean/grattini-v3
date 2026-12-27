@@ -1,0 +1,54 @@
+.mania-contract{
+  padding:0;margin:auto;box-sizing:border-box;width:min(760px,94vw);max-height:94vh;
+  color:#fff1ce;border:2px solid #210715;background:#250b17;
+  box-shadow:0 0 0 2px #df9454,0 0 0 6px #150711,0 15px 50px #010309ec,0 0 100px #c30b3938;
+  font:20px/1.2 Tiny5,monospace;text-align:center;scrollbar-color:#ad2c40 #170b15
+}
+.mania-contract::backdrop{background:radial-gradient(ellipse,#17071d91,#050912ee)}
+.mania-contract .mania-print{
+  padding:23px 36px 22px;position:relative;isolation:isolate;
+  background:radial-gradient(ellipse at 18% 0%,#99142a80,transparent 58%),
+    repeating-linear-gradient(15deg,#ffd96004 0 1px,transparent 1px 3px),linear-gradient(#2c0918,#150b18 70%,#280b19);
+  outline:1px solid #b66c45;outline-offset:-8px
+}
+.mania-print:before,.mania-print:after{
+  content:"";position:absolute;inset:18px auto 18px 13px;width:9px;
+  background:radial-gradient(closest-side,#070711 85%,transparent) 50% 50% / 8px 18px repeat-y;
+  filter:drop-shadow(0 1px #b8403e);z-index:-1
+}
+.mania-print:after{left:auto;right:13px}
+.mania-print header{display:flex;align-items:center;text-align:left;gap:18px;outline:none}
+.mania-seal{width:20%;flex:none;filter:drop-shadow(3px 4px #0e0616)}
+.mania-press{font-size:16px;letter-spacing:2px;text-transform:uppercase;color:#ffc270}
+.mania-print h1{width:min(380px,100%);margin:2px 0 6px;line-height:0}
+.mania-print h1 svg{display:block;width:100%;filter:drop-shadow(2px 3px #7f0b24) drop-shadow(2px 3px #090711)}
+.mania-print blockquote{margin:0;color:#ffddbb;font-size:21px}
+.mania-print ol{display:grid;grid-template-columns:repeat(3,1fr);margin:14px 0;padding:0;list-style:none;border:1px solid #a34a44}
+.mania-print li{display:flex;gap:12px;align-items:center;justify-content:center;min-height:72px;color:#dcaa98;background:#120a14a8}
+.mania-print li+li{border-left:2px dashed #b67054}
+.mania-print li b{font:46px/1 Tiny5,monospace}
+.mania-print li span{text-align:left;font-size:14px;text-transform:uppercase;letter-spacing:1px}
+.mania-print li strong{display:block;font:20px Tiny5,monospace;letter-spacing:0;text-transform:none}
+.mania-print li[data-past=true]{color:#a99096;background:repeating-linear-gradient(120deg,#0c0510bf 0 5px,transparent 5px 8px)}
+.mania-print li[aria-current=step]{position:relative;color:#fff4c4;outline:2px solid #ffca76;text-shadow:0 2px #70091f;z-index:1;
+  background:repeating-conic-gradient(at 23% 50%,#fe675425 0 6deg,transparent 6deg 12deg),linear-gradient(120deg,#e42837,#8c0924);box-shadow:0 0 21px #ff263842}
+.mania-print p{margin:6px auto}
+.mania-print p b{font-weight:400;color:#ff7273}
+.mania-print p.mania-offer{font-size:29px;line-height:1}
+.mania-print p.mania-offer b{color:#ffcb6b}
+.mania-detail,.mania-exit{font-size:17px;color:#e3c2b9}
+.mania-print footer{display:grid;grid-template-columns:1.15fr 1fr;gap:15px;margin:18px 0}
+.mania-print button{
+  min-height:50px;border:2px solid #ad8275;font:22px Tiny5,monospace;cursor:pointer;letter-spacing:1px;
+  color:#fff1cd;text-transform:uppercase;background:#281421;box-shadow:0 4px #59303a,3px 7px #090510
+}
+.mania-print button.mania-sign{background:linear-gradient(148deg,#fa3d45,#a80526);border-color:#ffb36b;box-shadow:inset 0 2px #ff918471,0 4px #790822,3px 7px #090510;text-shadow:0 2px #820b25}
+.mania-print button:hover{filter:brightness(1.23)}
+.mania-print button:focus-visible{outline:3px solid #fff3cc;outline-offset:4px}
+.mania-print button:active{translate:0 3px;box-shadow:none}
+@media(prefers-reduced-motion:no-preference){
+ .mania-print{animation:mania-ink .24s steps(6) both}
+ .mania-contract .mania-iris{animation:mania-glance 4s steps(4) infinite}
+ @keyframes mania-ink{from{filter:brightness(2) saturate(.35)}to{filter:none}}
+ @keyframes mania-glance{0%,40%,64%,100%{transform:none}47%,56%{transform:translateX(-4px)}81%,88%{transform:translateX(4px)}}
+}

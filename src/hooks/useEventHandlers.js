@@ -1,3 +1,5 @@
+import { buyHerb } from "../utils/crafting.js";
+import { addFortune, doubleFortune, hasFortuneBonus } from "../utils/fortune.js";
 import { C, MAX_ITEMS } from "../data/theme.js";
 import { ITEM_DEFS, MACELLAIO_IMPLANTS, CHIRURGO_OSCURO_IMPLANTS, GRATTATORE_DEFS, makeGrattatore } from "../data/items.js";
 import { CARD_TYPES } from "../data/cards.js";
@@ -30,7 +32,7 @@ export function useEventHandlers({
   player, currentNode, currentBiome = 0, effectiveFortune = 0,
   updatePlayer, addLog, unlockAchievement, showItemFound, discoverRelic,
   setScreen, setCombatEnemy, setGameStats, setCellaProgress,
-  setItemFoundModal, setSmokeChoiceModal,
+  setItemFoundModal,
   handleSelectCard, grantToken,
   tokenBlocksNegative, tokenTheftMult = 1, giftFromNpc,
 }) {
@@ -145,8 +147,9 @@ export function useEventHandlers({
         break;
       }
       case "buyHerb": {
-        updatePlayer(p => ({...p, money: p.money - 8}));
-        setSmokeChoiceModal({ itemType: "sigarettaErba" });
+        if(buyHerb(player)===player)return;
+        updatePlayer(buyHerb);
+        addLog("Erba nello zaino. Prova a sovrapporla a un altro pezzo.",C.green);
         setScreen("map");
         break;
       }
@@ -312,7 +315,7 @@ export function useEventHandlers({
 
         if (outcome === "blessing") {
           // ⭐ Benedizione classica
-          updatePlayer(p => ({...p, fortune: p.fortune + 2, fortuneTurns: Math.max(p.fortuneTurns, 4)}));
+          updatePlayer(p => addFortune(p, 2, 4, "Benedizione"));
           addLog("Benedizione: +2 Fortuna per 4 tappe.", C.magenta);
           setItemFoundModal({ emoji: "⭐", name: "Una luce calda", desc: "+2 Fortuna per 4 tappe.", subtitle: "Evento" });
         } else if (outcome === "ratto") {
@@ -338,13 +341,12 @@ export function useEventHandlers({
             setItemFoundModal({ emoji: "🪞", name: "Lo specchio confuso", desc: `Non trova niente da curare. Per scusarsi ti dà €${fallback}.`, subtitle: "Evento" });
           }
         } else if (outcome === "vortice") {
-          // 🌀 Vortice temporale — raddoppia fortuneTurns esistenti, o piccola fortuna se 0
-          if (player.fortuneTurns > 0) {
-            updatePlayer(p => ({...p, fortuneTurns: p.fortuneTurns * 2}));
-            addLog(`Vortice: la Fortuna dura il doppio, ${player.fortuneTurns * 2} tappe.`, C.cyan);
-            setItemFoundModal({ emoji: "🌀", name: "Un vortice", desc: `La tua Fortuna dura il doppio: da ${player.fortuneTurns} a ${player.fortuneTurns * 2} tappe.`, subtitle: "Evento" });
+          if (hasFortuneBonus(player)) {
+            updatePlayer(doubleFortune);
+            addLog("Vortice. La durata di ogni bonus Fortuna raddoppia.", C.cyan);
+            setItemFoundModal({ emoji: "🌀", name: "Un vortice", desc: "Raddoppia la durata dei bonus Fortuna ancora attivi.", subtitle: "Evento" });
           } else {
-            updatePlayer(p => ({...p, fortune: p.fortune + 1, fortuneTurns: 6}));
+            updatePlayer(p => addFortune(p, 1, 6, "Vortice"));
             addLog("Vortice: +1 Fortuna per 6 tappe.", C.cyan);
             setItemFoundModal({ emoji: "🌀", name: "Un vortice", desc: "Il tempo rallenta: +1 Fortuna per 6 tappe.", subtitle: "Evento" });
           }
@@ -379,7 +381,7 @@ export function useEventHandlers({
           }
         } else if (outcome === "luna") {
           // 🌙 Benedizione Lunare — +3 Fortuna 8 turni (forte)
-          updatePlayer(p => ({...p, fortune: p.fortune + 3, fortuneTurns: Math.max(p.fortuneTurns, 8)}));
+          updatePlayer(p => addFortune(p, 3, 8, "Luna piena"));
           addLog("Luna piena: +3 Fortuna per 8 tappe.", C.magenta);
           setItemFoundModal({ emoji: "🌙", name: "Luna piena", desc: "+3 Fortuna per 8 tappe.", subtitle: "Evento" });
         } else if (outcome === "scintille") {
@@ -424,9 +426,9 @@ export function useEventHandlers({
           // Cura tutte le unghie peggiori di "graffiata" + €15 in tasca (cornetto rosso fortuna)
           const healed = player.nails.filter(isBelowGraffiata).length;
           updatePlayer(p => ({
-            ...p,
+            ...addFortune(p, 1, 5, "Zia Carmela"),
             nails: p.nails.map(n => isBelowGraffiata(n) ? {...n, state: "graffiata"} : n),
-            money: p.money + 15, fortune: (p.fortune||0) + 1, fortuneTurns: Math.max(p.fortuneTurns||0, 5),
+            money: p.money + 15,
           }));
           addLog(`Zia Carmela: +€15 e +1 Fortuna per 5 tappe${healed > 0 ? `, ${unghie(healed)} ${healed === 1 ? "curata" : "curate"}` : ""}.`, C.gold);
           setItemFoundModal({ emoji: "🥐", name: "Zia Carmela coi cornetti", desc: `«Tie', guagliò, 'o cornetto fa 'o miracolo.»\n+€15 e +1 Fortuna per 5 tappe.${healed > 0 ? `\n${unghie(healed)} di nuovo ${healed === 1 ? "Graffiata" : "Graffiate"}.` : ""}`, subtitle: "Evento" });
@@ -438,7 +440,7 @@ export function useEventHandlers({
             if (nails[p.activeNail].state !== "morta") {
               nails[p.activeNail] = {...nails[p.activeNail], state: healNail(nails[p.activeNail].state, "sana"), scratchCount: 0};
             }
-            return {...p, nails, fortune: (p.fortune||0) + 3, fortuneTurns: Math.max(p.fortuneTurns||0, 6)};
+            return {...addFortune(p, 3, 6, "Monaco"), nails};
           });
           addLog("Il monaco cura l'unghia in uso: +3 Fortuna per 6 tappe.", C.cyan);
           setItemFoundModal({ emoji: "🧘", name: "Il monaco Shaolin", desc: "«Il dito che gratta è il dito che ascolta.»\nL'unghia in uso torna Sana. +3 Fortuna per 6 tappe.", subtitle: "Evento" });
@@ -475,7 +477,7 @@ export function useEventHandlers({
         setScreen("map"); break;
       }
       case "acceptEventPaid": {
-        updatePlayer(p => ({...p, money: p.money - 10, fortune: p.fortune + 2, fortuneTurns: Math.max(p.fortuneTurns || 0, 4)}));
+        updatePlayer(p => ({...addFortune(p, 2, 4, "Evento"), money: p.money - 10}));
         addLog("Hai pagato: +2 Fortuna per 4 tappe.", C.magenta);
         setItemFoundModal({ emoji: "🔮", name: "Soldi ben spesi", desc: "+2 Fortuna per 4 tappe.", subtitle: "Evento" });
         setScreen("map"); break;
@@ -487,7 +489,7 @@ export function useEventHandlers({
           const idx = nails.findIndex(isDamagedNail);
           const target = idx >= 0 ? idx : nails.findIndex(n => n.state === "sana");
           if (target >= 0) nails[target] = degradeNailObj(nails[target]);
-          return {...p, nails, fortune: p.fortune + 2, fortuneTurns: Math.max(p.fortuneTurns || 0, 5)};
+          return {...addFortune(p, 2, 5, "Patto"), nails};
         });
         addLog("+2 Fortuna per 5 tappe, ma un'unghia scende di 1 stato.", C.magenta);
         setItemFoundModal({ emoji: "🩸", name: "Patto di sangue", desc: "+2 Fortuna per 5 tappe.\nUn'unghia scende di 1 stato.", subtitle: "Evento" });
@@ -501,18 +503,11 @@ export function useEventHandlers({
       }
       case "pagaMulta": {
         if (tokenBlocksNegative?.("multa")) { setScreen("map"); break; }
-        // Sprint 5: multa doppia se beccato col Giornaletto — e sequestro!
-        const busted = !!player.giornalettoRead;
-        const amount = busted ? 40 : 20;
-        updatePlayer(p => ({
-          ...p,
-          money: p.money - amount,
-          // Sequestra il giornaletto: rimuove flag + rimuove item se ancora in inventario
-          giornalettoRead: false,
-          items: busted ? p.items.filter(i => i !== "giornalettoPorno") : p.items,
-        }));
-        if (busted) addLog(`Multa doppia: −€${amount}. Il giornaletto resta a lui.`, C.red);
-        else addLog(`Paghi la multa: −€${amount}.`, C.red);
+        const amount = player.giornalettoRead ? 40 : 20;
+        if (player.money < amount) break;
+        // La copia letta è già stata consumata. Le altre restano nello zaino.
+        updatePlayer(p => ({...p, money: p.money - amount}));
+        addLog(player.giornalettoRead ? "Multa doppia. −€40." : "Paghi la multa. −€20.", C.red);
         setScreen("map"); break;
       }
       case "multaNail": {
@@ -628,7 +623,7 @@ export function useEventHandlers({
           const nails = [...p.nails];
           const active = p.activeNail;
           if (nails[active].state !== "morta") nails[active] = {...nails[active], smalto: (nails[active].smalto || 0) + 3};
-          return {...p, money: p.money - 5, fortune: p.fortune + 1, fortuneTurns: Math.max(p.fortuneTurns || 0, 3), nails};
+          return {...addFortune(p, 1, 3, "Sacerdote"), money: p.money - 5, nails};
         });
         addLog("+1 Fortuna per 3 tappe. L'unghia in uso ignora 3 danni.", C.magenta);
         showItemFound("⛪", "Una piccola grazia", "+1 Fortuna per 3 tappe.\nL'unghia in uso ignora i prossimi 3 danni.", "Il sacerdote");
@@ -645,7 +640,7 @@ export function useEventHandlers({
               nails[i] = {...nails[i], smalto: (nails[i].smalto || 0) + 3}; protected2++;
             }
           }
-          return {...p, money: p.money - 15, fortune: p.fortune + 2, fortuneTurns: Math.max(p.fortuneTurns || 0, 5), nails};
+          return {...addFortune(p, 2, 5, "Sacerdote"), money: p.money - 15, nails};
         });
         addLog("+2 Fortuna per 5 tappe. 2 unghie ignorano 3 danni.", C.magenta);
         showItemFound("⛪", "Una bella grazia", "+2 Fortuna per 5 tappe.\n2 unghie ignorano i prossimi 3 danni.", "Il sacerdote");
@@ -657,7 +652,7 @@ export function useEventHandlers({
           for (let i = 0; i < nails.length; i++) {
             if (nails[i].state !== "morta") nails[i] = {...nails[i], smalto: (nails[i].smalto || 0) + 3};
           }
-          return {...p, money: p.money - 30, fortune: p.fortune + 3, fortuneTurns: Math.max(p.fortuneTurns || 0, 8), nails};
+          return {...addFortune(p, 3, 8, "Sacerdote"), money: p.money - 30, nails};
         });
         addLog("+3 Fortuna per 8 tappe. Tutte le unghie ignorano 3 danni.", C.gold);
         showItemFound("⛪", "Grazia divina", "+3 Fortuna per 8 tappe.\nTutte le unghie vive ignorano i prossimi 3 danni.", "Il sacerdote");
@@ -669,14 +664,14 @@ export function useEventHandlers({
           const nails = [...p.nails];
           const worst = findWorstAliveIdx(nails);
           if (nails[worst].state !== "morta") nails[worst] = {...nails[worst], state: healNail(nails[worst].state, "sana")};
-          return {...p, money: p.money - 5, fortune: p.fortune + 1, fortuneTurns: Math.max(p.fortuneTurns || 0, 3), nails};
+          return {...addFortune(p, 1, 3, "Tè verde"), money: p.money - 5, nails};
         });
         addLog("Tè verde: un'unghia curata, +1 Fortuna per 3 tappe.", C.green);
         showItemFound("🍵", "Tè verde", "L'unghia peggiore torna Sana.\n+1 Fortuna per 3 tappe.", "Il maestro del tè");
         setScreen("map"); break;
       }
       case "teDrago": {
-        updatePlayer(p => ({...p, money: p.money - 15, fortune: p.fortune + 2, fortuneTurns: Math.max(p.fortuneTurns || 0, 5), nails: healDamagedNails(p.nails, 2)}));
+        updatePlayer(p => ({...addFortune(p, 2, 5, "Tè del drago"), money: p.money - 15, nails: healDamagedNails(p.nails, 2)}));
         addLog("Tè del drago: 2 unghie curate, +2 Fortuna per 5 tappe.", C.gold);
         showItemFound("🐲", "Tè del drago", "2 unghie tornano Sane.\n+2 Fortuna per 5 tappe.", "Il maestro del tè");
         setScreen("map"); break;
@@ -848,7 +843,7 @@ export function useEventHandlers({
         setScreen("map"); break;
       }
       case "vecchio_ascolta":
-        updatePlayer(p => ({...p, vecchioVisits: (p.vecchioVisits || 0) + 1, fortune: p.fortune + 1, fortuneTurns: p.fortuneTurns + 3}));
+        updatePlayer(p => ({...addFortune(p, 1, 3, "Carmelo"), vecchioVisits: (p.vecchioVisits || 0) + 1}));
         addLog("Il vecchio si chiamava Carmelo. +1 Fortuna per 3 tappe.", C.gold);
         setItemFoundModal({
           emoji: "🧓",
@@ -867,7 +862,7 @@ export function useEventHandlers({
         addLog("Il vecchio: «Le unghie sono l'ultima cosa che resta di chi eravamo.»", C.gold);
         setScreen("map"); break;
       case "vecchio_luce":
-        updatePlayer(p => ({...p, vecchioVisits: 3, nails: healAliveNails(p.nails), fortune: p.fortune + 3, fortuneTurns: p.fortuneTurns + 5}));
+        updatePlayer(p => ({...addFortune(p, 3, 5, "Carmelo"), vecchioVisits: 3, nails: healAliveNails(p.nails)}));
         addLog("La luce: tutte le unghie vive sono Sane. +3 Fortuna per 5 tappe.", C.gold);
         if (giftFromNpc?.("vecchio")) addLog("Il vecchio ti lascia il Dado Scheggiato.", C.gold);
         unlockAchievement("vecchio_luce");

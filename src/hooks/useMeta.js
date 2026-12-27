@@ -77,6 +77,8 @@ export function useMeta() {
       setAchievements({}); removeStored(STORAGE_KEYS.achievements);
       removeStored(STORAGE_KEYS.totalScratches); // contatore dei trofei "gratta N volte"
     }
+    if (parts.recipes) removeStored(STORAGE_KEYS.recipes);
+    if (parts.nextVice) removeStored(STORAGE_KEYS.nextVice);
     if (parts.relics) {
       setDiscoveredRelics([]); removeStored(STORAGE_KEYS.relicsDiscovered);
       setEnabledRelics([]); removeStored(STORAGE_KEYS.relicsEnabled);

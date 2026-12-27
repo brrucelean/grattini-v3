@@ -34,6 +34,8 @@ export function useIsMobile() {
     };
     window.addEventListener("resize", onResize);
     window.addEventListener("orientationchange", onResize);
+    // La finestra può aver cambiato dimensioni fra il primo render e questo effect.
+    onResize();
     return () => {
       cancelAnimationFrame(raf);
       window.removeEventListener("resize", onResize);

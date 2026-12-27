@@ -308,7 +308,7 @@ for (const [id, c] of Object.entries(CHECKS)) {
 // ── Il gioco chiama davvero ogni aggancio ─────────────────────────
 const src = (f) => readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8");
 const WIRES = {
-  fortuneModifier: ["hooks/useNailHandlers.js"],
+  fortuneModifier: ["utils/fortune.js"],
   isSecretOpen: ["components/map/MapBoard.jsx"],
   secretThreshold: ["components/map/MapBoard.jsx"],
   priceMultiplier: ["utils/shop.js"],
@@ -345,6 +345,7 @@ test("il gioco chiama ogni aggancio dei gettoni", () => {
   }
   for (const f of ["hooks/useScratchHandlers.js","components/ScratchCardView.jsx"])
     assert.match(src(f), /ticketSettlement\(/, "calcolo condiviso mancante in "+f);
+  assert.match(src("hooks/useNailHandlers.js"), /effectiveFortuneOf\(player\)/);
   // effetti restituiti da onNodeResolved che il gioco deve applicare
   const shell = src("scratchlite.jsx");
   assert.ok(/r\.nailDamage/.test(shell), "danno all'unghia (Mercurio) non applicato");

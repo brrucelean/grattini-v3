@@ -1,35 +1,76 @@
+import {viceFortune} from "../../utils/vices.js";
+import {luckHint} from "../../utils/ticketExtras.js";
+import { effectiveFortuneOf } from "../../utils/fortune.js";
 import { C } from "../../data/theme.js";
 import { GRATTATORE_DEFS } from "../../data/items.js";
 
 // ─── STATI ATTIVI DELLA RUN ──────────────────────────────────────
-// Stessi stati e stessi testi dell'HUD legacy, ma come dati: la shell desktop
-// (RunBar) li disegna a modo suo e l'HUD mobile resta invariato finché non
-// migra anche lui. Ordine = priorità di lettura (pericolo prima).
-// Ogni voce: key, tip, color, iconId, emoji, label, danger, active, openInventory.
+// Fortuna e Febbre sono strumenti fissi. Gli altri stati finiscono nel
+// cassetto Effetti, con i pericoli in testa e le reliquie per ultime.
 export function getStatusChips(player) {
   const out = [];
+  if(player.sealedFor)out.push({
+    key:"envelope",name:"Busta sigillata",label:"€"+player.sealedFor,iconId:"hud-soldi",color:C.gold,
+    tip:"Acquisti e slot rispettano la soglia del boss. Fuori dal negozio puoi perdere i soldi. Apri la busta dal tabaccaio.",
+  });
+  if(player.pledge)out.push({
+    key:"pledge",name:player.pledge.relic.name,label:"In pegno",iconId:"item-"+player.pledge.relic.id,color:C.orange,danger:true,
+    tip:"Effetto sospeso. Riscatta dal tabaccaio per €"+player.pledge.due+" prima di affrontare il boss.",
+  });
   if (player.brokerLoan) out.push({
-    key: "brokerLoan", tip: `Il Broker riscuote ${player.brokerLoan} € quando entri nel prossimo duello con un boss.`,
+    key: "brokerLoan", name: "Il Broker", tip: `Il Broker riscuote ${player.brokerLoan} € quando entri nel prossimo duello con un boss.`,
     color: C.orange, iconId: "spr-boss", label: `Debito ${player.brokerLoan} €`, danger: true,
   });
-  if (player.grattaMania) out.push({
-    key: "grattamania", tip: "GrattaMania: premi doppi, ma ogni casella consuma un'unghia a caso.",
-    color: C.red, iconId: "hud-grattamania", emoji: "⚡", label: "MANIA", danger: true,
-  });
-  if (player.tumore) out.push({
-    key: "tumore", tip: "Troppe sigarette: −5 Fortuna per tutta la partita.",
-    color: C.red, iconId: "hud-tumore", emoji: "💀", label: "−5F", danger: true,
-  });
+  {
+    const hits=(player.grattaManiaTurns||0)+1;
+    out.push({
+      key:"grattamania", iconId:"hud-grattamania", emoji:"⚡", color:player.grattaMania?C.red:C.orange,
+      label:player.grattaMania?"×"+(hits+1)+" · −"+hits:(player.fever||0)+"/6",
+      danger:player.grattaMania,
+      tip:player.grattaMania?"GrattaMania · prossimo biglietto ×"+(hits+1)+". Il dito in uso subisce "+hits+(hits===1?" danno":" danni")+" anche se perdi. Riposa in locanda per smettere.":
+        "GrattaMania · +1 per biglietto finito, +1 se incassi più del costo. A 6 scegli se rischiare le unghie per premi ×2, ×3 e ×4."+(player.feverProfit?"":" Serve almeno un profitto.")
+    });
+  }
+  const fortune = effectiveFortuneOf(player);
+  const timed = player.fortuneEffects || [];
+  const signed = n => n > 0 ? "+" + n : String(n).replace("-", "−");
+  const duration = n => n === 1 ? "1 tappa" : n + " tappe";
+  {
+    const details = [`Fortuna effettiva ${signed(fortune)}`];
+    details.push(`Petali ${player.petals||0}/4. ${luckHint(player)}`);
+    if(fortune>0)details.push("Alla stampa dei modelli a combinazione, +"+(6*Math.min(5,fortune))+" punti percentuali.");
+    if(viceFortune(player))details.push("Scaramanzia · "+signed(viceFortune(player)));
+    if (player.tumore) details.push("Quinta fumata −5 per tutta la partita.");
+    if (player.relics?.some(r => r.effect === "minFortune1")) details.push("Cornetto Rosso · minimo +1");
+    for (const e of timed) details.push(`${e.source} ${signed(e.amount)} · ${duration(e.turns)}`);
+    if (player.giornalettoRead) details.push(`Multa doppia per ${duration(player.giornalettoTicks)}.`);
+
+    out.push({
+      key: "fortuna", tip: details.join("\n"), color: fortune < 0 ? C.red : C.green,
+      iconId: "hud-fortuna", emoji: "🍀", label: signed(fortune),
+      danger: fortune < 0, active: true,
+    });
+  }
+  if (player.sigarettaTicks || player.erbaTicks || player.tumore) {
+    const black = player.sigarettaTicks || 0;
+    const green = player.erbaTicks || 0;
+    const details = [`Fumate totali · ${player.smokesTotal}`];
+    if (player.tumore) details.push("−5 già inclusi nella Fortuna per tutta la partita.");
+    if (black) details.push(`Unghia Nera tra ${black} ${black === 1 ? "biglietto" : "biglietti"}.`);
+    if (green) details.push(`Pollice Verde tra ${green} ${green === 1 ? "biglietto" : "biglietti"}.`);
+    if (black && black === green) details.push("Scadono insieme. Prevale Pollice Verde.");
+    out.push({
+      key: "fumo", name: "Fumo", tip: details.join("\n"), color: player.tumore ? C.red : C.gold,
+      iconId: player.tumore ? "hud-tumore" : black ? "item-sigaretta" : "item-sigarettaErba",
+      label: player.tumore ? "−5F" : player.smokesTotal + "/5", danger: !!player.tumore,
+    });
+  }
   if (player.clipViraleActive) out.push({
-    key: "clip", tip: "Clip Virale: la prossima vincita vale il doppio.",
+    key: "clip", name: "Clip Virale", tip: "La prossima vincita vale il doppio.",
     color: C.gold, iconId: "hud-clip", emoji: "🎬", label: "×2", active: true,
   });
-  if (player.fortune > 0) out.push({
-    key: "fortuna", tip: `Fortuna +${player.fortune}: ${player.fortuneTurns === 1 ? "ancora 1 tappa" : `ancora ${player.fortuneTurns} tappe`}. I biglietti nuovi vincono più spesso.`,
-    color: C.green, iconId: "hud-fortuna", emoji: "🍀", label: `+${player.fortune} ×${player.fortuneTurns}`, active: true,
-  });
   if (player.items.includes("cappelloSbirro")) out.push({
-    key: "cappello",
+    key: "cappello", name: "Cappello Sbirro",
     tip: player.cappelloSbirroWorn ? "Cappello in testa. Lo togli dallo zaino." : "Cappello nello zaino: così non serve. Indossalo dallo zaino.",
     color: player.cappelloSbirroWorn ? C.gold : C.dim, iconId: "hud-cappello", emoji: "🎩",
     label: player.cappelloSbirroWorn ? "SU" : "GIÙ", active: player.cappelloSbirroWorn, openInventory: true,
@@ -37,17 +78,20 @@ export function getStatusChips(player) {
   if (player.equippedGrattatore) {
     const g = player.equippedGrattatore;
     out.push({
-      key: "grattatore",
-      tip: `${g.name}, in mano: ${GRATTATORE_DEFS[g.id]?.desc || ""}`,
-      color: C.cyan, iconId: `item-${g.id}`, emoji: g.emoji, label: String(g.usesLeft),
+      key: "grattatore", name: g.name,
+      tip: GRATTATORE_DEFS[g.id]?.desc || "In mano.",
+      color: C.cyan, iconId: `item-${g.id}`, emoji: g.emoji, label: g.usesLeft + (g.usesLeft === 1 ? " uso" : " usi"),
     });
   }
   if (player.skills?.includes("ambidestri")) out.push({
-    key: "ambidestri", tip: "Doppia Mano: hai 5 unghie in più.",
+    key: "ambidestri", name: "Doppia Mano", tip: "Hai 5 unghie in più.",
     color: C.magenta, iconId: null, emoji: "🙌", label: "", active: true,
   });
+  player.vices?.forEach(v => out.push({
+    key: "vice-" + v.id, name: v.name, tip: v.desc, iconId: v.art, label: "Vizio", color: C.gold, active: true,
+  }));
   (player.relics || []).forEach((r, i) => out.push({
-    key: `relic-${i}`, tip: `${r.name}: ${r.desc}`,
+    key: `relic-${i}`, name: r.name, tip: r.desc, relic: true,
     color: C.magenta, iconId: `item-${r.id}`, emoji: r.emoji, label: "", active: true,
   }));
   return out;

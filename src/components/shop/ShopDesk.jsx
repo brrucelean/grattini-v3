@@ -1,4 +1,7 @@
+import {CounterVault} from "./CounterVault.jsx";
+import {availableCash} from "../../utils/counter.js";
 import {printStock} from "../../utils/shop.js";
+import { bossBudget } from "./stock.js";
 import { Counter } from "../cast/Quinte.jsx";
 import {LooseTray} from "../inventory/LooseTray.jsx";
 import {useSlide} from "./useSlide.js";
@@ -14,9 +17,18 @@ import { displayStock, shelfPage } from "./shelves.js";
 import { SlotCabinet } from "./SlotCabinet.jsx";
 import "./shop.css";
 
-// Le pagine appartengono ai singoli ripiani. Una spesa può cambiare
-// l'assortimento: in quel caso mostra l'ultima pagina ancora disponibile.
-function Shelf({ title, stock, size, className, render }) {
+function Budget({ biome, money, price }) {
+  const { target, balance, gap } = bossBudget(biome, money, price);
+  return (
+    <div className="sd-budget" role="status" data-short={gap>0} data-risk={money>=target && gap>0}>
+      <strong>Boss €{target}</strong>
+      {price>0 && <span>Dopo l’acquisto €{fmtMoney(balance)}</span>}
+      <span>{gap>0 ? "Mancano €"+fmtMoney(gap) : gap===0 ? "Soglia raggiunta" : "Margine €"+fmtMoney(-gap)}</span>
+    </div>
+  );
+}
+
+function Shelf({ title, stock, size, className, render, budget }) {
   const [page, setPage] = useState(0);
   const { pages, index, shown } = shelfPage(stock, size, page);
   const {turn,gesture}=useSlide(index,pages,setPage);
@@ -24,6 +36,7 @@ function Shelf({ title, stock, size, className, render }) {
     <section className={className} aria-label={title}>
       <div className="sd-ruling">
         <h3>{title}</h3>
+        {budget}
         {pages > 1 && <div className="sd-pages">
           <button type="button" aria-label={title + ", pagina precedente"} data-audio="card" onClick={()=>turn(-1)}>◀</button>
           <span className="sd-swipe">Trascina per sfogliare</span><span aria-live="polite">{index + 1} / {pages}</span>
@@ -38,7 +51,7 @@ function Shelf({ title, stock, size, className, render }) {
 function Ticket({ card, price, rarity, can, i, onBuy, tooltip, left }) {
   return (
     <Tooltip title={card.name} text={tooltip+" · "+(left?left===1?"Ultima copia":"Due copie disponibili":"Esaurito in questa ricevitoria")}>
-      <button type="button" className="sd-ticket" data-wear-card={card.id} style={{ "--i": i }} onClick={onBuy} disabled={!can||!left} data-audio="card" data-series={i}
+      <button type="button" className="sd-ticket" data-offer={price} data-wear-card={card.id} style={{ "--i": i }} onClick={onBuy} disabled={!can||!left} data-audio="card" data-series={i}
         aria-label={left?`Compra ${card.name}, €${fmtMoney(price)}, vinci fino a €${card.maxPrize}, copie ${left}`:card.name+" esaurito"}>
         <TicketThumb card={{ ...card, cost: price }} width="100%" />
         <span className="sd-price">€{fmtMoney(price)}{rarity === "VIP" && <span className="sd-tag">VIP</span>}<small>{!left?"Esaurito":can ? left===1?"Ultimo":"Compra" : "Non bastano"}</small></span>
@@ -63,7 +76,7 @@ function Basket({tools,goods,player,buyTool,buyItem}) {
           <div><small>{a.tool?"GRATTATORE":"OGGETTO"}{a.rarity==="VIP"?" · VIP":""}{a.tool?(a.uses>=99?" · ∞":" · "+a.uses+(a.uses===1?" USO":" USI")):""}</small>
             <h3>{a.name}</h3></div>
           <p>{a.desc}</p>
-          <KBtn size="small" disabled={full||poor} onClick={()=>a.tool?buyTool(a.id):buyItem(a.id)}
+          <KBtn size="small" data-offer={a.price} disabled={full||poor} onClick={()=>a.tool?buyTool(a.id,a.price):buyItem(a.id,a.price)}
             aria-label={"Compra "+a.name+" a "+price}>{full?"Zaino pieno":poor?"Non bastano":"Compra"} · {price}</KBtn>
         </div>
       }}
@@ -96,26 +109,42 @@ function Pocket({ pocket, onScratch, onScratchCard }) {
 }
 
 export function ShopDesk({
-  player, punchline, cards, vipCards, grattatori, consumabili, vipItems,
+  player, currentBiome, punchline, onCounter, cards, vipCards, grattatori, consumabili, vipItems,
   slot, broker, onBuyCard, onBuyItem, onBuyGrattatore, onScratch, onScratchCard, onLeave,
 }) {
   const [service, setService] = useState(null);
+  const [reason, setReason]=useState("");
+  const vault=(msg="")=>{setReason(msg);setService("vault")};
+  const guard=(price,buy)=>{
+    if(player.sealedFor&&price>availableCash(player)){
+      vault("Il sigillo blocca la spesa di €"+fmtMoney(price)+". Per procedere apri la busta e ripeti l’acquisto.");
+    } else buy();
+  };
+  const [preview, setPreview] = useState(0);
+  const inspect = e => {
+    const offer = e.target.closest("button[data-offer]:enabled");
+    setPreview(offer ? Number(offer.dataset.offer) : 0);
+  };
+  const reset = () => setPreview(0);
   const { tickets, tools, goods } = displayStock({
     cards, vipCards, grattatori, consumabili, vipItems,
   });
   return (
     <>
       <div className="k-felt sd-root" inert={service ? "" : undefined}>
-        <div className="sd-counter">
+        <div className="sd-counter" onPointerOver={inspect} onPointerLeave={reset}
+          onFocus={inspect} onBlur={reset} onClickCapture={reset} onWheelCapture={reset}>
           <Counter id="tabaccaio" label="Il Tabaccaio">
             <div><h2>Il Tabaccaio</h2><p>{punchline}</p></div>
+            <button type="button" className="cv-show" aria-haspopup="dialog" data-closed={!!player.sealedFor} onClick={()=>vault()}><i/>{player.sealedFor?"Sigillo · €"+player.sealedFor:player.pledge?"Riscatta · €"+player.pledge.due:"Busta e pegni"}</button>
             <KBtn kind="dark" onClick={onLeave}>Esci</KBtn>
           </Counter>
 
-          <Shelf title="Biglietti" stock={tickets} size={4} className="sd-tickets"
-            render={(c,i)=><Ticket key={c.card.id} {...c} i={i} left={printStock(player,c.card.id)} can={player.money>=c.price} onBuy={()=>onBuyCard(c.card.id)} />} />
+          <Shelf budget={<Budget biome={currentBiome} money={player.money} price={preview}/>}
+            title="Biglietti" stock={tickets} size={4} className="sd-tickets"
+            render={(c,i)=><Ticket key={c.card.id} {...c} i={i} left={printStock(player,c.card.id)} can={player.money>=c.price} onBuy={()=>guard(c.price,()=>onBuyCard(c.card.id))} />} />
 
-          <Basket tools={tools} goods={goods} player={player} buyTool={onBuyGrattatore} buyItem={onBuyItem}/>
+          <Basket tools={tools} goods={goods} player={player} buyTool={(id,price)=>guard(price,()=>onBuyGrattatore(id))} buyItem={(id,price)=>guard(price,()=>onBuyItem(id))}/>
 
           <footer className="sd-foot k-paper">
             <SlotMachine {...slot} open={()=>setService("slot")}/>
@@ -127,7 +156,8 @@ export function ShopDesk({
           </footer>
         </div>
       </div>
-      {service==="slot" && <SlotCabinet slot={slot} money={player.money} close={()=>setService(null)}/>}
+      {service==="vault" && <CounterVault player={player} zone={currentBiome} reason={reason} onAction={onCounter} close={()=>setService(null)}/>}
+      {service==="slot" && <SlotCabinet slot={slot} money={availableCash(player)} sealed={player.sealedFor} close={()=>setService(null)}/>}
       {service==="broker" && <ShopService broker={broker} money={player.money} close={()=>setService(null)} />}
     </>
   );

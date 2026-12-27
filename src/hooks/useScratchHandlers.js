@@ -1,10 +1,12 @@
+import {finishMania,resetFever,maniaFactor} from "../utils/mania.js";
+import {ticketExtras,creditExtras,tickSmoke,smokeNote} from "../utils/ticketExtras.js";
 import {redeemGold} from "../utils/gold.js";
 import { useState } from "react";
 import { C, MAX_ITEMS } from "../data/theme.js";
 import { CARD_BALANCE } from "../data/cards.js";
 import { ticketSettlement } from "../utils/ticketPlay.js";
 import { roundMoney } from "../utils/money.js";
-import { degradeNailObj, healNail } from "../utils/nail.js";
+import { degradeNailObj, healAliveNails } from "../utils/nail.js";
 import { rng, roll } from "../utils/random.js";
 import { AudioEngine } from "../audio.js";
 import { generateMap } from "../utils/map.js";
@@ -78,29 +80,8 @@ export function useScratchHandlers({
     const creditedPrize = settlement.total;
     recordScratch(won);
 
-    // ─── SPRINT 2: TICK SIGARETTA / ERBA → UNGHIA NERA / POLLICE VERDE ───
-    // Ogni grattata decrementa i tick. Quando il contatore raggiunge 0,
-    // l'unghia attiva muta nello stato speciale corrispondente.
-    if ((player?.sigarettaTicks || 0) > 0 || (player?.erbaTicks || 0) > 0) {
-      updatePlayer(p => {
-        const nails = [...p.nails];
-        const active = p.activeNail ?? 0;
-        const nail = nails[active];
-        const sig = Math.max(0, (p.sigarettaTicks || 0) - 1);
-        const erba = Math.max(0, (p.erbaTicks || 0) - 1);
-        // Se entrambi vanno a 0 nella stessa grattata, priorità a Pollice Verde (buff vince)
-        if (nail && nail.state !== "morta") {
-          if (erba === 0 && (p.erbaTicks || 0) > 0) {
-            nails[active] = {...nail, state: "polliceVerde", scratchCount: 0};
-            addLog("L'erba fa effetto: l'unghia in uso diventa Pollice Verde, premi ×2,5.", C.green);
-          } else if (sig === 0 && (p.sigarettaTicks || 0) > 0) {
-            nails[active] = {...nail, state: "unghiaNera", scratchCount: 0};
-            addLog("Troppo fumo: l'unghia in uso diventa Nera, premi al 40%.", C.red);
-          }
-        }
-        return {...p, nails, sigarettaTicks: sig, erbaTicks: erba};
-      });
-    }
+    if(smokeNote(player)) addLog(smokeNote(player),C.orange);
+    updatePlayer(tickSmoke);
 
     // ─── IMPIANTI A USI LIMITATI ─────────────────────────────────
     // Si consuma l'impianto dell'unghia attiva, la stessa il cui moltiplicatore
@@ -205,21 +186,6 @@ export function useScratchHandlers({
         if (p.tokens) p = {...p, tokens: onScratchWin(p.tokens, finalPrize)};
         if (newMoney >= 500) unlockAchievement("rico");
         if (newMoney >= 1000) unlockAchievement("paperone");
-        if (newConsec >= 3 && !p.grattaMania && !p._grattaManiaOffered) {
-          // Non attivare automaticamente — offri scelta al giocatore
-          setTimeout(() => {
-            setItemFoundModal({
-              emoji: "⚡", name: "GrattaMania",
-              desc: "Hai vinto 3 biglietti di fila.\nSe accetti, per 3 tappe i premi valgono il doppio.\nPerò ogni casella consuma un'unghia a caso, non solo quella in uso.",
-              subtitle: "Rischi?",
-              choices: [
-                { label: "Accetto", action: () => { updatePlayer(pp => ({...pp, grattaMania: true, grattaManiaTurns: 0, _grattaManiaOffered: false})); addLog("GrattaMania: premi doppi per 3 tappe.", C.red); }},
-                { label: "No, grazie", action: () => { updatePlayer(pp => ({...pp, consecutiveWins: 0, _grattaManiaOffered: false})); addLog("Niente GrattaMania.", C.dim); }},
-              ]
-            });
-          }, 300);
-          return {...p, money: newMoney, consecutiveWins: newConsec, lastWonPrize: finalPrize, _grattaManiaOffered: true};
-        }
         if (streakBonus > 0) addLog(`${newConsec} vincite di fila: premio +${Math.round(streakBonus*100)}%.`, C.gold);
         // lastWonPrize: premio da raddoppiare col Doppio o Nulla
         return {...p, money: newMoney, consecutiveWins: newConsec, lastWonPrize: finalPrize};
@@ -262,18 +228,6 @@ export function useScratchHandlers({
       triggerNpcComment("lose");
     }
 
-    // Gettone Autolavaggio: dopo la grattata, vinta o persa (prima curava solo
-    // sulle vincite ma si consumava sempre), cura le unghie vive senza
-    // declassare Kawaii/Piede/Pollice Verde, e spegne la GrattaMania.
-    if (grattatore?.effect === "healAll") {
-      updatePlayer(p => ({
-        ...p,
-        nails: p.nails.map(n => n.state === "morta" ? n : {...n, state: healNail(n.state, "sana"), scratchCount: 0}),
-        grattaMania: false, grattaManiaTurns: 0, consecutiveWins: 0,
-      }));
-      addLog("Autolavaggio: tutte le unghie vive sono Sane.", C.cyan);
-    }
-
     // Apply card malus (nail damage type) — scaled by map row
     if (result.applyNailMalus) {
       updatePlayer(p => {
@@ -285,6 +239,19 @@ export function useScratchHandlers({
         return {...p, nails};
       });
       addLog("Biglietto perso: l'unghia in uso peggiora.", C.red);
+    }
+
+    if(!isIntro){
+      const wash=grattatore?.effect==="healAll";
+      const abandoned=result.abandoned||card?.isContrabbando||card?.bluffCard;
+      if(player.grattaMania)addLog("GrattaMania · dito "+(player.activeNail+1)+" · "+(maniaFactor(player)-1)+(maniaFactor(player)===2?" danno":" danni")+" prima delle protezioni.",C.orange);
+      updatePlayer(p=>finishMania(p,{profit:creditedPrize>(card?.paid||0),abandoned,wash,target:player.activeNail,receipt:{name:card?.name,prize:credited?creditedPrize:0}},degradeNailObj));
+    }
+
+    // Per ultimo, dopo i danni del biglietto. Le unghie morte non ricrescono.
+    if (grattatore?.effect === "healAll") {
+      updatePlayer(washAfterTicket);
+      addLog("Autolavaggio. Unghie vive curate e usura azzerata.", C.cyan);
     }
 
     // Porta-Chiavi SCRATCH-LITE: si rompe dopo 3 perdite consecutive
@@ -332,6 +299,13 @@ export function useScratchHandlers({
       newCards.splice(idx, 1);
       return {...p, scratchCards: newCards};
     });
+
+    const extra=ticketExtras(player,card,creditedPrize,{intro:isIntro,abandoned:result.abandoned});
+
+    if(extra.lines.length){
+      updatePlayer(p=>creditExtras(p,extra));
+      addLog(extra.lines.join(" · "),extra.refund||extra.stamp?C.gold:C.cyan);
+    }
 
     // Doppio o Nulla dopo una vincita (30%): solo se QUESTA grattata ha
     // accreditato un premio — contrabbando e vincite a €0 rimettevano in gioco
@@ -393,4 +367,15 @@ export function useScratchHandlers({
   };
 
   return { doppioONulla, setDoppioONulla, recordScratch, handleScratchDone, handleDoppioDecline, handleDoppioResult };
+}
+
+
+// Su grattini e minigiochi la cura arriva dopo eventuali danni del biglietto.
+// Anche se il malus uccide proprio il dito in uso, la prossima presa è valida.
+export function washAfterTicket(player){
+  const nails=healAliveNails(player.nails);
+  const old=player.activeNail;
+  const next=nails[old]?.state==="morta"?nails.findIndex(n=>n.state!=="morta"):old;
+  return {...resetFever(player),nails,activeNail:next>=0?next:old,
+    grattaMania:false,grattaManiaTurns:0,consecutiveWins:0,_grattaManiaOffered:false};
 }

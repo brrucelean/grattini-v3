@@ -2,19 +2,15 @@ import { useRef, useMemo, useCallback } from "react";
 import { C } from "../data/theme.js";
 import { FIXED_WEAR, ticketWear } from "../utils/wear.js";
 import { degradeNailObj, scratchNail } from "../utils/nail.js";
-import { hasRelic } from "../utils/hasRelic.js";
-import { spendGrattatoreUse, grattatoreAtLastUse, grattatoreGoneText, COMBAT_ONLY_EFFECTS } from "../utils/grattatore.js";
-import { fortuneModifier } from "../utils/tokens.js";
+import { effectiveFortuneOf } from "../utils/fortune.js";
+import { spendGrattatoreUse, grattatoreGoneText } from "../utils/grattatore.js";
 
 export function useNailHandlers({ player, updatePlayer, triggerNpcComment, scratchingCard, addLog, showToast }) {
   // Reliquie: lista effetti attivi per passare ai componenti figli
   const playerRelicEffects = useMemo(() => (player?.relics || []).map(r => r.effect), [player?.relics]);
   // Fortuna effettiva: base + gettone (Mezzo Corno, Moneta Incollata, Prisma,
   // Aura, penitenza del Santino). Il Cornetto Rosso tiene il minimo a 1.
-  const effectiveFortune = useMemo(() => {
-    const base = (player?.fortune || 0) + (player?.tokens ? fortuneModifier(player.tokens) : 0);
-    return hasRelic(player, "minFortune1") ? Math.max(base, 1) : base;
-  }, [player?.fortune, player?.relics, player?.tokens]);
+  const effectiveFortune = effectiveFortuneOf(player);
 
   const getActiveNailState = () => {
     if (!player) return "sana";
@@ -34,21 +30,6 @@ export function useNailHandlers({ player, updatePlayer, triggerNpcComment, scrat
     updatePlayer(p => {
       const nails = [...p.nails];
       const active = p.activeNail;
-
-      if (p.grattaMania) {
-        // GrattaMania: each cell scratch damages 1 RANDOM alive nail (not all)
-        const aliveIdxs = nails.map((n,i) => n.state !== "morta" ? i : -1).filter(i => i >= 0);
-        if (aliveIdxs.length === 0) return p;
-        const targetIdx = aliveIdxs[Math.floor(Math.random() * aliveIdxs.length)];
-        const newNails = [...nails];
-        newNails[targetIdx] = scratchNail(nails[targetIdx], FIXED_WEAR);
-        let newActive = active;
-        if (newNails[active].state === "morta") {
-          const next = newNails.findIndex((n, i) => i !== active && n.state !== "morta");
-          if (next >= 0) newActive = next;
-        }
-        return {...p, nails: newNails, activeNail: newActive};
-      }
 
       const threshold = ticketWear(scratchingCard?.tier, p.fastNailDegradeMeta);
       const nail = scratchNail(nails[active], threshold, true);
@@ -109,24 +90,11 @@ export function useNailHandlers({ player, updatePlayer, triggerNpcComment, scrat
     updatePlayer(spendGrattatoreUse);
   }, [player, updatePlayer, notifyGrattatoreGone]);
 
-  const handleCombatCellScratch = useCallback(() => {
-    // ── GRATTATORE EQUIPAGGIATO: gratti con l'attrezzo, non con l'unghia ──
-    // L'unghia non si logora, il grattatore "normale" (Bullone/Moneta/Unghia
-    // Finta/...) perde 1 uso per carta come sui grattini. Quelli da combattimento
-    // e il Guanto da BOSS no: il loro uso si spende quando l'effetto scatta
-    // (onGrattatoreConsumed) o a fine boss-fight, altrimenti un Coltello da 1 uso
-    // sparirebbe sulla prima carta, prima ancora di colpire.
-    const eq = player?.equippedGrattatore;
-    if (eq && !COMBAT_ONLY_EFFECTS.has(eq.effect)) {
-      const spent = grattatoreAtLastUse(player);
-      if (spent) notifyGrattatoreGone(spent);
-    }
+  const handleCombatCellScratch = useCallback((protectedCard=false) => {
+    // Solo CombatView conosce la carta rivelata e il tipo di avversario.
+    // Un attrezzo da biglietto resta nello zaino e lascia grattare il dito.
+    if(protectedCard)return;
     updatePlayer(p => {
-      if (p.equippedGrattatore) {
-        return COMBAT_ONLY_EFFECTS.has(p.equippedGrattatore.effect) ? p : spendGrattatoreUse(p);
-      }
-
-      // ── Nessun grattatore: danno normale all'unghia attiva ──
       const nails = [...p.nails];
       const active = p.activeNail;
       const nail = scratchNail(nails[active], FIXED_WEAR);
@@ -139,7 +107,7 @@ export function useNailHandlers({ player, updatePlayer, triggerNpcComment, scrat
       // Il game over in combattimento lo decide un effect in scratchlite
       return {...p, nails, activeNail: newActive};
     });
-  }, [player, updatePlayer, notifyGrattatoreGone]);
+  }, [updatePlayer]);
 
   return {
     playerRelicEffects,

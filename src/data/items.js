@@ -3,17 +3,19 @@
 // nailEquip: true = equipaggiabile su un'unghia specifica
 export const ITEM_DEFS = {
   cerotto:     { name:"Cerotto", desc:"Cura un'unghia di 1 stato, fino a Sana.", cost:3, rarity:"comune", emoji:"🩹", nailEquip:true },
-  disinfettante:{ name:"Disinfettante", desc:"Cura un'unghia di 2 stati, fino a Sana.", cost:8, rarity:"comune", emoji:"💧", nailEquip:true },
+  disinfettante:{ name:"Disinfettante", desc:"Cura 2 stati. Un’unghia Nera torna Sana.", cost:5, rarity:"comune", emoji:"💧", nailEquip:true },
   sigaretta:     { name:"Sigaretta", desc:"+1 Fortuna per 4 tappe. Dopo 3 biglietti l'unghia in uso diventa Nera. La quinta che fumi ti toglie 5 Fortuna.", cost:5, rarity:"comune", emoji:"🚬", global:true },
-  sigarettaErba: { name:"Canna", desc:"Cura l'unghia, +2 Fortuna per 4 tappe. Dopo 4 biglietti: Pollice Verde.", cost:15, rarity:"media", emoji:"🌿", global:true },
+  erba:{ name:"Erba", desc:"Solo dallo spacciatore. Trascinala su un altro pezzo nello zaino.", cost:8, rarity:"media", emoji:"🌿", ingredient:true },
+  sigarettaErba: { name:"Canna", desc:"Cura il dito, +2 Fortuna per 4 tappe. Pollice Verde dopo 4 biglietti. Alla quinta fumata, −5 permanente al posto del bonus.", cost:15, rarity:"media", emoji:"🌿", global:true },
   cremaRinforzante:{ name:"Crema Rinforzante", desc:"L'unghia ignora i prossimi 3 danni.", cost:10, rarity:"media", emoji:"🧴", nailEquip:true, cremaEquip:true },
   cappelloSbirro:{ name:"Cappello Sbirro", desc:"Se lo indossi scaccia una volta poliziotto, ladro o spacciatore. Attira guai.", cost:15, rarity:"rara", emoji:"🎩", global:true },
   sieroRicrescita:{ name:"Siero Ricrescita", desc:"Un'unghia Morta torna Sana.", cost:25, rarity:"rara", emoji:"💉", nailEquip:true },
 
   smalto:      { name:"Smalto", desc:"L'unghia diventa Kawaii e ignora i prossimi 3 danni.", cost:25, rarity:"rara", emoji:"💅", nailEquip:true },
-  timbroVincente:{ name:"Timbro VINCENTE", desc:"Tutti i biglietti in tasca diventano vincenti.", cost:0, rarity:"rarissimo", emoji:"🏆", global:true },
+  benda:{name:"Benda al gel",desc:"Cura un dito di uno stato e assorbe 4 danni su quel dito, anche in GrattaMania.",cost:0,rarity:"media",emoji:"🩹",nailEquip:true},
+  timbroVincente:{ name:"Timbro VINCENTE", desc:"Aggiunge una combinazione vincente ai biglietti a simboli in tasca. Esclusi falsi e Finto Milionario.", cost:0, rarity:"rarissimo", emoji:"🏆", global:true },
   clipVirale:  { name:"Clip Virale", desc:"La prossima vincita vale il doppio.", cost:0, rarity:"rara", emoji:"🎬", global:true },
-  manoProtesica:{ name:"Mano Protesica", desc:"Tutte le unghie vive tornano Sane.", cost:100, rarity:"rara", emoji:"🦾", global:true },
+  manoProtesica:{ name:"Mano Protesica", desc:"Cura tutte le dita vive e ricostruisce la prima unghia Morta.", cost:45, rarity:"rara", emoji:"🦾", global:true },
   tesseraVIP:  { name:"Tessera VIP", desc:"Dal tabaccaio compaiono nuovi biglietti e oggetti rari.", cost:30, rarity:"rara", emoji:"🎫", global:true },
   // Sprint 5: item retro — "rivista scandalosa" da sottobanco del tabaccaio
   giornalettoPorno:{ name:"Giornaletto", desc:"+3 Fortuna per 6 tappe. Se incontri il poliziotto, la multa è €40.", cost:15, rarity:"media", emoji:"📖", global:true },
@@ -73,8 +75,9 @@ export const RELIC_DEFS = {
 // Si usano AL POSTO dell'unghia per grattare. Proteggono le unghie
 // e danno effetti speciali. Ogni grattatore ha N usi (biglietti).
 export const GRATTATORE_DEFS = {
-  bottone:        { name:"Bottone", desc:"Premio +20%. 1 uso.", cost:5, rarity:"comune", emoji:"🔘",
+  bottone:        { name:"Bottone", desc:"Premio +20%, almeno €1 in più se vinci. 1 uso.", cost:5, rarity:"comune", emoji:"🔘",
                     effect:"bonusChance", value:0.2, maxUses:1 },
+  ditale:{name:"Ditale di fortuna",desc:"Il cerotto tiene fermo il bottone. Protegge dalle grattate per 2 biglietti. Premio +20%, minimo +€1 se vinci.",effect:"bonusChance",value:0.2,maxUses:2,cost:0,rarity:"media",emoji:"🔘"},
   bullone:        { name:"Bullone", desc:"Se perdi, 8 volte su 10 eviti la penalità del biglietto. 1 uso.", cost:7, rarity:"comune", emoji:"🔩",
                     effect:"ignoreMalus", maxUses:1 },
   unghiaFinta:    { name:"Unghia Finta", desc:"Gratta al posto dell'unghia, senza consumarla. 3 usi.", cost:10, rarity:"media", emoji:"💅",

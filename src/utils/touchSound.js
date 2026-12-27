@@ -1,7 +1,7 @@
 // Timbro e altezza restano legati all'oggetto anche quando cambia posto.
 // Tre registri della stessa pentatonica, da Do4 a La6.
 const families = {
-  bottone:"wood", bullone:"steel", unghiaFinta:"wood", plettro:"string", moneta_argento:"coin",
+  bottone:"wood", ditale:"wood", bullone:"steel", unghiaFinta:"wood", plettro:"string", moneta_argento:"coin",
   moneta_oro:"coin", discoRotto:"glass", chiaveOttone:"steel", portaChiavi:"steel", gettoneLavaggio:"coin",
   monetaCinese:"coin", guantoBoss:"wood", coltelloAffilato:"steel", fasciaPolso:"string", guantoFerro:"steel",
 };

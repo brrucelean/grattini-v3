@@ -40,7 +40,7 @@ function Entrance({startCombat, furyTurn, boss, name}) {
   </section>;
 }
 export function BrokerStage({boss,name,phase,turn,enemyHp,enemyMaxHp,enemyShield,enemyPlan,activeEx,terms,receipt,hit,
-  startCombat,nextTurn,grid,tools,loot,log,busy,furyTurn,toolName}) {
+  startCombat,nextTurn,grid,tools,loot,log,busy,furyTurn,toolName,alert}) {
   const [drawer,setDrawer]=useState(false);
   const [jam,setJam]=useState(false);
   const speed=terms.fury?1.7:1;
@@ -79,9 +79,9 @@ export function BrokerStage({boss,name,phase,turn,enemyHp,enemyMaxHp,enemyShield
     <section className="bk-desk">
       <header><div><small>{terms.fury?"FURIA +"+terms.fury:"FURIA AL TURNO "+furyTurn}</small>Turno {String(turn).padStart(2,"0")}</div>
         <div className="bk-cash"><small>BOTTINO</small>€{loot}</div></header>
-      <div className="bk-action"><b>{label}</b>
+      <div className="bk-action">{alert||<><b>{label}</b>
         {end?<button className="bk-next" onClick={()=>{setDrawer(false);nextTurn()}}>Prossimo turno　▶</button>:
-        <span>{win?"":busy?move?.name:attack?"Puoi difenderti con Parata.":"Puoi scegliere Attacco o Premio."}</span>}</div>
+        <span>{win?"":busy?move?.name:attack?"Puoi difenderti con Parata.":"Puoi scegliere Attacco o Premio."}</span>}</>}</div>
       {grid}
       <footer><div aria-live="polite">{log.slice(-2).map((l,i)=><div key={i}>{l}</div>)}{!log.length&&"Scegli 3 carte su 9. Gratta la fascia argentata."}</div>
         <button className="bk-tab" aria-expanded={drawer&&!win} disabled={win} onClick={()=>setDrawer(!drawer)}>{drawer&&!win?"Chiudi ×":toolName||"Attrezzi e registro"}</button></footer>

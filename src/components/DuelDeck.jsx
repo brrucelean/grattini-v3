@@ -24,7 +24,7 @@ function Face({cell,index,used=false,children}) {
 
 export const CARD_READ_MS=750;
 
-export function DuelDeck({hand,played,disabled,turn,onPlay,Scratch,nailState,onDeadAttempt}) {
+export function DuelDeck({hand,nextMove,played,disabled,turn,onPlay,Scratch,nailState,onDeadAttempt}) {
   const [picked,choose]=useState(null);
   const buttons=useRef([]);
   const pickedCell=hand[picked];
@@ -81,6 +81,10 @@ export function DuelDeck({hand,played,disabled,turn,onPlay,Scratch,nailState,onD
       </div>
       <div className="bank-hint" aria-hidden={reveal}>
         <b>Gratta l’argento</b>
+        {nextMove&&pickedCell.category==="DIFESA"&&nextMove.category!=="COMBATTIMENTO"&&
+          <span className="duel-caution">Qui non attacca. Nessun colpo da parare.</span>}
+        {nextMove?.category==="COMBATTIMENTO"&&pickedCell.category!=="DIFESA"&&
+          <span className="duel-caution">Questa carta non para il {["steal","stealMoney"].includes(nextMove.effect)?"furto":"colpo"}.</span>}
         <span>Trascina o premi Spazio</span>
         <button type="button" disabled={reveal} onClick={cancel}>Rimetti giù · Esc</button>
       </div>

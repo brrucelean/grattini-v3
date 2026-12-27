@@ -19,6 +19,20 @@ export function useVictoryCanvas({ screen }) {
     }
     ctx.fillStyle = "#fff1a8"; ctx.fillRect(0, 0, canvas.width, 3); ctx.fillRect(0, 0, 3, canvas.height);
     ctx.fillStyle = "#b3801f"; ctx.fillRect(0, canvas.height - 3, canvas.width, 3); ctx.fillRect(canvas.width - 3, 0, 3, canvas.height);
+    // Incisione di sicurezza ai lati del campo da grattare.
+    ctx.save();
+    for(const x of [26,canvas.width-26]){
+      ctx.strokeStyle="#8e540a78";
+      for(let i=0;i<16;i++){
+        ctx.beginPath();
+        ctx.ellipse(x,70,37,11,Math.PI*i/16,0,Math.PI*2);
+        ctx.stroke();
+      }
+    }
+    ctx.strokeStyle="#fff6ad";
+    ctx.setLineDash([6,3]);
+    ctx.strokeRect(8.5,8.5,canvas.width-17,canvas.height-17);
+    ctx.restore();
     // Il canvas non aspetta i font: la scritta si stampa quando Tiny5 è pronto
     const text = "GRATTA IL TUO DESTINO", font = "30px Tiny5, monospace";
     let live = true;
