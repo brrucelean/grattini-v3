@@ -222,8 +222,43 @@ export const AudioEngine = (() => {
       playNoise({duration:.05,volume:.055,frequency:2200});
       playTone(240,.085,"triangle",.052);
     },
-    registerStep:(index,positive)=>{
+    boltImpact(magnetic=false){
       if(!masterVolume)return;
+      playNoise({duration:.07,frequency:625,volume:.085,q:.65});
+      playTone(99,.12,"triangle",.085);
+      playTone(1740,.125,"sine",.038,.017);
+      playTone(2655,.13,"sine",.012,.025);
+      if(magnetic)playTone(367,.16,"triangle",.037,.088);
+    },
+    registerStep:(index,positive,kind)=>{
+      if(!masterVolume)return;
+      if(positive && kind==="gold"){
+        // Tre colpi corti, uno per timbro.
+        for(let i=0;i<3;i++){
+          playNoise({duration:.038,frequency:1170,volume:.046,startTime:i*.073});
+          playTone(160+i*24,.055,"triangle",.062,i*.073);
+        }
+        playTone(2060,.27,"sine",.029,.15);
+        return;
+      }
+      if(positive && kind==="seal"){
+        playNoise({duration:.14,frequency:670,volume:.085});
+        playTone(86,.14,"triangle",.083);
+        playNoise({duration:.042,frequency:2100,volume:.04,startTime:.088});
+        return;
+      }
+      if(positive && kind==="cat"){
+        playTone(1160,.24,"sine",.046);
+        playTone(2324,.18,"sine",.021,.009);
+        playTone(1168,.14,"sine",.026,.111);
+        return;
+      }
+      if(positive && kind==="serial"){
+        playNoise({duration:.092,frequency:3400,volume:.039});
+        playTone(635,.057,"triangle",.051);
+        playTone(1250,.125,"sine",.035,.053);
+        return;
+      }
       const hz=positive?615*Math.pow(1.16,Math.min(index,7)):218;
       playNoise({duration:.041,volume:.075,frequency:970});
       playTone(109,.105,"triangle",.077);

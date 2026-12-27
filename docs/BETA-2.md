@@ -58,8 +58,16 @@ Lo scontrino del Mendicante può darti una copia dell’attrezzo dalla Guantaia 
 - Controlla sotto la mano le cariche di smalto e confrontale con i riflessi sull'unghia. Il timbro oltre i tre necessari per l'Oro resta in riserva.
 - Prova a incassare prima sul Miliardario. Il massimo teorico di 1.210 € è la somma di undici premi da 110 € prima dei moltiplicatori.
 
+## Come leggere un incasso
+
+Il biglietto distingue le caselle che pagano dagli STOP che hai bloccato. Sul Miliardario, il primo STOP protetto porta il segno del Bullone. Con la Magnetica puoi fermarne anche un secondo, segnato in viola.
+
+Lo scontrino parte dal premio base e stampa una riga per ogni effetto che modifica il totale. Premi **Salta** per vedere subito il risultato, poi **Vedi calcolo** per controllare le singole variazioni. Puoi ritirare anche durante il conteggio. **Rapido** conserva la preferenza per i biglietti successivi se il browser consente il salvataggio locale. Il movimento ridotto del sistema salta il conteggio.
+
+I cinque livelli di vincita dipendono dall'importo e dal prezzo pagato. Un recupero parziale o un rimborso ha un messaggio separato.
+
 ## Riproducibilità
 
 Eseguire `npm test`, `npm run build` e `node scripts/single-file.mjs /tmp/Grattini-Beta-2.html`. Per confrontare le strategie attuali eseguire `node scripts/simula-attuale.mjs 1000 421 abituale`. La simulazione di ricchezza v7–v12 conserva la pesca storica. Le sue statistiche non misurano il nuovo duello. Risultati e limiti delle verifiche in PLAYTEST-2026-12-27.md.
 
-SHA-256 del file distribuito `7bc7416c44c83f8332247e6ad765733767c80fc97c6ba22b2d46a83e9c9d71e1`
+SHA-256 del file distribuito `1aa9d35b3ff5d0966a16f637df69fb5363bcfd165bb78776f702b82857e165e6`

@@ -73,7 +73,7 @@ export function ticketSettlement(prize, id, {player={},currentBiome=0,returnScre
 // di scoperta anche quando le ultime caselle sono state aperte in blocco.
 export function payingCells(cells, card, symbol, order) {
   const revealed = [...new Set([...order,...cells.map((_,i)=>i)])]
-    .filter(i=>cells[i]?.scratched&&!cells[i].isItem&&!cells[i].isTrap);
+    .filter(i=>cells[i]?.scratched&&!cells[i].isItem&&!cells[i].isTrap&&!cells[i].isStop);
   if (card.mechanic==="ruota")
     return revealed.filter(i=>revealed.some(j=>j!==i && cells[i].symbol===cells[j].symbol));
   if (!symbol) return revealed;

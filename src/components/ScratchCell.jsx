@@ -48,7 +48,7 @@ function inkFor(sym = "") {
   return PRINT_INKS[h % PRINT_INKS.length];
 }
 
-export function ScratchCell({ finalFoil=false, contender=false, catPrint=false, eyes=null, gift=false, precision=false, pulseIndex=-1, toolId, cell, idx, onScratch, finished, isWinSymbol, isPartialMatch, ambidestri=false, bloodMode=false, isBloody=false, themeColor=null, blocked=false, onBlockedAttempt=null, fill=false, winTier=1, printSkin=false, }) {
+export function ScratchCell({ guardNumber=0, finalFoil=false, contender=false, catPrint=false, eyes=null, gift=false, precision=false, pulseIndex=-1, toolId, cell, idx, onScratch, finished, isWinSymbol, isPartialMatch, ambidestri=false, bloodMode=false, isBloody=false, themeColor=null, blocked=false, onBlockedAttempt=null, fill=false, winTier=1, printSkin=false, }) {
   const canvasRef = useRef(null);
   const rootRef = useRef(null);
   const drawing = useRef(false);
@@ -308,6 +308,13 @@ export function ScratchCell({ finalFoil=false, contender=false, catPrint=false, 
                 {isItem ? <Asset id={`item-${cell.itemId}`} size="1em" emoji={cell.symbol} alt={cell.symbol}/>
                   : <PrintMark symbol={cell.symbol} size="min(76cqh, 72cqw)"/>}
               </span>}
+        </div>
+      )}
+      {cell.scratched && isStop && guardNumber>0 && (
+        <div className="bolt-seal" data-magnet={guardNumber===2} role="img"
+          aria-label={guardNumber===2?"Secondo STOP bloccato dalla Magnetica":"STOP bloccato dal Bullone"}>
+          <div className="bolt-iron"><Asset id="item-bullone" pixel={false} size="100%" /></div>
+          <strong><span>STOP</span><small>{guardNumber===2?"MAGNETICA":"BLOCCATO"}</small></strong>
         </div>
       )}
       {/* ASCII texture underneath canvas */}

@@ -118,6 +118,9 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
   // una carta a somma o accumulo (continuare potrebbe solo farla perdere).
   const [bis,takeBis]=useState(false);
   const guard=boltGuard(cells,equippedGrattatore,settlement?.player?.tokens);
+  // Solo gli STOP effettivamente neutralizzati, in ordine di scoperta.
+  const protectedStops=card.mechanic==="collect" && guard.limit ?
+    order.current.filter(i=>cells[i]?.scratched && cells[i].isStop).slice(0,guard.limit):[];
   const locked = bis || !stake || choosingGift || finished || showNoWin || busted || hitStop
     || (winFound && (night || NO_MATCH_MECHANICS.has(card.mechanic)));
   // Doppio o Nulla (carta): raddoppia l'ultimo premio, ma mai oltre il premio
@@ -423,7 +426,9 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
           return;
         }
         AudioEngine.paperNote(3);
-        setRevealMsg("Bullone · STOP bloccato");
+        const magnet=guard.limit===2&&guard.left===1;
+        AudioEngine.boltImpact(magnet);
+        setRevealMsg(magnet?"Magnetica · secondo STOP bloccato":"Bullone · STOP bloccato");
         setTimeout(()=>setRevealMsg(null),1200);
         return;
       }
@@ -654,7 +659,7 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
         if(isSette && idx===burned)return <BurnedCard key={idx} cell={cell}/>;
         const matchCount = revealedCounts[cell.symbol] || 0;
         return (
-          <ScratchCell catPrint={isCat} gift={cat?.opened?.includes(idx)}
+          <ScratchCell guardNumber={protectedStops.indexOf(idx)+1} catPrint={isCat} gift={cat?.opened?.includes(idx)}
             eyes={!winFound && cat?.phase==="hunt" ? idx===cat.target ? "real" : idx===cat.decoy ? "echo" : null : null}
             finalFoil={!!showdown&&close.last===idx} contender={!!showdown&&close.lit.has(idx)} precision={precision} pulseIndex={winning.indexOf(idx)}
             toolId={equippedGrattatore?.id} key={idx} cell={cell} idx={idx}
@@ -784,7 +789,7 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
       {toOverlay(revealMsg && <div className="st-toast k-pop">{revealMsg}</div>)}
       {winFound && !finished && (
         <WinPanel cancelled={!!invalid} amountLabel={"€"+payout.total}
-          beats={beats} cost={card.paid??card.cost} chain={night ? Math.min(scratched,4) : winning.length} detail={detail.join(" · ")}
+          tool={equippedGrattatore} beats={beats} cost={card.paid??card.cost} chain={night ? Math.min(scratched,4) : winning.length} detail={detail.join(" · ")}
           onOk={() => handleFinish(true)}
           okLabel={invalid ? "Chiudi" : finalIntroTicket ? "Vai ai premi" : intro ? "Metti da parte" : "Ritira"}
           aside={!invalid && scratched < totalCells && !locked ? "o continua a grattare" : null}/>
