@@ -74,7 +74,7 @@ export function CounterVault({player:p,zone,reason,onAction,close}){
                 <Asset id={"item-"+r.id} size={62} emoji={r.emoji}/></button>)}</div>
             <b>{relic.name}</b>
             <span>{held?"Effetto sospeso. ":""}{relic.desc}</span></>:<>
-            <Asset id="item-cornetto" size={62}/><b>{spent?"Ricevuta chiusa":"Nessuna reliquia"}</b>
+            <Asset id="vault-empty" size={62}/><b>{spent?"Ricevuta chiusa":"Nessuna reliquia"}</b>
             <span>{spent?"Un pegno per quartiere.":"Porta qui una reliquia da collezione."}</span></>}
         </div>
         {held?<><p>Riscatta prima di affrontare il boss. Se entri nel duello, la reliquia resta in vetrina fino a fine partita.</p>

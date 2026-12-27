@@ -30,9 +30,8 @@
   box-shadow:inset 3px 13px 28px #0e0a1e,0 0 0 3px #aa6437}
 .archive97 :is(.velvet,.medals) .inspect97{background:repeating-conic-gradient(var(--felt) 0 10deg,#26162e 10deg 20deg)}
 .archive97 .arch-medal{container-type:size;width:104px;height:104px;display:grid;place-items:center;position:relative}
-.archive97 .arch-medal:before{content:"";position:absolute;top:2%;left:25%;width:50%;height:44%;background:linear-gradient(90deg,#9a2320 15%,#e44538 16% 34%,#ffedac 35% 64%,#e44538 65% 84%,#9a2320 85%);clip-path:polygon(0 0,100% 0,80% 75%,50% 100%,20% 75%)}
-.archive97 .arch-medal[data-rare=true]:before{filter:hue-rotate(210deg)}
-.archive97 .arch-medal>span{box-sizing:border-box;position:relative;display:grid;place-items:center;background:linear-gradient(135deg,#fff69f,#d3892f);width:73%;height:73%;top:10%;border:3cqw solid #5f361d;border-radius:50%;font-size:47cqw;box-shadow:inset 0 0 0 3cqw #fff298,inset 0 0 0 5cqw #b56b25,0 3cqw #5a2920}
+.archive97 .arch-medal>span{display:grid;place-items:center;font-size:96cqw;filter:drop-shadow(0 3px 1px #050619a0)}
+.archive97 .arch-medal[data-rare=true]>span{filter:drop-shadow(0 0 5px #ce9dff90) drop-shadow(0 3px 1px #050619a0)}
 .archive-list{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;padding:5px 5px 16px}
 .archive-list article{display:flex;gap:10px;padding:10px 12px;min-height:74px;align-items:center;font-size:16px;line-height:1.12}
 .archive-list article b{font:32px Tiny5}

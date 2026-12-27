@@ -16,7 +16,7 @@
 .inspect97{display:grid;place-items:center;background:repeating-conic-gradient(#132048 0 10deg,#131d39 10deg 22deg);padding:10px;border:3px solid #19223a}
 .loose97 .tk-card{display:flex;flex-direction:column;text-align:center;align-items:center;padding:22px;gap:12px}
 .loose97 .tk-card .pic{width:100%;height:100px}
-.loose97 .tk-card .pic svg{width:88px;height:88px}
+.loose97 .tk-card .pic img{width:88px!important;height:88px!important}
 .loose97 .tk-card dl{gap:10px;margin-top:14px}
 .satchel .loose-case,.purse .loose-case{padding:29px 27px 35px;border-radius:12% 12% 20% 20%;background:repeating-linear-gradient(6deg,#fff1b910 0 1px,#2518200c 1px 3px),#73513a;box-shadow:inset 0 0 0 5px #452c23,inset 0 0 0 9px #996448,inset 0 -20px #34201f,7px 10px 0 #03121a66;outline:2px dashed #ce9c62;outline-offset:-14px}
 .satchel .loose-floor,.purse .loose-floor{border-radius:8% 8% 14% 14%;background:repeating-linear-gradient(42deg,#0002 0 1px,transparent 1px 4px),radial-gradient(ellipse,#604a3c,#2a1b22);box-shadow:inset 0 12px 25px #0f1019}

@@ -1,7 +1,7 @@
 .trophy-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;padding:4px 6px 12px;color:#dce7ff}
 .trophy-grid article{display:flex;align-items:center;gap:12px;padding:9px 12px;min-height:78px;font:17px/1.08 Tiny5;background:linear-gradient(115deg,#273d71,#121932 75%);box-shadow:0 3px #020511,inset 0 1px #8aa8e7;border:1px solid #576d9e}
 .trophy-grid article[data-secret=true]{background:linear-gradient(115deg,#4a285e,#101532);border-color:#82579e;box-shadow:inset 0 1px #cb8fcf,0 3px #03071b}
-.trophy-grid article b{font:34px/1 Tiny5;min-width:40px;text-align:center;color:#ffcef8;filter:drop-shadow(1px 3px 1px #020a20)}
+.trophy-grid article b{font:40px/1 Tiny5;min-width:40px;text-align:center;color:#ffcef8;filter:drop-shadow(1px 3px 1px #020a20)}
 .trophy-grid article>div{flex:1}
 .trophy-grid h3{margin:0 0 4px;color:#fff4fd;font:22px/1 Tiny5}
 .trophy-grid small{font-size:16px;color:#f5bbe1}

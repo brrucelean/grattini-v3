@@ -7,11 +7,11 @@ const bigTickets=new Set(CARD_TYPES.filter(c=>c.tier===4).map(c=>c.id));
 const smallBonus=6;
 
 export const VICES=[
-  {id:"resti",name:"Spiccioli",art:"item-moneta_argento",desc:"Listino fino a €5? Raddoppi i primi €6 del premio. Su Banco 13 e Il Maledetto perdi il 25%."},
-  {id:"ripicca",name:"Ripicca",art:"item-guantoFerro",desc:"Una parata perfetta restituisce 28 danni invece di 14. Gli attacchi diretti perdono il 5%."},
-  {id:"rito",name:"Scaramanzia",art:"item-cornetto",desc:"+2 Fortuna a mani nude. −1 Fortuna con un grattatore in mano. Conta anche quando compri."},
-  {id:"rosso",name:"A sangue",art:"item-sieroRicrescita",desc:"Premio ×2 se incassi a mani nude con l’unghia Sanguinante o Marcia. Con la Marcia raddoppi la cifra già ridotta."},
-  {id:"scarto",name:"Carta straccia",art:"item-timbroVincente",desc:"Perdi un biglietto pagato almeno €5 e prendi 1 timbro d’oro. Se lo abbandoni o la tessera è piena, niente timbro."},
+  {id:"resti",name:"Spiccioli",art:"vice-resti",desc:"Listino fino a €5? Raddoppi i primi €6 del premio. Su Banco 13 e Il Maledetto perdi il 25%."},
+  {id:"ripicca",name:"Ripicca",art:"vice-ripicca",desc:"Una parata perfetta restituisce 28 danni invece di 14. Gli attacchi diretti perdono il 5%."},
+  {id:"rito",name:"Scaramanzia",art:"vice-rito",desc:"+2 Fortuna a mani nude. −1 Fortuna con un grattatore in mano. Conta anche quando compri."},
+  {id:"rosso",name:"A sangue",art:"vice-rosso",desc:"Premio ×2 se incassi a mani nude con l’unghia Sanguinante o Marcia. Con la Marcia raddoppi la cifra già ridotta."},
+  {id:"scarto",name:"Carta straccia",art:"vice-scarto",desc:"Perdi un biglietto pagato almeno €5 e prendi 1 timbro d’oro. Se lo abbandoni o la tessera è piena, niente timbro."},
 ];
 export const hasVice=(p,id)=>!!p?.vices?.some(v=>v.id===id);
 

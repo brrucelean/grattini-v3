@@ -40,7 +40,7 @@
   mask-composite:exclude
 }
 .viz-negozio .viz-carta+.viz-carta{--ground:#211942;--haze:#74366d;--lip:#ffb4e2;--lean:1.6deg}
-.viz-incisione{display:grid;place-items:center; width:100%;height:clamp(92px,18vh,164px);font-size:clamp(53px,10.6vh,94px)}
+.viz-incisione{display:grid;place-items:center; width:100%;height:clamp(92px,18vh,164px);font-size:clamp(68px,13.7vh,122px)}
 .viz-incisione>*{grid-area:1/1}
 .viz-incisione svg{width:100%;height:clamp(92px,18vh,164px);color:var(--lip);filter:drop-shadow(0 2px #16152688)}
 .viz-incisione img{filter:drop-shadow(3px 4px #190e22ba) drop-shadow(0 0 13px #c6bcff68)}

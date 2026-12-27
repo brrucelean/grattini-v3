@@ -157,18 +157,8 @@ export function SmokeCloud({ tumor }) {
   return <div className="md-smoke"><span>💨</span><b>{tumor ? "−5 Fortuna, per sempre" : "+ Fortuna"}</b></div>;
 }
 
-const trophyArt = {
-  change:"item-moneta_argento", double_shield:"item-occhioTigre",
-  first_win:"🏆", rico:"💰", paperone:"item-oro", untouchable:"combat-difesa",
-  surgeon:"item-coltelloAffilato", gambler:"🍒", dreamer:"🌙", combo_master:"⚡",
-  scratcher:"nail-sana", broke:"🍀", triple7:"7️⃣",
-  all_nails_dead:"💀", tumore:"hud-tumore", vecchio_luce:"⭑", vecchio_ombra:"🌑",
-};
-
 function TrophyStamp({entry}) {
-  if(entry.id==="piede")return <NailIcon nail={{state:"piede"}} size="1em"/>;
-  const mark=trophyArt[entry.id] || "🏆";
-  return mark.includes("-") ? <Asset id={mark} size="1em"/> : <PrintMark symbol={mark}/>;
+  return <Asset id={"trophy-"+entry.id} size="1em"/>;
 }
 
 export function TrophyToast({ trophy }) {
