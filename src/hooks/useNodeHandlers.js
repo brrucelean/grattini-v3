@@ -1,19 +1,27 @@
+import {recordMilestone} from "../utils/trophyProgress.js";
+import {restPlayer, restSummary} from "../utils/inn.js";
+import {brokerOffer} from "../utils/bossRules.js";
+import {enterBoss} from "../utils/counter.js";
+import {drawVices} from "../utils/vices.js";
+import { addFortune, loseFortunePoint } from "../utils/fortune.js";
+import {combatFloor,gainStamps,stampLine} from "../utils/gold.js";
+import {resetSeries} from "../utils/cut.js";
 import { useState } from "react";
 import { C } from "../data/theme.js";
 import { NAIL_ORDER } from "../data/nails.js";
 import { ITEM_DEFS } from "../data/items.js";
 import { BIOMES, BIOME_MODIFIERS, BOSS_MIN_MONEY, CEDOLE } from "../data/biomes.js";
 import { CARD_TYPES } from "../data/cards.js";
-import { degradeNailObj, healNail, healDamagedNails, isDamagedNail } from "../utils/nail.js";
+import { degradeNailObj, healDamagedNails } from "../utils/nail.js";
 import { roundMoney, fmtMoney } from "../utils/money.js";
 import { roll, pick, shuffle } from "../utils/random.js";
 import { generateCard } from "../utils/card.js";
-import { combatOnlyScratchBlock, grattatoreSpentAtFightEnd } from "../utils/grattatore.js";
+import { combatOnlyScratchBlock, grattatoreSpentAtFightEnd, spendCommittedDuelGear, grattatoreGoneText } from "../utils/grattatore.js";
 import { generateMap, generateLabirintoGrid, generateCombinaState, generateTesoroState } from "../utils/map.js";
 import { AudioEngine } from "../audio.js";
 import { pickNewRelic } from "../utils/hasRelic.js";
 import {
-  selectNode as tokenSelectNode, markNodeOutcome, rewardMultiplier, needsCompensation,
+  selectNode as tokenSelectNode, markNodeOutcome, captureRival, rewardMultiplier, needsCompensation,
   onEnterShop, onPoliziotto, ladroMissed, claimBigliaTicket, onBossDefeated, onEnterBiome,
 } from "../utils/tokens.js";
 import { TOKENS } from "../data/tokens.js";
@@ -26,31 +34,41 @@ const NODE_WORD = {
   tabaccaio: "tabaccaio", locanda: "locanda", spacciatore: "spacciatore", chirurgo: "chirurgo", ladro: "ladro",
   mendicante: "mendicante", zaino: "zaino abbandonato", miniboss: "mini boss", boss: "il boss", evento: "evento",
   stregone: "stregone", poliziotto: "poliziotto", anziana: "anziana", sacerdote: "sacerdote", bambino: "bambino",
-  streamer: "streamer", macellaio: "macellaio", maestroTe: "maestro del tè", guantaio: "guantaio", pedinaro: "Pedinaro",
+  streamer: "streamer", macellaio: "macellaio", maestroTe: "maestro del tè", guantaio: "guantaia", pedinaro: "Pedinaro",
 };
 
 export function useNodeHandlers({
   player, currentNode, currentBiome,
-  updatePlayer, addLog, unlockAchievement, updateAllTimeStats,
+  updatePlayer, addLog, unlockAchievement,
   consumeGrattatore,
   setScreen, setCurrentNode, setVisitedNodes, setCurrentRow, setPreScratchCount,
   setGameStats, setCardSelectMode, setReturnScreen, setScratchingCard, setSelectedCardIdx,
   setCombatEnemy, setCurrentBiome, setMap, setPlayer,
   setItemFoundModal, discoverRelic, activeCedola, setPendingCedoleOffer,
-  setLabirintoState, setCombinaState, setTesoroState,
-  effectiveFortune, gameStats, isAlive, grantToken,
+  beginMinigame, setLabirintoState, setCombinaState, setTesoroState,
+  effectiveFortune, isAlive, grantToken,
   map, makeMap = generateMap, tokenBlocksNegative, tokenTheftMult = 1, tryRewindCombat,
   openPedinaroVisit, offerCompensation, offerBossBag,
 }) {
   const [dreamModal, setDreamModal] = useState(null);
+
+  const visitShop = ts => {
+    const r = onEnterShop(ts, currentBiome);
+    if (r.money || r.fortune) {
+      updatePlayer(p => addFortune({...p, tokens: r.state, money: p.money + r.money}, r.fortune, 3, "Lira"));
+      addLog(r.money ? `💶 Il tabaccaio accetta la Lira del '99 come €${r.money}!` : "💶 \"Le lire? Nel '99?\" Il tabaccaio ride. −1 Fortuna per l'umiliazione.", r.money ? C.gold : C.red);
+    } else if (r.state !== ts) updatePlayer(p => ({...p, tokens: r.state}));
+  };
 
   const selectNode = (picked, rowIdx) => {
     // G-01: fotografia della pedina — da qui al ritorno sulla mappa gli effetti
     // leggono questo gettone, e il cambio è bloccato. I tiri casuali (Autoscontro,
     // Testa o Croce…) si fanno qui una volta sola, fuori dall'updater.
     let node = picked;
+    let entryTokens = player.tokens;
     if (player.tokens) {
-      const snap = tokenSelectNode(player.tokens, picked, { map });
+      const snap = tokenSelectNode(player.tokens, picked, { map, biome:currentBiome });
+      entryTokens = snap.state;
       if (snap.targetId !== picked.id) {
         node = map.rows[picked.row].find(n => n.id === snap.targetId) || picked;
         addLog(`Autoscontro: finisci da un'altra parte (${NODE_WORD[node.type] || node.type}).`, C.orange);
@@ -63,22 +81,9 @@ export function useNodeHandlers({
     setPreScratchCount(0);
     setGameStats(s => ({...s, nodesVisited: s.nodesVisited + 1}));
 
-    // Fortune decay
+    // La Fortuna scala al ritorno sulla mappa, dopo aver giocato la tappa.
     updatePlayer(p => {
-      let fort = p.fortune;
-      let fTurns = p.fortuneTurns;
-      if (fTurns > 0) {
-        fTurns--;
-        if (fTurns <= 0) { fort = 0; addLog("La Fortuna è finita.", C.dim); }
-      }
-      // GrattaMania decay
-      let gm = p.grattaMania;
-      let gmT = p.grattaManiaTurns;
-      if (gm) {
-        gmT++;
-        if (gmT > 3) { gm = false; gmT = 0; addLog("GrattaMania finita.", C.green); }
-      }
-      return {...p, fortune: fort, fortuneTurns: fTurns, grattaMania: gm, grattaManiaTurns: gmT};
+      return {...p, boughtHere:{}};
     });
 
     // Start nodes just advance to the next row
@@ -101,11 +106,16 @@ export function useNodeHandlers({
       addLog("Col Plettro in mano nessuno ti sente.", C.cyan);
     }
 
-    setScreen("preScratch");
+    // L'acquisto e la locanda sono già scelte reversibili. Evita la soglia
+    // solo se non c'è alcun biglietto da giocare o oggetto da usare prima.
+    const empty=!player.scratchCards.length && !player.items.length && !player.grattatori.length;
+    const direct=!node.secret && (node.type==="tabaccaio" || (empty&&node.type==="locanda"));
+    if (direct && node.type==="tabaccaio" && entryTokens) visitShop(entryTokens);
+    setScreen(direct ? (node.type==="tabaccaio"?"shop":"locanda") : "preScratch");
     addLog(`Tappa: ${node.secret ? "il retrobottega" : NODE_WORD[node.type] || node.type}${node.elite ? ", élite" : ""}.`, node.elite ? C.orange : C.cyan);
   };
 
-  const enterNode = () => {
+  const enterNode = (mode) => {
     if (!currentNode) return;
     const type = currentNode.type;
     const ts = player.tokens;
@@ -126,15 +136,7 @@ export function useNodeHandlers({
           addLog(`Il poliziotto ti sequestra il Gettone Contraffatto. Multa: −€${r.fine}.`, C.red);
         }
       }
-      // Lira del '99 al tabaccaio
-      if (type === "tabaccaio") {
-        const r = onEnterShop(ts, currentBiome);
-        if (r.money || r.fortune) {
-          updatePlayer(p => ({...p, tokens: r.state, money: p.money + r.money,
-            fortune: (p.fortune || 0) + r.fortune, fortuneTurns: r.fortune ? Math.max(p.fortuneTurns || 0, 3) : p.fortuneTurns}));
-          addLog(r.money ? `💶 Il tabaccaio accetta la Lira del '99 come €${r.money}!` : "💶 \"Le lire? Nel '99?\" Il tabaccaio ride. −1 Fortuna per l'umiliazione.", r.money ? C.gold : C.red);
-        } else if (r.state !== ts) updatePlayer(p => ({...p, tokens: r.state}));
-      }
+      if (type === "tabaccaio") visitShop(ts);
       // Biglia del Bambino: primo evento del bioma → grattino base in regalo
       if (type === "evento") {
         const r = claimBigliaTicket(ts, currentBiome);
@@ -160,7 +162,8 @@ export function useNodeHandlers({
         "Il Drago d'Oro": "«Il Drago non riceve i poveri.»",
       };
       const entry = min !== undefined && { min, quote: BOSS_QUOTES[bossName] };
-      if (entry && player.money < entry.min) {
+      const extraHp = mode === "scoperto" ? brokerOffer(bossName, player.money) : 0;
+      if (entry && player.money < entry.min && !extraHp) {
         addLog(`👑 ${bossName}: ${entry.quote}`, C.red);
         addLog(`Il boss ti rimanda all'inizio della mappa: servono €${entry.min}.`, C.orange);
         unlockAchievement("broke");
@@ -181,6 +184,8 @@ export function useNodeHandlers({
         setScreen("map");
         return;
       }
+      if(player.pledge)addLog(player.pledge.relic.name+" resta in vetrina. Hai perso il pegno.",C.orange);
+      updatePlayer(enterBoss);
       // bossDebt (cedola Prestito del Broker): penale al Bioma 0 boss
       if (player.bossDebt && currentBiome === 0) {
         const debt = player.bossDebt;
@@ -205,10 +210,16 @@ export function useNodeHandlers({
         }
       }
       AudioEngine.bossEntrance();
-      setCombatEnemy({ name: bossName, isBoss: true });
+      if (extraHp) addLog(`Ingresso in scoperto. Il Broker parte con ${extraHp} vita in più.`, C.orange);
+      setCombatEnemy({ name: bossName, isBoss: true, extraHp });
       setScreen("combat");
     }
-    else setScreen("event");
+    else {
+      if (!currentNode.secret && ["mendicante","guantaio","sacerdote","streamer"].includes(type)) {
+        updatePlayer(p => ({...p, npcVisits:{...p.npcVisits, [type]:(p.npcVisits?.[type] || 0)+1}}));
+      }
+      setScreen("event");
+    }
   };
 
   // ─── PRE-SCRATCH (gratta prima del nodo) ───────────────────
@@ -222,17 +233,20 @@ export function useNodeHandlers({
     setScreen("selectCard");
   };
 
-  const handleSelectCard = (idx) => {
-    let card = player.scratchCards[idx];
+  const handleSelectCard = (idx, source, sponsored = false) => {
+    const gift = sponsored && source === "streamerMap" && currentNode?.type === "streamer"
+      && idx === 0 && !player.scratchCards.length;
+    let card = gift ? {...generateCard("portaFortuna", effectiveFortune), owned:true, paid:0} : player.scratchCards[idx];
+    if (!card) return;
     // ── SPRINT 3: alcune carte richiedono un grattatore per essere grattate ──
-    // (es. Jackpot Mix — cartone premium, ci vuole l'attrezzo)
+    // (es. Lavoro — cartone industriale, ci vuole l'attrezzo)
     if (card?.requiresGrattatore && !player.equippedGrattatore) {
       addLog(`${card.name}: serve un grattatore in mano.`, C.red);
       return;
     }
     // Grattatori da combattimento (Fascia da Polso, Coltello, Guanti): sul
     // grattino non grattano, la grattata non parte e non si spende nessun uso.
-    // I minigiochi (Labirinto, Combina, Tesoro) non usano grattatori: passano.
+    // I tavoli speciali applicano solo gli attrezzi compatibili.
     const blocked = !MINIGAMES[card?.mechanic] && combatOnlyScratchBlock(player.equippedGrattatore);
     if (blocked) {
       addLog(`${blocked}: funziona solo in combattimento.`, C.red);
@@ -244,8 +258,16 @@ export function useNodeHandlers({
       AudioEngine.error?.();
       return;
     }
+    // Nessun biglietto gratuito in tasca se il grattatore impedisce di iniziare.
+    if (gift) {
+      const offered = card;
+      updatePlayer(p => ({...p, scratchCards:[offered]}));
+    }
     setSelectedCardIdx(idx);
-    setPreScratchCount(c => c + 1);
+    if (source === "streamerMap") {
+      setReturnScreen(source);
+      addLog(`In diretta: gratti "${card.name}" davanti a tutti.`, C.magenta);
+    } else setPreScratchCount(c => c + 1);
     // returnScreen è già stato impostato dal chiamante (handlePreScratch → "preScratch",
     // handleShopScratch → "shop"). Non sovrascriverlo qui.
 
@@ -254,7 +276,8 @@ export function useNodeHandlers({
     // copriva il minigioco e, con matchNeeded 0, vinceva alla prima cella.
     const minigame = MINIGAMES[card.mechanic];
     if (minigame) {
-      if (card.mechanic === "labirinto") setLabirintoState({ pos: [0, 0], revealed: new Set(), prize: 0, grid: generateLabirintoGrid(), done: false });
+      beginMinigame(card);
+      if (card.mechanic === "labirinto") setLabirintoState({ pos: [0, 0], revealed: new Set(), prize: 0, ...generateLabirintoGrid(true), done: false });
       else if (card.mechanic === "combina") setCombinaState(generateCombinaState());
       else setTesoroState(generateTesoroState());
       updatePlayer(p => {
@@ -269,8 +292,8 @@ export function useNodeHandlers({
     // applicato in ScratchCardView (IMPLANT_PRIZE_MULT).
     const activeNail = player.nails[player.activeNail];
     const guaranteedImplants = ["sacra", "neonato", "marcione", "baddie"];
-    if (activeNail && guaranteedImplants.includes(activeNail.implant) && (activeNail.implantUses || 0) > 0 && !card.isWinner) {
-      const rebuilt = { ...generateCard(card.id, effectiveFortune, 0, true), owned: card.owned };
+    if (activeNail && guaranteedImplants.includes(activeNail.implant) && (activeNail.implantUses || 0) > 0 && !card.isWinner && !card.bluffCard && !card.isContrabbando) {
+      const rebuilt = { ...generateCard(card.id, effectiveFortune, 0, true), owned: card.owned, paid:card.paid };
       updatePlayer(p => {
         const nc = [...p.scratchCards]; nc[idx] = rebuilt; return { ...p, scratchCards: nc };
       });
@@ -281,24 +304,13 @@ export function useNodeHandlers({
     setScreen("scratch");
   };
 
-  const handleRest = (room) => {
+  const handleRest = (room, tuned = false) => {
     if (player.money < room.cost) return;
-    // Floor option: half-heal nails, 50% thief fight
+    updatePlayer(p => restPlayer(p, room, tuned));
+    addLog(`${room.name} · ${restSummary(player.nails, room)}.`, C.cyan);
+    if (tuned) recordMilestone("room",room.name,unlockAchievement);
+    if (tuned) addLog("Radio Sogno · +1 Fortuna per 2 tappe.", C.pink);
     if (room.isFloor) {
-      const sanaIdx = NAIL_ORDER.indexOf("sana");
-      updatePlayer(p => {
-        const nails = p.nails.map(n => {
-          const idx = NAIL_ORDER.indexOf(n.state);
-          // Le morte restano morte; Sana, Kawaii e gli stati fuori catena restano
-          // com'erano (prima una Kawaii dormendo per terra tornava Sana).
-          if (n.state === "morta" || idx < 0 || idx >= sanaIdx) return n;
-          // A metà strada verso Sana
-          const steps = Math.max(1, Math.floor((sanaIdx - idx) / 2));
-          return {...n, state: NAIL_ORDER[Math.min(idx + steps, sanaIdx)], scratchCount: Math.floor(n.scratchCount / 2)};
-        });
-        return {...p, nails, grattaMania: false, grattaManiaTurns: 0};
-      });
-      addLog("Hai dormito per terra. Le unghie rovinate salgono di 1 stato.", C.dim);
       if (roll(0.5)) {
         addLog("Un ladro ti sveglia: si combatte.", C.red);
         // "Ladro" (non "Ladro Notturno"): deve matchare ENEMY_STATS/ENEMY_COMBAT_POOLS
@@ -312,28 +324,6 @@ export function useNodeHandlers({
       }
       return;
     }
-    updatePlayer(p => {
-      let nails;
-      if (room.kawaii) {
-        // Manicure: tutte (anche le morte) almeno Kawaii — Piede e Pollice Verde valgono di più e restano
-        nails = p.nails.map(n => ({...n, state: n.state === "morta" ? "kawaii" : healNail(n.state, "kawaii"), scratchCount: 0}));
-      } else {
-        // Prima le danneggiate, poi con gli slot rimasti le morte
-        const damaged = p.nails.filter(isDamagedNail).length;
-        let revives = Math.max(0, room.heals - damaged);
-        nails = healDamagedNails(p.nails, room.heals).map(n => {
-          if (n.state !== "morta") return {...n, scratchCount: 0}; // appena riposate: niente degrado immediato
-          if (revives <= 0) return n;
-          revives--;
-          return {...n, state: "sana", scratchCount: 0};
-        });
-      }
-      return {...p, money: roundMoney(p.money - room.cost), nails, grattaMania: false, grattaManiaTurns: 0};
-    });
-
-    addLog(`${room.name}: unghie curate.`, C.green);
-    if (room.kawaii) addLog("Tutte le unghie sono Kawaii.", C.pink);
-
     // Bettola thief risk
     if (room.risk === "ladri" && roll(0.25)) {
       addLog("Di notte entra un ladro.", C.red);
@@ -356,7 +346,6 @@ export function useNodeHandlers({
     if (roll(0.2)) {
       setGameStats(s => {
         const newCount = (s.dreamsHad || 0) + 1;
-        if (newCount >= 3) unlockAchievement("dreamer");
         return {...s, dreamsHad: newCount};
       });
       const RARE_DREAM_POOL = ["boccaDrago","miliardario","tredici","ruota"];
@@ -367,7 +356,7 @@ export function useNodeHandlers({
           effect: "+2 Fortuna per 3 tappe",
           effectColor: C.green,
           onConfirm: () => {
-            updatePlayer(p => ({...p, fortune: p.fortune + 2, fortuneTurns: Math.max(p.fortuneTurns, 3)}));
+            updatePlayer(p => addFortune(p, 2, 3, "Sogno"));
             addLog("Sogno: +2 Fortuna per 3 tappe.", C.green);
           },
         },
@@ -432,7 +421,7 @@ export function useNodeHandlers({
           effect: "−1 Fortuna",
           effectColor: C.red,
           onConfirm: () => {
-            updatePlayer(p => ({...p, fortune: Math.max(0, p.fortune - 1)}));
+            updatePlayer(loseFortunePoint);
             addLog("Sogno: −1 Fortuna.", C.red);
           },
         },
@@ -455,7 +444,7 @@ export function useNodeHandlers({
           effect: "+2 Fortuna per 1 tappa",
           effectColor: C.gold,
           onConfirm: () => {
-            updatePlayer(p => ({...p, fortune: p.fortune + 2, fortuneTurns: Math.max(p.fortuneTurns, 1)}));
+            updatePlayer(p => addFortune(p, 2, 1, "Sogno"));
             addLog("Sogno: +2 Fortuna per 1 tappa.", C.gold);
           },
         },
@@ -469,6 +458,7 @@ export function useNodeHandlers({
 
   // ─── COMBAT HANDLERS ───────────────────────────────────────
   const handleCombatEnd = (result) => {
+    if (!result.won && tryRewindCombat?.()) return;
     setCombatEnemy(null);
     // Guanto da BOSS: si sgretola SOLO dopo un boss fight (non dopo miniboss/ladri).
     // Altrimenti resta in inventario/equipaggiato per il vero boss.
@@ -481,10 +471,20 @@ export function useNodeHandlers({
         updatePlayer(p => ({...p, guantoBossActive: false}));
         addLog("Il Guanto da BOSS si rompe. Ha retto fino in fondo.", C.gold);
       }
-      if (grattatoreSpentAtFightEnd(player, { isBoss: wasBossFight })) consumeGrattatore({ notifyUses: true });
+      const used=result.duelGear;
+      if (!used || !grattatoreSpentAtFightEnd({equippedGrattatore:used},{isBoss:wasBossFight}))return;
+      if(player.equippedGrattatore?.inventoryIdx===used.inventoryIdx && player.equippedGrattatore.id===used.id){
+        consumeGrattatore({ notifyUses: true });
+      }else if(player.grattatori[used.inventoryIdx]?.id===used.id){
+        updatePlayer(p=>spendCommittedDuelGear(p,used,wasBossFight));
+        addLog(grattatoreGoneText(used,player.grattatori[used.inventoryIdx].usesLeft-1),C.orange);
+      }
     };
     if (result.won) {
       endFightGrattatori();
+      const photo=captureRival(player.tokens,result.rival);
+      if(photo.count) addLog(`Pellicola 35mm · ${result.rival} · ${photo.count}/3${photo.bonus?" · Rullino completo! +€"+photo.bonus:""}`, C.gold);
+      const baseLoot = roundMoney(Math.max(combatFloor(currentNode?.type,currentBiome),result.playerMoney||0));
       setGameStats(s => ({...s, combatsWon: (s.combatsWon || 0) + 1}));
       updatePlayer(p => {
         const nails = healDamagedNails(p.nails, result.nailHeals || 0);
@@ -498,10 +498,10 @@ export function useNodeHandlers({
         const eliteMulti = currentNode?.elite ? 2 : 1;
         // Gettone (Fiche Blu −10%, Pellicola +20%…): sopra l'×2 élite, tetti in utils/tokens.js
         const tokenMult = p.tokens ? rewardMultiplier(p.tokens, { elite: !!currentNode?.elite }) : 1;
-        const tokens = p.tokens ? markNodeOutcome(p.tokens, true) : p.tokens;
-        return {...p, money: p.money + roundMoney(Math.max(0, result.playerMoney) * eliteMulti * tokenMult), nails, tokens};
+        const tokens = p.tokens ? markNodeOutcome(captureRival(p.tokens,result.rival).state, true) : p.tokens;
+        return {...p, goldStamps:gainStamps(p,currentNode), money: roundMoney(p.money + baseLoot * eliteMulti * tokenMult + photo.bonus), nails, tokens};
       });
-      const baseLoot = roundMoney(Math.max(0, result.playerMoney));
+      addLog(stampLine(player,currentNode),C.gold);
       const eliteLoot = roundMoney(baseLoot * (currentNode?.elite ? 2 : 1));
       const tokenMult = player.tokens ? rewardMultiplier(player.tokens, { elite: !!currentNode?.elite }) : 1;
       const tokenTag = tokenMult !== 1 ? ` [pedina ${tokenMult > 1 ? "+" : "−"}${Math.round(Math.abs(tokenMult - 1) * 100)}%]` : "";
@@ -537,26 +537,29 @@ export function useNodeHandlers({
       }
       // Boss defeated? Advance biome or victory
       if (currentNode?.type === "boss") {
-        // G-01 compensazione: nessun gettone ottenuto nel bioma → il boss ne
-        // lascia uno (la scelta tra due arriva col Pedinaro, fase 4).
-        // Compensazione: nessun gettone preso nel bioma → il boss ne lascia
-        // due e ne scegli uno (finestra sopra lo sblocco del bioma)
-        let tokenLine = null;
-        if (player.tokens && currentBiome < BIOMES.length - 1 && needsCompensation(player.tokens, currentBiome) && offerCompensation?.()) {
-          tokenLine = "Il boss lascia due pedine: scegline una.";
-        } else if (player.tokens && currentBiome < BIOMES.length - 1 && roll(0.3) && offerBossBag?.()) {
-          tokenLine = "Nella valigetta del boss ci sono due pedine: scegline una.";
-        }
-        // Sorpresina: al primo boss battuto si apre
-        if (player.tokens) {
-          const r = onBossDefeated(player.tokens);
-          if (r.opened) {
-            updatePlayer(p => ({...p, tokens: r.state}));
-            addLog(`La Sorpresina si apre: dentro c'è ${TOKENS[r.opened].name}.`, C.gold);
-            tokenLine = (tokenLine ? tokenLine + "\n" : "") + `La Sorpresina si apre: ${TOKENS[r.opened].name}.`;
+        const reward = player.tokens && onBossDefeated(player.tokens, { biome:currentBiome });
+        const tokenLines = [];
+        if (reward) {
+          const { state, opened, upgrade } = reward;
+          // Conserva l'esito dello scontro già registrato negli altri aggiornamenti.
+          updatePlayer(p => ({...p, tokens:{...p.tokens, pouchSize:state.pouchSize, pouch:state.pouch, equipped:state.equipped}}));
+          if (upgrade) addLog(`Portapedine trovato! Da ${upgrade.from} a ${upgrade.to} posti.`, C.gold);
+          if (opened) {
+            addLog(`La Sorpresina si apre: dentro c'è ${TOKENS[opened].name}.`, C.gold);
+            tokenLines.push(`La Sorpresina si apre: ${TOKENS[opened].name}.`);
+          }
+          if (currentBiome < BIOMES.length - 1) {
+            if (needsCompensation(state, currentBiome) && offerCompensation?.(state)) {
+              tokenLines.push("Scegli una delle due pedine lasciate dal boss.");
+            } else if (roll(0.3) && offerBossBag?.(state)) {
+              tokenLines.push("Scegli una delle due pedine nella valigetta del boss.");
+            }
           }
         }
         const nextBiome = currentBiome + 1;
+        // Il Vizio del boss finale si sceglie per la prossima partita.
+        const viceOffers=drawVices(nextBiome < BIOMES.length ? player : {});
+        updatePlayer(p=>resetSeries({...p,viceOffers}));
         if (nextBiome < BIOMES.length) {
           // Advance to next biome
           setCurrentBiome(nextBiome);
@@ -577,11 +580,7 @@ export function useNodeHandlers({
           if (mod) {
             addLog(mod.desc, BIOMES[nextBiome].color);
             if (mod.startFortune) {
-              updatePlayer(p => ({
-                ...p,
-                fortune: (p.fortune || 0) + mod.startFortune,
-                fortuneTurns: Math.max(p.fortuneTurns || 0, mod.startFortuneTurns || 3),
-              }));
+              updatePlayer(p => addFortune(p, mod.startFortune, mod.startFortuneTurns || 3, "Quartiere"));
             }
           }
           if (nextBiome === 3) {
@@ -590,16 +589,17 @@ export function useNodeHandlers({
           setItemFoundModal({
             emoji: foundRelic ? foundRelic.emoji : "🌍",
             name: BIOMES[nextBiome].name,
+            pouchReward: reward?.upgrade,
             // Un solo avviso: quartiere nuovo, reliquia e pedine insieme.
             desc: [
               BIOMES[nextBiome].desc,
               BIOME_MODIFIERS[nextBiome]?.desc,
               `Boss: ${BIOMES[nextBiome].boss}. Vuole vedere almeno €${BOSS_MIN_MONEY[BIOMES[nextBiome].boss]}.`,
               foundRelic && `Reliquia trovata: ${foundRelic.name}. ${foundRelic.desc}`,
-              tokenLine,
+              ...tokenLines,
             ].filter(Boolean).join("\n"),
             subtitle: `Quartiere ${nextBiome + 1} di ${BIOMES.length}`,
-            buttonLabel: "Entra",
+            buttonLabel: reward?.upgrade ? "Prendi il portapedine" : "Entra",
           });
           setScreen("map");
         } else {
@@ -608,13 +608,10 @@ export function useNodeHandlers({
           // messa in coda con 500ms di ritardo e rischiava di sparire dietro
           // il cambio schermo, ora è sincrona e precede la transizione.
           if (foundRelic) {
-            setItemFoundModal({ emoji: foundRelic.emoji, name: foundRelic.name, assetId: `item-${foundRelic.id}`, desc: `${foundRelic.desc}\nVale per tutta la partita.`, subtitle: "Reliquia", rarity: foundRelic.rarity });
+            setItemFoundModal({ emoji: foundRelic.emoji, name: foundRelic.name, assetId: `item-${foundRelic.id}`, desc: "Aggiunta alla collezione. Il suo effetto vale solo nelle partite in cui la trovi prima del finale.", subtitle: "Ultima reliquia", rarity: foundRelic.rarity });
           }
           // Victory! unlock achievements
           unlockAchievement("first_win");
-          // Intoccabile: nessuna unghia morta a fine run
-          if (player.nails.every(n => n.state !== "morta")) unlockAchievement("untouchable");
-          updateAllTimeStats({...gameStats, _isWin: true});
           // Il Broker offre 3 cedole per la prossima run (la schermata esisteva
           // ma non veniva mai aperta: la meta-progressione era irraggiungibile)
           setPendingCedoleOffer(shuffle(CEDOLE.filter(c => c.id !== activeCedola)).slice(0, 3));
@@ -623,8 +620,6 @@ export function useNodeHandlers({
         return;
       }
     } else {
-      // Gettone VHS: riavvolge invece di perdere (1 per bioma, €10)
-      if (tryRewindCombat?.()) return;
       endFightGrattatori();
       // Apply damage and money loss in one update to avoid stale state
       updatePlayer(p => {

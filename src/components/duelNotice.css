@@ -1,0 +1,58 @@
+/* Sotto il ventaglio in strada e sopra il banco nelle quattro sale. */
+.duel-note{
+  flex:1;min-width:0;container-type:inline-size;color:#1c2330;--ink:#873127;
+  background:linear-gradient(90deg,#ebd6a5,#ddedf6 52%,#e6ce9e);
+  box-shadow:0 3px #8e6539,2px 6px #0007;
+}
+.duel-note[data-ink="blue"]{--ink:#20476d}
+.duel-note[data-ink="ochre"]{--ink:#764110}
+.duel-note[data-ink="safe"]{--ink:#001860}
+.duel-note-line{
+  padding:0 1.65cqw;min-height:44px;display:grid;align-items:center;
+  grid-template-columns:auto 1fr auto;gap:1.75cqw;
+  background:repeating-linear-gradient(#30151308 0 1px,transparent 1px 3px),
+  radial-gradient(circle,#161a26 0 2px,transparent 2.4px) left center/9px 10px repeat-y,
+  radial-gradient(circle,#161a26 0 2px,transparent 2.4px) right center/9px 10px repeat-y;
+  font:clamp(14px,3.05cqw,25px)/1 Tiny5,monospace;
+  animation:duel-print .18s steps(5) backwards;
+}
+.duel-note-line small,.bk-desk .duel-note-line small{
+  display:block;margin:0;padding:5px .9cqw;color:#fff4d6;background:var(--ink);
+  font:clamp(12px,2.2cqw,18px)/1 Tiny5,monospace;letter-spacing:0;
+}
+.duel-note-line strong{color:var(--ink);font-weight:400}
+.duel-note-line span{border-left:2px dashed #634b3966;padding:6px 1.4cqw;font-size:clamp(14px,2.72cqw,22px)}
+.duel-note[data-stamp=true] strong{
+  border:2px solid currentColor;justify-self:start;rotate:-2deg;padding:1px 6px 2px;
+  text-transform:uppercase;animation:duel-imprint .22s cubic-bezier(.27,.76,.27,1.3) backwards;
+}
+.bk-desk .duel-note-line{min-height:54px}
+html .cb-main[data-opening=false] .cb-move.is-done[data-stamp=true]{opacity:.87}
+html .cb-main[data-opening=false] .cb-move.is-done[data-stamp=true] b{color:#aac9e9}
+@keyframes duel-print{from{clip-path:inset(0 0 80%)}to{clip-path:inset(0)}}
+@keyframes duel-imprint{from{opacity:0;transform:scale(1.38) rotate(-8deg)}}
+@media (prefers-reduced-motion:reduce){
+  .duel-note-line,.duel-note[data-stamp=true] strong{animation:none}
+}
+.bank-hint .duel-caution{max-width:28cqw;color:#ffbaa4;border-left:3px solid #e65d42;padding-left:9px;line-height:1.12}
+
+/* Le mosse sono stampate sulla lamina. La tinta menta segnala un innesco
+   disponibile, oltre al rombo in alto per chi distingue poco i colori. */
+.bank-field .bank-foil{
+  inset:72% 5% 7%;font:15cqw/1 Tiny5,monospace;color:#11243e;
+  text-shadow:0 1px #fffa;box-shadow:0 1px 0 #fff8 inset;
+}
+.bank-field .bank-foil[data-ready=true]{
+  background:linear-gradient(112deg,#8ebfef,#d4eaff 36%,#bcddff 43%,#74b4f4);
+  border-color:#cee6ff;color:#000c30;box-shadow:0 0 10px #6fb3f7a8;
+}
+.bank-field .bank-foil[data-ready=true]::before{
+  content:"";position:absolute;top:-23%;left:44%;width:11%;aspect-ratio:1;
+  background:#bddeff;rotate:45deg;border:1px solid #051239;
+}
+.bank-lift .bank-hint{width:34cqw;line-height:1.13}
+.bank-hint .duel-tactic{font:clamp(16px,3cqw,26px)/1.08 Tiny5;color:#e3edff}
+.bank-hint .duel-tactic[data-ready=true]{color:#aed6ff}
+.bk-order .duel-heal{--sign:#0f2463;--bright:#b3d6fa}
+.duel-note-line span{max-width:51cqw}
+.cb-move .duel-heal-cross{color:#b8dbff;font:36px/1 Tiny5;text-shadow:1px 2px #17202e}

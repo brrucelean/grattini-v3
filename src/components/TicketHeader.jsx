@@ -61,7 +61,7 @@ export const TicketHeader = memo(function TicketHeader({ card, layout }) {
         <path d="M5 1H315" stroke={INK} strokeDasharray="3 2" />
         <g fill={INK} fontSize="11">
           <text x="12" y="16" letterSpacing="1">GRATTINI</text>
-          <text x="76" y="16" fontSize="10">97 / {number}</text>
+          <text x="76" y="16" fontSize="10">N° {number}</text>
           <path transform="translate(129 6)" d={barcode} stroke={INK}/>
           <text x="307" y="16" textAnchor="end" fontSize="12">FINO A {euro(card.maxPrize)}</text>
         </g>

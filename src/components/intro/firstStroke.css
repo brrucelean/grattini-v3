@@ -1,0 +1,23 @@
+.tc-intro .q-counter.has-sample{grid-template-columns:19% minmax(0,1fr);padding-right:14px}
+.tc-intro .has-sample .q-wing{right:81%}
+.tc-intro .has-sample .q-dialog{display:grid;grid-template-columns:minmax(0,1fr) 386px;align-items:center;gap:12px}
+.tc-intro .has-sample .q-dialog .k-line{font-size:21px;white-space:pre-line}
+.first-stroke{display:flex;align-items:center;gap:22px;border-left:2px dashed #aa834c80;padding:4px 0 4px 20px;isolation:isolate}
+.sample-slot{position:relative;width:124px;height:74px;flex-shrink:0;box-shadow:0 0 0 3px #1c2038,0 0 0 6px #bfe1fa,3px 8px 0 4px #070d15;rotate:-4deg}
+.sample-tip{position:absolute;left:0;top:0;offset-anchor:0 0;offset-rotate:0deg;filter:drop-shadow(2px 3px 1px #17132780);pointer-events:none;animation:try-stroke 3.8s linear 2 both}
+.sample-tip svg{position:absolute;top:-3.75px;left:-11.25px;width:60px}
+.sample-tip img{position:absolute;top:-20px;left:-20px}
+.sample-cut{stroke-dasharray:100;animation:open-stroke 3.8s linear 2 both}
+@keyframes try-stroke{0%,9%{offset-distance:0%;opacity:1}59%{offset-distance:100%;opacity:1}68%,100%{offset-distance:100%;opacity:0}}
+@keyframes open-stroke{0%,9%{stroke-dashoffset:100}59%,100%{stroke-dashoffset:0}}
+.stroke-copy{display:grid;gap:5px;font:17px/1.1 Tiny5;color:#a7cfe9}
+.stroke-copy strong{font:22px/1.02 Tiny5;color:#effaff}
+.stroke-grip{display:flex;align-items:center;justify-content:center;gap:9px;margin-top:3px;padding:4px 8px;background:#ffcd52;box-shadow:0 3px #a55927;color:#211b2e;border:0;cursor:pointer;font:19px/1 Tiny5}
+.stroke-grip:hover{filter:brightness(1.13)}
+[data-tool=true] .stroke-grip{background:#131c38;color:#c4e1ff;box-shadow:0 3px #070f26,inset 0 0 0 1px #5c8dbe}
+.first-stroke[data-tool=true] .stroke-copy{color:#add4fb}
+.first-stroke[data-calm=true] .sample-tip,.first-stroke[data-calm=true] .sample-cut{animation:none}
+.first-stroke[data-calm=true] .sample-tip{offset-distance:65%}
+.first-stroke[data-calm=true] .sample-cut{stroke-dashoffset:35}
+.tc-intro .tc-foot .tc-guide{background:none;color:#f8deb4;font:18px Tiny5;border:0;border-bottom:1px dashed #bc966b;padding:3px;cursor:pointer}
+.tc-intro .tc-foot .tc-guide:hover{color:white}

@@ -1,0 +1,23 @@
+.try-index {background:radial-gradient(ellipse at 42% 70%,#1a274f,#091129 64%,#080f16);color:#ffebc1;font:22px/1.1 Tiny5,monospace;padding:4% 5%;height:100%;display:flex;flex-direction:column;justify-content:center;gap:26px}
+.try-index header {display:flex;align-items:center;justify-content:space-between;font-size:23px;letter-spacing:3px;color:#ffcf62}
+.try-index button,.try-back {background:#0b161b;border:2px solid #667788;color:#ffe8b6;padding:10px 18px;font:20px/1 Tiny5,monospace;cursor:pointer}
+.try-index button:hover,.try-index button:focus-visible,.try-back:hover {color:#ffd671;border-color:#ffc356;outline:none}
+.try-index h1 {font:400 72px/1 Tiny5,monospace;margin:0;text-shadow:0 6px #86311c}
+.try-list {display:grid;grid-template-columns:repeat(4,1fr);gap:20px;align-items:center}
+.try-list button {padding:0;display:grid;grid-template-rows:59px auto 70px;align-items:center;box-shadow:0 6px #030e12;transition:translate .18s;overflow:hidden}
+.try-list button:hover,.try-list button:focus-visible {translate:0 -8px}
+.try-list button .cast-actor {aspect-ratio:1;overflow:hidden;background:radial-gradient(ellipse,#334367,#10171d)}
+.try-list button:nth-child(2) .cast-actor {background:radial-gradient(ellipse,#123e67,#10171d)}
+.try-list button:nth-child(3) .cast-actor {background:radial-gradient(ellipse,#783027,#10171d)}
+.try-list button strong {display:block;font:400 35px/1 Tiny5,monospace;color:#1b1924;background:#efdbad;padding:16px 0 20px}
+.try-list button:hover strong,.try-list button:focus-visible strong {background:#ffcb4e}
+.try-list button>span:first-child {font-size:17px;letter-spacing:1px}
+.try-index footer {text-align:center;color:#b7c5d3}
+.try-cast {display:flex;gap:54px;align-items:center}
+.try-cast h1 {font-size:55px;margin-bottom:30px}
+.try-print {display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.try-print button {padding:0}
+.try-print img {display:block;width:100%;height:auto;aspect-ratio:1;object-fit:cover}
+.try-print [aria-pressed=true] {border-color:#ffcd56;background:#742b27}
+.try-back {position:absolute;z-index:52;left:45%;top:10px;padding:7px 12px;font-size:18px;background:#0a1319bf}
+.try-back:has(~ * .bk-intro) {left:auto;right:2%;top:auto;bottom:3%}

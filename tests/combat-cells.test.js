@@ -45,3 +45,61 @@ test("carte a doppio taglio: frequenze oneste, ognuna la sua", () => {
 test("All-in dice quello che fa: +15 di scudo al nemico", () => {
   assert.match(byEffect("DENARO", "allIn").desc, /scudo/);
 });
+
+import {resolvePlayerCell, defenseAgainst} from "../src/utils/duelEffects.js";
+import {ENEMY_COMBAT_POOLS} from "../src/data/combat.js";
+
+test("Ogni Parata difende contro tutti gli attacchi, compresi i furti dei boss", () => {
+  for (const cell of PLAYER_COMBAT_CELLS.DIFESA) {
+    for (const damaged of [true,false]) {
+      const effect=resolvePlayerCell({...cell,category:"DIFESA"},{damaged,loot:24});
+      const fortress=cell.effect==="fortress";
+      assert.ok((effect.loot||0)<=0, cell.name+" non deve pagare denaro");
+      for (const pool of Object.values(ENEMY_COMBAT_POOLS)) {
+        for (const move of pool.COMBATTIMENTO) {
+          const enemy={...move,category:"COMBATTIMENTO"};
+          assert.equal(defenseAgainst(effect,enemy),fortress?"guard":"timed");
+          assert.equal(defenseAgainst(effect,enemy,true),fortress?"guard":"perfect");
+        }
+      }
+      for(const category of ["DIFESA","DENARO"]){
+        assert.equal(defenseAgainst(effect,{category},true),null);
+      }
+    }
+  }
+});
+
+test("Adrenalina aggiunge la cura solo alle unghie ferite, senza sostituire la parata",()=>{
+  const card={...byEffect("DIFESA","adrenaline"),category:"DIFESA"};
+  assert.doesNotMatch(card.desc,/€/);
+  for(const damaged of [true,false]){
+    const effect=resolvePlayerCell(card,{damaged});
+    assert.equal(effect.heals,Number(damaged));
+    assert.equal(effect.block,true);
+    assert.equal(effect.loot,undefined);
+    assert.doesNotMatch(effect.log,/€/);
+  }
+});
+
+test("Fortezza non toglie più del bottino e difende anche a zero",()=>{
+  const card={...byEffect("DIFESA","fortress"),category:"DIFESA"};
+  for(const loot of [0,4,15,32]){
+    const action=resolvePlayerCell(card,{loot});
+    assert.equal(action.guard,true);
+    assert.equal(loot+action.loot,Math.max(0,loot-card.cost));
+  }
+});
+
+test("Attacchi e premi non attivano Parata e riportano danno o incasso previsto",()=>{
+  for(const category of ["COMBATTIMENTO","DENARO"]){
+    for(const card of PLAYER_COMBAT_CELLS[category]){
+      const action=resolvePlayerCell({...card,category});
+      assert.equal(defenseAgainst(action,{category:"COMBATTIMENTO"},true),null);
+      if(category==="COMBATTIMENTO")assert.equal(action.dmg,EFFECT_DAMAGE[card.effect]);
+      else assert.equal(action.dmg,undefined);
+      if(["money","stealMoney","allIn"].includes(card.effect))assert.equal(action.loot,card.value);
+      if(card.effect==="allIn")assert.equal(action.enemyShield,card.cost);
+      if(card.effect==="berserk")assert.equal(action.self,1);
+    }
+  }
+});

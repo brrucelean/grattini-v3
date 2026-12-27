@@ -1,124 +1,74 @@
-import { useState, useEffect, useRef } from "react";
-import { createPortal } from "react-dom";
-import { FONT } from "../data/theme.js";
+import {useEffect,useId,useLayoutEffect,useRef,useState} from "react";
+import {createPortal} from "react-dom";
+import "./tooltip.css";
 
-// Il tooltip è l'unico posto dove vivono le spiegazioni delle regole (statistiche
-// unghie, nodi mappa, effetti reliquie): su touch NON può essere disattivato,
-// altrimenti quelle informazioni sono irraggiungibili. Feature detection standard:
-// se il device non ha hover o ha un puntatore grosso (dito) passiamo alla
-// modalità tap-to-toggle; altrimenti resta l'hover classico.
-const isTouchDevice =
-  window.matchMedia("(hover: none)").matches ||
-  window.matchMedia("(pointer: coarse)").matches;
-
-const TIP_W = 300;   // stessa maxWidth del riquadro, serve per il clamp orizzontale
-const TIP_H = 110;   // altezza stimata, solo per decidere sopra/sotto
-
-// Ancora il tooltip SOTTO (o sopra, se non c'è posto) il box dell'elemento —
-// non vicino al cursore: su una tessera alta (es. le card del tabaccaio),
-// un'ancora cursore-relativa poteva finire a metà della tessera stessa,
-// con i due bordi (card + tooltip) sovrapposti l'uno sull'altro.
-function anchorBelow(r) {
-  const vw = window.innerWidth, vh = window.innerHeight;
-  const x = Math.max(8, Math.min(r.left + r.width / 2 - TIP_W / 2, vw - TIP_W - 8));
-  const below = r.bottom + 8;
-  const y = below + TIP_H > vh ? Math.max(8, r.top - TIP_H - 8) : below;
-  return { x, y };
-}
-
-export function Tooltip({ text, children, color }) {
-  const [pos, setPos] = useState(null);
-  const [shown, setShown] = useState(false); // dissolvenza in entrata
-  const wrapRef = useRef(null);
-  const borderCol = color || "#ffcf38";
-
-  // Fade-in: montiamo a opacità 0 e passiamo a 1 al frame successivo, così la
-  // transizione CSS ha un valore di partenza da cui animare.
-  useEffect(() => {
-    if (!pos) { setShown(false); return; }
-    const raf = requestAnimationFrame(() => setShown(true));
-    return () => cancelAnimationFrame(raf);
-  }, [pos]);
-
-  // Touch: un tap in qualsiasi altro punto chiude il tooltip aperto.
-  useEffect(() => {
-    if (!isTouchDevice || !pos) return;
-    const onDocDown = (e) => {
-      if (wrapRef.current && wrapRef.current.contains(e.target)) return;
-      setPos(null);
+const clamp=(v,lo,hi)=>Math.max(lo,Math.min(v,hi));
+// Misura entrambi i rettangoli. Lascia libero tutto il bersaglio e, in
+// basso, lo spazio occupato dalla falange o dall'attrezzo.
+export function Tooltip({text,children,color,title,icon}) {
+  const box=useRef(null),slip=useRef(null),timer=useRef(0);
+  const [shown,show]=useState(false);
+  const id=useId();
+  const close=()=>{clearTimeout(timer.current);show(false)};
+  const open=(delay=155)=>{
+    clearTimeout(timer.current);
+    if(text)timer.current=setTimeout(()=>show(true),delay);
+  };
+  useEffect(()=>()=>clearTimeout(timer.current),[]);
+  useLayoutEffect(()=>{
+    if(!shown||!slip.current)return;
+    const target=box.current, paper=slip.current;
+    const fit=()=>{
+      const r=target.getBoundingClientRect(),w=paper.offsetWidth,h=paper.offsetHeight;
+      const W=innerWidth,H=innerHeight;
+      const x=clamp((r.left+r.right-w)/2,12,W-w-12);
+      const y=clamp((r.top+r.bottom-h)/2,12,H-h-12);
+      const options=[
+        [x,r.top-h-22,"up"],
+        [r.left-w-34,y,"left"],
+        [r.right+56,y,"right"],
+        [x,r.bottom+74,"down"]
+      ];
+      const fits=([a,b])=>a>=10&&a+w<=W-10&&b>=10&&b+h<=H-10;
+      let [a,b,side]=options.find(fits)||[r.left>W/2?12:W-w-12,y,"left"];
+      paper.style.left=a+"px";paper.style.top=b+"px";paper.dataset.side=side;
     };
-    document.addEventListener("pointerdown", onDocDown, true);
-    return () => document.removeEventListener("pointerdown", onDocDown, true);
-  }, [pos]);
-
-  const tooltipEl = pos && text
-    ? createPortal(
-        <div style={{
-          position:"fixed", left: pos.x, top: pos.y,
-          zIndex:99999,
-          background:"#161d38", boxShadow:`inset 0 0 0 2px ${borderCol}, 4px 6px 0 #061719`,
-          padding:"10px 14px", fontSize:"17px", color:"#fff1ca", fontFamily:FONT,
-          maxWidth:`${TIP_W}px`, pointerEvents:"none", lineHeight:"1.25",
-          whiteSpace:"pre-wrap", width:"max-content",
-          opacity: shown ? 1 : 0,
-          transform: shown ? "translateY(0)" : "translateY(-3px)",
-          // Movimento ridotto: il blocco @media in scratchlite.jsx azzera le
-          // transition, quindi qui il tooltip compare istantaneo.
-          transition:"opacity 0.13s ease-out, transform 0.13s ease-out",
-          transitionDelay:pos.tool ? "140ms" : undefined,
-        }}>{text}</div>,
-        document.body
-      )
-    : null;
-
-  // ── TOUCH: tap-to-toggle, ancorato al box dell'elemento ──
-  if (isTouchDevice) {
-    // Nota: niente preventDefault/stopPropagation — l'onClick dei children
-    // (selezione unghia, acquisto, nodo mappa...) deve continuare a funzionare.
-    const toggle = () => {
-      if (!text) return;
-      if (pos) { setPos(null); return; }
-      const r = wrapRef.current?.getBoundingClientRect();
-      if (!r) return;
-      setPos(anchorBelow(r));
+    fit();
+    const observer=new ResizeObserver(fit);observer.observe(paper);
+    const key=e=>{if(e.key==="Escape")close()};
+    const down=e=>{if(e.pointerType!=="touch"||!target.contains(e.target))close()};
+    window.addEventListener("resize",fit);
+    window.addEventListener("scroll",close,true);
+    window.addEventListener("blur",close);
+    window.addEventListener("keydown",key);
+    document.addEventListener("pointerdown",down,true);
+    const control=target.firstElementChild;
+    const original=control?.getAttribute("aria-describedby");
+    if(control)control.setAttribute("aria-describedby",[original,id].filter(Boolean).join(" "));
+    return ()=>{
+      observer.disconnect();
+      window.removeEventListener("resize",fit);
+      window.removeEventListener("scroll",close,true);
+      window.removeEventListener("blur",close);
+      window.removeEventListener("keydown",key);
+      document.removeEventListener("pointerdown",down,true);
+      if(control)original?control.setAttribute("aria-describedby",original):control.removeAttribute("aria-describedby");
     };
-    // onClickCapture e non onClick: alcuni children fermano la propagazione nel
-    // loro handler, in fase di cattura il tooltip si apre comunque.
-    return (
-      // flexShrink:0 — se il figlio è una tessera a larghezza fissa dentro una
-      // riga flex scorrevole (es. il tabaccaio), questo span è il vero elemento
-      // flex: senza flexShrink:0 qui, l'algoritmo flex lo comprime lui al posto
-      // del figlio, e la riga smette di aver bisogno di scorrere fino in fondo.
-      <span ref={wrapRef} style={{display:"block", flexShrink:0, cursor:"inherit"}} onClickCapture={toggle}>
-        {children}
-        {tooltipEl}
-      </span>
-    );
-  }
-
-  // ── MOUSE: ancorato alla prima posizione utile vicino al cursore invece
-  //    di inseguirlo ad ogni mousemove. ──
-  return (
-    <span ref={wrapRef} style={{display:"block", flexShrink:0, cursor:"inherit"}}
-      onFocus={e => {
-        if (e.target.matches(":focus-visible")) setPos(anchorBelow(e.currentTarget.getBoundingClientRect()));
-      }}
-      onBlur={() => setPos(null)}
-      onMouseMove={e => {
-        e.stopPropagation();
-        if (pos) return; // già ancorato: niente inseguimento
-        const vw = window.innerWidth;
-        const vh = window.innerHeight;
-        const nearRight = e.clientX > vw - TIP_W - 20;
-        const nearBottom = e.clientY > vh - 130;
-        const x = nearRight ? e.clientX - TIP_W - 10 : e.clientX + 14;
-        const y = nearBottom ? e.clientY - 120 : e.clientY + 18;
-        const tool = e.target.closest?.("[data-tool]");
-        setPos(tool ? {...anchorBelow(tool.getBoundingClientRect()), tool:true} : { x, y });
-      }}
-      onMouseLeave={() => setPos(null)}>
-      {children}
-      {tooltipEl}
-    </span>
-  );
+  },[shown,text,id]);
+  const lines=typeof text==="string"?text.trim().split("\n").filter(Boolean):[text];
+  const heading=title||((lines.length>1&&lines[0].length<=38)?lines.shift():null);
+  const art=icon||((shown&&heading)?box.current?.querySelector("img")?.src:null);
+  return <span ref={box} style={{display:"block",flexShrink:0,cursor:"inherit"}}
+    onPointerEnter={e=>{if(e.pointerType!=="touch"&&!e.buttons)open()}}
+    onPointerLeave={e=>{if(e.pointerType!=="touch")close()}}
+    onPointerDownCapture={e=>{if(e.pointerType==="touch"){if(shown)close();else open(0)}else close()}}
+    onFocus={e=>{if(e.target.matches(":focus-visible"))open(0)}} onBlur={close}>
+    {children}
+    {shown&&text&&createPortal(<div ref={slip} id={id} role="tooltip" className="tag97" style={{"--ink":color||"#e2af4d"}}>
+      <div className="tag97-paper">
+        {heading&&<header>{art&&<img src={art} alt=""/>}<strong>{heading}</strong></header>}
+        {lines.map((line,i)=><div key={i}>{line}</div>)}
+      </div>
+    </div>,document.body)}
+  </span>;
 }

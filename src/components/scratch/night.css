@@ -1,0 +1,103 @@
+.voucher97[data-stamp=ok]:before{content:"AB";position:absolute;inset:0;display:grid;place-items:center;opacity:.24;font:bold italic 7cqw Georgia,serif;transform:rotate(-25deg)}
+.night97{position:relative;width:min(99cqw,136cqh);aspect-ratio:1.39;container-type:size;isolation:isolate;box-shadow:0 6px #573722,0 11px #091212;overflow:hidden;font-family:Tiny5,sans-serif}
+.night97:after,.pact97:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(3deg,#210d1615 0 1px,transparent 1px 3px);pointer-events:none;z-index:6}
+.bank97{background:repeating-radial-gradient(ellipse at 18% 48%,transparent 0 3px,#10604255 3px 4px),#dfd9a8;border:6px double #eee8b7;color:#083732;outline:4px solid #416454;box-shadow:inset 0 0 0 6px #205647,inset 0 0 0 9px #d6bd79,inset 0 0 0 11px #133c39,0 9px #483729}
+.mint97{position:absolute;inset:4% 3% auto;padding:.6% 1.8%;display:flex;align-items:center;justify-content:space-between;font:bold 5.2cqw/1.35 Georgia,serif;letter-spacing:-.08em;background:#164a3e;color:#ffeab3}
+.mint97 small,.serial97{font:2cqw Tiny5;letter-spacing:.03em}
+.uv97{position:absolute;inset:19% 70% 19% 4%;display:flex;flex-direction:column;justify-content:space-evenly;align-items:center;text-align:center;background:repeating-radial-gradient(ellipse,#9f94f611 0 1px,transparent 1px 5px),#151631;box-shadow:inset 0 0 0 3px #8fa492,0 0 0 2px #14322b;color:#bdfff5;font:2.55cqw/1.05 Tiny5}
+.uv97 small{font-size:2cqw;letter-spacing:.13em;color:#ffecab}
+.uv97 b{font:9.6cqw/.98 Tiny5;color:#b1fff4;text-shadow:0 0 16px #416dfa}
+.uv97 b i{font:4.7cqw Tiny5;color:#beb3ed}
+.uv97 div{display:flex;gap:1cqw}
+.uv97 div i{width:5cqw;height:2.6cqw;box-shadow:inset 0 0 0 .25cqw #514d69;background:#23223a}
+.uv97 div i[data-on=true]{background:#cafbff;box-shadow:inset 0 0 .8cqw #5e63ff,0 0 1.4cqw #897bff}
+.uv97:not(:has([data-on=true])) b{color:#ff997d;text-shadow:none}
+.teeth97{position:absolute;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:1fr;gap:1cqw;inset:19% 4% 19% 33%;z-index:2}
+.tile97{min-width:0;min-height:0;position:relative;display:grid;place-items:center;grid-template:100% / 100%;background:#ffeeb7;box-shadow:0 2px 0 #411826;font:4cqw Tiny5}
+.voucher97{position:relative;background:repeating-linear-gradient(-30deg,#13472c16 0 1px,transparent 1px 4px),#e0e6b1;border:3px double #235648;color:#13352a;width:100%;height:100%;cursor:pointer;font:3.3cqw Tiny5;display:grid;align-content:center;justify-items:center;overflow:hidden;padding:0}
+.voucher97[aria-pressed=true]{outline:4px solid #ffbc29;box-shadow:0 0 0 6px #1c232f;z-index:2}
+.voucher97 small{font-size:1.72cqw}
+.voucher97[data-lit=true],.voucher97[data-stamp=ok]{background:repeating-radial-gradient(#230d4a,#342855 3px);color:#89ffe7}
+.voucher97[data-stamp=no]{background:#ffdeae;color:#9e1d20;border-color:#a01224}
+.voucher97[data-lit=true]:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,#9247ff,#debcff);animation:uv97 .62s linear both}
+.ticker97{position:absolute;inset:auto 4% 5%;height:10%;display:flex;align-items:center;justify-content:space-between;gap:1cqw;background:#133e36;color:#fff4b6;font-size:2.8cqw;padding:0 2%}
+.ticker97 b{color:#ffdc5d;font-size:3.6cqw;white-space:nowrap}
+.stamp97{position:absolute;left:48%;top:46%;font:900 10cqw Georgia,serif;color:#b11b27;border:1cqw double currentColor;padding:.5cqw 2cqw;transform:translate(-50%,-50%) rotate(-18deg);background:#ffe7a9ee;z-index:5;animation:thump97 .28s ease-out both}
+.stamp97[data-real=true]{color:#145442}
+.dragon97{background:repeating-radial-gradient(ellipse at 50% 20%,#f28a251a 0 2px,transparent 2px 7px),linear-gradient(#2e0c21,#902019,#330a19);border:6px double #edb04f}
+.mask97{position:absolute;width:100%;height:39%;top:1%;z-index:3;pointer-events:none;animation:breathe97 3.2s ease-in-out infinite}
+.iris97{transform:translate(var(--dx,0),var(--dy,0));transition:transform .12s}
+.lid97{transform-origin:191px 106px;transform:scaleY(.29);transition:transform .3s}
+.dragon97:not([data-heat="0"]) .lid97{transform:scaleY(1)}
+.danger97,.temp97{position:absolute;top:2%;font-size:2.6cqw;color:#ffe57c;z-index:4;text-shadow:0 2px #311015;background:#3a0c1a;padding:0 .7cqw}
+.danger97{left:2%}.temp97{right:2%}
+.throat97{position:absolute;inset:32% 1% 14%;background:radial-gradient(ellipse,#0c0214 29%,#280b1b 65%,#a02424);border-radius:25%;border:6px solid #d47924}
+.dragon97 .teeth97{inset:39% 6% 21%;grid-template-columns:repeat(6,1fr);row-gap:4cqw}
+.dragon97 .tile97{background:#ffecbc;box-shadow:0 4px #a2431f}
+.dragon97 .tile97:nth-child(-n+6),.dragon97 .tile97:nth-child(-n+6)>div{--tooth-curve:5% 5% 50% 50%;border-radius:var(--tooth-curve);overflow:hidden}
+.dragon97 .tile97:nth-child(n+7),.dragon97 .tile97:nth-child(n+7)>div{--tooth-curve:50% 50% 5% 5%;border-radius:var(--tooth-curve);overflow:hidden}
+.tooth97{background:#ffecbc;color:#4b1322;display:grid;justify-items:center;align-content:center;height:100%;width:100%;font-size:2.4cqw;line-height:1}
+.tooth97 svg{width:7cqw;height:7cqw}
+.jaw97{position:absolute;inset:76% 1% 1%;background:linear-gradient(#ffd14f,#912115);clip-path:polygon(0 0,14% 12%,24% 4%,50% 26%,76% 4%,86% 12%,100% 0,93% 85%,50% 100%,7% 85%)}
+.dragon97 .ticker97{background:#361022;bottom:3%;z-index:4;font-size:2.5cqw}
+.dragon97[data-heat="1"] .jaw97,.dragon97[data-heat="1"] .mask97{animation:quake97 .11s infinite alternate}
+.dragon97[data-heat="1"] .temp97{background:#bc2223}
+/* Le arcate si incontrano senza comprimere i disegni dei denti. */
+.dragon97[data-heat="2"] .tile97:nth-child(-n+6){transform:translateY(2cqw)}
+.dragon97[data-heat="2"] .tile97:nth-child(n+7){transform:translateY(-2cqw)}
+.dragon97[data-heat="2"] .mask97{animation:none;transform:translateY(2cqw)}
+.dragon97[data-heat="2"] .jaw97{transform:translateY(-2cqw)}
+.dragon97[data-heat="2"] .lid97 ellipse{fill:#ff6043}
+.dragon97[data-heat="2"] .ticker97{background:#76141b;box-shadow:0 0 0 2px #f7a94c}
+@media(prefers-reduced-motion:no-preference){
+ .dragon97[data-heat="2"] :is(.mask97,.tile97,.jaw97){transition:transform .16s cubic-bezier(.15,.83,.3,1)}
+}
+.pact97{position:absolute;inset:1% 3%;background:repeating-radial-gradient(circle,#fe712319 0 1px,transparent 1px 8px),#240d19;color:#ffe7b0;border:6px double #cc5533;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;font:21px Tiny5;z-index:4}
+.pact97 h2{margin:5px;font:bold 39px Georgia,serif;color:#ff7849}
+.pact97 p{margin:12px}
+.pact97>div button{font:18px Tiny5;cursor:pointer;background:#241123;border:2px solid #99543f;color:#ffd9a1;padding:8px 14px;margin:5px}
+.pact97>div button[aria-pressed=true]{background:#a02924;border-color:#ffcd63}
+.pact97>div button:disabled{opacity:.42;cursor:default}
+.pact97 b{display:block;font:32px Tiny5}
+.sigil97{color:#ffb253;font:34px Georgia,serif;border:4px double;border-radius:50%;padding:5px 12px;margin-bottom:12px}
+@keyframes uv97{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+@keyframes thump97{from{scale:2.5;opacity:0}70%{scale:.95}to{scale:1}}
+
+@keyframes breathe97{50%{transform:translateY(3%)}}
+@keyframes quake97{to{transform:translate(1px,3px)}}
+.dragon97 .temp97[data-ice=true]{background:#102944;color:#86ffef}
+.tooth97.cooled{background:#c9faff;color:#10345a}
+.voucher97[data-echo=true]{box-shadow:inset 0 0 0 .45cqw #259a9e}
+.voucher97[data-twin=true]{box-shadow:inset 0 0 0 .55cqw #26cae6}
+@media(prefers-reduced-motion:reduce){.night97 *,.night97 *:after{animation:none!important;transition:none!important}}
+
+/* Cambia il colore del metallo, conservando incisione, riflessi e grana. */
+.dragon97 .tile97[data-mark]{
+  isolation:isolate;
+  --core:#ffad77;--metal:#ff4732;--rim:#dc3741;
+}
+.dragon97 .tile97[data-mark=ice]{--core:#c1fff4;--metal:#64dcff;--rim:#4c93ed}
+/* La tinta resta sul profilo del dente. Si allarga il raggio, mai il livello. */
+@property --tooth-radius {
+  syntax:"<percentage>";
+  inherits:false;
+  initial-value:1%;
+}
+.dragon97 .tile97[data-mark]::after{
+  content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;z-index:2;
+  clip-path:inset(0 round var(--tooth-curve));
+  background:radial-gradient(circle farthest-corner at var(--contact-x,50%) var(--contact-y,50%),
+    var(--core) 0%,var(--metal) calc(.43 * var(--tooth-radius)),var(--rim) calc(.7 * var(--tooth-radius)),transparent var(--tooth-radius));
+  opacity:0;
+}
+.dragon97 .tile97[data-mark]:is(:hover,:has(canvas:focus-visible))::after{
+  opacity:.75;--tooth-radius:140%;
+}
+@media(prefers-reduced-motion:no-preference){
+ .dragon97 .tile97[data-mark]::after{transition:opacity .32s ease-out,--tooth-radius .48s ease-out}
+ .dragon97 .tile97[data-mark]:is(:hover,:has(canvas:focus-visible))::after{transition:opacity .18s ease-out,--tooth-radius .45s cubic-bezier(.15,.55,.25,1)}
+}
+
+.voucher97[data-stamp=ba]{background:repeating-linear-gradient(-40deg,#3b47470c 0 2px,transparent 2px 6px),#ced6c9;border-color:#63736c;color:#495c57;cursor:default}
+.voucher97[data-stamp=ba] strong{text-decoration:line-through;text-decoration-thickness:.22cqw}
+.voucher97[data-stamp=ba] small{font-weight:bold;letter-spacing:.09em;color:#84343a}

@@ -1,0 +1,20 @@
+.steady97{width:100%;height:100%;container-type:size;font-family:Tiny5,sans-serif}
+.rail97{width:100%;height:100%;position:relative;overflow:hidden;touch-action:none;user-select:none;cursor:crosshair;color:#fff4cd;background:repeating-linear-gradient(0deg,#080e2926 0 1px,transparent 1px 3px),linear-gradient(112deg,#11152d 18%,#252644 18% 29%,#1d2241 29% 78%,#171e39 78%);box-shadow:inset 0 0 0 3px #be9e72}
+.rail97:focus-visible{outline:4px solid #ffc633}
+.rail97>*{pointer-events:none}
+.railInfo97,.railHint97{position:absolute;inset:7% 4% auto;display:flex;align-items:center;justify-content:space-between;font-size:min(3.5cqw,8.5cqh);letter-spacing:.03em}
+.railInfo97 b,.railHint97 b{color:#ffd16c;font-weight:400}
+.railHint97{inset:auto 4% 7%;letter-spacing:0;font-size:min(3.7cqw,9cqh)}
+.rail97{background:repeating-linear-gradient(45deg,#0002 0 2px,transparent 2px 6px),#13523f}
+.rail97 canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.railInfo97,.railHint97{inset:0 0 auto;padding:1.9cqh 2.7cqw;font-size:min(3cqw,6.6cqh);background:#12192e}
+.railHint97{inset:auto 0 0}
+.start97,.goal97{position:absolute;top:50%;translate:0 -50%;width:7%;height:19%;display:grid;place-items:center}
+.start97{left:0;background:#ffca3c;color:#142035;font-size:3.3cqw}
+.goal97{right:0;background:repeating-conic-gradient(#10172b 0 25%,#fff5d4 0 50%) 0 0 / 3.5cqw 3.5cqw}
+.trace97{position:absolute;translate:-50% -150%;height:4cqh;width:3cqw;clip-path:polygon(0 0,100% 0,50% 100%);background:#ffcb27;outline:2px solid #1b1428}
+.keytrace97{position:absolute;translate:-50% -50%;height:4cqh;width:4cqh;background:white;border:2px solid #162339}
+.steady97[data-alert=true] .railHint97{background:#b52528;color:#fff6cc}
+.finish97{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:repeating-linear-gradient(125deg,#c54027 0 2cqw,#b93122 2cqw 4cqw);color:#eefaff;gap:3cqh;text-shadow:3px 4px #561427}
+.finish97[data-win=true]{background:repeating-linear-gradient(125deg,#115449 0 2cqw,#095045 2cqw 4cqw);color:#ffdc56;text-shadow:3px 4px #051e2a}
+.finish97 strong{font-size:min(19cqw,47cqh);line-height:1}.finish97 small{font-size:min(3.4cqw,10cqh)}

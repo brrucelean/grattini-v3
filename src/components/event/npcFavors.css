@@ -1,0 +1,16 @@
+/* Il primo piano si perde nel buio del sottopasso prima del bordo del ritaglio. */
+.ev-room.ev-street .ev-stage .ev-figure {
+  mask-image:linear-gradient(to bottom,transparent,#000 5% 78%,transparent 99%);
+}
+.ev-room.ev-street .ev-stage .ev-back {
+  mask-image:linear-gradient(to bottom,#000 63%,transparent 84%);
+}
+.ev-room.ev-air .ev-stage .ev-back b {
+  z-index:2;
+  left:5%;
+  top:4%;
+  font-size:clamp(14px,1.35cqw,20px);
+}
+.ev-room.ev-air .ev-stage .ev-figure {
+  mask-image:linear-gradient(to bottom,transparent,#000 5%);
+}

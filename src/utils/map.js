@@ -333,7 +333,7 @@ export const LABIRINTO_DEATH_P = 0.24;   // chance che una cella del percorso si
 export const LABIRINTO_CELL_PRIZE = 8;   // € per ogni cella nuova superata
 export const LABIRINTO_JACKPOT = 70;     // bonus all'uscita 🏆
 
-export function generateLabirintoGrid() {
+export function generateLabirintoGrid(withRoute = false) {
   // 4x4 grid, start [0,0], end [3,3]
   // Genera percorso valido e riempi le altre celle con direzioni random o 💀
   const DIRS = ["→", "↓", "←", "↑"];
@@ -395,7 +395,7 @@ export function generateLabirintoGrid() {
     }
   }
 
-  return grid;
+  return withRoute ? {grid, route: [...pathSet]} : grid;
 }
 
 // ─── GRATTA & COMBINA GENERATOR ─────────────────────────────

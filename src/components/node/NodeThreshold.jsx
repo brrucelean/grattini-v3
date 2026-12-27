@@ -1,3 +1,6 @@
+import {brokerOffer} from "../../utils/bossRules.js";
+import {availableCash} from "../../utils/counter.js";
+import "./threshold.css";
 import { NODE_ICONS, NODE_TOOLTIPS } from "../../data/map.js";
 import { BOSS_SPRITE } from "../../data/biomes.js";
 import { ITEM_DEFS } from "../../data/items.js";
@@ -20,16 +23,16 @@ const NODE_NAMES = {
   ladro: "Ladro", mendicante: "Mendicante", zaino: "Zaino abbandonato", miniboss: "Mini Boss",
   boss: "Boss", evento: "Vecchio misterioso", stregone: "Stregone", poliziotto: "Poliziotto", anziana: "Anziana",
   sacerdote: "Sacerdote", bambino: "Bambino", streamer: "Streamer", macellaio: "Macellaio",
-  maestroTe: "Maestro del Tè", guantaio: "Guantaio", pedinaro: "Il Pedinaro", start: "Inizio",
+  maestroTe: "Maestro del Tè", guantaio: "Guantaia", pedinaro: "Il Pedinaro", start: "Inizio",
 };
 const FAMILY_TAG = {
-  danger: ["Pericolo", "#c42f1f"], safe: ["Sicuro", "#1f7a52"], neutral: ["Affari", "#5a4aa8"],
-  event: ["Evento", "#8e2f78"], secret: ["Segreto", "#3e4c5c"], boss: ["Boss", "#c42f1f"], start: ["Inizio", "#1f7a52"],
+  danger: ["Pericolo", "#c42f1f"], safe: ["Sicuro", "#1b3a7e"], neutral: ["Affari", "#5a4aa8"],
+  event: ["Evento", "#8e2f78"], secret: ["Segreto", "#3e4c5c"], boss: ["Boss", "#c42f1f"], start: ["Inizio", "#1b3a7e"],
 };
 
 function Section({ title, right, children }) {
   return (
-    <section className="k-plate" style={{ display: "flex", flexDirection: "column", gap: 13, minHeight: 0 }}>
+    <section className="prep-bin">
       <div className="k-spread"><span className="k-label">{title}</span>{right && <span className="k-note">{right}</span>}</div>
       {children}
     </section>
@@ -37,10 +40,28 @@ function Section({ title, right, children }) {
 }
 const Empty = ({ children }) => <span className="k-note" style={{ fontSize: 17 }}>{children}</span>;
 
-export function NodeThreshold({ node, player, preScratchCount, onPreScratch, onEnter, bossGate, onEquipGrattatore, onUseItem, maxItems }) {
+export function nodeTitle(node){
+  if (!node) return "Mappa";
+  if (node._isVecchio) return "Carmelo";
+  return node.secret ? "Tappa segreta" : node.bossName || NODE_NAMES[node.type] || node.type;
+}
+
+function PawnStub({player,minMoney,onRedeem}){
+  const {relic,due}=player.pledge;
+  const short=Math.max(0, minMoney+due-player.money, due-availableCash(player));
+  return <aside className="pawn-pocket">
+    <div><strong>In pegno · {relic.name}</strong>
+      <span>{player.money>=minMoney?"Se inizi il duello, la perdi.":"Finché resti fuori, il pegno è salvo."}
+      {short>0?" Ti mancano €"+fmtMoney(short)+" per riscattarla ed entrare.":" Dopo il riscatto ti restano €"+fmtMoney(player.money-due)+"."}</span></div>
+    <button type="button" disabled={short>0} onClick={onRedeem}>Riscatta · €{due}</button>
+  </aside>;
+}
+
+export function NodeThreshold({ node, player, preScratchCount, onPreScratch, onEnter, onRedeem, bossGate, onEquipGrattatore, onUseItem, maxItems }) {
   const [tagLabel, tone] = FAMILY_TAG[nodeFamily(node)] || FAMILY_TAG.neutral;
   const isBoss = node.type === "boss";
-  const name = node.secret ? "Tappa segreta" : isBoss ? (node.bossName || "Boss") : (NODE_NAMES[node.type] || node.type);
+  const name = nodeTitle(node);
+  const extraHp = bossGate && !bossGate.canEnter ? brokerOffer(name,player.money) : 0;
   const desc = (node.secret ? "Dietro questa porta c'è un regalo raro. Ne scegli uno solo." : (NODE_TOOLTIPS[node.type] || ""))
     .replace(/^\p{Extended_Pictographic}️?\s*/u, "");
   const bossKey = isBoss ? BOSS_SPRITE[node.bossName] : null;
@@ -52,29 +73,33 @@ export function NodeThreshold({ node, player, preScratchCount, onPreScratch, onE
   const items = player.items || [];
 
   return (
-    <KScreen width={1010}>
-      <article aria-label={`Prossima tappa: ${name}`} className="k-paper k-talk k-drop" style={{ gridTemplateColumns: "auto minmax(0,1fr) auto" }}>
-        <StagePortrait spriteId={spriteId} accent={tone} icon={icon} />
+    <KScreen className="prep97" width={1136}>
+      <article aria-label={`Prossima tappa: ${name}`} className="prep-scene k-drop" data-boss={isBoss} style={{"--family":tone}}>
+        <div className="prep-wing"><StagePortrait spriteId={spriteId} accent={tone} icon={icon} size={180} /></div>
         <div style={{ minWidth: 0 }}>
-          <div className="k-row" style={{ marginBottom: 10 }}>
+          <div className="k-row" style={{ marginBottom: 7 }}>
             <span className="k-stamp" style={{ "--tone": tone }}>{tagLabel}</span>
-            {node.elite && node.type !== "tabaccaio" && <span className="k-stamp" style={{ "--tone": "#a8530c" }}>★ Élite: bottino doppio, nemico più duro</span>}
+            {node.elite && node.type !== "tabaccaio" && <span className="k-stamp" style={{ "--tone": "#a8530c" }}>Élite · Bottino doppio</span>}
           </div>
           <h2>{name}</h2>
-          <p className="k-line" style={{ marginTop: 10, fontSize: 21 }}>{desc}</p>
+          {!extraHp && <p className="prep-line">{desc}</p>}
           {bossGate && (
-            <p className="k-line" style={{ marginTop: 12, paddingTop: 12, borderTop: "2px dashed #98865f", fontSize: 19, color: bossGate.canEnter ? "#12634e" : "#b32917" }}>
-              Per entrare devi avere almeno €{bossGate.minMoney}. Ne hai {fmtMoney(player.money)}.{" "}
-              {bossGate.canEnter ? "Li mostri e basta: non li paghi." : "Se entri adesso torni all'inizio della mappa."}
+            <p className="prep-gate" style={{color:bossGate.canEnter?"#b4d0eb":"#ff9872"}}>
+              Ingresso €{bossGate.minMoney} · Hai €{fmtMoney(player.money)}. {" "}
+              {bossGate.canEnter ? "Devi solo mostrarli." : extraHp ? "Ogni euro che manca dà 1 vita al Broker. Puoi anche ripartire dal via." : "Se entri adesso torni all'inizio della mappa."}
             </p>
           )}
         </div>
-        <KBtn size="big" kind={bossGate && !bossGate.canEnter ? "red" : ""} onClick={onEnter} style={{ alignSelf: "center" }}>Entra</KBtn>
+        {extraHp ? <div data-broker-offer="" style={{display:"grid",gap:12}}>
+          <KBtn onClick={()=>onEnter("scoperto")}>Sfida · +{extraHp} vita al Broker</KBtn>
+          <KBtn kind="red" onClick={()=>onEnter()}>Rifai il giro</KBtn>
+        </div> : <KBtn size="big" kind={bossGate && !bossGate.canEnter ? "red" : ""} onClick={onEnter} style={{ alignSelf: "center" }}>{bossGate && !bossGate.canEnter ? "Rifai il giro" : "Entra"}</KBtn>}
       </article>
 
+      {isBoss && bossGate && player.pledge && <PawnStub player={player} minMoney={bossGate.minMoney} onRedeem={onRedeem}/>}
       <KRuling>Prima di entrare</KRuling>
-      <div style={{ display: "grid", gridTemplateColumns: "1.15fr 1fr 1fr", gap: 18, alignItems: "start" }}>
-        <Section title="Biglietti in tasca" right={cards.length ? `ne gratti ancora ${left}` : null}>
+      <div className="prep-stock">
+        <Section title="Biglietti" right={cards.length ? `Ancora ${left} / 3` : null}>
           {cards.length === 0 ? <Empty>Non ne hai. Si comprano dal tabaccaio.</Empty> : (
             <>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0,1fr))", gap: 12 }}>
@@ -89,7 +114,7 @@ export function NodeThreshold({ node, player, preScratchCount, onPreScratch, onE
             </>
           )}
         </Section>
-        <Section title="Grattatori"><ToolTray player={player} onEquipGrattatore={onEquipGrattatore} bare /></Section>
+        <Section title="Grattatori" right={player.grattatori.length}><ToolTray player={player} onEquipGrattatore={onEquipGrattatore} bare /></Section>
         <Section title="Oggetti" right={`${items.length}/${maxItems}`}>
           {items.length === 0 ? <Empty>Non ne hai. Si trovano dal tabaccaio e negli zaini.</Empty> : (
             <div className="st-tools">
@@ -98,7 +123,7 @@ export function NodeThreshold({ node, player, preScratchCount, onPreScratch, onE
                 if (!it) return null;
                 return (
                   <Tooltip key={id} text={`${it.name}\n${it.desc}\nClicca per usarlo.`}>
-                    <button type="button" className="st-tool k-tilt k-foil" data-tilt="" onClick={() => onUseItem(indices[indices.length - 1])}>
+                    <button type="button" className="st-tool k-tilt k-foil" data-tilt="" data-audio="item" onClick={() => onUseItem(indices[indices.length - 1])}>
                       <Asset id={`item-${id}`} emoji={it.emoji} size={40} /><span className="nm">{it.name}</span>
                       <span className="us">{count > 1 ? `ne hai ${count}` : "usa"}</span>
                     </button>

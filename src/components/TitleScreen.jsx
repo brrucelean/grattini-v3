@@ -79,7 +79,7 @@ function Fan() {
 }
 
 export function TitleScreen({
-  onStart,
+  onStart,onPractice,
   activeCedola,
   onRemoveCedola,
   achievements,
@@ -112,7 +112,7 @@ export function TitleScreen({
     <main inert={tools ? "" : undefined} className="tm" style={{fontFamily:FONT}} aria-label="Grattini">
       <header className="tm-rail">
         <span><b>T</b> TABACCHI CLANDESTINI</span>
-        <span>RICEVITORIA DELLA FORTUNA</span>
+        <span>{onPractice?<button className="b3-practice" onClick={onPractice}>BANCO DI PROVA · 17 BIGLIETTI</button>:"RICEVITORIA DELLA FORTUNA"}</span>
         <button type="button" onClick={onOpenSettings} aria-label="Impostazioni e azzeramento progressi">IMPOSTAZIONI</button>
       </header>
       <div className="tm-main">
@@ -120,7 +120,7 @@ export function TitleScreen({
           <div className="tm-stamp">APERTO 24 ORE</div>
           <h1 aria-label="Grattini">
             <svg viewBox="0 0 640 160" aria-hidden="true">
-              {[["#080f20",13,11],["#f73b23",9,7],["#ffcf38",5,3],["#fff0c1",0,0]].map(([fill,x,y])=>
+              {[["#080f20",13,11],["#652ae0",9,7],["#104fd8",5,3],["#e2f0ff",0,0]].map(([fill,x,y])=>
                 <text key={fill} x={x+12} y={y+121} fontSize="158" textLength="600" lengthAdjust="spacingAndGlyphs"
                   fill={fill} stroke={x === 13 ? "#080f20" : fill} strokeWidth={x === 13 ? 12 : 2}
                   strokeLinejoin="bevel">GRATTINI</text>)}

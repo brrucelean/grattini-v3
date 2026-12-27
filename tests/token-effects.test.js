@@ -44,7 +44,11 @@ const CHECKS = {
     contro: () => eq(T.rewardMultiplier(on("ottone")), 1, "premi pieni"),
   },
   ficheBlu: {
-    pro: () => eq(T.priceMultiplier(on("ficheBlu"), "tabaccaio"), 0.9, "tabaccaio −10%"),
+    pro: () => {
+      const p=player(on("ficheBlu"));
+      assert.equal(itemPrice(p,1,20),15);
+      assert.equal(cardPrice(p,1,{id:"x",cost:20}),20);
+    },
     contro: () => eq(T.rewardMultiplier(on("ficheBlu", LADRO)), 0.9, "premi −10%"),
   },
   monetaVicolo: {
@@ -129,8 +133,8 @@ const CHECKS = {
     contro: () => eq(T.priceMultiplier(on("ficheTruccata"), "tabaccaio"), 1.15, "tabaccaio +15%"),
   },
   mezzoCorno: {
-    pro: () => eq(T.fortuneModifier(on("mezzoCorno", node("evento", 4))), 1, "colonna pari"),
-    contro: () => eq(T.fortuneModifier(on("mezzoCorno", node("evento", 5))), -1, "colonna dispari"),
+    pro: () => eq(T.fortuneModifier(on("mezzoCorno", node("evento", 3))), 1, "colonna pari"),
+    contro: () => eq(T.fortuneModifier(on("mezzoCorno", node("evento", 4))), -1, "colonna dispari"),
   },
   denteOro: {
     pro: () => assert.equal(surgeonPrice(player(on("denteOro")), 50), 40),
@@ -201,7 +205,7 @@ const CHECKS = {
       for (let i = 0; i < 5; i++) { const r = T.onNodeResolved(ts, SHOP); ts = r.state; m += r.money; }
       assert.equal(m, 20);
     },
-    contro: () => assert.equal(T.onNodeResolved(on("ferroStiro"), LADRO).state.counters.calmNodes, 0),
+    contro: () => assert.equal(T.onNodeResolved(on("ferroStiro"), LADRO,{won:true}).state.counters.calmNodes, 0),
   },
   spumante: {
     pro: () => {
@@ -288,6 +292,10 @@ const CHECKS = {
       assert.equal(T.rewindCombat(on("vhs", LADRO), 0, 5), null, "senza €10 non riavvolge");
     },
   },
+  cassa: {
+    pro: () => eq(T.onNodeResolved(on("cassa",node("streamer")),node("streamer")).money,4),
+    contro: () => eq(T.onNodeResolved(on("cassa",SHOP),SHOP).money,0),
+  },
   specchietto: {
     pro: () => eq(T.priceMultiplier(on("specchietto"), "tabaccaio"), 0.85, "tabaccaio −15%"),
     contro: () => assert.equal(TOKEN_VISUALS[TOKENS.specchietto.visual].map, "mirror"),
@@ -308,7 +316,7 @@ for (const [id, c] of Object.entries(CHECKS)) {
 // ── Il gioco chiama davvero ogni aggancio ─────────────────────────
 const src = (f) => readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8");
 const WIRES = {
-  fortuneModifier: ["hooks/useNailHandlers.js"],
+  fortuneModifier: ["utils/fortune.js"],
   isSecretOpen: ["components/map/MapBoard.jsx"],
   secretThreshold: ["components/map/MapBoard.jsx"],
   priceMultiplier: ["utils/shop.js"],
@@ -327,13 +335,14 @@ const WIRES = {
   theftMult: ["scratchlite.jsx"],
   mapGenParams: ["scratchlite.jsx"],
   onMapGenerated: ["scratchlite.jsx"],
-  rewindCombat: ["scratchlite.jsx"],
+  rewindPlayer: ["scratchlite.jsx"],
+  rewindCombat: ["utils/tokens.js"],
   callTelefono: ["scratchlite.jsx"],
   telefonoTarget: ["scratchlite.jsx"],
   dadoOptions: ["scratchlite.jsx"],
   rollDado: ["scratchlite.jsx"],
   firstHitShield: ["scratchlite.jsx"],
-  scratchPrize: ["hooks/useScratchHandlers.js"],
+  scratchPrize: ["utils/ticketPlay.js"],
   onScratchWin: ["hooks/useScratchHandlers.js"],
   equipToken: ["scratchlite.jsx"],
 };
@@ -343,6 +352,9 @@ test("il gioco chiama ogni aggancio dei gettoni", () => {
     assert.equal(typeof T[fn] === "function" || fn === "surgeonPrice", true, `${fn} non esiste`);
     for (const f of files) assert.ok(new RegExp(`\\b${fn}\\b`).test(src(f)), `${fn} non è usato in ${f}`);
   }
+  for (const f of ["hooks/useScratchHandlers.js","components/ScratchCardView.jsx"])
+    assert.match(src(f), /ticketSettlement\(/, "calcolo condiviso mancante in "+f);
+  assert.match(src("hooks/useNailHandlers.js"), /effectiveFortuneOf\(player\)/);
   // effetti restituiti da onNodeResolved che il gioco deve applicare
   const shell = src("scratchlite.jsx");
   assert.ok(/r\.nailDamage/.test(shell), "danno all'unghia (Mercurio) non applicato");
@@ -370,5 +382,81 @@ test("ogni NPC della tabella regala davvero il suo gettone", () => {
   assert.equal(r.tokenId, "dado");
   assert.equal(T.claimNpcGift(r.state, "vecchio", 2).tokenId, null);
   // la valigetta del boss esiste ed è chiamata a fine boss
-  assert.ok(/offerBossBag\?\.\(\)/.test(src("hooks/useNodeHandlers.js")));
+  assert.ok(/offerBossBag\?\.\(state\)/.test(src("hooks/useNodeHandlers.js")));
+});
+
+test("Il Pedinaro non fa pagare €60 per un anticipo di €30 o per una moneta falsa",()=>{
+  for (const id of ["debito","contraffatto"]) {
+    const offer=T.pedinaroOffer(on("ottone"),{pool:[id]});
+    assert.equal(offer.sale,null);
+    assert.deepEqual(offer.barter,{id});
+  }
+  assert.equal(T.barterChange("contraffatto"),15);
+  for (const id of Object.keys(TOKENS).filter(id=>id!=="contraffatto")) assert.equal(T.barterChange(id),0);
+});
+
+test("Lira • cresce al 20/40/60/80%, una sola volta per negozio, poi riparte dal 20%",()=>{
+  let t=on("lira99");
+  for (const [roll,money,fortune] of [[.26,0,-1],[.41,0,0],[.62,0,0],[.81,0,0],[.81,0,0],[.79,20,0],[.34,0,0],[.39,20,0]]) {
+    const r=T.onEnterShop(T.selectNode(t,SHOP,{rng:fixed(roll)}).state,0);
+    assert.equal(r.money,money);
+    assert.equal(r.fortune,fortune);
+    const again=T.onEnterShop(r.state,0);
+    assert.equal(again.money,0);
+    assert.equal(again.fortune,0);
+    assert.equal(again.state,r.state);
+    t=T.returnToMap(r.state);
+  }
+  assert.equal(T.onEnterShop(T.selectNode(t,SHOP,{rng:fixed(.9)}).state,1).fortune,-1);
+});
+
+test("Ferro da Stiro • un Ladro evitato conserva la serie, un duello al Sottoscala la interrompe",()=>{
+  const t=T.onNodeResolved(on("ferroStiro"),LADRO).state;
+  assert.equal(t.counters.calmNodes,1);
+  assert.equal(T.onNodeResolved(t,node("locanda"),{won:true}).state.counters.calmNodes,0);
+});
+
+test("Flipper • non si incassano tre tappe uguali attivandolo solo sulla terza",()=>{
+  let t=on("ottone");
+  for(let i=0;i<2;i++) t=T.onNodeResolved(t,SHOP).state;
+  assert.equal(T.onNodeResolved({...t,equipped:"flipper"},SHOP).money,0);
+});
+
+test("Nero e compensazione • due pescate distinte anche con numeri ripetuti",()=>{
+  const map={rows:[[],[],[],[LADRO,node("poliziotto",3,"P")]]};
+  assert.equal(count(T.onMapGenerated(on("nero"),map,{rng:fixed(.5)}),n=>n.elite),2);
+  assert.equal(new Set(T.compensationOffer(on("ottone"),{rng:fixed(0)})).size,2);
+});
+
+test("Un segreto aperto al telefono non sblocca la stessa casella nel quartiere successivo",()=>{
+  const charged=T.callTelefono(on("telefono"),0,{rng:fixed(.4),targetId:"r4c0"}).state;
+  assert.deepEqual(T.onNodeResolved(charged,node("boss"),{won:false}).state.unlocked,["r4c0"]);
+  assert.deepEqual(T.onNodeResolved(charged,node("boss"),{won:true}).state.unlocked,[]);
+});
+
+test("Prisma • un secondo duello perso a pedina già spenta non prolunga il blocco",()=>{
+  let t=on("prisma");
+  for (const remaining of [2,1,0]) {
+    const duel=T.markNodeOutcome(T.selectNode(t,LADRO).state,false);
+    t=T.returnToMap(T.onNodeResolved(duel,LADRO).state);
+    assert.equal(t.counters.prismaCrack,remaining);
+  }
+  assert.equal(T.fortuneModifier(T.selectNode(t,EVENT).state),1);
+});
+
+test("Pellicola 35mm · tre ritratti diversi, un solo sviluppo da €35",()=>{
+  let t=on("pellicola",LADRO);
+  const amounts=[];
+  for(const name of ["Ladro","Ladro","Il Broker","Il Romanaccio","Il Napoletano"]){
+    const shot=T.captureRival(t,name);
+    t=shot.state;
+    amounts.push(shot.bonus);
+  }
+  assert.deepEqual(t.counters.portraits,["Ladro","Il Broker","Il Romanaccio"]);
+  assert.deepEqual(amounts,[0,0,0,35,0]);
+  assert.equal(T.captureRival(on("ottone",LADRO),"Ladro").count,0);
+});
+test("Lira · la probabilità della scheda segue i rifiuti e si ferma all’80%",()=>{
+  const t=on("lira99");
+  for(let n=0;n<6;n++)assert.equal(Math.round(T.liraChance({...t,counters:{...t.counters,liraMisses:n}})*100),Math.min(80,20+20*n));
 });

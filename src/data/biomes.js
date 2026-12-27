@@ -148,8 +148,8 @@ export const CEDOLE = [
     id: "monopolio",
     name: "Il Monopolio",
     icon: "📈",
-    pro: "vincite tier1 raddoppiate",
-    contro: "carte tier3+ costano il doppio",
+    pro: "Vincite doppie sui biglietti di livello 1",
+    contro: "Dal livello 3 i biglietti costano il doppio",
     apply: p => ({...p, tier1PrizeBoostMeta: 2.0, highCardCostMeta: 2.0}),
   },
 ];

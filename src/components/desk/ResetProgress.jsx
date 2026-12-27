@@ -1,3 +1,4 @@
+import {PrintSettings} from "../cast/PrintSettings.jsx";
 import { useState } from "react";
 import { KBtn, KWindow } from "../kit/Kit.jsx";
 
@@ -8,17 +9,21 @@ import { KBtn, KWindow } from "../kit/Kit.jsx";
 const PARTS = [
   { key: "trophies", label: "Trofei", note: "tutti i trofei sbloccati" },
   { key: "relics", label: "Reliquie", note: "quelle scoperte e quelle attive" },
+  { key: "recipes", label: "Quaderno", note: "le ricette scoperte nello zaino" },
+  { key: "nextVice", label: "Vizio ereditato", note: "solo quello in attesa per la prossima partita" },
   { key: "tokens", label: "Pedine", note: "la collezione dei gettoni" },
   { key: "stats", label: "Statistiche", note: "partite, vittorie, soldi e biglietti" },
 ];
 
 export function ResetProgress({ counts = {}, onReset, onClose }) {
+  const [manage,goManage]=useState(false);
   const [sel, setSel] = useState({});
   const [confirm, setConfirm] = useState(false);
   const [done, setDone] = useState(null);
   const chosen = PARTS.filter(p => sel[p.key]);
   const toggle = (k) => { setSel(s => ({ ...s, [k]: !s[k] })); setConfirm(false); setDone(null); };
 
+  if(!manage)return <PrintSettings onClose={onClose} onResetPage={()=>goManage(true)}/>;
   return (
     <KWindow label="Impostazioni" title="Azzera i progressi" width={620} z={99001} onClose={onClose}
       footer={<>

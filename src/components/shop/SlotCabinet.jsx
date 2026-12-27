@@ -111,7 +111,7 @@ function Drum({ i, slot }) {
   </div>;
 }
 
-export function SlotCabinet({slot,money,close}) {
+export function SlotCabinet({slot,money,sealed,close}) {
   const {turn,result,onSpin,canPay,cost}=slot;
   const [pressure,setPressure]=useState(0);
   const [short,setShort]=useState(false);
@@ -152,7 +152,7 @@ export function SlotCabinet({slot,money,close}) {
   return <section ref={host} role="dialog" aria-modal="true" aria-label="Slot Triplo 7" className={"cab"+(turn?" rolling":"")+(won?" won":"")}>
     <div className="cab-bar">
       <button className="k-btn is-dark is-small cab-back" disabled={!!turn} onClick={close}>◀ Al banco</button>
-      <span>TABACCHI CLANDESTINI &nbsp; / &nbsp; SERIE ’97</span>
+      <span>TABACCHI CLANDESTINI &nbsp; / &nbsp; TRIPLO SETTE</span>
       <VolumeControl/>
     </div>
     <div className="cab-floor">
@@ -171,7 +171,7 @@ export function SlotCabinet({slot,money,close}) {
             {[0,1,2].map(i=><Drum key={i} i={i} slot={slot}/>)}
           </div>
           <div className="cab-dashboard">
-            <div><small>Saldo</small><b>€{fmtMoney(money)}</b></div>
+            <div><small>{sealed?"Disponibili":"Saldo"}</small><b>€{fmtMoney(money)}</b></div>
             <div className="cab-status" aria-live="polite">
               <small>{status}</small>
               <strong>{display}</strong>
@@ -182,7 +182,7 @@ export function SlotCabinet({slot,money,close}) {
         <div className="cab-base"/>
       </article>
     </div>
-    <div className="cab-help">{turn ? "Guarda la fila centrale" : !canPay ? "Credito insufficiente · Per giocare serve €"+cost+" · Torna al banco" :
+    <div className="cab-help">{turn ? "Guarda la fila centrale" : !canPay && sealed ? "Busta sigillata · Torna al banco per aprirla" : !canPay ? "Credito insufficiente · Per giocare serve €"+cost+" · Torna al banco" :
       short ? "Nessun addebito · Tira il pomello fino alla tacca gialla" :
       <>Trascina la leva fino allo scatto <span>oppure tieni premuto</span> <kbd>Spazio</kbd></>}</div>
   </section>;

@@ -1,8 +1,9 @@
+import { recordMilestone } from "../utils/trophyProgress.js";
 import { useState, useRef, useEffect } from "react";
 import { C } from "../data/theme.js";
 import { AudioEngine } from "../audio.js";
 
-export function useNailEffects({ player, screen, gameStats, unlockAchievement, updateAllTimeStats, addLog }) {
+export function useNailEffects({ sacrifice, player, screen, gameStats, unlockAchievement, updateAllTimeStats, addLog }) {
   const [globalPainFlash, setGlobalPainFlash] = useState(0);
   const [nailDeathFlash, setNailDeathFlash] = useState(false);
   const [screenShake, setScreenShake] = useState(false);
@@ -27,7 +28,9 @@ export function useNailEffects({ player, screen, gameStats, unlockAchievement, u
       if (becameMorta) {
         AudioEngine.nailCrack();
         AudioEngine.painScream();
-        setNailDeathFlash(true);
+        // Il contratto comunica già il costo e lascia attivo lo stesso dito.
+        setNailDeathFlash(!sacrifice?.current && player.nails.some(n => n.state !== "morta"));
+        if(sacrifice) sacrifice.current=false;
         setScreenShake(true); setTimeout(() => setScreenShake(false), 400);
       } else if (becameSanguinante) {
         AudioEngine.painScream();
@@ -43,7 +46,13 @@ export function useNailEffects({ player, screen, gameStats, unlockAchievement, u
 
   // ─── GAME OVER: achievements & stats ────────────────────────
   useEffect(() => {
+    // Aspetta il render che contiene anche il bottino dell'ultimo boss.
+    if (screen === "cedole" && prevScreenRef.current !== "cedole") {
+      if (player?.nails?.length && player.nails.every(n=>n.state!=="morta")) unlockAchievement("untouchable");
+      updateAllTimeStats({...gameStats, _isWin: true});
+    }
     if (screen === "gameOver" && prevScreenRef.current !== "gameOver") {
+      setNailDeathFlash(false);
       // all_nails_dead achievement
       if (player && player.nails.every(n => n.state === "morta")) {
         unlockAchievement("all_nails_dead");
@@ -62,6 +71,12 @@ export function useNailEffects({ player, screen, gameStats, unlockAchievement, u
     }
     if (!player?.tumore) prevTumoreRef.current = false;
   }, [player?.tumore]);
+
+  useEffect(()=>{
+    if(!player || player.godMode || screen==="title" || screen==="ticketLab") return;
+    recordMilestone("cash",player.money,unlockAchievement);
+    recordMilestone("implants",gameStats._chirurgoUses||0,unlockAchievement);
+  },[player?.money,player?.godMode,gameStats._chirurgoUses,unlockAchievement,screen]);
 
   // ─── MONEY BLING ANIMATION ──────────────────────────────────
   useEffect(() => {

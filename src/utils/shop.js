@@ -1,3 +1,4 @@
+import {availableCash} from "./counter.js";
 import { CARD_BALANCE } from "../data/cards.js";
 import { BIOME_MODIFIERS } from "../data/biomes.js";
 import { roundMoney } from "./money.js";
@@ -8,6 +9,8 @@ import { priceMultiplier } from "./tokens.js";
 // mostrava (e confrontava coi soldi) il prezzo di listino: con lo sconto certi
 // articoli sembravano fuori portata, e con la cedola Monopolio il click su un
 // tier 3+ non faceva semplicemente nulla.
+
+export const BROKER_LOAN = { advance: 50, due: 80 };
 
 // Sconto totale: cedola "Sconto da Parente" + modificatore del bioma
 export const shopDiscount = (player, biome) =>
@@ -38,3 +41,14 @@ export const cardPrice = (player, biome, card) =>
 // Oggetti e grattatori: all'euro intero
 export const itemPrice = (player, biome, baseCost) =>
   Math.max(0, Math.round(baseCost * shopPriceMult(player, biome)));
+
+// La scorta della tappa appartiene alla partita. Aprire un biglietto non
+// ripristina la merce, mentre scegliere una nuova tappa la rinnova.
+export const printStock=(player,id)=>Math.max(0,2-(player.boughtHere?.[id]||0));
+export function purchaseTicket(player,card,price) {
+  const count=printStock(player,card.id);
+  if(!count || price>availableCash(player)) return player;
+  return {...player,money:roundMoney(player.money-price),
+    boughtHere:{...player.boughtHere,[card.id]:3-count},
+    scratchCards:[...player.scratchCards,{...card,owned:true,paid:price}]};
+}

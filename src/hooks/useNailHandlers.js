@@ -1,19 +1,16 @@
-import { useMemo, useCallback } from "react";
+import { useEffect, useRef, useMemo, useCallback } from "react";
 import { C } from "../data/theme.js";
-import { degradeNailObj } from "../utils/nail.js";
-import { hasRelic } from "../utils/hasRelic.js";
-import { spendGrattatoreUse, grattatoreAtLastUse, grattatoreGoneText, COMBAT_ONLY_EFFECTS } from "../utils/grattatore.js";
-import { fortuneModifier } from "../utils/tokens.js";
+import { FIXED_WEAR, ticketWear } from "../utils/wear.js";
+import { degradeNailObj, scratchNail, hitReceipt } from "../utils/nail.js";
+import { effectiveFortuneOf } from "../utils/fortune.js";
+import { spendGrattatoreUse, grattatoreGoneText } from "../utils/grattatore.js";
 
 export function useNailHandlers({ player, updatePlayer, triggerNpcComment, scratchingCard, addLog, showToast }) {
   // Reliquie: lista effetti attivi per passare ai componenti figli
   const playerRelicEffects = useMemo(() => (player?.relics || []).map(r => r.effect), [player?.relics]);
   // Fortuna effettiva: base + gettone (Mezzo Corno, Moneta Incollata, Prisma,
   // Aura, penitenza del Santino). Il Cornetto Rosso tiene il minimo a 1.
-  const effectiveFortune = useMemo(() => {
-    const base = (player?.fortune || 0) + (player?.tokens ? fortuneModifier(player.tokens) : 0);
-    return hasRelic(player, "minFortune1") ? Math.max(base, 1) : base;
-  }, [player?.fortune, player?.relics, player?.tokens]);
+  const effectiveFortune = effectiveFortuneOf(player);
 
   const getActiveNailState = () => {
     if (!player) return "sana";
@@ -21,71 +18,58 @@ export function useNailHandlers({ player, updatePlayer, triggerNpcComment, scrat
   };
 
   // Called for EACH individual cell scratch
+  const freeScratch = useRef(null);
   const handleCellScratch = useCallback((isProtected) => {
-    if (isProtected) return; // Grattatore protects nail
+    if(import.meta.env.VITE_GOD)return;
+    if (isProtected) return;
+    if (scratchingCard && freeScratch.current!==scratchingCard && playerRelicEffects.includes("goldTooth")) {
+      freeScratch.current=scratchingCard;
+      addLog("Dente d’oro · usura risparmiata.", C.gold);
+      return;
+    }
 
     updatePlayer(p => {
       const nails = [...p.nails];
       const active = p.activeNail;
 
-      if (p.grattaMania) {
-        // GrattaMania: each cell scratch damages 1 RANDOM alive nail (not all)
-        const aliveIdxs = nails.map((n,i) => n.state !== "morta" ? i : -1).filter(i => i >= 0);
-        if (aliveIdxs.length === 0) return p;
-        const targetIdx = aliveIdxs[Math.floor(Math.random() * aliveIdxs.length)];
-        const newNails = [...nails];
-        let target = {...newNails[targetIdx]};
-        target.scratchCount += 1;
-        if (target.scratchCount >= 3) {
-          target = degradeNailObj(target);
-          target.scratchCount = 0;
-        }
-        newNails[targetIdx] = target;
-        let newActive = active;
-        if (newNails[active].state === "morta") {
-          const next = newNails.findIndex((n, i) => i !== active && n.state !== "morta");
-          if (next >= 0) newActive = next;
-        }
-        return {...p, nails: newNails, activeNail: newActive};
-      }
-
-      // Normal: each cell scratch adds 1 to active nail counter
-      // Threshold scala col tier della carta: tier 1-2 = 4, tier 3 = 3, tier 4 = 2
-      const cardTier = scratchingCard?.tier || 2;
-      const baseDegradeThresh = cardTier >= 4 ? 2 : cardTier >= 3 ? 3 : 4;
-      const degradeThresh = p.fastNailDegradeMeta ? Math.max(baseDegradeThresh - 1, 1) : baseDegradeThresh;
-      let nail = {...nails[active]};
-      nail.scratchCount += 1;
-      if (nail.scratchCount >= degradeThresh) {
-        nail = degradeNailObj(nail);
-        nail.scratchCount = 0;
-      }
+      const threshold = ticketWear(scratchingCard?.tier, p.fastNailDegradeMeta);
+      const initial=nails[active].state;
+      const nail = scratchNail(nails[active], threshold);
       nails[active] = nail;
-      // Piede: degrada dopo 5 grattate (non è eterno)
-      if (nail.state === "piede") {
-        nail.piedeUses = (nail.piedeUses || 0) + 1;
-        if (nail.piedeUses >= 5) {
-          nail = {...nail, state: "graffiata", piedeUses: 0};
-        }
-        nails[active] = nail;
-      }
-
       let newActive = active;
       if (nail.state === "morta") {
         const next = nails.findIndex((n, i) => i !== active && n.state !== "morta");
         if (next >= 0) newActive = next;
         setTimeout(() => triggerNpcComment("nail_morta"), 200);
-      } else if (nail.scratchCount === 0 && nail.state !== "sana" && nail.state !== "kawaii") {
+      } else if (initial!==nail.state && nail.scratchCount === 0 && nail.state !== "sana" && nail.state !== "kawaii") {
         // appena degradata
         const cat = nail.state === "sanguinante" ? "nail_sanguinante" : "nail_graffiata";
         setTimeout(() => triggerNpcComment(cat), 200);
       }
       return {...p, nails, activeNail: newActive};
     });
-  }, [updatePlayer, triggerNpcComment, scratchingCard]);
+  }, [updatePlayer, triggerNpcComment, scratchingCard, playerRelicEffects, addLog]);
 
-  // Danno diretto all'unghia attiva (trappole boccaDrago, bust Tredici)
+  // Mostra l'esito dopo il commit. Non annunciare sangue se la crema,
+  // lo smalto o un impianto hanno fermato il colpo.
+  const beforeHit=useRef(null);
+  const markHit=useCallback(()=>{
+    if(!import.meta.env.VITE_GOD)beforeHit.current ??= player.nails;
+  },[player?.nails]);
+  useEffect(()=>{
+    const before=beforeHit.current;
+    if(!before||!player)return;
+    beforeHit.current=null;
+    const lines=hitReceipt(before,player.nails);
+    for(const {text,hurt} of lines)addLog(text,hurt?C.red:C.cyan);
+    if(!lines.length)addLog("Colpo assorbito · unghia intatta.",C.cyan);
+    if(lines.some(l=>l.hurt))triggerNpcComment("nail_sanguinante");
+  },[player?.nails,addLog,triggerNpcComment]);
+
+  // Danno diretto all'unghia attiva
   const handleNailDamage = useCallback(() => {
+    if(import.meta.env.VITE_GOD)return;
+    markHit();
     updatePlayer(p => {
       const nails = [...p.nails];
       const active = p.activeNail;
@@ -100,9 +84,7 @@ export function useNailHandlers({ player, updatePlayer, triggerNpcComment, scrat
       }
       return {...p, nails, activeNail: newActive};
     });
-    addLog("L'unghia in uso scende di 1 stato.", C.red);
-    triggerNpcComment("nail_sanguinante");
-  }, [updatePlayer, addLog, triggerNpcComment]);
+  }, [updatePlayer, markHit]);
 
   // Avviso quando un grattatore finisce (consumato, rotto, effetto esaurito):
   // riga nello scontrino + avviso che sparisce da solo (niente OK da premere:
@@ -126,32 +108,15 @@ export function useNailHandlers({ player, updatePlayer, triggerNpcComment, scrat
     updatePlayer(spendGrattatoreUse);
   }, [player, updatePlayer, notifyGrattatoreGone]);
 
-  const handleCombatCellScratch = useCallback(() => {
-    // ── GRATTATORE EQUIPAGGIATO: gratti con l'attrezzo, non con l'unghia ──
-    // L'unghia non si logora, il grattatore "normale" (Bullone/Moneta/Unghia
-    // Finta/...) perde 1 uso per carta come sui grattini. Quelli da combattimento
-    // e il Guanto da BOSS no: il loro uso si spende quando l'effetto scatta
-    // (onGrattatoreConsumed) o a fine boss-fight, altrimenti un Coltello da 1 uso
-    // sparirebbe sulla prima carta, prima ancora di colpire.
-    const eq = player?.equippedGrattatore;
-    if (eq && !COMBAT_ONLY_EFFECTS.has(eq.effect)) {
-      const spent = grattatoreAtLastUse(player);
-      if (spent) notifyGrattatoreGone(spent);
-    }
+  const handleCombatCellScratch = useCallback((protectedCard=false) => {
+    if(import.meta.env.VITE_GOD)return;
+    // Solo CombatView conosce la carta rivelata e il tipo di avversario.
+    // Un attrezzo da biglietto resta nello zaino e lascia grattare il dito.
+    if(protectedCard)return;
     updatePlayer(p => {
-      if (p.equippedGrattatore) {
-        return COMBAT_ONLY_EFFECTS.has(p.equippedGrattatore.effect) ? p : spendGrattatoreUse(p);
-      }
-
-      // ── Nessun grattatore: danno normale all'unghia attiva ──
       const nails = [...p.nails];
       const active = p.activeNail;
-      let nail = {...nails[active]};
-      nail.scratchCount += 1;
-      if (nail.scratchCount >= 3) {
-        nail = degradeNailObj(nail);
-        nail.scratchCount = 0;
-      }
+      const nail = scratchNail(nails[active], FIXED_WEAR);
       nails[active] = nail;
       let newActive = active;
       if (nail.state === "morta") {
@@ -161,14 +126,14 @@ export function useNailHandlers({ player, updatePlayer, triggerNpcComment, scrat
       // Il game over in combattimento lo decide un effect in scratchlite
       return {...p, nails, activeNail: newActive};
     });
-  }, [player, updatePlayer, notifyGrattatoreGone]);
+  }, [updatePlayer]);
 
   return {
     playerRelicEffects,
     effectiveFortune,
     getActiveNailState,
     handleCellScratch,
-    handleNailDamage,
+    handleNailDamage, markHit,
     handleCombatCellScratch,
     consumeGrattatore,
     notifyGrattatoreGone,

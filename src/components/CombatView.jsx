@@ -1,30 +1,39 @@
+import {bossEffect,bossRule} from "../utils/bossRules.js";
+import {BIOMES} from "../data/biomes.js";
+import {cutPlan,TEAR_DAMAGE} from "../utils/cut.js";
+import {viceCounter,viceAttack} from "../utils/vices.js";
+import {CastPortrait} from "./cast/CastPortrait.jsx";
+import {assetUrl} from "../assets/registry.js";
+import {combatFloor,stampLine} from "../utils/gold.js";
 import { fitFoil } from "./scratch/foil.js";
-import { useState, useEffect, useRef } from "react";
-import { ENEMY_STATS, DEFAULT_ENEMY_STATS, EFFECT_DAMAGE } from "../data/combat.js";
-import { roll, pick } from "../utils/random.js";
-import { nailCursor, isDamagedNail } from "../utils/nail.js";
-import { generateCombatHand, generateCombatCard } from "../utils/combat.js";
-import { SPR_BIG } from "../data/art.js";
+import { useState, useEffect, useLayoutEffect, useRef } from "react";
+import { ENEMY_STATS, DEFAULT_ENEMY_STATS } from "../data/combat.js";
+import { previewTactic, gloveShield } from "../utils/duelTactics.js";
+import { resolvePlayerCell, defenseAgainst } from "../utils/duelEffects.js";
+import { isDamagedNail, degradeNailObj } from "../utils/nail.js";
+import { swapDuelCards, dealDuelHand, generateCombatCard } from "../utils/combat.js";
 import { BOSS_SPRITE } from "../data/biomes.js";
 import { AudioEngine, ParticleSystem } from "../audio.js";
 import { hasRelic } from "../utils/hasRelic.js";
 import { rewardMultiplier } from "../utils/tokens.js";
 import { roundMoney, fmtMoney } from "../utils/money.js";
-import { Asset } from "./Asset.jsx";
 import { hasAsset } from "../assets/registry.js";
-import { PixelIcon, CATEGORY_ICON } from "./PixelIcon.jsx";
+import { engrave, scrape } from "./broker/silver.js";
+import { PixelIcon, CATEGORY_ICON, SIGNS as KIND, Sign } from "./PixelIcon.jsx";
 import { KBtn } from "./kit/Kit.jsx";
-import { ToolTray, Receipt } from "./scratch/ScratchTable.jsx";
+import {CombatTools} from "./CombatTools.jsx";
+import {combatToolAllowed,duelToolUse} from "../utils/grattatore.js";
+import { Receipt } from "./scratch/ScratchTable.jsx";
 import "./combat.css";
+import "./duelNotice.css";
+import {duelNotice,duelRisk,nailImpact} from "../utils/duelNotice.js";
+import {DuelDeck,CARD_READ_MS} from "./DuelDeck.jsx";
+import { BrokerStage } from "./broker/BrokerStage.jsx";
+import { lineFor } from "./broker/ledger.js";
 
 // Tre categorie, tre nomi, tre colori: gli stessi sulle tue carte e sulle mosse del nemico.
-const KIND = {
-  COMBATTIMENTO: { word: "Botta", tone: "#b32917" },
-  DIFESA: { word: "Parata", tone: "#2b4d9c" },
-  DENARO: { word: "Premio", tone: "#8a5a12" },
-};
 // Colori delle scritte che volano sul panno scuro
-const FX = { good: "#7fe08f", bad: "#ff7a5f", gold: "#ffcf38", block: "#8fc4ff", white: "#fff9db" };
+const FX = { good: "#9bc3eb", bad: "#ff7a5f", gold: "#ffcf38", block: "#8fc4ff", white: "#fff9db" };
 
 // Sprite ASCII del nemico (schermo "mostro" sopra le barre — come da bozza)
 function enemySpriteKey(enemy) {
@@ -48,21 +57,15 @@ export function CombatCardScratch({ cell, index = 0, onRevealed, disabled, nailS
   const revealed = useRef(false);
   const [isRevealed, setIsRevealed] = useState(false); // al reveal la patina sparisce del tutto
   const lastScratchSound = useRef(0); // throttle audio
-  const scratchTicks = useRef(0);     // throttle del check getImageData (costoso su mobile)
-  const combatNailCursor = nailCursor(nailState);
+  const lastPoint = useRef(null);     // throttle del check getImageData (costoso su mobile)
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    fitFoil(canvas, 220 * 100);
-    const ctx = canvas.getContext("2d");
-    // Patina argento a retino, come i biglietti; il tipo di carta si legge sopra.
-    for (let y = 0; y < canvas.height; y += 2) for (let x = 0; x < canvas.width; x += 2) {
-      const band = ((x + y * 0.8) % 150) < 34;
-      ctx.fillStyle = (x + y) % 4 === 0 ? (band ? "#d5dcdc" : "#a9b4b6") : (band ? "#eef1ea" : "#bfc8c8");
-      ctx.fillRect(x, y, 2, 2);
-    }
-  }, []);
+    fitFoil(canvas, 290 * 110);
+    canvas.parentElement.focus({preventScroll:true});
+    engrave(canvas,index);
+  }, [index]);
 
   const doScratch = (e) => {
     if (revealed.current || disabled) return;
@@ -78,11 +81,10 @@ export function CombatCardScratch({ cell, index = 0, onRevealed, disabled, nailS
     if (clientX == null) return;
     const x = (clientX - rect.left) * scaleX;
     const y = (clientY - rect.top) * scaleY;
+    if(x < 0 || y < 0 || x > canvas.width || y > canvas.height){lastPoint.current=null;return}
     const ctx = canvas.getContext("2d");
-    ctx.globalCompositeOperation = "destination-out";
-    ctx.beginPath();
-    ctx.arc(x, y, 46, 0, Math.PI * 2);
-    ctx.fill();
+    scrape(ctx,x,y,lastPoint.current);
+    lastPoint.current={x,y};
     // Polverina d'oro a ogni passata
     ParticleSystem.spawn(clientX, clientY, 18, false);
     // Suono della grattata — throttled a ogni 80ms per non spammare
@@ -91,14 +93,12 @@ export function CombatCardScratch({ cell, index = 0, onRevealed, disabled, nailS
       AudioEngine.scratch();
       lastScratchSound.current = now;
     }
-    // getImageData legge tutto il canvas: throttle a 1 ogni 3 passate come in
-    // ScratchCell (su mobile il touchmove spara decine di eventi al secondo).
-    scratchTicks.current += 1;
-    if (scratchTicks.current % 3 !== 0) return;
     const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
     let transparent = 0;
     for (let i = 3; i < data.length; i += 4) if (data[i] < 100) transparent++;
-    if (transparent / (canvas.width * canvas.height) > 0.30 && !revealed.current) {
+    const fraction = transparent / (canvas.width * canvas.height);
+    canvas.parentElement.style.setProperty("--progress",Math.min(100,fraction/.42*100)+"%");
+    if (fraction > 0.42 && !revealed.current) {
       revealed.current = true;
       // Reveal completo: pulisci TUTTA la patina d'oro in un colpo (come i grattini originali)
       ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -113,32 +113,40 @@ export function CombatCardScratch({ cell, index = 0, onRevealed, disabled, nailS
   };
 
   const evts = {
-    onMouseDown: (e) => { drawing.current = true; doScratch(e); },
-    onMouseMove: (e) => { if (drawing.current) doScratch(e); },
-    onMouseUp:   () =>  { drawing.current = false; },
-    onMouseLeave:() =>  { drawing.current = false; },
-    onTouchStart:(e) => { drawing.current = true; doScratch(e); e.preventDefault(); },
-    onTouchMove: (e) => { if (drawing.current) doScratch(e); e.preventDefault(); },
-    onTouchEnd:  () =>  { drawing.current = false; },
+    // touch-action: none sul biglietto evita lo scroll senza listener touch passivi.
+    onPointerDown: e => {
+      if (!e.isPrimary || e.button !== 0 || disabled || revealed.current) return;
+      lastPoint.current=null;
+      drawing.current = true;
+      e.currentTarget.setPointerCapture(e.pointerId);
+      doScratch(e);
+    },
+    onPointerMove: e => { if (e.isPrimary && drawing.current) doScratch(e); },
+    onPointerUp: () => { drawing.current = false; },
+    onPointerCancel: () => { drawing.current = false; },
+    onLostPointerCapture: () => { drawing.current = false; },
   };
 
   const kind = KIND[cell.category] || KIND.DENARO;
   return (
-    <div {...evts} data-tilt={disabled || isRevealed ? undefined : ""} aria-label={isRevealed ? `${cell.name} ${cell.desc}` : `${kind.word}, da grattare`}
-      className={`cb-card k-tilt k-foil k-deal${isRevealed ? " is-open" : disabled ? " is-off" : ""}`}
-      style={{ "--tone": kind.tone, "--i": index, cursor: disabled ? "default" : combatNailCursor }}>
-      <span className="side" aria-hidden><PixelIcon kind={CATEGORY_ICON[cell.category]} size={32} color="#fff4d6" /></span>
-      <div className="body">
-        {isRevealed ? (
-          <div className="k-pop" style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <Asset id={!cell.emoji && cell.category ? `combat-${cell.category.toLowerCase()}` : null} emoji={cell.emoji || "?"} size={38} />
-            <span><b>{(cell.name || "").replace("!", "")}</b>{cell.desc || ""}</span>
-          </div>
-        ) : (<>
-          <canvas ref={canvasRef} width={220} height={100} />
-          <span className="word" aria-hidden>{kind.word}</span>
-        </>)}
-      </div>
+    <div {...evts} role="button" aria-disabled={disabled || isRevealed} tabIndex={disabled || isRevealed ? -1 : 0}
+      onKeyDown={e => {
+        if (e.repeat || e.defaultPrevented || disabled || revealed.current || !["Enter","Space"].includes(e.code)) return;
+        e.preventDefault();
+        if (nailState === "morta") { onDeadAttempt?.(); return; }
+        revealed.current = true;
+        setIsRevealed(true);
+        AudioEngine.scratch();
+        onRevealed();
+      }}
+      aria-label={isRevealed ? cell.name+" "+cell.desc : kind.word+", gratta l’argento o premi Spazio"}
+      className={"cb-card bank-strip"+(isRevealed?" is-open":"")}
+      style={{ "--tone":kind.tone }}>
+      {isRevealed ? <span className="bank-result" role="status"><b>{cell.name}</b>{cell.desc}</span> : <>
+        <PixelIcon kind={CATEGORY_ICON[cell.category]} size={28}/>
+        <canvas ref={canvasRef} width={290} height={110} />
+        <span className="duel-progress" aria-hidden/>
+      </>}
     </div>
   );
 }
@@ -146,57 +154,14 @@ export function CombatCardScratch({ cell, index = 0, onRevealed, disabled, nailS
 // ─── V2: helper effetti duello HP ────────────────────────────
 const FURY_TURN = 3; // dal turno 3 il nemico va in FURIA (enrage): +danno, niente cura
 
-// Risolve UNA carta del player → produce delta {dmg, loot, heals, self, block, dodge, log}
-function resolvePlayerCell(c) {
-  const val = Math.round(c.value || 0);
-  switch (c.effect) {
-    case "lightDamage":
-      return { dmg: EFFECT_DAMAGE.lightDamage, log: null };
-    case "damageNail":
-      return { dmg: EFFECT_DAMAGE.damageNail, log: null };
-    case "berserk":
-      return { dmg: EFFECT_DAMAGE.berserk, self: 1, log: "Berserk: ti rovini un'unghia." };
-    case "stealMoney": {
-      const dmg = EFFECT_DAMAGE.stealMoney;
-      return { dmg, loot: val, log: `Gli rubi €${val}.` };
-    }
-    // All-in è una carta PREMIO (DENARO): niente danni, quindi niente tempismo né combo botte
-    case "allIn":
-      return { loot: val, enemyShield: c.cost || 0, log: `All-in: +€${val}, ma lui alza lo scudo di ${c.cost || 0}.` };
-    case "money":
-      return { loot: val, log: `Premio: +€${val}.` };
-    case "gamble":
-      return roll(0.5)
-        ? { loot: val, log: `Schedina vincente: +€${val}.` }
-        : { loot: -(c.cost || 0), log: `Schedina persa: −€${c.cost || 0}.` };
-    case "freeCard": {
-      const prize = pick([0, 0, 8, 12, 20]);
-      return prize > 0
-        ? { loot: prize, log: `Grattino: +€${prize}.` }
-        : { log: "Grattino: niente." };
-    }
-    case "heal":
-      return { heals: 1, log: "Curi un'unghia." };
-    case "adrenaline":
-      return { heals: 1, altLoot: val, log: `Adrenalina: curi un'unghia, o prendi €${val} se sono sane.` };
-    case "block":
-      return { block: true, log: `${c.name.replace("!", "")}: sei in guardia.` };
-    case "fortress":
-      return { guard: true, loot: -(c.cost || 0), log: `Fortezza: sei al sicuro. −€${c.cost || 0}.` };
-    case "dodge":
-      return { dodge: 1, log: `${c.name.replace("!", "")}: sei in guardia.` };
-    default:
-      return { log: `${c.name}` };
-  }
-}
-
-
 // ─── TIMING BAR: minigioco tempismo (attacco / parata) ───────
-// Un cursore oscilla su una barra; zona verde = PERFETTO, gialla = BUONO.
+// Un cursore oscilla su una barra; zona blu = PERFETTO, gialla = BUONO.
 // Premi (click/spazio/tap) per fermarlo. onResult riceve "perfect"|"good"|"miss".
-function TimingBar({ mode = "attack", speed = 1.5, onResult, perfectWiden = 0 }) {
+function TimingBar({ mode = "attack", risk, speed = 1.5, onResult, perfectWiden = 0 }) {
   const isAttack = mode === "attack";
-  // zone (0..1) — perfectWiden allarga la zona verde (Fascia da Polso)
+  const theft=risk?.theft;
+  const price=n=>!n?"nessuna perdita":theft?"−€"+n:n+(n===1?" danno":" danni");
+  // zone (0..1) — perfectWiden allarga la zona blu (Fascia da Polso)
   const PERFECT = [0.44 - perfectWiden, 0.56 + perfectWiden];
   const GOOD = [0.26, 0.74];
 
@@ -231,31 +196,31 @@ function TimingBar({ mode = "attack", speed = 1.5, onResult, perfectWiden = 0 })
     else if (p >= GOOD[0] && p <= GOOD[1]) quality = "good";
     AudioEngine.scratch();
     setResult(quality);
-    setTimeout(() => onResult(quality), 650);
+    setTimeout(() => onResult(quality), 425);
   };
 
   useEffect(() => {
-    const onKey = (e) => { if (e.code === "Space" || e.code === "Enter") { e.preventDefault(); lock(); } };
+    const onKey = (e) => { if (!e.repeat && (e.code === "Space" || e.code === "Enter")) { e.preventDefault(); lock(); } };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const said = { perfect: isAttack ? "Colpo perfetto!" : "Parata perfetta!", good: isAttack ? "Buon colpo" : "Parato a metà", miss: isAttack ? "Colpo debole" : "Preso in pieno" }[result];
+  const said = { perfect: isAttack ? "Colpo perfetto!" : "Parata perfetta!", good: isAttack ? "Buon colpo" : "Parata parziale", miss: isAttack ? "Colpo debole" : "Parata mancata" }[result];
   const z = (n) => `${(n * 100).toFixed(1)}%`;
   return (
     <div className="cb-timing" onPointerDown={lock} role="dialog" aria-label={isAttack ? "Colpisci" : "Para"}
-      style={{ "--tone": result ? (result === "miss" ? "#b32917" : "#12634e") : isAttack ? "#b32917" : "#2b4d9c" }}>
+      style={{ "--tone": result ? (result === "miss" ? "#b32917" : "#0f2566") : isAttack ? "#b32917" : "#2b4d9c" }}>
       <div className="k-paper k-pop">
-        <h2 key={result || "go"} className={result ? "k-pop" : undefined}>{said || (isAttack ? "Colpisci!" : "Para il colpo!")}</h2>
-        <p>Ferma il cursore nel verde.</p>
-        <div className="cb-track" style={{ background: `linear-gradient(90deg, #c42f1f ${z(GOOD[0])}, #ffcf38 ${z(GOOD[0])} ${z(PERFECT[0])}, #3fae6a ${z(PERFECT[0])} ${z(PERFECT[1])}, #ffcf38 ${z(PERFECT[1])} ${z(GOOD[1])}, #c42f1f ${z(GOOD[1])})` }}>
+        <h2 key={result || "go"} className={result ? "k-pop" : undefined}>{said || (isAttack ? "Colpisci!" : theft ? "Ferma il furto!" : "Para il colpo!")}</h2>
+        <p>Ferma il cursore nel blu.</p>
+        <div className="cb-track" style={{ background: `linear-gradient(90deg, #c42f1f ${z(GOOD[0])}, #ffcf38 ${z(GOOD[0])} ${z(PERFECT[0])}, #4d8ac6 ${z(PERFECT[0])} ${z(PERFECT[1])}, #ffcf38 ${z(PERFECT[1])} ${z(GOOD[1])}, #c42f1f ${z(GOOD[1])})` }}>
           <i style={{ left: z(pos) }} />
         </div>
         <div className="cb-legend">
-          <span>Rosso: {isAttack ? "metà danno" : "prendi il colpo"}</span>
-          <span>Giallo: {isAttack ? "danno pieno" : "mezzo colpo"}</span>
-          <span>Verde: {isAttack ? "+40% danno" : "niente danni"}</span>
+          <span>Rosso · {isAttack ? "metà danno" : price(risk.full)}</span>
+          <span>Giallo · {isAttack ? "danno pieno" : price(risk.partial)}</span>
+          <span>Blu · {isAttack ? "+40% danno" : "pari e contrattacchi"}</span>
         </div>
         <span className="k-btn is-red" style={{ visibility: result ? "hidden" : "visible" }}>Fermalo <span className="k-tear">spazio</span></span>
       </div>
@@ -266,9 +231,21 @@ function TimingBar({ mode = "attack", speed = 1.5, onResult, perfectWiden = 0 })
 
 // ─── COMBAT COMPONENT — DUELLO HP ────────────────────────────
 // tokenCombat (G-01): { firstHitShield } Goccia di Mercurio · { stealMult } Sassolino
-export function CombatView({ enemy, player, onEnd, onNailDamage, onNailHeal, onCellScratch, onGrattatoreConsumed, onCombo, onEquipGrattatore, tokenCombat = {} }) {
+export function CombatView({ onCut, onTear, enemy, node, biome, player, onEnd, onNailDamage, onNailHeal, onCellScratch, onGrattatoreConsumed, onDoubleShield, onCombo, onEquipGrattatore, onToolLockChange, tokenCombat = {} }) {
   // Nome mostrato all'utente: usa il flavor (displayName) se presente, altrimenti
   // la specie. Le lookup stats/pool/sprite restano su enemy.name (la specie).
+  const featured = !!BOSS_SPRITE[enemy.name];
+  const [tear,setTear]=useState(false);
+  const [stamp,setStamp]=useState(null);
+  const [hoverCard, setHoverCard] = useState(null);
+  const latestNails=useRef(player.nails);
+  useLayoutEffect(()=>{latestNails.current=player.nails},[player.nails]);
+  useEffect(()=>{
+    if(!stamp)return;
+    const id=setTimeout(()=>setStamp(null),1100);
+    return ()=>clearTimeout(id);
+  },[stamp]);
+  const [receipt, setReceipt] = useState({rows:[],loss:[],jam:0});
   const enemyLabel = enemy.displayName || enemy.name;
   // Stato dell'unghia attiva (selezionata nella sidebar) — serve per bloccare
   // la grattata quando è morta e avvisare di sceglierne una sana.
@@ -282,15 +259,20 @@ export function CombatView({ enemy, player, onEnd, onNailDamage, onNailHeal, onC
     clearTimeout(deadNailTimer.current);
     deadNailTimer.current = setTimeout(() => setDeadNailWarn(false), 2000);
   };
-  const grEffect = player.equippedGrattatore?.effect;
-  const guaranteedParryLeftRef = useRef(grEffect === "guaranteedParry"); // 1 sola volta a fight
+  const [committed,setCommitted]=useState(null);
+  const gear=committed || (combatToolAllowed(player.equippedGrattatore,enemy.isBoss)?player.equippedGrattatore:null);
+  const grEffect = gear?.effect;
+  const guaranteedParryLeftRef = useRef(true); // 1 sola volta a fight
   // Fascia da Polso (grattatore) + Maneki Neko (reliquia, "+10% vincita su TUTTE le carte"
   // → qui si traduce in zona PERFETTO più larga) si sommano.
-  const perfectWiden = (grEffect === "widePerfect" ? (player.equippedGrattatore.value || 0.06) : 0)
+  const perfectWiden = (grEffect === "widePerfect" ? (gear.value || 0.06) : 0)
     + (hasRelic(player, "globalWinBoost") ? 0.04 : 0);
-  // Occhio di Tigre: primo colpo subito in QUESTO combattimento completamente assorbito.
-  const tigerShieldLeftRef = useRef(hasRelic(player, "firstHitShield") || !!tokenCombat.firstHitShield);
-  const shieldLabel = hasRelic(player, "firstHitShield") ? "Occhio di Tigre" : "Goccia di Mercurio";
+  // Ogni fonte assorbe un colpo distinto. Il furto e la parata perfetta
+  // si risolvono prima di consumare la protezione.
+  const protections = useRef([
+    hasRelic(player,"firstHitShield") && "Occhio di Tigre",
+    tokenCombat.firstHitShield && "Goccia di Mercurio"
+  ].filter(Boolean));
   // ELITE: nodi ★ — non solo loot ×2 (in handleCombatEnd) ma anche fight più
   // dura. Scala HP/scudo e aggiunge +1 step ai colpi nemici (isEliteFight sotto).
   const isEliteFight = !!enemy.isElite;
@@ -299,17 +281,17 @@ export function CombatView({ enemy, player, onEnd, onNailDamage, onNailHeal, onC
     ? { hp: Math.round(baseStats.hp * 1.4), shieldPerDef: Math.round(baseStats.shieldPerDef * 1.3) }
     : baseStats;
 
-  const [enemyMaxHp] = useState(stats.hp);
-  const [enemyHp, setEnemyHp] = useState(stats.hp);
+  const [enemyMaxHp] = useState(stats.hp + (enemy.extraHp || 0));
+  const [enemyHp, setEnemyHp] = useState(stats.hp + (enemy.extraHp || 0));
   const [enemyShield, setEnemyShield] = useState(0);
 
   const [phase, setPhase] = useState("intro"); // intro | player | turnEnd | win
   const [turn, setTurn] = useState(1);
-  const [hand, setHand] = useState([]); // 3 carte grattabili del player
+  const [hand, setHand] = useState([]); // 9 carte, 3 giocate
   const [revealedIdxs, setRevealedIdxs] = useState([]); // indici già grattati
   const [loot, setLoot] = useState(0); // € bottino accumulato
   const victoryTokenMult = player.tokens ? rewardMultiplier(player.tokens, { elite: isEliteFight }) : 1;
-  const victoryBase = Math.max(0, loot);
+  const victoryBase = Math.max(combatFloor(node?.type,biome),loot);
   const victoryElite = roundMoney(victoryBase * (isEliteFight ? 2 : 1));
   const victoryTotal = roundMoney(victoryElite * victoryTokenMult);
   const [log, setLog] = useState([]); // righe dello scontrino
@@ -324,6 +306,11 @@ export function CombatView({ enemy, player, onEnd, onNailDamage, onNailHeal, onC
   const [activeTiming, setActiveTiming] = useState(null); // {mode, onResult} minigioco tempismo
   const [currentExchange, setCurrentExchange] = useState(-1); // scambio in corso (per telegrafo)
   const [busy, setBusy] = useState(false); // uno scambio è in risoluzione → blocca la grattata delle altre carte
+  // La fascia e il guanto da boss si impegnano alla prima carta risolta.
+  // Durante la risposta impediamo lo scambio anche dallo zaino e dalla mano.
+  const gearLocked=!!committed || phase==="win" || (busy && phase==="player");
+  useLayoutEffect(()=>{onToolLockChange?.(gearLocked)},[gearLocked,onToolLockChange]);
+  useLayoutEffect(()=>()=>onToolLockChange?.(false),[onToolLockChange]);
   const [coins, setCoins] = useState([]); // monete che volano
   const [floaters, setFloaters] = useState([]); // numeri/testi fluttuanti {id, text, color, zone, big, dx, dy}
   const [shake, setShake] = useState(null); // null | "light" | "heavy" — screen shake su danno subìto
@@ -342,82 +329,149 @@ export function CombatView({ enemy, player, onEnd, onNailDamage, onNailHeal, onC
   const hpRef = useRef(stats.hp);
   const shieldRef = useRef(0);
   const lootRef = useRef(0);
-  const pendingParryRef = useRef(false); // true se il player ha giocato Scudo/Schiva (parata a tempo)
-  const pendingGuardRef = useRef(false); // true se il player ha giocato Fortezza (blocco garantito, no minigioco)
   const atkDmgRef = useRef(0);     // danno d'attacco cumulato (per combo)
   const playedRef = useRef([]);    // indici giocati questo turno
   const turnLogRef = useRef([]);   // log del turno (cresce live)
   const resolvingRef = useRef(false);
 
-  // ── Deal: inizio turno, pesca 9 carte (griglia 3x3) + prepara il piano nemico ──
-  // Come l'originale: gratti 3 delle 9 carte; quelle 3 sono le mosse giocate.
+  // Il piano nemico cambia ogni turno, le carte del boss solo a tavolo vuoto.
   const dealTurn = () => {
     // Lo scudo nemico vale per il turno in cui viene giocato. Accumulandosi da un
     // turno all'altro (+16/+26 a carta DIFESA) i duelli coi boss andavano in
     // stallo: il Romanaccio arrivava a 83 di scudo al turno 17 e dal boss non si
     // può scappare, quindi la run restava bloccata.
     shieldRef.current = 0; setEnemyShield(0);
-    setHand(generateCombatHand(9));
+    setHand(dealDuelHand(hand,playedRef.current,enemy.isBoss));
+    setHoverCard(null);
     playedRef.current = [];
     setRevealedIdxs([]);
-    pendingParryRef.current = false; pendingGuardRef.current = false; atkDmgRef.current = 0;
+    atkDmgRef.current = 0;
     turnLogRef.current = []; setLog([]);
     resolvingRef.current = false; setBusy(false);
     setCurrentExchange(-1);
     const plan = generateCombatCard(false, enemy.name).cells;
     setEnemyPlan(plan);
+    setReceipt({rows:[],loss:[],jam:0});
+    setStamp(null);
   };
 
+  const terms = {
+    loot, fury: Math.max(0, turn - FURY_TURN + 1), elite: isEliteFight,
+    theftMultiplier: tokenCombat.stealMult ?? 1, shield: stats.shieldPerDef,
+    armor: player.noCombatDegradeMeta, firstShield: protections.current.length>0,
+    immune: enemy.isBoss && (grEffect === "bossShield" || player.guantoBossActive),
+  };
   const startCombat = () => { setPhase("player"); dealTurn(); };
 
   // ── Reveal di una carta = uno SCAMBIO: player agisce, poi il nemico risponde ──
   const onCellRevealed = (idx) => {
     if (phase !== "player" || resolvingRef.current || dead.current || hpRef.current <= 0) return;
-    if (playedRef.current.includes(idx) || playedRef.current.length >= 3) return;
+    if (!hand[idx] || playedRef.current.includes(idx) || playedRef.current.length >= 3) return;
     const exchangeIdx = playedRef.current.length; // 0,1,2
     const isLast = exchangeIdx >= 2;
+    setStamp(null);
+    if (featured) {
+      const row = lineFor(enemyPlan[exchangeIdx],terms);
+      setReceipt(r => ({...r, rows: [...r.rows,row]}));
+    }
     playedRef.current = [...playedRef.current, idx];
     setRevealedIdxs([...playedRef.current]);
     setCurrentExchange(exchangeIdx);
     resolvingRef.current = true; setBusy(true); // blocca lo scratch delle altre carte durante lo scambio
-    pendingParryRef.current = false; pendingGuardRef.current = false; // difesa di QUESTO scambio
-    onCellScratch?.(false);
     const cell = hand[idx];
-    if (!cell) { resolvingRef.current = false; setBusy(false); return; }
 
-    const r = resolvePlayerCell(cell);
+
+    setHoverCard(null);
+    const tactic=tactics[idx];
+    const special=tactic.special;
+    if (tactic.cost) {
+      // La condizione e la spesa guardano lo stesso bottino dell’anteprima.
+      applyPlayerImmediate({loot:-tactic.cost,log:"Rilancio · −€"+tactic.cost+" dal bottino."});
+    }
+    const r = resolvePlayerCell(cell,{damaged:player.nails.some(isDamagedNail),loot:lootRef.current});
+    const defense=defenseAgainst(r, tear ? null : enemyPlan[exchangeIdx], grEffect==="guaranteedParry" && guaranteedParryLeftRef.current);
     const isAttack = cell.category === "COMBATTIMENTO" && r.dmg > 0;
-
-    // Effetti non-danno della carta si applicano subito
-    applyPlayerImmediate(cell, r);
+    const use=duelToolUse(gear,{isBoss:enemy.isBoss,attack:isAttack,perfectParry:defense==="perfect"});
+    if(use==="duel"&&!committed)setCommitted(gear);
+    if(defense==="perfect")guaranteedParryLeftRef.current=false;
+    onCellScratch?.(!!use);
+    if(use==="card")onGrattatoreConsumed?.({notifyUses:true});
+    applyPlayerImmediate(r);
+    if(special){
+      if(special.cash)applyPlayerImmediate({loot:special.cash,log:special.cash===12?"Dividendo · +€12.":"Corsa pulita · +€18."});
+      if(special.shield){
+        applyPlayerImmediate({enemyShield:special.shield,log:"Tassametro · +8 scudo al rivale."});
+        spawnFloater("Scudo +8",FX.block,"enemy");
+      }
+      if(special.breakShield){
+        shieldRef.current=0;setEnemyShield(0);
+        AudioEngine.perfectHit?.();
+        pushLog("Scaglia spezzata · "+special.direct+" danni diretti.");
+        dealDamage(special.direct,true,true);
+      }
+      if(special.cancelExtra){
+        setReceipt(r=>({...r,extraStopped:true}));
+        pushLog("Mano morta · quarta mossa annullata.");
+        AudioEngine.duelParry("napoletano");
+        spawnFloater("IV ANNULLATA",FX.good,"enemy",true);
+      }
+      if(special.breakShield||special.cancelExtra||special.cash===18)onCombo?.();
+    }
+    if(tear){
+      setTear(false);
+      onTear();
+      const boosted=player.bossTear>1;
+      imprint(enemyPlan[exchangeIdx],"Strappata",boosted?"15 danni diretti":"Mossa annullata","safe");
+      AudioEngine.duelParry(BOSS_SPRITE[enemy.name]);
+      pushLog("Strappo · "+enemyPlan[exchangeIdx].name+" annullata"+(boosted?", 15 danni diretti.":"."));
+      if(boosted)dealDamage(TEAR_DAMAGE,true,true);
+      if(hpRef.current<=0){winNow();return;}
+    }
+    if(hpRef.current<=0){winNow();return;}
+    if(tactic.active){
+      if(tactic.cash) applyPlayerImmediate({loot:tactic.cash,log:"Taglia · +€"+tactic.cash+" dopo Attacco."});
+      if(tactic.direct){
+        pushLog(tactic.name+" · "+tactic.direct+" danni diretti.");
+        dealDamage(tactic.direct,true,true);
+      }
+      if(tactic.pierce)pushLog("Affondo · ignori lo scudo.");
+      if(tactic.direct || tactic.cash || tactic.bonus)onCombo?.();
+      spawnFloater(tactic.name,FX.block,"player");
+    }
 
     if (isAttack) {
       // Minigioco di tempismo: colpisci al momento giusto
-      setActiveTiming({
+      setTimeout(()=>setActiveTiming({
         mode: "attack",
         onResult: (quality) => {
           setActiveTiming(null);
-          applyAttackDamage(cell, r, quality);
-          proceedToEnemy(exchangeIdx, isLast);
+          applyAttackDamage(tactic, r, quality);
+          proceedToEnemy(exchangeIdx, isLast, defense, tactic);
         },
         perfectWiden,
-      });
+      }),CARD_READ_MS);
     } else {
       // Nessun attacco da temporizzare → passa direttamente al nemico
-      setTimeout(() => proceedToEnemy(exchangeIdx, isLast), 450);
+      setTimeout(() => proceedToEnemy(exchangeIdx, isLast, defense, tactic), CARD_READ_MS);
     }
   };
 
   // Danno d'attacco modulato dal tempismo
-  const applyAttackDamage = (cell, r, quality) => {
+  const applyAttackDamage = (tactic, r, quality) => {
     const mult = quality === "perfect" ? 1.4 : quality === "good" ? 1.0 : 0.5;
     let dmg = Math.max(1, Math.round(r.dmg * mult));
     // Coltello Affilato: +50% sulla PROSSIMA carta ATTACCO grattata, poi si consuma.
-    if (player.equippedGrattatore?.effect === "atkBoost") {
-      const boosted = Math.round(dmg * (1 + (player.equippedGrattatore.value || 0.5)));
+    if (grEffect === "atkBoost") {
+      const boosted = Math.round(dmg * (1 + (gear.value || 0.5)));
       pushLog(`Coltello Affilato: da ${dmg} a ${boosted} danni.`);
       dmg = boosted;
-      onGrattatoreConsumed?.();
+    }
+    const adjusted=viceAttack(player,dmg);
+    if(adjusted!==dmg)pushLog("Ripicca · attacco da "+dmg+" a "+adjusted+".");
+    dmg=adjusted;
+    if(tactic.bonus){
+      dmg+=tactic.bonus;
+      pushLog((tactic.source || "Carica")+" · +"+tactic.bonus+" danni.");
     }
     atkDmgRef.current += dmg;
     const isPerfect = quality === "perfect";
@@ -434,46 +488,47 @@ export function CombatView({ enemy, player, onEnd, onNailDamage, onNailHeal, onC
     } else if (quality === "good") pushLog(`Buon colpo: ${dmg} danni.`);
     else pushLog(`Colpo debole: ${dmg} danni.`);
     flyCoins(2);
-    dealDamage(dmg, isPerfect);
+    dealDamage(dmg, isPerfect, tactic.pierce);
   };
 
   // Dopo l'azione del player, il nemico risponde per questo scambio
-  const proceedToEnemy = (exchangeIdx, isLast) => {
+  const proceedToEnemy = (exchangeIdx, isLast, defense, tactic) => {
     // Combo: se le 3 carte giocate sono tutte attacchi → bonus
     if (isLast) {
       const played = playedRef.current.map(i => hand[i]).filter(Boolean);
       if (played.length === 3 && played.every(c => c.category === "COMBATTIMENTO") && atkDmgRef.current > 0) {
         const bonus = Math.round(atkDmgRef.current * 0.25);
-        pushLog(`Tre botte di fila: +${bonus} danni.`);
+        pushLog(`Tre attacchi di fila: +${bonus} danni.`);
         onCombo?.();
         dealDamage(bonus, true);
       }
     }
     if (hpRef.current <= 0) { winNow(); return; }
 
+    if(tear){
+      setTimeout(()=>finishExchange(exchangeIdx,isLast),300);
+      return;
+    }
     const ec = enemyPlan[exchangeIdx];
     const isEnemyAttack = ec && ec.category === "COMBATTIMENTO";
     if (isEnemyAttack) {
       // FORTEZZA: blocco garantito, a prescindere dal tempismo (nessun minigioco).
-      if (pendingGuardRef.current) {
+      if (defense==="guard") {
+        imprint(ec,"Bloccato","Fortezza","safe");
         pushLog("La Fortezza ferma il colpo.");
-        setTimeout(() => finishExchange(exchangeIdx, isLast), 450);
+        setTimeout(() => finishExchange(exchangeIdx, isLast), 290);
         return;
       }
       // Guanto di Ferro: la prima parata della fight è automaticamente PERFETTA
-      // (richiede comunque una carta Scudo/Schiva per attivare la parata).
-      if (pendingParryRef.current && guaranteedParryLeftRef.current) {
-        guaranteedParryLeftRef.current = false;
+      if (defense==="perfect") {
         pushLog("Guanto di Ferro: parata perfetta.");
-        onGrattatoreConsumed?.();
         applyEnemyAttack(ec, "perfect");
-        setTimeout(() => finishExchange(exchangeIdx, isLast), 550);
+        setTimeout(() => finishExchange(exchangeIdx, isLast), 340);
         return;
       }
-      // La PARATA (minigioco) parte SOLO se hai giocato Scudo/Schiva in questo scambio.
-      if (pendingParryRef.current) {
+      if (defense==="timed") {
         setActiveTiming({
-          mode: "parry",
+          mode: "parry", risk:duelRisk(ec,terms,lootRef.current),
           onResult: (quality) => {
             setActiveTiming(null);
             applyEnemyAttack(ec, quality);
@@ -484,27 +539,50 @@ export function CombatView({ enemy, player, onEnd, onNailDamage, onNailHeal, onC
       } else {
         // Nessuna difesa giocata → l'attacco colpisce pieno, senza minigioco.
         applyEnemyAttack(ec, "miss");
-        setTimeout(() => finishExchange(exchangeIdx, isLast), 550);
+        setTimeout(() => finishExchange(exchangeIdx, isLast), 340);
       }
     } else {
       // Difesa/cura nemico
-      if (ec) applyEnemyNonAttack(ec);
-      setTimeout(() => finishExchange(exchangeIdx, isLast), 450);
+      if (tactic.cancel) {
+        const name = ec.category==="DIFESA" ? "Scudo annullato" : "Cura annullata";
+        imprint(ec,name,tactic.name,"safe");
+        AudioEngine.parry?.();
+        pushLog(tactic.name+" · "+name.toLowerCase()+".");
+      } else if (ec) applyEnemyNonAttack(ec);
+      setTimeout(() => finishExchange(exchangeIdx, isLast), 290);
     }
+  };
+
+  const recordResponse = (card,text) => {
+    const i = enemyPlan.indexOf(card);
+    setReceipt(r => {
+      const rows=r.rows.slice();
+      rows[i]=text;
+      return {...r,rows};
+    });
+  };
+
+  const imprint=(card,headline,reply,ink)=>{
+    recordResponse(card,headline);
+    setStamp({headline,reply,ink,index:enemyPlan.indexOf(card)});
   };
 
   const applyEnemyNonAttack = (c) => {
     if (c.category === "DIFESA") {
       shieldRef.current += stats.shieldPerDef; setEnemyShield(shieldRef.current);
+      recordResponse(c,"Scudo +"+stats.shieldPerDef);
       pushLog(`${enemyLabel} alza lo scudo di ${stats.shieldPerDef}.`);
     } else if (c.category === "DENARO") {
       if (turn >= FURY_TURN) {
         // FURIA: troppo agitato per curarsi — colpo a vuoto, puoi bruciarlo
+        recordResponse(c,"Cura sospesa");
         pushLog(`${enemyLabel} è in furia: non si cura.`);
       } else {
         const healAmt = Math.round((c.value || 20) * 0.35);
-        hpRef.current = Math.min(enemyMaxHp, hpRef.current + healAmt); setEnemyHp(hpRef.current);
-        pushLog(`${enemyLabel} recupera ${healAmt} di vita.`);
+        const gained = Math.min(enemyMaxHp-hpRef.current,healAmt);
+        hpRef.current += gained; setEnemyHp(hpRef.current);
+        recordResponse(c, gained ? "Vita +" + gained : "Vita già piena");
+        pushLog(gained ? `${enemyLabel} recupera ${gained} di vita.` : "Cura sprecata. Il rivale è già al massimo.");
       }
     } else {
       // attacco bloccato da carta scudo del player
@@ -514,65 +592,76 @@ export function CombatView({ enemy, player, onEnd, onNailDamage, onNailHeal, onC
 
   // Attacco nemico risolto dal tempismo di parata
   const applyEnemyAttack = (c, quality) => {
-    const heavy = c.effect === "damageNail" || c.effect === "killNail" || c.effect === "damage";
-    const stealsMoney = c.effect === "stealMoney" || c.effect === "steal";
-    const fury = Math.max(0, turn - FURY_TURN + 1); // 0 fino al turno soglia, poi cresce
-    const eliteStep = isEliteFight ? 1 : 0;         // elite: colpi più duri
-    const baseSteps = (heavy ? 2 : 1) + fury + eliteStep; // FURIA: attacchi sempre più pesanti
-    const stealVal = Math.round(((c.value || 15) + fury * 10) * (tokenCombat.stealMult ?? 1));
-
+    const risk=duelRisk(c,{...terms,firstShield:protections.current.length>0},lootRef.current);
+    const steal = requested => {
+      const value = requested;
+      lootRef.current -= value;
+      setLoot(lootRef.current);
+      imprint(c,value?"Furto −€"+value:"Furto €0",quality==="good"?"Parata parziale":value?"Dal bottino":"Bottino vuoto",value?"red":"safe");
+      if (featured && value) {
+        const i = enemyPlan.indexOf(c);
+        setReceipt(r => ({...r, loss:{...r.loss,[i]:value}}));
+      }
+      pushLog(!value ? "Bottino vuoto. Nessun furto." : quality === "good"
+        ? `Parata a metà: ti ruba solo €${value}.` : `${enemyLabel} ti ruba €${value} dal bottino.`);
+      if (value) spawnFloater(`−€${value}`, FX.bad, "loot");
+    };
     if (quality === "perfect") {
+      imprint(c,"Parata perfetta","Risposta · "+viceCounter(player)+" danni","safe");
+      if (featured) {
+        AudioEngine.duelParry(BOSS_SPRITE[enemy.name]);
+        setReceipt(r => ({...r, jam:r.jam+1}));
+      }
       // Annulla il danno + contrattacco
       pushLog("Parata perfetta: nessun danno.");
       AudioEngine.parry?.();
       spawnFloater("PARATA!", FX.block, "player", true);
-      const counter = 14;
+      const counter = viceCounter(player);
+      if(counter>14)pushLog("Ripicca · contrattacco doppio.");
       pushLog(`Contrattacco: ${counter} danni.`);
       dealDamage(counter);
       if (hpRef.current <= 0) { winNow(); return; }
       return;
     }
-    if (quality === "good") {
-      if (stealsMoney) {
-        const v = Math.round(stealVal * 0.5);
-        lootRef.current = Math.max(0, lootRef.current - v); setLoot(lootRef.current);
-        pushLog(`Parata a metà: ti ruba solo €${v}.`);
-        spawnFloater(`−€${v}`, FX.bad, "loot");
-      } else if (tigerShieldLeftRef.current) {
-        // Occhio di Tigre: primo colpo del combattimento assorbito gratis.
-        tigerShieldLeftRef.current = false;
-        pushLog(`${shieldLabel} ferma il colpo.`);
-        spawnFloater("SALVO!", FX.gold, "player", true);
-      } else {
-        onNailDamage?.(1);
-        AudioEngine.nailCrack?.();
-        setPainFlash(0.3); setTimeout(() => setPainFlash(0), 350);
-        triggerShake("light"); // anche il colpo attutito si sente addosso
-        spawnFloater("Unghia −1", FX.bad, "player");
-        pushLog("Parata a metà: un'unghia perde 1 stato.");
-      }
+    const partial=quality==="good";
+    if(risk.theft){
+      steal(partial?risk.partial:risk.full);
       return;
     }
-    // miss → danno pieno
-    if (stealsMoney) {
-      lootRef.current = Math.max(0, lootRef.current - stealVal); setLoot(lootRef.current);
-      pushLog(`${enemyLabel} ti ruba €${stealVal} dal bottino.`);
-      spawnFloater(`−€${stealVal}`, FX.bad, "loot");
-    } else if (tigerShieldLeftRef.current) {
-      // Occhio di Tigre: primo colpo del combattimento assorbito gratis.
-      tigerShieldLeftRef.current = false;
-      pushLog(`${shieldLabel} ferma il colpo.`);
-      spawnFloater("SALVO!", FX.gold, "player", true);
-    } else {
-      onNailDamage?.(baseSteps);
-      setPainFlash(0.5); setTimeout(() => setPainFlash(0.2), 150); setTimeout(() => setPainFlash(0), 500);
-      AudioEngine.painScream?.();
-      // Scossa proporzionata: piena solo per i colpi pesanti (2+ unghie),
-      // leggera per il colpo secco da 1 — prima era tutto o niente.
-      triggerShake(baseSteps >= 2 ? "heavy" : "light");
-      spawnFloater(`Unghia −${baseSteps}`, FX.bad, "player", true);
-      pushLog(`${enemyLabel} ti colpisce: un'unghia perde ${baseSteps === 1 ? "1 stato" : `${baseSteps} stati`}.`);
+    if(protections.current.length>0){
+      const shieldLabel=protections.current.shift();
+      if(shieldLabel==="Goccia di Mercurio" && hasRelic(player,"firstHitShield"))onDoubleShield?.();
+      imprint(c,"Protetto",shieldLabel,"safe");
+      pushLog(shieldLabel+" ferma il colpo.");
+      spawnFloater("SALVO!",FX.gold,"player",true);
+      return;
     }
+    const penalty=gloveShield({...terms,firstShield:protections.current.length>0},risk,quality);
+    if(penalty){
+      shieldRef.current+=penalty;
+      setEnemyShield(shieldRef.current);
+      imprint(c,"Guanto","Scudo rivale +"+penalty,"blue");
+      pushLog("Guanto · nessun danno. Scudo rivale +"+penalty+".");
+      spawnFloater("Scudo +"+penalty, FX.block,"enemy");
+      return;
+    }
+    // L'usura della carta e la cura di Adrenalina sono già state applicate.
+    // Seguiamo la stessa priorità della mano per contare solo i danni effettivi,
+    // compresa la seconda risposta consecutiva del Napoletano.
+    const steps=partial?risk.partial:risk.full;
+    const {nails,hits}=nailImpact(latestNails.current,steps,degradeNailObj);
+    latestNails.current=nails;
+    onNailDamage?.(partial?1:risk.baseSteps);
+    const label=hits?(hits===1?"−1 stato":"−"+hits+" stati"):"Protetto";
+    const why=partial?"Parata parziale":hits?"Colpo pieno":"Danno assorbito";
+    imprint(c,label,why,hits?"red":"safe");
+    spawnFloater(hits?label:"SALVO!",hits?FX.bad:FX.gold,"player",!partial);
+    pushLog(hits?why+". Perdi "+hits+(hits===1?" stato.":" stati."):"Colpo assorbito.");
+    if(!hits)return;
+    if(partial)AudioEngine.nailCrack?.();else AudioEngine.painScream?.();
+    setPainFlash(partial ? .3 : .5);
+    setTimeout(()=>setPainFlash(0),partial?350:500);
+    triggerShake(hits>=2?"heavy":"light");
   };
 
   const finishExchange = (exchangeIdx, isLast) => {
@@ -583,13 +672,23 @@ export function CombatView({ enemy, player, onEnd, onNailDamage, onNailHeal, onC
     if (hpRef.current <= 0) return;
     if (dead.current) { setPhase("turnEnd"); return; }
     if (isLast) {
+      if(enemyPlan.length>3 && bossEffect(enemy.name,playedRef.current.map(i=>hand[i]),turn,hpRef.current,enemyMaxHp).cancelExtra){
+        setCurrentExchange(3);
+        setReceipt(r=>({...r,rows:[...r.rows,"Annullata"]}));
+        setTimeout(()=>setPhase("turnEnd"),400);
+        return;
+      }
       // Carte nemico extra (es. 4a del Napoletano) si risolvono senza parata
       for (let k = 3; k < enemyPlan.length; k++) {
+        setCurrentExchange(k);
+        const row = lineFor(enemyPlan[k],{...terms,firstShield:protections.current.length>0});
+        setReceipt(r => ({...r, rows:[...r.rows,row]}));
+        AudioEngine.duelCue("napoletano",1.3);
         const ec = enemyPlan[k];
         if (ec.category === "COMBATTIMENTO") applyEnemyAttack(ec, "miss");
         else applyEnemyNonAttack(ec);
       }
-      setTimeout(() => setPhase("turnEnd"), 400);
+      setTimeout(() => setPhase("turnEnd"), enemyPlan.length>3 ? 950 : 400);
     } else {
       // Avanza l'evidenziazione allo scambio SUCCESSIVO (quello ancora da grattare),
       // così il player sa cosa arriva. Lo scambio appena risolto diventa ✓ fatto.
@@ -640,9 +739,9 @@ export function CombatView({ enemy, player, onEnd, onNailDamage, onNailHeal, onC
 
   // Applica danno all'HP nemico (scudo prima, poi HP). Aggiorna gli state per il render.
   // `big` alza il numero fluttuante a taglia "critica" (colpo perfetto / combo).
-  const dealDamage = (d, big = false) => {
-    let remaining = d;
-    if (shieldRef.current > 0) {
+  const dealDamage = (d, big = false, pierce = false) => {
+    let remaining = player.godMode ? d*3 : d;
+    if (!pierce && shieldRef.current > 0) {
       const absorbed = Math.min(shieldRef.current, remaining);
       shieldRef.current -= absorbed; remaining -= absorbed;
       setEnemyShield(shieldRef.current);
@@ -666,26 +765,18 @@ export function CombatView({ enemy, player, onEnd, onNailDamage, onNailHeal, onC
 
   // Applica gli effetti NON-danno di una carta player (bottino/cura/difesa/self).
   // Il danno d'attacco è gestito a parte da applyAttackDamage (dopo il minigioco).
-  const applyPlayerImmediate = (c, r) => {
-    const damaged = player.nails.some(isDamagedNail);
+  const applyPlayerImmediate = (r) => {
     if (r.loot) {
+      const spent=Math.min(lootRef.current,Math.max(0,-r.loot));
       lootRef.current = Math.max(0, lootRef.current + r.loot);
       setLoot(lootRef.current);
       if (r.loot > 0) { flyCoins(Math.ceil(r.loot / 6)); AudioEngine.cash?.(); spawnFloater(`+€${r.loot}`, FX.gold, "loot"); }
-      else { spawnFloater(`−€${Math.abs(r.loot)}`, FX.bad, "loot"); }
+      else if(spent>0) { spawnFloater(`−€${spent}`, FX.bad, "loot"); }
     }
     if (r.heals) {
-      if (c.effect === "adrenaline" && !damaged) {
-        lootRef.current += (r.altLoot || 0); setLoot(lootRef.current);
-        if (r.altLoot) { flyCoins(Math.ceil(r.altLoot / 6)); AudioEngine.cash?.(); spawnFloater(`+€${r.altLoot}`, FX.gold, "loot"); }
-      } else {
-        onNailHeal?.(r.heals);
-        AudioEngine.heal?.(); spawnFloater(`Unghia +${r.heals}`, FX.good, "player");
-      }
+      onNailHeal?.(r.heals);
+      AudioEngine.heal?.(); spawnFloater("Unghia sana", FX.good, "player");
     }
-    // Scudo/Schivata → parata a tempo; Fortezza → blocco garantito (no minigioco)
-    if (r.block || r.dodge) pendingParryRef.current = true;
-    if (r.guard) pendingGuardRef.current = true;
     if (r.enemyShield) { shieldRef.current += r.enemyShield; setEnemyShield(shieldRef.current); }
     if (r.self) { onNailDamage?.(r.self); setPainFlash(0.35); setTimeout(() => setPainFlash(0), 400); triggerShake("light"); }
     if (r.log) pushLog(r.log);
@@ -708,6 +799,8 @@ export function CombatView({ enemy, player, onEnd, onNailDamage, onNailHeal, onC
   const finishWin = () => {
     onEnd({
       won: true,
+      rival:enemy.name,
+      duelGear:committed,
       playerMoney: loot,
       nailHeals: 0,    // già applicate live via onNailHeal (mantenuto: letto in handleCombatEnd)
       winNail: true,
@@ -729,7 +822,7 @@ export function CombatView({ enemy, player, onEnd, onNailDamage, onNailHeal, onC
     else if (phase === "win") finishWin();
   };
   useEffect(() => {
-    const onKey = (e) => { if (e.code !== "Space") return; e.preventDefault(); spaceRef.current?.(); };
+    const onKey = (e) => { if (e.code !== "Space" || e.repeat || e.defaultPrevented || e.target.closest?.("button,input,[role=button]:not([aria-disabled=true])")) return; e.preventDefault(); spaceRef.current?.(); };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
@@ -738,40 +831,135 @@ export function CombatView({ enemy, player, onEnd, onNailDamage, onNailHeal, onC
 
   // Floater per zona (ancoraggi in % nel container combat)
   const FLOATER_ANCHOR = {
-    enemy: { left: "42%", top: "6%" },
-    loot: { left: "88%", top: "82%" },
+    enemy: { left: featured ? "17%" : "42%", top: featured ? "26%" : "6%" },
+    loot: { left: "88%", top: featured ? "14%" : "82%" },
     player: { left: "24%", top: "38%" },
   };
 
   const moveOf = (ec) => {
-    if (ec.category === "DIFESA") return ["Scudo", `Assorbe ${stats.shieldPerDef} danni`];
-    if (ec.category === "DENARO") return inFury ? ["Niente", "In furia non si cura"] : ["Si cura", `+${Math.round((ec.value || 20) * 0.35)} vita`];
-    return ec.effect === "stealMoney" || ec.effect === "steal" ? ["Furto", "Ruba dal bottino"] : ["Attacco", "Rovina un'unghia"];
+    if (ec.category === "DIFESA") return ["Parata", `Assorbe ${stats.shieldPerDef} danni`];
+    if (ec.category === "DENARO") return inFury ? ["Cura", "Cura sospesa"] : ["Cura", `Rivale +${Math.round((ec.value || 20) * 0.35)} vita`];
+    const risk=duelRisk(ec,terms,loot);
+    return risk.theft?["Furto","Fino a €"+risk.limit]:["Attacco",risk.full?risk.full+(risk.full===1?" danno":" danni"):"Colpo protetto"];
   };
   const activeEx = currentExchange >= 0 ? currentExchange : revealedIdxs.length;
-  const nextMove = phase === "player" ? enemyPlan[activeEx] : null;
-  const advice = nextMove?.category === "COMBATTIMENTO" ? "Sta per attaccare: gratta una Parata." : "Non attacca: gratta una Botta o un Premio.";
+  const nextMove = phase === "player" && !tear && !(receipt.extraStopped && activeEx === 3) ? enemyPlan[activeEx] : null;
+  const reserve=hand.filter((card,i)=>card && !revealedIdxs.includes(i));
+  const available=new Set(reserve.map(card=>card.category));
+  const played= revealedIdxs.map(i=>hand[i]);
+  const rule=featured && bossRule(enemy.name,played,turn,enemyHp,enemyMaxHp);
+  const tactics=hand.map(card=>{
+    if(!card)return null;
+    const tactic=previewTactic(card,{
+    previous:hand[revealedIdxs.at(-1)], move:nextMove, loot, shield:enemyShield,
+    last:activeEx>=2, fury:terms.fury
+    });
+    if(!rule)return tactic;
+    const special=bossEffect(enemy.name,[...played,card],turn,enemyHp,enemyMaxHp);
+    const cue=special.cancelExtra?"Fermi la quarta":special.shield?"Rivale +8 scudo":
+      special.breakShield?"Scudo rotto · "+special.direct+" danni":special.cash?"+€"+special.cash:"";
+    return {...tactic,special,cue};
+  });
+  const advice=tear?{headline:"Strappo"+(player.bossTear>1?" · 15 danni":""),reply:"Gioca per annullare la mossa",ink:"safe"}:duelNotice(nextMove,terms,loot,available,activeEx===3);
+  const revocable=tactics.find((t,i)=>t?.cancel&&!revealedIdxs.includes(i));
+  const preview=!busy && tactics[hoverCard];
+  const displayStamp=!preview && !tear && stamp;
+  const slip=displayStamp || advice;
+  const slipStep=displayStamp?.index ?? activeEx;
+  const counterHint=revocable?.direct
+    ? revocable.name+" · "+revocable.direct+" danni"+(terms.fury?"":" e stop cura")
+    : revocable?.name+" annulla la mossa";
+  const guidance=preview?.cue || preview?.text || (revocable && !displayStamp && activeEx<3 ? counterHint : slip?.reply);
+  const alert=slip&&phase==="player"&&(
+    <div className="duel-note" data-ink={slip.ink} data-stamp={!!displayStamp} role="status" aria-atomic="true">
+      <div key={turn+"-"+slipStep+"-"+!!displayStamp} className="duel-note-line">
+        <small>{slipStep===3?"4ª EXTRA":(slipStep+1)+" / 3"}</small>
+        <strong>{slip.headline}</strong>
+        <span>{busy&&!displayStamp&&activeEx<3?"In corso…":guidance}</span>
+      </div>
+    </div>
+  );
   const sprite = `spr-${enemySpriteKey(enemy)}`;
+  const line=({ladro:"La prima mano che ho preso portava ancora la fede.",
+    spacciatore:"Ti avevo detto di venire da solo. Chi è quello dietro di te?",
+    poliziotto:"Le impronte le abbiamo già. Ci mancano le dita.",
+    miniboss:"Vedi i nomi incisi qui sotto? Li ho battuti tutti."})[enemySpriteKey(enemy)];
 
+  const effects = floaters.map(f => {
+    const a = FLOATER_ANCHOR[f.zone] || FLOATER_ANCHOR.enemy;
+    return <div key={f.id} className={`cb-float${f.big ? " is-big" : ""}`} style={{ color: f.color, left: `calc(${a.left} + ${f.dx || 0}px)`, top: `calc(${a.top} + ${f.dy || 0}px)` }}>{f.text}</div>;
+  });
+  const tools = <>
+        <CombatTools player={player} boss={enemy.isBoss} onEquip={onEquipGrattatore}
+          locked={gearLocked} committed={committed} parryUsed={!guaranteedParryLeftRef.current}/>
+        <Receipt log={log.map((text, i) => ({ id: i + 1, text }))} />
+  </>;
+  const cutAvailable=featured && enemy.isBoss && player.bossCut && onCut && phase==="player" && !busy && !revealedIdxs.length;
+  const tearAvailable=featured && enemy.isBoss && player.bossTear>0 && onTear && phase==="player" && !busy && activeEx<3;
+  const cut=(cutAvailable||tearAvailable) ? <section className="bk-slips">
+    {cutAvailable && <button className="bk-cut" type="button" data-audio="card" disabled={tear}
+    aria-label="Taglio · sposta in fondo la prima mossa del boss, una volta"
+    onClick={()=>{
+      if(resolvingRef.current || playedRef.current.length)return;
+      setHoverCard(null);
+      setEnemyPlan(cutPlan);
+      onCut();
+    }}>Taglio <span>Prima mossa in fondo</span></button>}
+    {tearAvailable && <button className="bk-cut bk-tear" type="button" data-audio="card" aria-pressed={tear}
+      onClick={()=>{
+        if(resolvingRef.current)return;
+        setHoverCard(null);setStamp(null);setTear(v=>!v);
+      }}>{tear?"Annulla":player.bossTear>1?"Strappo +15":"Strappo"}
+      <span>{tear?"Conserva lo Strappo":"Salta la sua mossa"}</span></button>}
+  </section> : null;
+  const grid = (
+    <div className="cb-grid">
+      <DuelDeck key={Math.floor((turn-1)/3)} onSwap={(from,to)=>{
+        if(phase!=="player" || busy || resolvingRef.current || playedRef.current.length>=3)return;
+        setHand(swapDuelCards(hand,playedRef.current,from,to));
+        setHoverCard(null);
+      }} cutKey={player.bossCut} tactics={tactics} onPreview={setHoverCard} nextMove={nextMove} hand={hand} played={revealedIdxs} turn={turn} onPlay={onCellRevealed}
+        disabled={phase!=="player" || revealedIdxs.length>=3 || busy}
+        Scratch={CombatCardScratch} nailState={activeNailState} onDeadAttempt={warnDeadNail}/>
+      {deadNailWarn && <div className="cb-center" style={{ pointerEvents: "none" }}><div className="st-block k-pop" style={{ position: "static" }}>Quest'unghia è morta. Scegline un'altra a sinistra.</div></div>}
+      {phase === "win" && (
+        <div className="cb-center">
+          <section className="k-paper k-pop k-shine" style={{ position: "relative", padding: "24px 54px 30px", textAlign: "center", minWidth: 420 }}>
+            <h2 className="k-title">{featured ? "Saldo finale" : "Hai vinto!"}</h2>
+            <div style={{ fontSize: 64, lineHeight: 1, color: "#0f2566", margin: "10px 0 6px" }}>€{fmtMoney(victoryTotal)}</div>
+            <div style={{ fontSize: 18, lineHeight: 1.3, marginBottom: 18 }}>
+              {victoryTotal !== victoryBase && <div>Bottino €{fmtMoney(victoryBase)}{isEliteFight ? ", doppio perché era élite" : ""}{victoryTokenMult !== 1 ? `, pedina ${victoryTokenMult > 1 ? "+" : "−"}${Math.round(Math.abs(victoryTokenMult - 1) * 100)}%` : ""}</div>}
+              {victoryBase>loot && <div>Premio minimo del duello €{victoryBase}</div>}
+              {!(enemy.isBoss && biome===BIOMES.length-1) && <strong className="gold-slip">{stampLine(player,node)}</strong>}
+              {player.nails.some(n => n.state === "morta") && <div>Un'unghia morta torna sana.</div>}
+            </div>
+            <KBtn size="big" onClick={finishWin}>{victoryTotal > 0 ? "Incassa" : "Continua"}</KBtn>
+          </section>
+        </div>
+      )}
+    </div>
+  );
   return (
-    <div className="st-table cb" style={{ animation: shake === "heavy" ? "screenShake 0.38s" : shake === "light" ? "screenShakeLight 0.24s" : "none" }}>
+    <div className={featured ? "bk cb" : "st-table cb"} style={{ animation: shake === "heavy" ? "screenShake 0.38s" : shake === "light" ? "screenShakeLight 0.24s" : "none" }}>
       {painFlash > 0 && <div style={{ position: "absolute", inset: 0, background: `rgba(232,57,39,${painFlash})`, pointerEvents: "none", zIndex: 50 }} />}
 
-      <div className="cb-main">
-        {floaters.map(f => {
-          const a = FLOATER_ANCHOR[f.zone] || FLOATER_ANCHOR.enemy;
-          return <div key={f.id} className={`cb-float${f.big ? " is-big" : ""}`} style={{ color: f.color, left: `calc(${a.left} + ${f.dx || 0}px)`, top: `calc(${a.top} + ${f.dy || 0}px)` }}>{f.text}</div>;
-        })}
+      {featured ? <>
+        {effects}
+        <BrokerStage remaining={reserve.length} available={available} extraHp={enemy.extraHp} rule={rule} played={played} tear={tear} cut={cut} boss={BOSS_SPRITE[enemy.name]} name={enemy.name} {...{phase,turn,enemyHp,enemyMaxHp,enemyShield,enemyPlan,activeEx,terms,receipt,
+          startCombat,nextTurn,grid,tools,loot,log,busy,alert}} hit={enemyHitFlash} furyTurn={FURY_TURN}
+          toolName={gear?.name}/>
+      </> : <>
+      <div className="cb-main" data-opening={phase==="intro"} style={{"--street":"url("+assetUrl("scene-biome-"+biome)+")"}}>
+        {effects}
 
         <section className={`cb-foe${enemyHitFlash ? " is-hit" : ""}`} aria-label={enemyLabel}>
           {perfectHit > 0 && <span key={perfectHit} aria-hidden className="cb-ring" />}
-          <div className="cb-face k-tilt k-foil" data-tilt="">
-            {hasAsset(sprite) ? <Asset id={sprite} size={108} />
-              : <pre style={{ margin: 0, fontSize: 7, lineHeight: 1.05 }}>{(SPR_BIG[enemySpriteKey(enemy)] || SPR_BIG.miniboss).join("\n")}</pre>}
+          <div className="cb-face">
+            <CastPortrait id={sprite} size="100%" />
           </div>
           <div style={{ minWidth: 0 }}>
             <div className="k-spread">
-              <h2>{enemyLabel}</h2>
+              <h2 className={enemyLabel.length>20?"long-rival":""}>{enemyLabel}</h2>
               <span className="k-row" style={{ flexWrap: "nowrap", gap: 10 }}>
                 {isEliteFight && <span className="k-chip" style={{ "--tone": "#ffcf38" }}>Élite</span>}
                 <span className="k-chip">Turno {turn}</span>
@@ -790,80 +978,51 @@ export function CombatView({ enemy, player, onEnd, onNailDamage, onNailHeal, onC
         </section>
 
         {phase === "intro" ? (
-          <div style={{ flex: 1, display: "grid", placeItems: "center" }}>
-            <section className="k-paper k-drop" style={{ width: "min(100%, 640px)", padding: "22px 44px 28px" }}>
-              <h2 className="k-title" style={{ fontSize: 34, marginBottom: 14 }}>Come si combatte</h2>
-              <div style={{ display: "grid", gridTemplateColumns: "auto 1fr", gap: "10px 16px", alignItems: "center", fontSize: 21, lineHeight: 1.2 }}>
-                {[["COMBATTIMENTO", "Botta: gli togli vita."], ["DIFESA", "Parata: fermi il colpo di quel momento."], ["DENARO", "Premio: soldi che prendi se vinci."]].map(([cat, text]) => (
-                  <div key={cat} style={{ display: "contents" }}>
-                    <span style={{ width: 46, height: 46, display: "grid", placeItems: "center", background: KIND[cat].tone, boxShadow: "0 4px 0 #0004" }}><PixelIcon kind={CATEGORY_ICON[cat]} size={30} color="#fff4d6" /></span>
-                    <span>{text}</span>
-                  </div>
-                ))}
-              </div>
-              <p style={{ margin: "16px 0 0", paddingTop: 14, borderTop: "2px dashed #98865f", fontSize: 19, lineHeight: 1.25 }}>
-                Gratti 3 carte a turno. Dopo ognuna lui fa la sua mossa, che vedi in anticipo. Dal turno {FURY_TURN} va in furia e picchia più forte.
-              </p>
-            </section>
-          </div>
+          <section className="cb-confront">
+            <blockquote>«{line}»</blockquote>
+            <div className="cb-terms">
+              <strong>Tre grattate per turno</strong>
+              {[["COMBATTIMENTO","Togli vita."],["DIFESA","Ferma il colpo col tempismo."],["DENARO","Incassi se vinci."]].map(([cat,meaning])=>
+                <div key={cat}><Sign category={cat} size={24}/><span>{meaning}</span></div>)}
+              <p>Trascina per riordinare. Clicca per grattare. Le carte rimaste si stringono. Dopo la nona ne peschi altre nove.</p>
+            </div>
+          </section>
         ) : (<>
           <div className="cb-plan" aria-label="Le prossime mosse del nemico">
             {enemyPlan.slice(0, 3).map((ec, i) => {
               const [word, what] = moveOf(ec);
               const next = phase === "player" && i === activeEx;
               return (
-                <div key={`${turn}-${i}`} className={`cb-move${next ? " is-next" : phase !== "player" || i < activeEx ? " is-done" : ""}`} style={{ "--tone": (KIND[ec.category] || KIND.DENARO).tone }}>
+                <div key={`${turn}-${i}`} data-stamp={!!receipt.rows[i]} className={`cb-move${next ? " is-next" : phase !== "player" || i < activeEx ? " is-done" : ""}`} style={{ "--tone": (KIND[ec.category] || KIND.DENARO).tone }}>
                   <span aria-hidden><PixelIcon kind={CATEGORY_ICON[ec.category] || "coin"} size={28} color="#fff4d6" /></span>
-                  <span><b>{i + 1}. {word}</b>{what}</span>
+                  <span><b>{i + 1}. {word}</b>{receipt.rows[i]||what}</span>
                 </div>
               );
             })}
           </div>
-          <div className="cb-grid">
-            {hand.map((cell, i) => (
-              <CombatCardScratch key={`${turn}-${i}`} index={i} cell={cell} onRevealed={() => onCellRevealed(i)}
-                disabled={(phase !== "player" || revealedIdxs.length >= 3 || busy) && !revealedIdxs.includes(i)}
-                nailState={activeNailState} onDeadAttempt={warnDeadNail} />
-            ))}
-            {deadNailWarn && <div className="cb-center" style={{ pointerEvents: "none" }}><div className="st-block k-pop" style={{ position: "static" }}>Quest'unghia è morta. Scegline un'altra a sinistra.</div></div>}
-            {phase === "win" && (
-              <div className="cb-center">
-                <section className="k-paper k-pop k-shine" style={{ position: "relative", padding: "24px 54px 30px", textAlign: "center", minWidth: 420 }}>
-                  <h2 className="k-title">Hai vinto!</h2>
-                  <div style={{ fontSize: 64, lineHeight: 1, color: "#12634e", margin: "10px 0 6px" }}>€{fmtMoney(victoryTotal)}</div>
-                  <div style={{ fontSize: 18, lineHeight: 1.3, marginBottom: 18 }}>
-                    {victoryTotal !== victoryBase && <div>Bottino €{fmtMoney(victoryBase)}{isEliteFight ? ", doppio perché era élite" : ""}{victoryTokenMult !== 1 ? `, pedina ${victoryTokenMult > 1 ? "+" : "−"}${Math.round(Math.abs(victoryTokenMult - 1) * 100)}%` : ""}</div>}
-                    {victoryTotal === 0 && <div>Niente bottino: i soldi arrivano<br />solo dalle carte Premio.</div>}
-                    {player.nails.some(n => n.state === "morta") && <div>Un'unghia morta torna sana.</div>}
-                  </div>
-                  <KBtn size="big" onClick={finishWin}>{victoryTotal > 0 ? "Incassa" : "Continua"}</KBtn>
-                </section>
-              </div>
-            )}
-          </div>
+          {grid}
         </>)}
 
         <footer className="cb-dock">
-          <span style={{ flex: 1 }}>
-            {phase === "intro" ? `${enemyLabel} ti blocca la strada.`
-              : phase === "player" ? <>Carta {Math.min(3, revealedIdxs.length + 1)} di 3. {advice}</>
+          {alert||<span style={{ flex: 1 }}>
+            {phase === "intro" ? `Se vinci, almeno €${combatFloor(node?.type,biome)} prima dei modificatori.`
               : phase === "turnEnd" ? `Turno finito. Gli restano ${enemyHp} di vita.` : ""}
-          </span>
+          </span>}
           <span className="cb-loot">Bottino <b>€{loot}</b>
             {coins.map(c => <span key={c.id} style={{ position: "absolute", left: "50%", top: 0, animation: "coinFly 1s ease-out forwards", "--dx": `${c.dx}px`, "--dy": `${c.dy}px`, "--rot": `${c.rot}deg`, fontSize: 18, pointerEvents: "none" }}>🪙</span>)}
           </span>
           {phase === "intro" && <KBtn kind="red" size="big" onClick={startCombat}>Combatti</KBtn>}
-          {phase === "turnEnd" && <KBtn onClick={nextTurn}>Prossimo turno</KBtn>}
+          {phase === "turnEnd" && <KBtn onClick={nextTurn}>{reserve.length?"Prossimo turno":"Pesca 9 carte"}</KBtn>}
         </footer>
       </div>
 
       <aside className="st-rail" aria-label="Attrezzi e registro">
-        <ToolTray player={player} onEquipGrattatore={onEquipGrattatore} />
-        <Receipt log={log.map((text, i) => ({ id: i + 1, text }))} />
+        {tools}
       </aside>
+      </>}
 
       {activeTiming && (
-        <TimingBar key={activeTiming.mode + activeEx} mode={activeTiming.mode} speed={enemy.isBoss ? 1.75 : 1.45}
+        <TimingBar key={activeTiming.mode + activeEx} mode={activeTiming.mode} risk={activeTiming.risk} speed={enemy.isBoss ? 1.75 : 1.45}
           onResult={activeTiming.onResult} perfectWiden={activeTiming.perfectWiden || 0} />
       )}
     </div>

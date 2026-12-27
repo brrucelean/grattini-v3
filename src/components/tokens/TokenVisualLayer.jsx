@@ -27,6 +27,25 @@ export function TokenVisualLayer({ overlay, reducedMotion = false, small = false
   const base = { position: "absolute", inset: 0, pointerEvents: "none", zIndex: 99990, overflow: "hidden" };
   const anim = (a) => (reducedMotion ? "none" : a);
 
+  // Quattro bordi statici. Nessun filtro sullo stage o sul cursore che si muove.
+  if (overlay === "crystal") return (
+    <div aria-hidden style={base}>
+      {["left","right","top","bottom"].map((side,i)=>{
+        const vertical=i<2;
+        const axis=vertical?"180deg":"90deg";
+        const tint=["#5bfff8","#ff6da5","#b798ff","#619aff"][i];
+        const inward=["right","left","bottom","top"][i];
+        return <span className="crystal-facet" key={side} style={{
+          position:"absolute", [side]:0, ...(vertical?{top:0,height:"100%",width:small?"5%":"1.45%"}:{left:0,width:"100%",height:small?"5%":"1.65%"}),
+          backgroundImage:"linear-gradient(to "+inward+", "+tint+"66, "+tint+"15 34%, transparent),"+
+            "linear-gradient("+axis+",transparent 3%,#76fcff91 14%,#f6fcffc9 15%,#ba97ff70 16%,transparent 36% 59%,#ff7ca770 77%,#ffffffaa 82%,#7aeafa70 83%,transparent 98%)",
+          backgroundSize:vertical?"100% 100%, 2px 100%":"100% 100%, 100% 2px",
+          backgroundRepeat:"no-repeat",backgroundPosition:side
+        }}/>
+      })}
+    </div>
+  );
+
   if (overlay === "pearl") return <PearlLayer base={base} small={small} reducedMotion={reducedMotion} />;
   if (overlay === "aura") return <AuraLayer base={base} small={small} reducedMotion={reducedMotion} money={money} />;
 

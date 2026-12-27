@@ -1,6 +1,7 @@
-import { STOP_COUNT } from "./collectRisk.js";
-import { CARD_TYPES, CARD_BALANCE, CARD_SYMBOLS, CARD_SUITS, CARD_RANKS, CARD_VAL_MAP, SETTE_BANCO, SETTE_PRIZES, SYMBOLS } from "../data/cards.js";
-import { rng, roll, pick, shuffle } from "./random.js";
+import {arcadeTicket,printArcade} from "./arcadeGames.js";
+import {printBanco13} from "./banco13.js";
+import { COLLECT_VALUES, STOP_COUNT, CARD_TYPES, CARD_BALANCE, CARD_SYMBOLS, CARD_SUITS, CARD_RANKS, CARD_VAL_MAP, SETTE_BANCO, SETTE_AMOUNTS, SETTE_PRIZES, SYMBOLS } from "../data/cards.js";
+import { rng, roll, pick, shuffle, weightedPick } from "./random.js";
 
 export function _makePlayingCard(rank) {
   const suit = pick(CARD_SUITS);
@@ -27,57 +28,23 @@ if (import.meta.env?.DEV && typeof window !== "undefined") {
   };
 }
 
-// Generate a scratch card instance
-// Helper: two pairs of numbers that sum to 13, plus low-value fillers
-export function _sum13WinnerNums(totalCells) {
-  const validPairs = [[4,9],[5,8],[6,7]];
-  const p1 = pick(validPairs);
-  const p2 = pick(validPairs.filter(p => p[0] !== p1[0]));
-  const fill = Array.from({length: totalCells - 4}, () => pick([1,2,3,4,5,6]));
-  return shuffle([...p1, ...p2, ...fill]);
-}
-
-// Tredici — BAL-001. Le celle sono coperte: con i numeri fissati in anticipo
-// arrivare a 13 esatto dipendeva dall'ordine di grattata (vincenti vinte solo
-// nel 24% dei casi, RTP 25%). Ora, come nei gratta e vinci veri, l'esito è
-// deciso alla stampa: ogni cella riceve il suo numero quando la si inizia a
-// grattare, seguendo questa sequenza. Vincente: i parziali toccano 13 esatto.
-// Perdente: i parziali saltano il 13 e sballano.
-export function _sum13Plan(isWinner) {
-  const d9 = () => 1 + Math.floor(rng() * 9);
-  const plan = [];
-  let sum = 0;
-  if (isWinner) {
-    while (sum < 13) {
-      const v = 1 + Math.floor(rng() * Math.min(9, 13 - sum));
-      plan.push(v); sum += v;
-    }
-    return plan;
-  }
-  while (sum <= 13) {
-    let v = d9();
-    while (sum + v === 13) v = d9();
-    plan.push(v); sum += v;
-  }
-  return plan;
-}
-
 // ─── SETTE E MEZZO ───────────────────────────────────────────
 // Le quattro carte sono pescate a caso, come da un mazzo: superato il Banco,
 // un'altra carta può davvero far sballare. In cambio il 7½ esatto paga di più
 // (SETTE_PRIZES), così fermarsi o rischiare è una scelta. Prima l'esito era
 // deciso alla stampa e continuare da avanti era sempre sicuro (MECH-002).
 
-export const setteEMezzoPrize = (total) => (total === 7.5 ? SETTE_PRIZES.exact : SETTE_PRIZES.beat);
+export {setteEMezzoPrize} from "../data/cards.js";
 
 // Banco: 2 carte già scoperte, totale da 4 a 7. Mai 7½: nessuno lo batterebbe.
-function _makeBanco() {
+function _makeBanco(hard = false) {
   for (let att = 0; att < 60; att++) {
     const cards = [pick(CARD_RANKS), pick(CARD_RANKS)].map(_makePlayingCard);
     const total = cards[0].value + cards[1].value;
-    if (total >= SETTE_BANCO.min && total <= SETTE_BANCO.max) return { cards, total };
+    if (total >= (hard ? SETTE_BANCO.max : SETTE_BANCO.min) && total <= SETTE_BANCO.max) return { cards, total };
   }
-  return { cards: ["2", "3"].map(_makePlayingCard), total: 5 };
+  return hard ? { cards: ["3", "4"].map(_makePlayingCard), total: 7 }
+    : { cards: ["2", "3"].map(_makePlayingCard), total: 5 };
 }
 
 const _drawHand = () => Array.from({ length: 4 }, () => _makePlayingCard(pick(CARD_RANKS)));
@@ -117,7 +84,7 @@ export function introCardPool() {
 // tabaccaio ti apre già 16 carte su 17 e tutti i grattatori: non resta niente
 // da desiderare. A questi pesi la media scende a €29 (12 carte su 17: devi
 // scegliere) e le partenze sopra €200 passano dal 10,6% al 2,9%.
-//   • tier 4 escluso — Tredici e Maledetto sono le carte-obiettivo, e sono loro
+//   • tier 4 escluso — Banco 13 e Maledetto sono le carte-obiettivo, e sono loro
 //     a produrre la coda da €1400: regalarne una al minuto zero brucia sia la
 //     scoperta sia l'economia;
 //   • tier 3 raro — è il "oh, è uscita la Bocca del Drago" che rende
@@ -128,7 +95,7 @@ const introTierWeight = (t) =>
   INTRO_TIER_WEIGHTS[CARD_BALANCE[t.id]?.tier ?? t.tier] ?? 0;
 
 // N biglietti distinti, pescati dal pool con i pesi per tier.
-export function generateIntroCards(count = 3, fortune = 0) {
+export function generateIntroCards(count = 3, fortune = 0, balance = CARD_BALANCE) {
   const remaining = introCardPool().filter(t => introTierWeight(t) > 0);
   const picked = [];
   while (picked.length < count && remaining.length > 0) {
@@ -141,7 +108,7 @@ export function generateIntroCards(count = 3, fortune = 0) {
     }
     picked.push(remaining.splice(idx, 1)[0]); // estratto: niente doppioni
   }
-  return picked.map(t => ({ ...generateCard(t.id, fortune), owned: false }));
+  return picked.map(t => ({ ...generateCard(t.id, fortune,0,false,balance), owned: false }));
 }
 
 // ─── VINCITE DA JOLLY (match / jolly / trap) ─────────────────
@@ -175,10 +142,10 @@ export function matchWinSymbol(cells, matchNeeded) {
 
 // Premio normale di un biglietto vincente: tra prizeMin e prizeMax di
 // CARD_BALANCE, mai sotto il costo. Stesso tiro di generateCard.
-export function normalWinPrize(type) {
-  const cb = CARD_BALANCE[type.id];
+export function normalWinPrize(type,cb=CARD_BALANCE[type.id]) {
   const pMin = cb?.prizeMin ?? type.cost;
   const pMax = cb?.prizeMax ?? type.maxPrize;
+  if(cb?.maxChance!=null)return roll(cb.maxChance)?pMax:pMin;
   return Math.max(type.cost, Math.round(pMin + rng() * (pMax - pMin)));
 }
 
@@ -191,55 +158,58 @@ export function matchWinPrize(card) {
   return card.prize > 0 ? card.prize : normalWinPrize(card);
 }
 
-export function generateCard(typeId, fortune=0, relicBonus=0, forceWin=false) {
+export function generateCard(typeId, fortune=0, relicBonus=0, forceWin=false,balance=CARD_BALANCE) {
   const type = CARD_TYPES.find(t => t.id === typeId) || CARD_TYPES[0];
   const totalCells = type.rows * type.cols;
   const cardSymbols = CARD_SYMBOLS[type.id] || SYMBOLS;
-  const cb = CARD_BALANCE[type.id];
+  const cb = balance[type.id];
   const baseWinChance = cb?.winChance ?? 0.18;
   // forceWin = vincita garantita (usata da impianti come Unghia Sacra/Neonato/Marcia/Baddie)
-  const isWinner = forceWin || roll(baseWinChance + Math.min(Math.max(fortune, 0), 5) * 0.06 + relicBonus);
-  // EV-calibrated prize roll — usa prizeMin/prizeMax di CARD_BALANCE (single source of truth).
-  // Fallback a type.cost/type.maxPrize per eventuali carte senza balance entry.
-  const pMin = cb?.prizeMin ?? type.cost;
-  const pMax = cb?.prizeMax ?? type.maxPrize;
-  const rollPrize = () => normalWinPrize(type);
+  // Una penalità relativa lascia una possibilità anche ai biglietti rari.
+  const penalty = Math.min(Math.max(-fortune, 0), 5) * 0.12;
+  const luck = Math.min(Math.max(fortune, 0), 5) * 0.06 + relicBonus;
+  const draw = forceWin ? null : rng();
+  const isWinner = forceWin || draw < baseWinChance * (1 - penalty) + luck;
+  // Stesso tiro, stesse reliquie. Escludi i giochi dove una stampa
+  // "perdente" può comunque pagare (es. la coppia della Ruota).
+  const directWin = (type.mechanic === "match" && type.id !== "fintoMilionario")
+    || type.mechanic === "jolly" || type.mechanic === "doppioOnulla";
+  const fortuneHelped = directWin && !forceWin && fortune > 0 && isWinner
+    && draw >= baseWinChance + relicBonus;
+  // Una sola estrazione. Bonus e vincite garantite usano la fascia ordinaria.
+  const band=cb?.extraBand;
+  const small=band&&!forceWin&&draw>=(baseWinChance-band.chance)*(1-penalty)&&draw<baseWinChance*(1-penalty);
+  const rollPrize=()=>small?band.prize:normalWinPrize(type,cb);
   let cells = [];
   let prize = 0;
   let extra = {};
 
   // ── setteemezzo mechanic ─────────────────────────────────────
   if (type.mechanic === "setteemezzo") {
-    const banco = _makeBanco();
+    const banco = _makeBanco(!forceWin && penalty > 0 && roll(penalty));
     // Fortuna e reliquie: +6 punti di vincita per livello, come sugli altri
     // biglietti. Una mano fortunata non sballa, ma il giocatore non lo sa.
-    const luck = Math.min(Math.max(fortune, 0), 5) * 0.06 + relicBonus;
     const hand = forceWin ? _makeSafeHand(7)
       : luck > 0 && roll(luck / (1 - baseWinChance)) ? _makeSafeHand(banco.total)
       : _drawHand();
     // isWinner = vincita garantita e annunciata; altrimenti decide chi gratta.
     return { ...type, isWinner: forceWin, sureWin: forceWin, prize: forceWin ? SETTE_PRIZES.exact : 0,
+      baseAward: balance.setteEMezzo.legacy ? 1 : weightedPick(SETTE_AMOUNTS),
       cells: hand, symbols: hand.map(c => c.symbol), scratchCount: 0, bancoCards: banco.cards, bancoTotal: banco.total };
   }
 
-  // ── sum13 mechanic (Tredici) ─────────────────────────────────
-  if (type.mechanic === "sum13") {
-    // Winner: cells with 2 guaranteed winning pairs + low fillers
-    // Loser: all 7-9 → any 2 scratches sum ≥14 → always bust
-    // I numeri stampati qui sono solo segnaposto: la cella prende il valore
-    // vero da sum13Plan quando la si inizia a grattare (vedi _sum13Plan).
-    const nums = Array.from({length: totalCells}, () => 1 + Math.floor(rng() * 9));
-    cells = nums.map(n => ({ symbol: String(n), scratched: false, value: n }));
-    prize = isWinner ? Math.max(type.cost * 2, rollPrize()) : 0;
-    extra.sum13Plan = _sum13Plan(isWinner);
+  if (type.mechanic==="banco13") {
+    const table13=printBanco13(isWinner);
+    const cells=[{scratched:false},{scratched:false}];
+    return {...type,table13,cells,symbols:[table13.credit,...table13.numbers,table13.draw],isWinner,prize:table13.credit,scratchCount:0};
+  }
 
   // ── collect mechanic (Miliardario) ──────────────────────────
-  } else if (type.mechanic === "collect") {
+  if (type.mechanic === "collect") {
     // P-12: il rischio resta identico, ma i valori salgono. Il grattino deve
     // produrre denaro piu' in fretta del combattimento quando si osa incassare.
-    const valuePool = [8, 15, 20, 35, 55, 110];
     const stopCount = STOP_COUNT;
-    const values = Array.from({length: totalCells - stopCount}, () => pick(valuePool));
+    const values = Array.from({length: totalCells - stopCount}, () => pick(COLLECT_VALUES));
     const valueCells = values.map(v => ({ symbol: `€${v}`, scratched: false, value: v, isStop: false }));
     const stopCells = Array.from({length: stopCount}, () => ({ symbol: "🛑", scratched: false, value: 0, isStop: true }));
     cells = shuffle([...valueCells, ...stopCells]);
@@ -345,8 +315,8 @@ export function generateCard(typeId, fortune=0, relicBonus=0, forceWin=false) {
     }
   }
 
-  // ── Item cells nascosti (tier 2+, non su collect/sum13) ──────
-  if (type.tier >= 2 && roll(0.25) && type.mechanic !== "collect" && type.mechanic !== "sum13") {
+  // ── Item cells nascosti (tier 2+, non su collect) ──────
+  if (type.tier >= 2 && roll(0.25) && type.mechanic !== "collect") {
     const itemsByTier = {
       2: [["bottone","🔘"],["bullone","🔩"],["cerotto","🩹"]],
       3: [["cremaRinforzante","🧴"],["unghiaFinta","💅"]],
@@ -360,8 +330,17 @@ export function generateCard(typeId, fortune=0, relicBonus=0, forceWin=false) {
     const available = cells.map((c,i) => i).filter(i =>
       !cells[i].isTrap && !cells[i].isJolly && !cells[i].isStop && cells[i].symbol !== winSym
     );
-    if (available.length > 1) cells[pick(available)] = { symbol: itemEmoji, scratched: false, isItem: true, itemId };
+    if (available.length > 1) {
+      const i=pick(available);
+      if(arcadeTicket(type) && !balance.setteEMezzo?.legacy)extra.find={i:type.id==="mahjong"?pick([0,1,2]):i,itemId};
+      else cells[i] = { symbol: itemEmoji, scratched: false, isItem: true, itemId };
+    }
   }
 
-  return { ...type, ...extra, isWinner, prize, cells, symbols: cells.map(c => c.symbol), scratchCount: 0 };
+  const card={ ...type, ...extra, isWinner, fortuneHelped, prize, cells, symbols: cells.map(c => c.symbol), scratchCount: 0 };
+  if(arcadeTicket(card) && !balance.setteEMezzo?.legacy){
+    card.sureWin=forceWin;
+    card.arcade=printArcade(card);
+  }
+  return card;
 }

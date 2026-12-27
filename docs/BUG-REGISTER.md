@@ -125,3 +125,10 @@ promette più il bottino doppio.
 
 Per uscire servono tutte le unghie vive almeno Sane, e il Pollice Verde (premi
 ×2,5) conta come rovinata.
+
+
+## QA del 26 dicembre 2026 · Serie ’97
+
+Le [sei segnalazioni e le verifiche di accettazione](redesign/12-Piano-Serie-97.md#correzioni-da-tenere-separate-dal-lavoro-grafico)
+riguardano la tessera finale su touch, i tasti durante gli avvisi, la quarta mossa del Napoletano,
+lo scontrino, lo storico dei minigiochi e la perdita dell’ultima unghia. Restano aperte.

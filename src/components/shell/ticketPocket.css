@@ -1,0 +1,33 @@
+.sh-pill.is-pocket{cursor:pointer;background:#1e294b;box-shadow:inset 0 0 0 2px #5d7288,0 3px #071519}
+.sh-pill.is-pocket:is(:hover,:focus-visible){color:#ffdc71;outline:2px solid currentColor}
+.pocket97{margin:auto;padding:0;width:min(95vw,148vh,1480px);max-height:93vh;background:radial-gradient(ellipse at 50% 35%,#13214a,#081522 82%);color:#fff3cf;font:19px/1.15 Tiny5,monospace;border:3px solid #ae7244;box-shadow:0 6px #482a23,0 26px 70px #000b}
+.pocket97::backdrop{background:#030912dc}
+.pocket97>div{padding:16px 21px;border:2px dashed #aa8c5c;margin:5px}
+.pocket97 header{display:flex;align-items:center;justify-content:space-between}
+.pocket97 h2,.pocket97 h3{margin:0;font:clamp(23px,3.8vh,34px)/1 Tiny5}
+.pocket97 section{container-type:inline-size}
+.pocket97 section button{border:0;padding:0;background:none;color:inherit;font:inherit}
+.pocket-ribbon{position:relative;height:34cqw;touch-action:none;user-select:none;isolation:isolate;cursor:grab}
+.pocket-ribbon[data-drag]{cursor:grabbing}
+.pocket-ribbon .ribbon-card{position:absolute;top:calc(10cqw + var(--sag));left:var(--pos);width:20%;transform:translateX(-50%) rotate(var(--tilt));transition:transform .23s ease-out,left .24s ease-out,top .2s ease-out;filter:drop-shadow(-3px 4px 3px #01081799);cursor:inherit}
+.ribbon-card>*{pointer-events:none}
+.ribbon-card[aria-pressed=false]:hover{transform:translate(-50%,-12%) rotate(var(--tilt))}
+.pocket-ribbon .ribbon-card[aria-pressed=true]{top:9.6cqw;left:var(--lift);transform:translateX(-50%) scale(1.84);filter:drop-shadow(0 7px 5px #030817bb) drop-shadow(0 0 5px #f4df7866)}
+.pocket-ribbon[data-drag] .ribbon-card{transition-duration:.08s}
+.pocket97 nav{display:flex;align-items:center;justify-content:center;gap:14px;color:#ffdc81;padding:0 0 10px}
+.pocket97 nav input{width:68%;accent-color:#ffcd3c}
+.pocket97 nav span{min-width:72px;font-variant-numeric:tabular-nums}
+.pocket97 nav button{padding:6px 12px}
+.pocket97 nav button:disabled{opacity:.33}
+.pocket97 button:focus-visible{outline:2px solid #deb462;outline-offset:3px}
+.pocket97 aside{padding:14px 18px;display:grid;grid-template-columns:26% auto 20%;gap:16px;align-items:center;font-size:clamp(15px,2.1vh,20px)}
+.pocket97 aside>div:first-child{border-right:2px dashed #927c68;padding-right:12px}
+.pocket97 aside p{margin:0}
+.pocket97 aside h3{margin:5px 0}
+.pocket97 .warning,.pocket97 aside small{color:#98201d}
+.pocket97[data-empty=true]{width:min(90vw,540px)}
+.pocket97 .no-tickets{padding:20px 0 5px;border-top:2px dashed #867b59}
+@media(prefers-reduced-motion:reduce){.pocket97 .pocket-ribbon .ribbon-card{transition:none}}
+.ribbon-card .win-print{position:absolute;top:3%;left:2%;padding:2% 5%;font:clamp(10px,1.08cqw,17px)/1 Tiny5;letter-spacing:1px;color:#bcddff;background:#041138;border:1px solid #91c8ff;box-shadow:0 2px 0 #020d25;transform:rotate(-5deg)}
+.ribbon-card[aria-pressed=false] .win-print{font-size:0;top:-4%;left:44%;width:11%;height:8%;padding:0;background:#8cc5ff;transform:rotate(0);border:2px solid #05133c}
+.st-sealed{display:block;color:#001a69;margin:.35em 0;font:18px/1.1 Tiny5}

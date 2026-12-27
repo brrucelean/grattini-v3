@@ -1,36 +1,56 @@
-.case97 {display:grid;grid-template-columns:1fr 284px;gap:22px;padding:4px 4px 14px}
-.case97-tray {
-  display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(3,1fr);touch-action:none;user-select:none;
-  padding:12px;gap:4px;background:#57301c;
-  box-shadow:inset 0 0 0 4px #dca35f,inset 0 0 0 8px #9c5d32,5px 8px #091f20;
-}
-.case97-tray button {border:0;cursor:pointer;background:transparent;display:grid;padding:3px;position:relative}
-.case97-tray button:focus-visible {outline:3px solid white;z-index:2}
-.case97-slot {
-  display:grid; place-items:center;position:relative;
-  background:repeating-conic-gradient(#102b2f 0 25%,#152f34 0 50%) 0 0 / 4px 4px;
-  box-shadow:inset 3px 4px #08191f,0 2px #c38d51;
-}
-.case97-slot small {position:absolute;left:8px;top:6px;color:#bcc8a6;font:15px/1 'Tiny5',monospace}
-.case97-tray button[aria-pressed=true] .case97-slot {background:#256654;box-shadow:inset 0 0 0 3px #ffcf38,0 2px #c38d51}
-.case97-tray button[aria-pressed=true] small {color:#ffdc76}
-.case97-note {
-  background:#ffefc2;color:#161d38;padding:16px 18px;font-size:19px;line-height:1.15;
-  box-shadow:4px 7px #091f20;min-height:438px;display:flex;flex-direction:column;
-}
-.case97-note header {display:flex;justify-content:space-between;font-size:16px;letter-spacing:1px;color:#aa2c1e}
-.case97-display {
-  display:grid;place-items:center; margin:12px 0; height:142px;
-  background:repeating-conic-gradient(from 6deg,#ffCF38 0deg 9deg,#f6bd32 9deg 18deg);
-  border:3px solid #161d38;
-}
-.case97-display img {filter:drop-shadow(3px 5px #65351655)}
-.case97-note h3 {font-size:26px;line-height:1.02;font-weight:400;margin:0 0 7px}
-.case97-note footer {margin-top:auto;padding-top:9px;color:#55482f;border-top:2px dashed #9f8c64;font-size:16px}
-.case97-note p {min-height:70px;margin:0 0 12px}
-.case97-note h3 { min-height: 2.04em; }
-.case97-note p { min-height: 4.6em; }
+.archive-tabs{display:flex;gap:12px;margin:0 6px 12px}
+.archive97 .loose97{align-items:start}
+.archive97 .loose-note{align-self:start;gap:10px;padding:17px}
+.archive97 .loose-help{font-size:17px;margin-top:16px}
+.archive97 .loose-case{padding:21px 20px 24px}
+.archive97 .inspect97{height:128px}
+.archive97 .loose-floor::before{color:#fff3bf45}
+.archive97 .loose-floor>p{color:#ffefb6;text-align:center;font-size:23px}
+.archive97 .loose-piece{cursor:grab}
+.archive97 .loose-piece:active{cursor:grabbing}
+.archive97 :is(.tin,.apothecary) .loose-case:before{
+  content:"";position:absolute;inset:-4px 6% auto;height:13px;
+  background:linear-gradient(#172838 8%,#f8fcff 10% 27%,#94b9d1 28% 56%,#314657 57% 87%,#12253a 88%);
+  clip-path:polygon(0 0,14% 0,14% 100%,86% 100%,86% 0,100% 0,100% 100%,0 100%)}
+.archive97 :is(.tin,.apothecary) .loose-case:after{
+  content:"";position:absolute;bottom:-6px;height:20px;left:45%;width:10%;border:2px solid #141e34;
+  background:linear-gradient(90deg,transparent 35%,#27232d 36% 64%,transparent 65%) center / 100% 5px no-repeat,linear-gradient(#e1f0ff 18%,#7391a8 20% 85%,#305477 86%)}
+.archive97 .storage-grid{margin:8px;gap:8px;padding:8px}
+.archive97 .storage-lift button.loose-piece{padding:9px}
+.archive97 :is(.tin,.apothecary) .inspect97{background:repeating-conic-gradient(#051e68 0 12deg,#08257b 12deg 24deg)}
+.archive97 .apothecary .inspect97{background:repeating-conic-gradient(#174888 0 12deg,#1d539f 12deg 24deg)}
+.archive97 .velvet{--felt:#831f44;--trim:#4d2022}
+.archive97 .medals{--felt:#344873;--trim:#402414}
+.archive97 :is(.velvet,.medals) .loose-case{
+  background:repeating-linear-gradient(3deg,#11071421 0 2px,transparent 2px 5px),var(--trim);
+  box-shadow:inset 0 0 0 3px #c28945,inset 0 0 0 9px #723b21,inset 0 0 0 11px #e6b15d,4px 9px #050f17;
+  outline:2px dashed #af7042;outline-offset:-18px}
+.archive97 :is(.velvet,.medals) .loose-floor{
+  background:repeating-linear-gradient(-40deg,#0606180c 0 2px,transparent 2px 4px),radial-gradient(ellipse,var(--felt),#170e23);
+  box-shadow:inset 3px 13px 28px #0e0a1e,0 0 0 3px #aa6437}
+.archive97 :is(.velvet,.medals) .inspect97{background:repeating-conic-gradient(var(--felt) 0 10deg,#26162e 10deg 20deg)}
+.archive97 .arch-medal{container-type:size;width:104px;height:104px;display:grid;place-items:center;position:relative}
+.archive97 .arch-medal>span{display:grid;place-items:center;font-size:96cqw;filter:drop-shadow(0 3px 1px #050619a0)}
+.archive97 .arch-medal[data-rare=true]>span{filter:drop-shadow(0 0 5px #ce9dff90) drop-shadow(0 3px 1px #050619a0)}
+.archive-list{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;padding:5px 5px 16px}
+.archive-list article{display:flex;gap:10px;padding:10px 12px;min-height:74px;align-items:center;font-size:16px;line-height:1.12}
+.archive-list article b{font:32px Tiny5}
+.archive-list article h3{margin:0 0 4px;font:21px/1 Tiny5;color:#8b2a1c}
+.cash-register{padding:4px 6px 16px}
+.printer97{display:flex;align-items:center;justify-content:space-between;padding:11px 6% 22px;position:relative;background:linear-gradient(#b3aa96 4%,#e2d9be 5% 65%,#827a67 66%);box-shadow:inset 0 0 0 3px #463733,3px 8px #040a1a;color:#353133;letter-spacing:2px}
+.printer97 i{height:10px;width:10px;background:#78b5f3;outline:3px solid #423230}
+.printer97:after{content:"";position:absolute;inset:auto 3% 5px;background:#161121;height:13px;border-top:3px solid #52443b}
+.tape97.k-paper{position:relative;margin:-12px 5% 0;padding:24px 6% 16px;box-shadow:inset 0 14px 14px #64442488,4px 8px #031722}
+.tape97 .k-ledger>div{font-size:19px}
+.tape-extra{overflow:hidden}
+.tape-extra small{color:#942818;letter-spacing:2px;padding-top:10px}
+.tape-handle{cursor:grab;background:transparent;color:#9e2d1f;display:block;margin:10px auto 0;border:none;font:21px Tiny5;touch-action:none;user-select:none;letter-spacing:1px}
+.tape-handle:active{cursor:grabbing}
 @media (prefers-reduced-motion:no-preference) {
-  .case97-display img { animation: slotIn .16s ease-out; }
-  @keyframes slotIn { from {transform:translateY(4px) rotate(-5deg) scale(.94)} }
+ .archive97 .inspect97 img{animation:inspect-in .17s ease-out}
+ .archive97 .tape-extra{transition:height .25s ease-out}
+ .tm-stubs button{transition:translate .14s,box-shadow .14s}
+ .tm-stubs button:is(:hover,:focus-visible){translate:0 -4px;box-shadow:0 5px #b48b47}
+ .tm-stubs button:active{translate:0 2px;box-shadow:none}
+ @keyframes inspect-in{from{transform:translateY(-8px) rotate(-8deg) scale(1.09)}}
 }

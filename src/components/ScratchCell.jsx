@@ -1,3 +1,7 @@
+import { Asset } from "./Asset.jsx";
+import { PrintMark } from "./PrintMark.jsx";
+import { CatEyes, CatPrint } from "./scratch/BlackCat.jsx";
+import { precisionStroke } from "../utils/ticketPlay.js";
 import { fitFoil, paintFoil } from "./scratch/foil.js";
 import { useState, useRef, useEffect } from "react";
 import { C, FONT, T } from "../data/theme.js";
@@ -12,8 +16,8 @@ import { Haptics } from "../utils/haptics.js";
 // verde e un box-shadow pulsante. Qui il premio si festeggia dove nasce.
 // Emoji + CSS come i coriandoli della victory screen: nessuna libreria, nessun
 // canvas in più (il ParticleSystem globale resta la polvere della grattata).
-const CELL_CONFETTI = ["🎉","✨","🎊","⭐","💫","🌟"];
-const JACKPOT_CONFETTI = ["💰","👑","💎","🏆","✨","🌟","🎊","💫"];
+const CELL_CONFETTI = ["★","✦","✧","⭐","💫","⭑"];
+const JACKPOT_CONFETTI = ["💰","🪙","💎","🏆","✦","★","⭑","💫"];
 function cellBurstPieces(tier, seed) {
   const rng = (s) => { const x = Math.sin(s * 9301 + 49297) * 233280; return x - Math.floor(x); };
   // Più alto è il tier del biglietto, più grossa è la festa (jackpot = 14 pezzi)
@@ -44,14 +48,16 @@ function inkFor(sym = "") {
   return PRINT_INKS[h % PRINT_INKS.length];
 }
 
-export function ScratchCell({ toolId, cell, idx, onScratch, finished, isWinSymbol, isPartialMatch, ambidestri=false, bloodMode=false, isBloody=false, themeColor=null, blocked=false, onBlockedAttempt=null, fill=false, winTier=1, printSkin=false, onFirstTouch=null }) {
+export function ScratchCell({ scratchLabel, ember=null, guardNumber=0, finalFoil=false, contender=false, catPrint=false, eyes=null, gift=false, precision=false, pulseIndex=-1, toolId, cell, idx, onScratch, finished, isWinSymbol, isPartialMatch, ambidestri=false, bloodMode=false, isBloody=false, themeColor=null, blocked=false, onBlockedAttempt=null, fill=false, winTier=1, printSkin=false, }) {
   const canvasRef = useRef(null);
   const rootRef = useRef(null);
   const drawing = useRef(false);
   const lastStroke = useRef(null);
   const revealed = useRef(cell.scratched);
-  const scratchTicks = useRef(0); // throttle del check getImageData (costoso su mobile)
-  const touched = useRef(false); // primo tocco già segnalato a onFirstTouch
+  const pass = useRef(null);
+  const keyTimer = useRef(null);
+  const rubbed = useRef(false);
+  useEffect(()=>()=>clearTimeout(keyTimer.current),[]);
   const [winAnim, setWinAnim] = useState(false); // glow burst al reveal vincente
   const [burst, setBurst] = useState(null);      // coriandoli localizzati sulla cella
   const prevScratched = useRef(cell.scratched);
@@ -87,7 +93,7 @@ export function ScratchCell({ toolId, cell, idx, onScratch, finished, isWinSymbo
 
   // ── Win glow + haptics al reveal ──────────────────────────────
   useEffect(() => {
-    if (!prevScratched.current && cell.scratched) {
+    if (!prevScratched.current && cell.scratched && !printSkin) {
       if (isWinSymbol) {
         setWinAnim(true);
         Haptics.win();
@@ -114,7 +120,7 @@ export function ScratchCell({ toolId, cell, idx, onScratch, finished, isWinSymbo
     if (cell.scratched) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
-    if (printSkin) { fitFoil(canvas, 90 * 70); paintFoil(canvas, idx); return; }
+    if (printSkin) { fitFoil(canvas, 90 * 70); paintFoil(canvas, idx, false, catPrint); return; }
     const ctx = canvas.getContext("2d");
     const grad = ctx.createLinearGradient(0,0,canvas.width,canvas.height);
     grad.addColorStop(0,   "#aaaaaa");
@@ -139,49 +145,73 @@ export function ScratchCell({ toolId, cell, idx, onScratch, finished, isWinSymbo
       ctx.lineTo(0, i*(canvas.height/7));
       ctx.stroke();
     }
-  }, [idx, printSkin]);
+  }, [idx, printSkin, catPrint]);
 
+  const commit = (precise=false) => {
+    if (finished || revealed.current || cell.scratched) return;
+    if (blocked) { onBlockedAttempt?.(); return; }
+    revealed.current = true;
+    AudioEngine.reveal();
+    onScratch(idx,precise);
+  };
+  const finishPass = () => {
+    drawing.current = false;
+    if (rubbed.current) commit();
+    pass.current = null;
+  };
   const doScratch = (e) => {
     if (blocked) { onBlockedAttempt?.(); return; }
     if (finished || revealed.current || cell.scratched) return;
-    // Primo tocco: il biglietto può decidere adesso cosa c'è sotto (Tredici).
-    if (!touched.current) { touched.current = true; onFirstTouch?.(idx); }
     const canvas = canvasRef.current;
     if (!canvas) return;
     const rect = canvas.getBoundingClientRect();
-    const scaleX = canvas.width / rect.width;
-    const scaleY = canvas.height / rect.height;
-    const clientX = e.clientX ?? e.touches?.[0]?.clientX;
-    const clientY = e.clientY ?? e.touches?.[0]?.clientY;
-    if (clientX == null) return;
-    const x = (clientX - rect.left) * scaleX;
-    const y = (clientY - rect.top) * scaleY;
-    const ctx = canvas.getContext("2d");
-    ctx.globalCompositeOperation = "destination-out";
-    ctx.beginPath();
-    ctx.arc(x, y, 32, 0, Math.PI*2);
-    if (ambidestri) { ctx.arc(x + 36, y - 10, 28, 0, Math.PI*2); }
-    ctx.fill();
-    const now = performance.now(), prev = lastStroke.current;
+    const x = (e.clientX-rect.left)*canvas.width/rect.width;
+    const y = (e.clientY-rect.top)*canvas.height/rect.height;
+    const now = performance.now(), prev=lastStroke.current;
     const dx = prev ? x-prev.x : 0, dy = prev ? y-prev.y : 0;
     const speed = prev && now - prev.t < 110
       ? Math.min(1, Math.hypot(dx,dy) / Math.max(5,now-prev.t) * 1.5) : .42;
-    lastStroke.current = { x,y,t:now };
+    lastStroke.current = {x,y,t:now};
+    if (precision) pass.current=precisionStroke(pass.current,x/canvas.width,y/canvas.height);
+    const ctx = canvas.getContext("2d");
+    ctx.globalCompositeOperation="destination-out";
+    // Passata continua, anche se il browser accorpa più movimenti del dito.
+    // Le schegge sul bordo cambiano posizione con la direzione del gesto.
+    const angle=Math.atan2(dy,dx);
+    const width=precision && pass.current?.direction ? 23 : 29+speed*9;
+    ctx.lineWidth=width; ctx.lineCap="round";
+    ctx.beginPath();ctx.moveTo(x-dx,y-dy);ctx.lineTo(x,y);ctx.stroke();
+    if (ambidestri) {ctx.beginPath();ctx.arc(x+25,y-10,15,0,Math.PI*2);ctx.fill();}
+    for (let i=0;i<8;i++) {
+      const t=angle-1.6+i*.44;
+      const r=width*.5+Math.sin(3*i+x)*2;
+      ctx.fillRect(Math.floor(x+r*Math.cos(t)),Math.floor(y+r*Math.sin(t)),2,2);
+    }
     AudioEngine.scratch(speed,toolId);
     Haptics.scratch();
-    ParticleSystem.spawn(clientX, clientY, 2 + Math.round(8*speed), bloodMode);
-    // Check how much is scratched — getImageData è costoso, throttle a 1 ogni 3
-    // chiamate (su mobile il touchmove spara decine di eventi/secondo).
-    scratchTicks.current += 1;
-    if (scratchTicks.current % 3 !== 0) return;
-    const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
-    let transparent = 0;
-    for (let i=3; i<data.length; i+=4) if (data[i]<100) transparent++;
-    const pct = transparent / (canvas.width * canvas.height);
-    if (pct > 0.35 && !revealed.current) {
-      revealed.current = true;
-      AudioEngine.reveal();
-      onScratch(idx);
+    ParticleSystem.spawn(e.clientX,e.clientY,2 + Math.round(8*speed),bloodMode);
+    if (pass.current?.complete) { commit(true);return; }
+    const data=ctx.getImageData(0,0,canvas.width,canvas.height).data;
+    let transparent=0;
+    for(let i=3;i<data.length;i+=4) if(data[i]<100) transparent++;
+    rubbed.current=transparent/(canvas.width*canvas.height)>.35;
+    if (rubbed.current && !pass.current?.direction) commit();
+  };
+  const keyRelease = () => {
+    clearTimeout(keyTimer.current);
+    keyTimer.current=null;
+    canvasRef.current?.classList.remove("st-hold");
+  };
+  const keyDown = e => {
+    if (e.repeat || e.defaultPrevented || finished || keyTimer.current!==null) return;
+    if (e.code==="Enter" || e.code==="Space") {
+      e.preventDefault(); e.stopPropagation();
+      commit();
+    } else if (precision && e.code==="ArrowRight") {
+      e.preventDefault();
+      if (blocked) {onBlockedAttempt?.();return;}
+      canvasRef.current?.classList.add("st-hold");
+      keyTimer.current=setTimeout(()=>{keyRelease();commit(true)},620);
     }
   };
 
@@ -234,7 +264,8 @@ export function ScratchCell({ toolId, cell, idx, onScratch, finished, isWinSymbo
     // Wrapper senza overflow: i coriandoli devono poter uscire dai bordi della
     // cella. Tiene lui la misura (aspect-ratio / fill); la tessera vera riempie
     // il wrapper, quindi l'impaginazione della griglia non cambia.
-    <div ref={rootRef} style={{
+    <div ref={rootRef} data-last={finalFoil||undefined} data-contender={contender||undefined} className={[(pulseIndex>=0?"st-lit":""),gift?"cat-gift":""].join(" ")} style={{
+      "--lit":pulseIndex,
       width:"100%", ...(fill ? {height:"100%"} : {aspectRatio:"1.3"}),
       position:"relative",
     }}>
@@ -264,15 +295,26 @@ export function ScratchCell({ toolId, cell, idx, onScratch, finished, isWinSymbo
       {cell.scratched && isCard && cell.rank && (
         <PlayingCardFace rank={cell.rank} suit={cell.suit} isRed={cell.isRed} />
       )}
-      {/* Symbol — visible only after reveal */}
+      {/* Prima del conteggio resta solo carta neutra, anche nelle fessure. */}
       {cell.scratched && !(isCard && cell.rank) && (
         <div style={{
           position:"absolute", inset:0, display:"flex", alignItems:"center", justifyContent:"center",
-          fontSize:symFontSize, fontWeight:"bold", color,
+          fontSize:symFontSize, fontWeight:"bold", color, pointerEvents:"none",
           lineHeight: 1,
           textShadow: printSkin ? "none" : isWinSymbol ? `0 0 8px ${C.green}` : isJolly ? `0 0 8px #ffd700` : isItem ? `0 0 8px #00cccc` : "none",
         }}>
-          {cell.symbol}
+          {catPrint && !isItem ? <span aria-hidden={!cell.scratched} style={{display:"contents"}}><CatPrint cell={cell}/></span>
+            : <span aria-hidden={!cell.scratched} style={{display:"contents"}}>
+                {isItem ? <Asset id={`item-${cell.itemId}`} size="1em" emoji={cell.symbol} alt={cell.symbol}/>
+                  : <PrintMark symbol={cell.symbol} size="min(76cqh, 72cqw)"/>}
+              </span>}
+        </div>
+      )}
+      {cell.scratched && isStop && guardNumber>0 && (
+        <div className="bolt-seal" data-magnet={guardNumber===2} role="img"
+          aria-label={guardNumber===2?"Secondo STOP bloccato dalla Magnetica":"STOP bloccato dal Bullone"}>
+          <div className="bolt-iron"><Asset id="item-bullone" pixel={false} size="100%" /></div>
+          <strong><span>STOP</span><small>{guardNumber===2?"MAGNETICA":"BLOCCATO"}</small></strong>
         </div>
       )}
       {/* ASCII texture underneath canvas */}
@@ -336,21 +378,28 @@ export function ScratchCell({ toolId, cell, idx, onScratch, finished, isWinSymbo
       )}
       {/* Silver canvas overlay */}
       {!cell.scratched && (
-        <canvas ref={canvasRef} width={90} height={70}
+        <canvas ref={canvasRef} width={90} height={70} tabIndex={finished?-1:0}
+          role="button" aria-disabled={finished} aria-label={scratchLabel||`Gratta casella ${idx+1}${ember&&!finished?(ember==="ice"?", Tempra, toglie un fuoco":", metallo caldo, fuoco certo"):""}${eyes==="real"?", gatto con occhi verdi":eyes==="echo"?", riflesso viola":""}${precision?". Tieni premuta la freccia destra per il tratto preciso.":""}`}
+          onKeyDown={keyDown} onBlur={keyRelease} onKeyUp={e=>{if(e.code==="ArrowRight")keyRelease()}}
           style={{
             position:"absolute", inset:0, width:"100%", height:"100%",
             cursor: finished ? "default" : "inherit",
             touchAction:"none",
           }}
-          onMouseDown={(e)=>{ lastStroke.current=null; drawing.current=true; doScratch(e); }}
-          onMouseUp={()=>{ drawing.current=false; }}
-          onMouseLeave={()=>{ drawing.current=false; }}
-          onMouseMove={(e)=>{ if(drawing.current) doScratch(e); }}
-          onTouchStart={(e)=>{ e.preventDefault(); lastStroke.current=null; drawing.current=true; doScratch(e); }}
-          onTouchMove={(e)=>{ e.preventDefault(); doScratch(e); }}
-          onTouchEnd={()=>{ drawing.current=false; }}
+          onPointerDown={e=>{
+            if (!e.isPrimary || e.button!==0 || finished) return;
+            e.currentTarget.setPointerCapture(e.pointerId);
+            if(finalFoil&&!blocked)AudioEngine.foilClick();
+            lastStroke.current=null;
+            drawing.current=true;pass.current=null;
+            doScratch(e);
+          }}
+          onPointerMove={e=>{if(e.isPrimary && drawing.current)doScratch(e)}}
+          onPointerUp={finishPass} onPointerCancel={finishPass} onLostPointerCapture={finishPass}
         />
       )}
+      {!cell.scratched && eyes && <CatEyes key={eyes} real={eyes==="real"}/>}
+      {!cell.scratched && precision && <span className="st-lane" aria-hidden><i/><i/></span>}
     </div>
 
     {/* ── CORIANDOLI: burst dal centro della cella vincente ── */}
@@ -371,7 +420,7 @@ export function ScratchCell({ toolId, cell, idx, onScratch, finished, isWinSymbo
             "--dx":`${p.dx}px`, "--dy":`${p.dy}px`, "--rot":`${p.rot}deg`,
             animation:`cellBurst ${p.dur}ms ${p.delay}ms ease-out forwards`,
             filter:"drop-shadow(0 1px 2px #000)",
-          }}>{p.emoji}</span>
+          }}><PrintMark symbol={p.emoji}/></span>
         ))}
       </div>
     )}

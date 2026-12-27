@@ -19,8 +19,8 @@ function NewsTickerImpl({ currentBiome = 0, flat = false }) {
   }, [pool]);
 
   const safeIdx = idx % pool.length;
-  const col = TICKER_COLORS[safeIdx % TICKER_COLORS.length];
-  const label = TICKER_LABELS[safeIdx % TICKER_LABELS.length];
+  const col = flat ? "#d0efff" : TICKER_COLORS[safeIdx % TICKER_COLORS.length];
+  const label = flat ? "TG LOCALE" : TICKER_LABELS[safeIdx % TICKER_LABELS.length];
 
   useEffect(() => {
     // Avvia il prossimo leggermente prima che il testo esca — zero gap
@@ -57,15 +57,15 @@ function NewsTickerImpl({ currentBiome = 0, flat = false }) {
         maskImage: reducedMotion || flat ? "none" : "linear-gradient(to right, transparent 0%, black 18%)",
       }}>
         <div key={key} style={textStyle}>
-          {pool[safeIdx]}
+          {flat ? pool[safeIdx].replace(/^🗞️? +/u, "") : pool[safeIdx]}
         </div>
       </div>
       {/* Badge fisso a DESTRA — origine delle notizie */}
       <div style={{
         flexShrink:0,
-        background: col, color:"#000",
+        background: flat ? "#aa234b" : col, color:flat ? "#f3fcff" : "#000",
         fontSize:"15px", lineHeight:1, letterSpacing:"1px",
-        padding:"2px 6px", whiteSpace:"nowrap",
+        padding:flat ? "3px 12px" : "2px 6px", whiteSpace:"nowrap",
         animation: reducedMotion || flat ? "none" : ANIM.pulseActive,
       }}>{label}</div>
     </div>

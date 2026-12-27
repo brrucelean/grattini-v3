@@ -20,7 +20,7 @@ export const TOKEN_VISUALS = {
   },
   prisma: {
     label: "Rifrazione da cristallo ai bordi",
-    filter: "url(#tokPrism)",
+    overlay: "crystal",
   },
   pellicola: {
     label: "Halation, bloom sulle luci, grana da pellicola",
@@ -89,12 +89,6 @@ function ensureSvgFilters() {
   svg.setAttribute("width", "0"); svg.setAttribute("height", "0");
   svg.setAttribute("aria-hidden", "true");
   svg.style.position = "absolute";
-  // maschera radiale: 0 al centro, 1 sui bordi (per la rifrazione del Prisma)
-  const edgeMask = "data:image/svg+xml," + encodeURIComponent(
-    "<svg xmlns='http://www.w3.org/2000/svg' width='100' height='100' preserveAspectRatio='none'>" +
-    "<defs><radialGradient id='g' cx='50%' cy='50%' r='72%'><stop offset='62%' stop-color='#fff' stop-opacity='0'/>" +
-    "<stop offset='100%' stop-color='#fff' stop-opacity='1'/></radialGradient></defs>" +
-    "<rect width='100' height='100' fill='url(#g)'/></svg>");
   const split = (id, d) => `
     <filter id="${id}" color-interpolation-filters="sRGB" x="-2%" y="0" width="104%" height="100%">
       <feColorMatrix in="SourceGraphic" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="r" />
@@ -110,17 +104,6 @@ function ensureSvgFilters() {
     </filter>`;
   svg.innerHTML = `
     ${split("tokSplit2", 2)}
-    <filter id="tokPrism" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB" x="0" y="0" width="1" height="1">
-      <feColorMatrix in="SourceGraphic" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="r" />
-      <feOffset in="r" dx="-0.0018" dy="0.0006" result="rs" />
-      <feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0" result="c" />
-      <feOffset in="c" dx="0.0018" dy="-0.0006" result="cs" />
-      <feBlend in="rs" in2="cs" mode="screen" result="split" />
-      <feImage href="${edgeMask}" x="0" y="0" width="1" height="1" preserveAspectRatio="none" result="mask" />
-      <feComposite in="split" in2="mask" operator="in" result="edge" />
-      <feComposite in="SourceGraphic" in2="mask" operator="out" result="center" />
-      <feMerge><feMergeNode in="center" /><feMergeNode in="edge" /></feMerge>
-    </filter>
     <filter id="tokHalation" color-interpolation-filters="sRGB" x="-3%" y="-3%" width="106%" height="106%">
       <!-- solo le parti luminose diventano un alone caldo (bloom selettivo) -->
       <feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 1  0 0 0 0 0.5  0 0 0 0 0.22  0.55 0.95 0.12 0 -1.02" result="hot" />

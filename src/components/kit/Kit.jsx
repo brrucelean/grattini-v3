@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { AudioEngine } from "../../audio.js";
 import "./kit.css";
 
@@ -55,12 +55,13 @@ export function KWindow({ label, title, width = 560, z, onClose, footer, childre
 
 // Battuta scritta a macchina, con il ticchettio del personaggio.
 export function useTyped(text = "", speed = 22) {
+  const timer = useRef();
   const [n, setN] = useState(0);
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setN(text.length); return undefined; }
     setN(0);
     let i = 0;
-    const iv = setInterval(() => {
+    const iv = timer.current = setInterval(() => {
       i += 2;
       setN(i);
       if (i % 6 === 0 && text[i] && text[i] !== " ") AudioEngine.dialogueTick?.();
@@ -68,7 +69,7 @@ export function useTyped(text = "", speed = 22) {
     }, speed);
     return () => clearInterval(iv);
   }, [text, speed]);
-  return { shown: text.slice(0, n), done: n >= text.length, skip: () => setN(text.length) };
+  return { shown: text.slice(0, n), done: n >= text.length, skip: () => {clearInterval(timer.current);setN(text.length)} };
 }
 
 // Il testo intero tiene il posto: la carta non cresce mentre si scrive.

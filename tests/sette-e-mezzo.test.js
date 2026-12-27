@@ -16,7 +16,7 @@ function play(card, all = false) {
     sum += c.value;
     if (sum > 7.5) return { prize: 0, bust: true };
   }
-  return { prize: sum > card.bancoTotal ? setteEMezzoPrize(sum) : 0, bust: false };
+  return { prize: sum > card.bancoTotal ? setteEMezzoPrize(sum,card.bancoTotal,card.baseAward) : 0, bust: false };
 }
 const rate = (cards, f) => cards.filter(f).length / cards.length;
 
@@ -43,18 +43,19 @@ test("Sette e Mezzo: il Banco è sempre battibile e nessuna carta tradisce l'esi
   }
 });
 
-test("Sette e Mezzo: rende circa il 100% e rischiare a volte conviene", () => {
+test("Sette e Mezzo: il premio variabile favorisce la sosta e conserva mani da rischiare", () => {
   const best = setteEMezzoOdds("best"), stop = setteEMezzoOdds("stop"), all = setteEMezzoOdds("all");
-  assert.ok(best.payout >= 0.95 && best.payout <= 1.05, `rende ${best.payout}`);
+  assert.ok(best.payout >= 1.22 && best.payout <= 1.24, `rende ${best.payout}`);
   assert.ok(best.worth > stop.worth && best.worth > all.worth);
   const risk = best.risks / best.choices;
-  assert.ok(risk > 0.25 && risk < 0.75, `conviene rischiare ${risk}`);
+  assert.ok(risk > 0.13 && risk < 0.16, `conviene rischiare ${risk}`);
 });
 
 test("Sette e Mezzo: il conto esatto coincide con le mani distribuite", () => {
   const cards = deal();
   for (const [name, all] of [["stop", false], ["all", true]]) {
     const odds = setteEMezzoOdds(name), got = cards.map(c => play(c, all));
+    assert.ok(Math.abs(got.reduce((a,r)=>a+r.prize,0)/cards.length - odds.payout)<.065, name);
     assert.ok(Math.abs(rate(got, r => r.prize > 0) - odds.win) < 0.02, name);
     assert.ok(Math.abs(rate(got, r => r.bust) - odds.bust) < 0.02, name);
   }
@@ -72,4 +73,18 @@ test("Sette e Mezzo: la Fortuna aiuta di circa 6 punti per livello", () => {
   const base = win(0);
   assert.ok(win(2) > base + 0.05);
   assert.ok(win(5) > win(2) + 0.08);
+});
+
+test("Due carte bastano. Il premio coperto si può alzare ma mai abbassare",()=>{
+  const counts=new Map();
+  for(const {baseAward} of deal()) counts.set(baseAward,(counts.get(baseAward)||0)+1);
+  assert.deepEqual([...counts.keys()].sort(),[1,2,3,5]);
+  for(const [amount,rate] of [[1,.45],[2,.4],[3,.12],[5,.03]]){
+    assert.ok(Math.abs(counts.get(amount)/RUNS-rate)<.02);
+    assert.equal(setteEMezzoPrize(3+4,4.5,amount),amount);
+    assert.equal(setteEMezzoPrize(3+4,6.5,amount),Math.max(2,amount));
+    assert.equal(setteEMezzoPrize(7+.5,7,amount),6);
+    assert.equal(setteEMezzoPrize(4+3,7,amount),0);
+    assert.equal(setteEMezzoPrize(4+4,6,amount),0);
+  }
 });

@@ -1,0 +1,69 @@
+.viz-negozio{
+  box-sizing:border-box; margin:auto; padding:16px 32px 18px; border:0;
+  width:min(860px,99vw); max-height:98vh; background:transparent;
+  font:20px/1.12 Tiny5,monospace; color:#ddedf6; text-align:center;
+  scrollbar-color:#86a5ff #080e23
+}
+.viz-negozio::backdrop{
+  background:radial-gradient(ellipse at 32% 38%,#15234daa,transparent 58%),
+    radial-gradient(ellipse at 72% 45%,#44216dbb,transparent 52%),#050a14ed;
+  backdrop-filter:blur(4px)
+}
+.viz-negozio header>span{
+  display:flex; align-items:center; justify-content:center; gap:15px;
+  color:#a9bafa; letter-spacing:4px; font-size:15px; text-transform:uppercase
+}
+.viz-negozio header>span:before,.viz-negozio header>span:after{
+  content:""; width:80px; border-block:1px solid #7798ea; height:3px
+}
+.viz-negozio h2{
+  margin:4px 0 8px; font:clamp(34px,6.6vh,56px)/1 Tiny5,monospace;
+  text-shadow:0 3px #553788,0 6px #100f1b; outline:none
+}
+.viz-negozio p{margin:0; color:#c6daff}
+.viz-stesa{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:28px; margin:clamp(16px,3.2vh,32px) 0}
+.viz-negozio button{font:inherit; cursor:pointer; color:inherit}
+.viz-negozio button:focus-visible{outline:3px solid #f1e6ff; outline-offset:6px}
+.viz-negozio .viz-carta{
+  --ground:#071234; --haze:#23448b; --lip:#96bbe0; --lean:-1.6deg;
+  position:relative; isolation:isolate; display:flex; flex-direction:column; align-items:center;
+  padding:15px 25px 20px; color:#edf4ff; border:3px solid #a7c7ff; border-radius:11px;
+  background:repeating-linear-gradient(45deg,#150c260e 0 1px,transparent 1px 3px),
+    radial-gradient(ellipse 66% 52% at 50% 24%,var(--haze),transparent),linear-gradient(var(--ground) 47%,#0b111c);
+  box-shadow:inset 0 0 0 5px var(--ground),inset 0 0 0 6px #bfa8eab0,0 4px #5d6099,0 6px #2a294c,5px 16px 29px #03020bb3;
+  transform:rotate(var(--lean))
+}
+.viz-negozio .viz-carta:before{
+  content:""; position:absolute; inset:-3px; border-radius:11px; padding:3px; pointer-events:none;
+  background:linear-gradient(116deg,#678cf8,#bddbff 22%,#9783ee 46%,#f7bfe3 78%,#8797ea);
+  mask:linear-gradient(white 0 0) content-box,linear-gradient(white 0 0);
+  mask-composite:exclude
+}
+.viz-negozio .viz-carta+.viz-carta{--ground:#211942;--haze:#74366d;--lip:#ffb4e2;--lean:1.6deg}
+.viz-incisione{display:grid;place-items:center; width:100%;height:clamp(92px,18vh,164px);font-size:clamp(68px,13.7vh,122px)}
+.viz-incisione>*{grid-area:1/1}
+.viz-incisione svg{width:100%;height:clamp(92px,18vh,164px);color:var(--lip);filter:drop-shadow(0 2px #16152688)}
+.viz-incisione img{filter:drop-shadow(3px 4px #190e22ba) drop-shadow(0 0 13px #c6bcff68)}
+.viz-carta strong{
+  font:clamp(25px,4vh,34px)/1 Tiny5,monospace; color:#f4eeff;
+  text-shadow:2px 3px #090a15; margin:8px 0 10px
+}
+.viz-voce{flex:1; font-size:clamp(17px,2.7vh,21px);line-height:1.18; text-wrap:balance; margin-bottom:16px}
+.viz-hint{
+  width:100%; padding:8px 4px; background:#080d26a6; color:var(--lip);
+  font-size:clamp(16px,2.4vh,20px); margin-bottom:12px; text-wrap:balance
+}
+.viz-carta:only-child{grid-column:span 2; justify-self:center; width:50%}
+.viz-firma{width:100%; border-top:2px dashed #9eb4ff77; padding-top:11px; color:var(--lip); text-transform:uppercase; letter-spacing:3px; font-size:17px}
+.viz-firma:before,.viz-firma:after{content:"◆"; display:inline-block; font-size:11px; margin:0 12px}
+.viz-negozio .viz-passo{padding:9px 22px; background:#0b0c1dbf; border:1px solid #a0b7e5}
+.viz-negozio button:hover,.viz-negozio button:focus-visible{filter:brightness(1.17); border-color:#dac8ff}
+.viz-carta:is(:hover,:focus-visible) .viz-firma{color:#f1edff}
+@media (prefers-reduced-motion:no-preference){
+ .viz-stesa{animation:viz-deal .24s ease-out}
+ .viz-carta,.viz-incisione img{transition:transform .19s ease-out,filter .19s}
+ .viz-carta:is(:hover,:focus-visible){transform:translateY(-7px)}
+ .viz-carta:is(:hover,:focus-visible) img{transform:translateY(-3px) scale(1.08)}
+ .viz-carta:active{transform:translateY(1px)}
+ @keyframes viz-deal{from{transform:translateY(18px);opacity:0}}
+}

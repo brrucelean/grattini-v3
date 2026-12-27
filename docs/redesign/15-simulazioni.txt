@@ -1,0 +1,74 @@
+Slot · ritorno medio 92.59% sulle 216 combinazioni equiprobabili.
+v7
+3000 partite per strategia · seme 9713
+Modello di confronto, non probabilità reali di vittoria. Percorsi legali, massimo 3 giri per zona.
+Intro stimata, 12 grattate dopo la protezione del Bottone. Le simulazioni non eseguono l’interfaccia.
+Duelli sintetici con mani e avversari generati dal gioco, 5 dita normali, tempismo 45% perfetto / 45% buono.
+Cure da €22 quando servono. Due acquisti al massimo per visita con Bottone, Ruota se Banco 13 non disponibile.
+I KO rappresentano i duelli persi nel modello, il limite di giri non è una morte. Nessun limite di 3 giri nel gioco.
+I risultati v7 ricostruiscono le regole dei premi precedenti sullo stesso modello di percorso e condotta.
+Esclusi altri eventi, impianti, abilità extra, debiti, reliquie, pedine, GrattaMania, slot, raddoppio e salvataggi.
+
+ Incasso · Banco 13 senza puntata
+Quartiere | superato / partite | respinti ≥1 volta / partite | saldo dopo il boss (P10 / P50 / P90)
+Tabacchitalia Nord 92.8% 44.0% 240 340 506
+Centro Slot(Unico) 88.1% 4.3% 392 558 787
+Grattanapoli 70.2% 2.3% 646 881 1214
+Quartiere Cinese 52.4% 3.2% 810 1085 1469
+Vinte 1572/3000 KO 44.5% limite di giri 3.1% duelli vinti a €0 20.2%
+Finale ≥ €1000 1001/3000 33.4% su tutte, 63.7% sulle vinte
+Finale ≥ €2500 1/3000 0.0% su tutte, 0.1% sulle vinte
+Finale ≥ €5000 0/3000 0.0% su tutte, 0.0% sulle vinte
+Finale ≥ €10000 0/3000 0.0% su tutte, 0.0% sulle vinte
+Finale ≥ €20000 0/3000 0.0% su tutte, 0.0% sulle vinte
+
+ Rischio · Banco 13 tutto sul 13, Maledetto con riserva
+Quartiere | superato / partite | respinti ≥1 volta / partite | saldo dopo il boss (P10 / P50 / P90)
+Tabacchitalia Nord 80.0% 58.0% 238 357 800
+Centro Slot(Unico) 70.3% 16.6% 380 592 1692
+Grattanapoli 51.0% 15.9% 615 1045 2385
+Quartiere Cinese 35.2% 7.5% 822 1399 2730
+Vinte 1056/3000 KO 35.5% limite di giri 29.3% duelli vinti a €0 19.9%
+Finale ≥ €1000 781/3000 26.0% su tutte, 74.0% sulle vinte
+Finale ≥ €2500 140/3000 4.7% su tutte, 13.3% sulle vinte
+Finale ≥ €5000 4/3000 0.1% su tutte, 0.4% sulle vinte
+Finale ≥ €10000 0/3000 0.0% su tutte, 0.0% sulle vinte
+Finale ≥ €20000 0/3000 0.0% su tutte, 0.0% sulle vinte
+Slot · ritorno medio 92.59% sulle 216 combinazioni equiprobabili.
+Timbri 2/4/8
+3000 partite per strategia · seme 9713
+Modello di confronto, non probabilità reali di vittoria. Percorsi legali, massimo 3 giri per zona.
+Intro stimata, 12 grattate dopo la protezione del Bottone. Le simulazioni non eseguono l’interfaccia.
+Duelli sintetici con mani e avversari generati dal gioco, 5 dita normali, tempismo 45% perfetto / 45% buono.
+Cure da €22 quando servono. Due acquisti al massimo per visita con Bottone, Ruota se Banco 13 non disponibile.
+I KO rappresentano i duelli persi nel modello, il limite di giri non è una morte. Nessun limite di 3 giri nel gioco.
+I risultati v7 ricostruiscono le regole dei premi precedenti sullo stesso modello di percorso e condotta.
+Esclusi altri eventi, impianti, abilità extra, debiti, reliquie, pedine, GrattaMania, slot, raddoppio e salvataggi.
+
+ Incasso · Banco 13 senza puntata
+Quartiere | superato / partite | respinti ≥1 volta / partite | saldo dopo il boss (P10 / P50 / P90)
+Tabacchitalia Nord 95.4% 32.0% 274 388 599
+Centro Slot(Unico) 90.6% 0.6% 528 803 1340
+Grattanapoli 72.0% 0.0% 1036 1687 2793
+Quartiere Cinese 53.5% 0.0% 1564 2379 3591
+Vinte 1605/3000 KO 45.7% limite di giri 0.8% duelli vinti a €0 0.0%
+Almeno 3 riscossioni 82.4%
+Finale ≥ €1000 1600/3000 53.3% su tutte, 99.7% sulle vinte
+Finale ≥ €2500 720/3000 24.0% su tutte, 44.9% sulle vinte
+Finale ≥ €5000 8/3000 0.3% su tutte, 0.5% sulle vinte
+Finale ≥ €10000 0/3000 0.0% su tutte, 0.0% sulle vinte
+Finale ≥ €20000 0/3000 0.0% su tutte, 0.0% sulle vinte
+
+ Rischio · Banco 13 tutto sul 13, Maledetto con riserva
+Quartiere | superato / partite | respinti ≥1 volta / partite | saldo dopo il boss (P10 / P50 / P90)
+Tabacchitalia Nord 87.4% 51.1% 269 414 1389
+Centro Slot(Unico) 81.8% 8.4% 455 846 3074
+Grattanapoli 64.8% 7.5% 879 2678 7281
+Quartiere Cinese 48.4% 1.4% 1344 3544 9366
+Vinte 1452/3000 KO 41.1% limite di giri 10.5% duelli vinti a €0 0.0%
+Almeno 3 riscossioni 61.5%
+Finale ≥ €1000 1395/3000 46.5% su tutte, 96.1% sulle vinte
+Finale ≥ €2500 992/3000 33.1% su tutte, 68.3% sulle vinte
+Finale ≥ €5000 438/3000 14.6% su tutte, 30.2% sulle vinte
+Finale ≥ €10000 130/3000 4.3% su tutte, 9.0% sulle vinte
+Finale ≥ €20000 13/3000 0.4% su tutte, 0.9% sulle vinte

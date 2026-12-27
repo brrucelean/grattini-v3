@@ -1,0 +1,13 @@
+.relic-rack{display:grid;grid-template-columns:1fr 242px 242px;align-items:center;gap:12px;padding:0 6px 12px;color:#c5d5fc;font:18px/1.1 Tiny5}
+.relic-rack strong{display:block;color:#f6eeff;letter-spacing:1px;font:23px Tiny5;text-transform:uppercase;margin-bottom:4px}
+.relic-rack button,.relic-rack .relic-space{box-sizing:border-box;display:flex;align-items:center;gap:10px;height:53px;padding:4px 12px;color:#e5e9ff;font:20px Tiny5}
+.relic-rack .relic-space{border:2px dashed #6a7cae;justify-content:center;color:#a6bae6}
+.relic-rack button{background:linear-gradient(112deg,#183477,#25214c 76%,#593164);border:2px solid #9dbdfb;box-shadow:0 3px #010619,inset 0 1px #dbc9ff}
+.relic-rack button b{margin-left:auto;font:25px Tiny5;color:#f6b3db}
+.relic-rack button:is(:hover,:focus-visible){border-color:#f6b3db;background:linear-gradient(115deg,#244ba8,#5a3367)}
+.archive97 .loose97.velvet{grid-template-columns:minmax(0,1.56fr) minmax(295px,1fr);--felt:#322553;--trim:#151934}
+.archive97 .loose97.velvet .loose-case{box-shadow:inset 0 0 0 3px #8997cb,inset 0 0 0 9px #202651,inset 0 0 0 11px #d5c9fc,4px 9px #050f17;outline-color:#8675be}
+.archive97 .loose97.velvet .loose-floor{box-shadow:inset 3px 13px 28px #080718,0 0 0 3px #6c77b4}
+.archive97 .loose97.velvet .loose-floor:before{color:#c3b9ff47}
+.archive97 .loose97.velvet .loose-piece[aria-pressed=true]{outline-color:#96caff}
+.archive97 .loose97.velvet .loose-piece>b{background:#9cd4ff}

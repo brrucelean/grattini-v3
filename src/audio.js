@@ -1,13 +1,42 @@
+import { dreamChord } from "./utils/radioSogno.js";
+import {createMiniCassa} from "./utils/miniCassa.js";
+import { musicClock } from "./utils/musicClock.js";
 import { toolSounds, playTouch, noiseBand, timbreFor } from "./utils/touchSound.js";
 import { prefersReducedMotion } from "./utils/motion.js";
 import { emitFx } from "./utils/fx.js";
 
 // ─── AUDIO ENGINE ────────────────────────────────────────────
 export const AudioEngine = (() => {
+  let hushed = false;
   let ctx = null;
   let masterGain = null;        // nodo gain globale — volume istantaneo su tutto
   let masterLimiter = null;     // contiene jackpot/impatti senza alzare gli hover
   let bgIntervalId = null;
+  let musicBus = null;
+  let sleeping = false;
+  let speaker=false, drumBus=null, beatBox=null;
+  const releaseBus=(bus,fade=.012)=>{
+    if(!bus)return;
+    const now=bus.context.currentTime;
+    bus.gain.setValueAtTime(bus.gain.value,now);
+    bus.gain.linearRampToValueAtTime(0,now+fade);
+    setTimeout(()=>bus.disconnect(),fade*1000+20);
+  };
+  const releaseDrums=()=>{
+    releaseBus(drumBus);
+    drumBus=null;
+    beatBox=null;
+  };
+  const releaseMusic=(fade)=>{
+    releaseDrums();
+    releaseBus(musicBus,fade);
+    musicBus=null;
+  };
+  const clearMusic = () => {
+    clearInterval(bgIntervalId);
+    bgIntervalId=null;
+    releaseMusic();
+  };
   let switchTimeoutId = null;
   let currentTheme = null;
   let pendingTheme = null;      // tema in attesa nel debounce (fix race A→B→A)
@@ -65,32 +94,33 @@ export const AudioEngine = (() => {
   };
 
   // Suona un tono — il volume individuale è relativo, masterGain gestisce il livello globale
-  const playTone = (freq, dur, type="square", vol=0.08, startTime=0) => {
+  const playTone = (freq, dur, type="square", vol=0.08, startTime=0, beat=null) => {
     if (masterVolume === 0) return;
     try {
       const ac = getCtx();
+      const t = beat?.at ?? (ac.currentTime + startTime);
       const osc = ac.createOscillator();
       const gain = ac.createGain();
-      osc.connect(gain); gain.connect(getMaster());
+      osc.connect(gain); gain.connect(beat?.bus ?? getMaster());
       osc.type = type; osc.frequency.value = freq;
-      gain.gain.setValueAtTime(vol, ac.currentTime + startTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + startTime + dur);
-      osc.start(ac.currentTime + startTime);
-      osc.stop(ac.currentTime + startTime + dur + 0.01);
+      gain.gain.setValueAtTime(vol, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      osc.start(t);
+      osc.stop(t + dur + 0.01);
     } catch(e) {}
   };
 
   // Zelda-style harp pluck: attacco istantaneo, decay risonante, shimmer all'ottava
-  const playHarp = (freq, vol = 0.05, startTime = 0) => {
+  const playHarp = (freq, vol = 0.05, startTime = 0, beat = null) => {
     if (masterVolume === 0) return;
     try {
       const ac = getCtx();
-      const t = ac.currentTime + startTime;
+      const t = beat?.at ?? (ac.currentTime + startTime);
       // Corpo principale — triangle (caldo, armonico)
       const osc = ac.createOscillator();
       const g = ac.createGain();
       osc.type = "triangle"; osc.frequency.value = freq;
-      osc.connect(g); g.connect(getMaster());
+      osc.connect(g); g.connect(beat?.bus ?? getMaster());
       g.gain.setValueAtTime(0, t);
       g.gain.linearRampToValueAtTime(vol, t + 0.008);
       g.gain.exponentialRampToValueAtTime(0.001, t + 0.5);
@@ -99,7 +129,7 @@ export const AudioEngine = (() => {
       const osc2 = ac.createOscillator();
       const g2 = ac.createGain();
       osc2.type = "sine"; osc2.frequency.value = freq * 2;
-      osc2.connect(g2); g2.connect(getMaster());
+      osc2.connect(g2); g2.connect(beat?.bus ?? getMaster());
       g2.gain.setValueAtTime(0, t + 0.04);
       g2.gain.linearRampToValueAtTime(vol * 0.2, t + 0.06);
       g2.gain.exponentialRampToValueAtTime(0.001, t + 0.5);
@@ -150,6 +180,18 @@ export const AudioEngine = (() => {
   }
 
   return {
+    hush(value) { hushed=value; if(value)releaseMusic(); },
+    radioStatic(value) {
+      if (masterVolume && mayPlay("radio", 62))
+        playNoise({duration:.083, volume:.032, frequency:440+value*14, q:.65});
+    },
+    breath() { playNoise({duration:1.24,volume:.085,frequency:230,q:1.8}); playTone(57,.92,"sine",.05); },
+    ember() { playNoise({duration:.19,volume:.035,frequency:3100}); },
+    snapJaw() { playNoise({duration:.25,volume:.17,frequency:430}); playTone(54,.32,"sawtooth",.08); },
+    stamp() {
+      playNoise({duration:.09,volume:.15,frequency:720});
+      playTone(104,.095,"triangle",.09);
+    },
     scratch: (speed = .5, toolId) => {
       if (!mayPlay("scratch", 38)) return;
       if (masterVolume === 0) return;
@@ -181,6 +223,82 @@ export const AudioEngine = (() => {
       playTone(783.99,.18,"sine",.038,.073);
     },
     toolNote: (id, pan = 0) => strike(toolSounds[id], pan),
+    clink: strength=>{
+      if(!masterVolume || !mayPlay("pocket",90))return;
+      strike({hz:620+strength*510,family:"coin"},0,.14+strength*.26);
+    },
+    catArrive: column => {
+      if (!masterVolume) return;
+      const pan=(column-1)*.65;
+      strike({hz:570, family:"paper"},pan,.56);
+      playNoise({duration:.16,volume:.026,frequency:1740,q:.55});
+      playTone(1040,.11,"sine",.043,.08);
+      playTone(1390,.21,"sine",.039,.18);
+    },
+    catStep: (caught, column) => {
+      if (!masterVolume) return;
+      const pan=(column-1)*.65;
+      strike({hz:caught ? 780 : 220, family:"paper"},pan,.52);
+      playNoise({duration:.09,volume:.028,frequency:1200,q:.6});
+      playNoise({duration:.064,volume:.022,frequency:1640,q:.55,startTime:.115});
+      if (caught) playTone(1550,.14,"sine",.025,.055);
+    },
+    // Martelletto sordo, scatto della lamina, denti del totalizzatore.
+    lastKnock: (index=0) => {
+      if(!masterVolume||!mayPlay("lastKnock",340))return;
+      playTone(79+index*3,.16,"sine",.102);
+      playTone(113,.093,"triangle",.047,.118);
+      playNoise({duration:.035,volume:.052,frequency:345,q:.62});
+    },
+    foilClick:()=>{
+      if(!masterVolume||!mayPlay("foil",220))return;
+      playNoise({duration:.05,volume:.055,frequency:2200});
+      playTone(240,.085,"triangle",.052);
+    },
+    boltImpact(magnetic=false){
+      if(!masterVolume)return;
+      playNoise({duration:.07,frequency:625,volume:.085,q:.65});
+      playTone(99,.12,"triangle",.085);
+      playTone(1740,.125,"sine",.038,.017);
+      playTone(2655,.13,"sine",.012,.025);
+      if(magnetic)playTone(367,.16,"triangle",.037,.088);
+    },
+    registerStep:(index,positive,kind)=>{
+      if(!masterVolume)return;
+      if(positive && kind==="gold"){
+        // Tre colpi corti, uno per timbro.
+        for(let i=0;i<3;i++){
+          playNoise({duration:.038,frequency:1170,volume:.046,startTime:i*.073});
+          playTone(160+i*24,.055,"triangle",.062,i*.073);
+        }
+        playTone(2060,.27,"sine",.029,.15);
+        return;
+      }
+      if(positive && kind==="seal"){
+        playNoise({duration:.14,frequency:670,volume:.085});
+        playTone(86,.14,"triangle",.083);
+        playNoise({duration:.042,frequency:2100,volume:.04,startTime:.088});
+        return;
+      }
+      if(positive && kind==="cat"){
+        playTone(1160,.24,"sine",.046);
+        playTone(2324,.18,"sine",.021,.009);
+        playTone(1168,.14,"sine",.026,.111);
+        return;
+      }
+      if(positive && kind==="serial"){
+        playNoise({duration:.092,frequency:3400,volume:.039});
+        playTone(635,.057,"triangle",.051);
+        playTone(1250,.125,"sine",.035,.053);
+        return;
+      }
+      const hz=positive?615*Math.pow(1.16,Math.min(index,7)):218;
+      playNoise({duration:.041,volume:.075,frequency:970});
+      playTone(109,.105,"triangle",.077);
+      playTone(hz,.209,"sine",.062,.019);
+      playTone(hz*2.03,.138,"sine",.019,.034);
+      if(positive)playNoise({duration:.033,volume:.027,frequency:3100,startTime:.085});
+    },
     paperNote: (index = 0) => {
       if (!mayPlay("paper", 48)) return;
       strike({hz:[392,440,523,587,659][index % 5], family:"paper"}, 0, .66);
@@ -213,6 +331,13 @@ export const AudioEngine = (() => {
       playTone(p.f * 1.5 * detune, .025, "sine", .013, .008);
       playNoise({duration:.02, volume:.011, frequency:p.noise, q:.9});
     },
+    dealCards: count => {
+      for(let i=0;i<count;i++){
+        const at=.06+i*.074;
+        playNoise({duration:.049,volume:.063,frequency:1800+(i%3)*250,q:.67,startTime:at});
+        playTone(235+i*7,.043,"triangle",.047,at+.013);
+      }
+    },
     cardTap: () => {
       if (!mayPlay("card", 55)) return;
       playNoise({duration:.06, volume:.027, frequency:1150 + Math.random()*260, q:.55});
@@ -238,6 +363,41 @@ export const AudioEngine = (() => {
       playNoise({duration:.11, volume:.035, frequency:opening ? 1750 : 1250, q:.45});
       playTone(opening ? 285 : 220, .10, "triangle", .038);
       playTone(opening ? 690 : 510, .045, "sine", .024, .055);
+    },
+    // Motore a passi, aghi e fine corsa della stampante dello sportello.
+    duelCue: (boss,speed=1) => {
+      if(boss==="boss")return AudioEngine.brokerFeed(speed);
+      if(boss==="romanaccio"){
+        playTone(1040,.068,"square",.021);
+        playNoise({duration:.09,volume:.07,frequency:770,q:.7,startTime:.09});
+      }else if(boss==="napoletano"){
+        for(let i=0;i<4;i++) playNoise({duration:.055,volume:.065,frequency:1570+i*220,q:1.3,startTime:i*.081/speed});
+      }else{
+        playTone(53,.66,"triangle",.085);
+        playNoise({duration:.71,volume:.074,frequency:390,q:1.9});
+        playNoise({duration:.52,volume:.049,frequency:990,q:1.4,startTime:.25});
+      }
+    },
+    duelParry: boss => {
+      if(boss==="boss")return AudioEngine.brokerStall();
+      playTone(boss==="drago"?118:236,.19,"triangle",.065);
+      playNoise({duration:.15,volume:.065,frequency:820,q:1.1});
+    },
+    brokerFeed: (speed = 1) => {
+      if (!mayPlay("brokerFeed", 100)) return;
+      playTone(104*speed,.18/speed,"sawtooth",.025);
+      for (let i=0;i<6;i++) {
+        const t=i*.025/speed;
+        playNoise({duration:.017,volume:.027,frequency:i%2?1750:980,q:1.9,startTime:t});
+        playTone((i%2?530:470)*speed,.019,"square",.018,t);
+      }
+      playTone(88,.09,"triangle",.047,.16/speed);
+    },
+    brokerStall: () => {
+      playNoise({duration:.10,volume:.06,frequency:780,q:.75});
+      playTone(73,.32,"sawtooth",.044);
+      playTone(62,.12,"square",.034,.21);
+      playNoise({duration:.05,volume:.044,frequency:2100,startTime:.24});
     },
     slotStart: () => {
       playNoise({duration:.12, volume:.035, frequency:760, q:.45});
@@ -424,13 +584,26 @@ export const AudioEngine = (() => {
       } catch(e) {}
     },
     // ── Ambient music ─────────────────────────────────────────
+    // La radio prende temporaneamente il posto del tema corrente, anche con la Cassa.
+    sleepRadio() {
+      releaseMusic(.16);
+      sleeping=true;
+      return () => {
+        sleeping=false;
+        releaseMusic(.55);
+      };
+    },
+    setSpeaker: enabled=>{
+      speaker=enabled;
+      if(!speaker)releaseDrums();
+    },
     playMusic: (theme) => {
       // Guard doppio: stessa pending O stesso tema già attivo → non ripartire
       if (theme === pendingTheme || (theme === currentTheme && pendingTheme === null)) return;
       pendingTheme = theme;
       clearTimeout(switchTimeoutId);
       switchTimeoutId = setTimeout(() => {
-        clearInterval(bgIntervalId); bgIntervalId = null;
+        clearMusic();
         currentTheme = theme;
         pendingTheme = null;
         if (theme) AudioEngine._startTheme(theme);
@@ -438,7 +611,7 @@ export const AudioEngine = (() => {
     },
     _startTheme: (theme) => {
       // Bug fix: assicura che nessun interval precedente sopravviva (zombie fix)
-      clearInterval(bgIntervalId); bgIntervalId = null;
+      clearMusic();
 
       // ── 6 temi con atmosfera distinta ──────────────────────────
       // Note: tutte le frequenze in Hz, scala temperata
@@ -506,22 +679,50 @@ export const AudioEngine = (() => {
       // SFX. Vale soprattutto per explore, che parte nelle prime schermate.
       const MUSIC_MIX = 0.58;
       let i = 0;
-      const step = () => {
-        playHarp(th.mel[i % th.mel.length], th.mv * MUSIC_MIX);
-        playTone(th.har[i % th.har.length], th.t / 1000 * 0.50, "sine", th.hv * MUSIC_MIX);
-        if (i % 2 === 0) playHarp(th.bas[Math.floor(i / 2) % th.bas.length], th.bv * MUSIC_MIX);
+      const ensureBus=()=>{
+        if(!musicBus){
+          musicBus=ctx.createGain();
+          musicBus.connect(getMaster());
+        }
+        return musicBus;
+      };
+      let chord=0;
+      const ambient=musicClock(4.8,at=>dreamChord(ctx,ensureBus(),at,chord++));
+      const schedule=musicClock(th.t/1000,(at)=>{
+        ensureBus();
+        if(speaker){
+          if(!beatBox){
+            drumBus=ctx.createGain();
+            drumBus.connect(getMaster());
+            beatBox=createMiniCassa(ctx,drumBus,th.t/1000,theme==="boss" || theme==="bossDrago");
+          }
+          beatBox(i,at);
+        }
+        const beat={at,bus:musicBus};
+        playHarp(th.mel[i % th.mel.length], th.mv * MUSIC_MIX, 0, beat);
+        playTone(th.har[i % th.har.length], th.t / 1000 * 0.50, "sine", th.hv * MUSIC_MIX, 0, beat);
+        if (i % 2 === 0) playHarp(th.bas[Math.floor(i / 2) % th.bas.length], th.bv * MUSIC_MIX, 0, beat);
         // Sparkle ogni 8 step — solo sui temi calmi (non combat/boss/china)
         if (i % 8 === 0 && (theme === "explore" || theme === "shop" || theme === "locanda" || theme === "chinaTown")) {
-          playTone(th.mel[i % th.mel.length] * 2, 0.10, "sine", th.mv * 0.22 * MUSIC_MIX);
+          playTone(th.mel[i % th.mel.length] * 2, 0.10, "sine", th.mv * 0.22 * MUSIC_MIX, 0, beat);
         }
         i++;
+      });
+      const step=()=>{
+        const active=sleeping ? ambient : schedule;
+        if (sleeping) schedule(null);
+        else { ambient(null); chord=0; }
+        if(hushed || masterVolume===0)return active(null);
+        let ac;
+        try { ac=ctx || getCtx(); } catch { return; }
+        active(ac.state==="running"?ac.currentTime:null);
       };
       step();
-      bgIntervalId = setInterval(step, th.t);
+      bgIntervalId = setInterval(step, 40);
     },
     stopMusic: () => {
       clearTimeout(switchTimeoutId); switchTimeoutId = null;
-      clearInterval(bgIntervalId); bgIntervalId = null;
+      clearMusic();
       currentTheme = null; pendingTheme = null;
     },
     // Volume: assegnazione diretta — effetto immediato, niente race conditions

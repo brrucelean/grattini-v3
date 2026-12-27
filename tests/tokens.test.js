@@ -4,9 +4,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { TOKENS, TOKEN_RARITY, POUCH_SIZE, TOKEN_CAPS } from "../src/data/tokens.js";
+import { TOKENS, TOKEN_RARITY, TOKEN_CAPS } from "../src/data/tokens.js";
 import {
-  createTokenState, activeToken, canSwapToken, equipToken, canDiscard, discardToken,
+  createTokenState, pouchCapacity, activeToken, canSwapToken, equipToken, canDiscard, discardToken,
   acquireToken, resolveFullPouch, chargesLeft, selectNode, returnToMap,
   priceMultiplier, rewardMultiplier, locandaCost, secretThreshold,
   onMapGenerated, dadoOptions, rollDado, callTelefono, fortuneModifier,
@@ -35,9 +35,9 @@ const ladro = { id: "n2", type: "ladro", row: 3, x: 0.14 };
 
 // ── Catalogo ─────────────────────────────────────────────────
 
-test("catalogo: 33 gettoni, rarità valide, schede complete", () => {
+test("catalogo: 34 gettoni, rarità valide, schede complete", () => {
   const ids = Object.keys(TOKENS);
-  assert.equal(ids.length, 33);
+  assert.equal(ids.length, 34);
   for (const id of ids) {
     const t = TOKENS[id];
     assert.ok(TOKEN_RARITY[t.rarity], `${id}: rarità ${t.rarity}`);
@@ -62,23 +62,23 @@ test("acquisizione: aggiunta, duplicato in denaro, custodia piena", () => {
   assert.equal(r.outcome, "duplicate");
   assert.equal(r.money, TOKEN_RARITY.comune.dup);
   ts = acquireToken(ts, "santino").state;
-  assert.equal(ts.pouch.length, POUCH_SIZE);
+  assert.equal(ts.pouch.length, 3);
   r = acquireToken(ts, "dado");
   assert.equal(r.outcome, "full");
   assert.equal(r.state, ts);
 });
 
 test("custodia piena: rifiuta, conserva buttando l'Ottone, equipaggia", () => {
-  const full = withPouch(["ottone", "ficheBlu", "santino"]);
+  const full = withPouch(["ottone", "ficheBlu", "santino", "monetaVicolo", "telefono"]);
   assert.equal(resolveFullPouch(full, "dado", { choice: "refuse" }).state, full);
 
   const kept = resolveFullPouch(full, "dado", { choice: "keep", discardId: "ottone" }).state;
-  assert.deepEqual(kept.pouch, ["ficheBlu", "santino", "dado"]);
+  assert.deepEqual(kept.pouch, ["ficheBlu", "santino", "monetaVicolo", "telefono", "dado"]);
   assert.equal(kept.equipped, "ficheBlu", "buttato l'equipaggiato → primo rimasto");
 
   const eq = resolveFullPouch(full, "dado", { choice: "equip", discardId: "santino" }).state;
   assert.equal(eq.equipped, "dado");
-  assert.equal(eq.pouch.length, 3);
+  assert.equal(eq.pouch.length, 5);
 });
 
 test("non si butta l'ultimo gettone", () => {
@@ -106,7 +106,7 @@ test("dopo la scelta del nodo il gettone è bloccato e fotografato", () => {
   // anche forzando equipped, gli effetti leggono la fotografia
   const hacked = { ...ts, equipped: "ficheTruccata" };
   assert.equal(activeToken(hacked), "ficheBlu");
-  assert.equal(priceMultiplier(hacked, "tabaccaio"), 0.9);
+  assert.equal(priceMultiplier(hacked, "tabaccaio"), 0.75);
   ts = returnToMap(ts);
   assert.equal(canSwapToken(ts), true);
 });
@@ -215,8 +215,8 @@ test("cariche non ripristinate cambiando gettone", () => {
 
 test("Mezzo Corno: pari +1, dispari −1", () => {
   const ts = withPouch(["mezzoCorno"]);
-  assert.equal(fortuneModifier(ts, 4), 1);
-  assert.equal(fortuneModifier(ts, 5), -1);
+  assert.equal(fortuneModifier(ts, 3), 1);
+  assert.equal(fortuneModifier(ts, 4), -1);
 });
 
 test("Lira del '99: accettata, altrimenti umiliazione una volta per bioma", () => {
@@ -229,11 +229,14 @@ test("Lira del '99: accettata, altrimenti umiliazione una volta per bioma", () =
   assert.equal(r.fortune, 0);
 });
 
-test("Pedina Invisibile: il ladro può non vederti", () => {
-  const ts = selectNode(withPouch(["invisibile"]), ladro, { rng: fixed(0.05) }).state;
+test("Pedina Invisibile • il primo Ladro si evita, il secondo ti vede, il quartiere rinnova la carica", () => {
+  let ts = selectNode(withPouch(["invisibile"]), tabaccaio).state;
+  assert.equal(chargesLeft(ts,"invisibile",0),1);
+  ts = selectNode(returnToMap(ts), ladro, { biome:0 }).state;
   assert.equal(ladroMissed(ts), true);
-  const seen = selectNode(withPouch(["invisibile"]), ladro, { rng: fixed(0.5) }).state;
+  const seen = selectNode(returnToMap(ts), ladro, { biome:0 }).state;
   assert.equal(ladroMissed(seen), false);
+  assert.equal(ladroMissed(selectNode(returnToMap(seen), ladro, { biome:1 }).state), true);
 });
 
 test("Ferro da Stiro: €20 ogni 5 nodi senza combattere, reset al combattimento", () => {

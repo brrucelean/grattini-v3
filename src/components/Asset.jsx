@@ -1,3 +1,5 @@
+import {currentPrint,printThumbnail} from "./cast/print.js";
+import {features} from "./cast/features.js";
 import { assetUrl } from "../assets/registry.js";
 
 // ─── ASSET — sprite con fallback emoji ──────────────────────
@@ -30,7 +32,9 @@ export function Asset({ id, emoji, size = "1em", alt = "", pixel = true, style =
 
   return (
     <img
+      key={id}
       src={url}
+      onLoad={id.startsWith("spr-")&&Object.hasOwn(features,id.slice(4))?printThumbnail:undefined}
       alt={alt}
       draggable={false}
       className={className}
@@ -38,7 +42,7 @@ export function Asset({ id, emoji, size = "1em", alt = "", pixel = true, style =
         width: dim,
         height: dim,
         objectFit: "contain",
-        imageRendering: pixel ? "pixelated" : "auto",
+        imageRendering: pixel && id.startsWith("spr-") && currentPrint()!=="original" ? "pixelated" : "auto",
         verticalAlign: "middle",
         display: "inline-block",
         ...style,

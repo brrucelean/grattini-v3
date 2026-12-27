@@ -1,9 +1,10 @@
+import {PixelIcon} from "../PixelIcon.jsx";
 import { useEffect } from "react";
 import { BIOMES, BOSS_MIN_MONEY } from "../../data/biomes.js";
 import { Asset } from "../Asset.jsx";
 import { Pedina } from "../map/Pedina.jsx";
 import { TokenCard } from "../tokens/TokenCard.jsx";
-import { StagePortrait } from "../desk/StagePortrait.jsx";
+import { Counter } from "../cast/Quinte.jsx";
 import { KBtn, Typed, useTyped } from "../kit/Kit.jsx";
 import "./tutorial.css";
 
@@ -12,7 +13,7 @@ import "./tutorial.css";
 // destra quattro regole. Le regole sono verificate sul codice: docs/REGOLE.md.
 
 const NAILS = [
-  ["sana", "Sana", "tutto", "#7fe08f"], ["graffiata", "Graffiata", "tutto", "#ffcf38"],
+  ["sana", "Sana", "tutto", "#9bc3eb"], ["graffiata", "Graffiata", "tutto", "#ffcf38"],
   ["sanguinante", "Sanguina", "tutto", "#ffa94d"], ["marcia", "Marcia", "25%", "#ff7a5f"], ["morta", "Morta", "niente", "#8c97a8"],
 ];
 function NailsArt() {
@@ -35,7 +36,7 @@ function NailsArt() {
   );
 }
 
-const CARDS = [["combat-combattimento", "Botta", "fa danno", "#a22d1c"], ["combat-difesa", "Parata", "ferma un attacco", "#2b4d9c"], ["combat-denaro", "Premio", "soldi se vinci", "#8a5a12"]];
+const CARDS = [["combat-combattimento", "Attacco", "fa danno", "#a22d1c"], ["combat-difesa", "Parata", "difesa a tempo", "#2b4d9c"], ["combat-denaro", "Premio", "soldi se vinci", "#8a5a12"]];
 function CombatArt() {
   return (
     <>
@@ -43,14 +44,14 @@ function CombatArt() {
       <div className="tu-cards">
         {CARDS.map(([asset, name, text, tone], i) => (
           <div key={name} className="k-sheet k-tilt k-foil k-deal" data-tilt="" style={{ "--tone": tone, "--i": i + 3 }}>
-            <Asset id={asset} emoji="🎴" size={78} /><b>{name}</b>{text}
+            <PixelIcon kind={["sword","shield","coin"][i]} size={78} /><b>{name}</b>{text}
           </div>
         ))}
       </div>
       <span className="k-label">Poi fermi il cursore</span>
       <div>
         <div className="tu-zone"><i /></div>
-        <div className="k-spread" style={{ marginTop: 14 }}><span style={{ color: "#ff9c86" }}>Rosso: debole</span><span style={{ color: "#8fe6ad" }}>Verde: perfetto</span><span style={{ color: "#ffcf38" }}>Giallo: buono</span></div>
+        <div className="k-spread" style={{ marginTop: 14 }}><span style={{ color: "#ff9c86" }}>Rosso: debole</span><span style={{ color: "#accef0" }}>Blu · perfetto</span><span style={{ color: "#ffcf38" }}>Giallo: buono</span></div>
       </div>
     </>
   );
@@ -89,42 +90,42 @@ function TokenArt() {
 
 const PAGES = [
   {
-    tab: "Le dita", title: "Cinque unghie, cinque vite", tone: "#1f7a52", Art: NailsArt,
-    voice: "Ne ho viste passare di mani, figliolo. Qui non contano i soldi che hai in tasca: contano le dita che ti restano.",
+    tab: "Le dita", title: "Cinque unghie, cinque vite", tone: "#1b3a7e", Art: NailsArt,
+    voice: "Quando sei entrato ti ho contato le dita. Avevi ancora tutte le unghie.",
     rules: [
       "Hai 5 unghie. Se muoiono tutte, hai perso.",
-      "Grattando si rovinano: ogni 4 caselle, o meno sui biglietti cari.",
+      "Ogni casella consuma una tacca. Dopo 4, 3 o 2 tacche l’unghia peggiora.",
       "Se un'unghia muore passi alla prossima, e il biglietto continua.",
-      "Un grattatore gratta al posto suo. Cerotti e locanda la curano.",
+      "Ti regalo un Bottone. Selezionalo tra i grattatori per salvare le unghie. Vale un biglietto.",
     ],
   },
   {
     tab: "Il duello", title: "Tre carte per turno", tone: "#c42f1f", Art: CombatArt,
-    voice: "Là fuori i soldi te li grattano via. Ladri, spacciatori, la gente del Broker: con loro si gratta, e si gratta meglio di loro.",
+    voice: "Al primo che ti dice «dammi la mano», guarda cosa tiene nell’altra.",
     rules: [
       "Porta a zero la vita del nemico prima di finire le unghie.",
-      "A ogni turno gratti 3 carte su 9.",
-      "Vedi prima le sue mosse. Quando attacca, gratta una Parata.",
-      "Ferma il cursore nel verde: colpisci più forte, o pari senza danni.",
+      "Contro i boss le carte restano sul tavolo finché le giochi tutte e 9. Ogni 3 carte con lo stesso dito, l’unghia peggiora.",
+      "Leggi le mosse del rivale. Gioca Carica e poi Affondo per 12 danni extra. La lamina blu indica un bonus.",
+      "Parata a tempo. Nel blu pari e contrattacchi, nel rosso il colpo passa.",
     ],
   },
   {
     tab: "La strada", title: "Quattro quartieri, quattro boss", tone: "#a8530c", Art: MapArt,
-    voice: "Quattro quartieri, quattro padroni. Nessuno riceve chi arriva a mani vuote: i soldi li vogliono vedere.",
+    voice: "Quattro quartieri. A ogni porta ti fanno aprire il portafoglio.",
     rules: [
-      "Vai da sinistra a destra e scegli una tappa per colonna.",
+      "Scegli una tappa per colonna. Prima di entrare puoi grattare fino a 3 biglietti.",
       "Il boss ti fa entrare solo se hai abbastanza soldi. Non te li prende.",
       "Se ne hai meno, torni all'inizio della mappa con soldi e biglietti.",
-      "Prima di ogni tappa puoi grattare fino a 3 biglietti.",
+      "Finisci un biglietto da almeno €5 per ottenere Taglio. Puoi spostare la prima mossa del prossimo boss in fondo.",
     ],
   },
   {
     tab: "La pedina", title: "Il gettone che cammina per te", tone: "#5a4aa8", Art: TokenArt,
-    voice: "Tieni questo gettone d'ottone: sulla mappa cammina lui. Ne troverai altri, più furbi. Ma nessuno è gratis.",
+    voice: "Questo gettone era del telefono qui fuori. Il telefono l’hanno tolto. Lui sa ancora la strada.",
     rules: [
       "La pedina ti rappresenta sulla mappa. Cliccala per leggere la scheda.",
       "Ognuna ha un vantaggio e quasi sempre un difetto.",
-      "Ne porti 3 al massimo e ne usi una alla volta.",
+      "Parti con 3 posti. Puoi arrivare a 5 e poi a 10. Usi una pedina alla volta.",
       "La cambi solo sulla mappa, prima di scegliere la tappa.",
     ],
   },
@@ -138,6 +139,7 @@ export function TutorialDesk({ page, onPage, onDone }) {
   // ← → per sfogliare
   useEffect(() => {
     const onKey = (e) => {
+      if (e.key === "Escape") { e.preventDefault(); onDone(); }
       if (e.key === "ArrowRight") { e.preventDefault(); last ? onDone() : onPage(page + 1); }
       if (e.key === "ArrowLeft" && page > 0) { e.preventDefault(); onPage(page - 1); }
     };
@@ -147,12 +149,11 @@ export function TutorialDesk({ page, onPage, onDone }) {
 
   const { Art } = ch;
   return (
-    <div className="k-felt k-rays tu">
+    <div className="k-felt tu">
       <div className="k-column" style={{ "--w": "1120px" }}>
-        <section onClick={skip} aria-label="Nonno Carmelo" className="k-paper k-talk">
-          <StagePortrait spriteId="spr-vecchio" accent={ch.tone} size={128} />
-          <div><h2 style={{ marginBottom: 8 }}>Nonno Carmelo</h2><p className="k-line" style={{ fontSize: 22 }}><Typed shown={shown} text={ch.voice} /></p></div>
-        </section>
+        <Counter id="vecchio" label="Nonno Carmelo" onSkip={skip}>
+            <div><h2 style={{ marginBottom: 8 }}>Nonno Carmelo</h2><p className="k-line" style={{ fontSize: 22 }}><Typed shown={shown} text={ch.voice} /></p></div>
+        </Counter>
         <article key={page} className="tu-book" aria-label={ch.title}>
           <section className="k-plate tu-art" aria-label="Disegno"><Art /></section>
           <section className="k-sheet tu-rules" aria-label="Regole">
@@ -161,11 +162,11 @@ export function TutorialDesk({ page, onPage, onDone }) {
           </section>
         </article>
         <footer className="k-spread" style={{ flexShrink: 0, paddingBottom: 10 }}>
-          <KBtn kind="dark" onClick={() => onPage(page - 1)} style={{ visibility: page > 0 ? "visible" : "hidden", minWidth: 170 }}>Indietro</KBtn>
+          <KBtn kind="dark" onClick={onDone} style={{ minWidth: 170 }}>Chiudi · Esc</KBtn>
           <nav aria-label="Pagine" className="tu-tabs">
             {PAGES.map((p, i) => <button key={p.tab} type="button" onClick={() => onPage(i)} aria-current={i === page ? "step" : undefined}>{i + 1}. {p.tab}</button>)}
           </nav>
-          <KBtn onClick={last ? onDone : () => onPage(page + 1)} style={{ minWidth: 170 }}>{last ? "Comincia" : "Avanti"}</KBtn>
+          <KBtn onClick={last ? onDone : () => onPage(page + 1)} style={{ minWidth: 170 }}>{last ? "Al banco" : "Avanti"}</KBtn>
         </footer>
       </div>
     </div>

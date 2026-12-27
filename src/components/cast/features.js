@@ -1,0 +1,27 @@
+// Centri delle iridi sul piano locale del ritratto, in cinquecentesimi.
+// Un solo punto per gli occhi coperti dalla fiche, dal cappello o dal naso.
+export const features = {
+  romanaccio: [[[262,94],[351,128]],6],
+  napoletano: [[[239,134],[332,159]],6],
+  vecchio: [[[239,175],[343,156]],6],
+  drago: [[[255,126],[346,146]],8],
+  boss: [[[212,135],[322,132]],6],
+  tabaccaio: [[[258,120],[355,149]],6],
+  locanda: [[[257,166],[345,192]],7],
+  pedinaro: [[[354,145]],9],
+  ladro: [[[269,96],[355,117]],6],
+  spacciatore: [[[210,116],[288,96]],7],
+  poliziotto: [[[253,221],[357,232]],8],
+  miniboss: [[[251,110],[349,127]],6],
+  chirurgo: [[[251,115],[349,137]],7],
+  macellaio: [[[251,102],[357,143]],5],
+  anziana: [[[235,124],[312,105]],6],
+  sacerdote: [[[230,107],[335,118]],6],
+  stregone: [[[197,114],[273,96]],8],
+  maestroTe: [[[269,191],[365,204]],7],
+  guantaio: [[[220,117],[312,133]],6],
+  mendicante: [[[365,154]],6],
+  bambino: [[[222,130],[318,146]],7],
+  streamer: [[[217,104],[300,115]],6],
+  evento: [[[319,161]],5],
+};

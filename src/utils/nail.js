@@ -1,6 +1,6 @@
 import { NAIL_ORDER, NAIL_INFO } from "../data/nails.js";
 import { CHIRURGO_IMPLANT_IDS } from "../data/items.js";
-import { assetUrl } from "../assets/registry.js";
+import { wearLimit } from "./wear.js";
 
 export function nailStateIndex(state) { return NAIL_ORDER.indexOf(state); }
 
@@ -143,6 +143,12 @@ export function degradeNail(state, amount=1) {
   return NAIL_ORDER[Math.max(0, idx - amount)];
 }
 
+// Uno strappo bypassa la protezione. Non conservarla per la ricrescita.
+export function clearLostNailCoatings(nails) {
+  const coated=n=>n.state==="morta" && (n.smalto>0 || n.cremaHP>0);
+  return nails.some(coated) ? nails.map(n=>coated(n)?{...n,smalto:0,cremaHP:0}:n) : nails;
+}
+
 // Degrade a nail object — respects cremaHP, smalto protection and piede special case
 export function degradeNailObj(nail, amount=1) {
   const newNail = {...nail};
@@ -166,14 +172,10 @@ export function degradeNailObj(nail, amount=1) {
     dmg -= absorbed;
   }
   if (dmg <= 0) {
-    // Kawaii revert: se smalto è ora 0 e lo stato è kawaii, torna a sana
-    if (newNail.state === "kawaii" && (!newNail.smalto || newNail.smalto <= 0)) {
-      newNail.state = "sana";
-    }
     return newNail;
   }
   // Piede: al primo danno diventa graffiata (perde x3 ma resta usabile)
-  if (newNail.state === "piede") { newNail.state = "graffiata"; return newNail; }
+  if (newNail.state === "piede") return {...newNail, hand:"piede", state:"graffiata",kawaiiToe:false};
   // Sprint 2: stati speciali fuori catena
   if (newNail.state === "polliceVerde") {
     // Buff si consuma al primo danno: torna Sana
@@ -195,6 +197,29 @@ export function degradeNailObj(nail, amount=1) {
   return newNail;
 }
 
+// Con il Disco o una trappola più colpi possono entrare nello stesso
+// aggiornamento. Il riepilogo legge solo i cambiamenti effettivi per dito.
+export function hitReceipt(before,after){
+  const lines=[];
+  before.forEach((prev,i)=>{
+    const n=after[i];
+    if(!n || prev.state==="morta")return;
+    const details=[];
+    for(const [key,name] of [["cremaHP","Crema"],["smalto","Smalto"]]){
+      if(prev[key]>(n[key]||0))details.push(name+" "+prev[key]+" → "+(n[key]||0));
+    }
+    const hurt=nailRank(n.state)<nailRank(prev.state);
+    if(hurt)details.push(NAIL_INFO[prev.state].label+" → "+NAIL_INFO[n.state].label);
+    if(details.length)lines.push({hurt,text:"Dito "+(i+1)+" · "+details.join(" · ")});
+  });
+  return lines;
+}
+
+// Il trattamento Kawaii non deve sostituire il premio ×3 dell’alluce integro.
+export function applyKawaii(n){
+  if(n.state==="piede")return {...n,hand:"piede",kawaiiToe:true};
+  return {...n,state:healNail(n.state,"kawaii")};
+}
 // Cura verso `target` — non declassa mai. Usa nailRank così un 🦶 PIEDE (×3.0)
 // o un 🌿 POLLICE VERDE (×2.5) non vengono "curati" verso Sana (×1.0).
 export function healNail(state, target) {
@@ -242,122 +267,13 @@ export function findWorstAliveIdx(nails) {
   return worst === -1 ? 0 : worst;
 }
 
-// ─── NAIL CURSOR — pixel art hand con sangue progressivo ─────
-// Genera cursore a mano pixel-art; l'unghia si riempie di sangue
-// in base allo stato: sana=pulita, graffiata=scratch, sanguinante=gocce,
-// marcia=sangue pesante, morta=dito interamente insanguinato
-export function makeNailCursor(nailState = "sana") {
-  const S = "#f5c5a3"; // incarnato
-  const B = "#111111"; // bordo nero
-  const P = 2;         // pixel size (SVG units)
-  const GW = 14, GH = 14;
-
-  // Costruisci griglia GW×GH come array 2D di colori (null = trasparente)
-  const G = Array.from({length: GH}, () => Array(GW).fill(null));
-
-  // — Bordo outline —
-  for (let x = 4; x <= 7; x++) G[0][x] = B;             // cap dito
-  for (let y = 1; y <= 5; y++) { G[y][3] = B; G[y][8] = B; } // lati dito
-  [2,3,4,9,10,11,12].forEach(x => G[6][x] = B);          // nocca
-  for (let y = 7; y <= 10; y++) { G[y][0] = B; G[y][13] = B; } // mano
-  for (let y = 11; y <= 12; y++) { G[y][1] = B; G[y][12] = B; }
-  for (let x = 2; x <= 11; x++) G[13][x] = B;            // fondo
-
-  // — Incarnato fill —
-  for (let y = 1; y <= 5; y++)
-    for (let x = 4; x <= 7; x++) G[y][x] = S;
-  for (let x = 5; x <= 8; x++) G[6][x] = S;
-  for (let y = 7; y <= 10; y++)
-    for (let x = 1; x <= 12; x++) G[y][x] = S;
-  for (let y = 11; y <= 12; y++)
-    for (let x = 2; x <= 11; x++) G[y][x] = S;
-
-  // — Unghia + sangue per stato —
-  // Posizioni unghia: rows 1-2, cols 5-6
-  const nail = [[1,5],[1,6],[2,5],[2,6]];
-  const rC = "#e8c9a8"; // unghia naturale — nessuno smalto, tono nude
-  const r1 = "#ff6666"; // sangue fresco
-  const r2 = "#cc1122"; // sangue medio
-  const r3 = "#881122"; // sangue scuro
-  const r4 = "#440a0a"; // sangue secco/morta
-  const rH = "#ff99cc"; // kawaii highlight
-
-  if (nailState === "kawaii") {
-    nail.forEach(([r,c]) => G[r][c] = "#ff69b4");
-    G[1][5] = rH;
-  } else if (nailState === "sana") {
-    nail.forEach(([r,c]) => G[r][c] = rC);
-  } else if (nailState === "graffiata") {
-    nail.forEach(([r,c]) => G[r][c] = rC);
-    G[1][6] = r1;                         // singolo pixel graffiato
-  } else if (nailState === "sanguinante") {
-    nail.forEach(([r,c]) => G[r][c] = r1);
-    G[2][6] = r2;                         // bordo unghia insanguinato
-    G[3][6] = r1;                         // prima goccia
-    G[4][6] = r2;                         // goccia più scura
-  } else if (nailState === "marcia") {
-    nail.forEach(([r,c]) => G[r][c] = r2);
-    G[2][5] = r3; G[2][6] = r3;
-    G[3][5] = r2; G[3][6] = r2;
-    G[4][5] = r1; G[4][6] = r3;
-    G[5][5] = r2; G[5][6] = r2;
-    G[6][5] = r3;                         // sangue sulla nocca
-  } else if (nailState === "morta") {
-    for (let y = 1; y <= 5; y++)
-      for (let x = 4; x <= 7; x++) G[y][x] = r3; // intero dito insanguinato
-    nail.forEach(([r,c]) => G[r][c] = r4);         // unghia secca
-    G[6][5] = r3; G[6][6] = r3;                    // sangue sulla nocca
-    G[7][4] = r3; G[7][5] = r3;                    // cola sulla mano
-    G[8][5] = r2;
-  } else { // scheletro — game over: punta d'osso, niente pelle, canale midollare vuoto
-    const BN = "#d4c4a0"; // osso chiaro
-    const BO = "#1a1208"; // vuoto midollare
-    // Falange superiore: pareti d'osso + canale cavo
-    for (let y = 1; y <= 5; y++) {
-      G[y][4] = BN; G[y][7] = BN;   // pareti laterali
-      G[y][5] = BO; G[y][6] = BO;   // canale midollare vuoto
-    }
-    // Nocca: piatto osseo senza pelle
-    G[6][5] = BN; G[6][6] = BN; G[6][7] = BN;
-    // Mano / metacarpo: tutto osso pallido (le ossa della mano non sono cave alla stessa scala)
-    for (let y = 7; y <= 10; y++)
-      for (let x = 1; x <= 12; x++) G[y][x] = BN;
-    for (let y = 11; y <= 12; y++)
-      for (let x = 2; x <= 11; x++) G[y][x] = BN;
-    // Unghia: cariata/assente, slot scuro
-    nail.forEach(([r,c]) => G[r][c] = BO);
-    G[1][5] = "#2a2010"; G[1][6] = "#2a2010"; // stub unghia secca
-    // Sangue secco residuo sulla nocca
-    G[6][5] = r4; G[9][5] = r4;
+// Un gesto effettivo. Anche l’anteprima usa questa funzione per distinguere
+// un cambiamento di stato dal consumo di smalto o crema.
+export function scratchNail(nail, threshold) {
+  if(nail.smalto>0 && !nail.implant && nail.state!=="morta")return {...nail,smalto:nail.smalto-1};
+  let next = {...nail, scratchCount:(nail.scratchCount || 0) + 1};
+  if (next.scratchCount >= wearLimit(nail, threshold)) {
+    next = {...degradeNailObj(next), scratchCount:0};
   }
-
-  let rects = "";
-  G.forEach((row, y) =>
-    row.forEach((fill, x) => {
-      if (fill) rects += `<rect x='${x*P}' y='${y*P}' width='${P}' height='${P}' fill='${fill}'/>`;
-    })
-  );
-  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${GW*P}' height='${GH*P}' viewBox='0 0 ${GW*P} ${GH*P}' shape-rendering='crispEdges'>${rects}</svg>`;
-  return `url("data:image/svg+xml,${encodeURIComponent(svg)}") 10 0, pointer`;
-}
-
-// ─── CURSORE = SPRITE DEL DITO ───────────────────────────────
-// Usa lo sprite PNG (cursor-<stato>) come cursore del mouse, con hotspot
-// sulla punta dell'unghia. Fallback all'hand SVG se lo sprite manca.
-const CURSOR_STATE_ALIAS = { scheletro: "morta" };
-export function nailCursor(nailState = "sana") {
-  const key = CURSOR_STATE_ALIAS[nailState] || nailState;
-  // Dita della V2 (cursor-<stato>.webp, P-07): le -v3 non si usano più
-  const url = assetUrl(`cursor-${key}`);
-  return url ? `url("${url}") 28 2, pointer` : makeNailCursor(nailState);
-}
-
-// ─── CURSORE = GRATTATORE EQUIPAGGIATO ───────────────────────
-// Mentre si gratta con un grattatore in mano (bullone, moneta, ecc.), il
-// puntatore mostra l'attrezzo al posto del dito — hotspot al centro (56×56,
-// stessa taglia dei cursor-<stato>). Se manca lo sprite dedicato (oggetto
-// nuovo senza cursor-item-<id>), niente sostituzione: resta il dito.
-export function grattatoreCursor(itemId, fallback) {
-  const url = itemId ? assetUrl(`cursor-item-${itemId}`) : null;
-  return url ? `url("${url}") 28 28, pointer` : fallback;
+  return next;
 }

@@ -1,10 +1,10 @@
 /* Banco della ricevitoria. Trama a due inchiostri e taglio a modulo continuo. */
 .tc-felt {
   --ink: #161d38;
-  --paper: #f2e4bb;
-  --yellow: #ffcf38;
+  --paper: #ddedf6;
+  --yellow: #99cafc;
   --red: #e83927;
-  --stitch: #477870;
+  --stitch: #43557c;
   width: 100%;
   flex: 1;
   min-height: 0;
@@ -12,8 +12,8 @@
   padding: 18px 30px;
   overflow-y: auto;
   color: var(--paper);
-  background: repeating-conic-gradient(#103c39 0 25%, #103834 0 50%) 0 0 / 4px 4px;
-  box-shadow: inset 0 0 0 6px #0a2628, inset 0 0 0 8px #2b5951;
+  background: repeating-conic-gradient(#0e1a3e 0 25%, #0e193a 0 50%) 0 0 / 4px 4px;
+  box-shadow: inset 0 0 0 6px #091129, inset 0 0 0 8px #28355c;
   container-type: size;
 }
 .tc-cover { font: inherit; color: inherit; border: 0; padding: 0; background: none; cursor: pointer; }
@@ -72,7 +72,7 @@
 .tc-rule, .tc-risk { font-size: 18px; line-height: 1.18; text-wrap: pretty }
 .tc-risk { color: #ffb389 }
 .tc-stub { width: 100%; margin-top: auto; }
-.tc-limit { font-size: 16px; letter-spacing: 1px; line-height: 40px; border-left: 2px dashed #a85b1f; margin-left: 6px; padding-left: 16px; }
+.tc-limit { font-size: 16px; letter-spacing: 1px; line-height: 40px; border-left: 2px dashed #143782; margin-left: 6px; padding-left: 16px; }
 .tc-foot {
   border-top: 2px dashed var(--stitch);
   margin-top: 6px;
@@ -85,11 +85,18 @@
   display: block;
   margin-block: 18px;
   padding: 18px 0;
-  border-block: 2px dashed #98865f;
+  border-block: 2px dashed #57839c;
   font-size: 64px;
 }
 @container (height < 720px) {
   .tc-intro { gap: 11px }
   .tc-intro .tc-slip { gap: 6px }
   .tc-intro .tc-rule, .tc-intro .tc-risk { font-size: 17px }
+}
+.tc-intro .q-vecchio .q-dialog h2,.tu .q-vecchio .q-dialog h2{color:#9ecdfc;font-size:20px;text-transform:uppercase;letter-spacing:2px}
+.tc-intro .q-vecchio .q-dialog .k-line{font:clamp(23px,2.5cqw,32px)/1.12 Tiny5;color:#ddedf6;text-wrap:pretty}
+@media (prefers-reduced-motion:no-preference){
+ @keyframes counter-in{from{opacity:.35;transform:scale(.94)}to{opacity:1;transform:none}}
+ .tc-intro[data-deal=true] .tc-display .k-deal{animation:counter-in .24s ease-out calc(var(--i)*45ms) backwards;transform-origin:center}
+ .tc-intro[data-deal=true] .tc-display:focus-within .k-deal{animation:none}
 }
