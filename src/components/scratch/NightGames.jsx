@@ -146,7 +146,7 @@ export function NightGame({pair,card,dragon,closed,tool,relics,wear,block,blocke
       logs.push(cooled?"Tempra · fuoco spento":safe?"Fuoco parato":({gold:"Oro +€"+t.amount,ruby:"Rubino ×2",fire:"Fuoco!",incense:"Incenso"})[t.kind]);
       if(state.heat===2) {
         damage?.();AudioEngine.snapJaw();
-        settle(0,"Il drago si è svegliato. Bottino perso e unghia danneggiata.");
+        settle(0,"Il drago si è svegliato. Bottino perso.");
         break;
       }
     }

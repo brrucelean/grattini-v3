@@ -590,7 +590,7 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
   const payout = ticketSettlement(invalid?0:winPrize,card.id,settlement);
   const extra=ticketExtras(settlement?.player,card,payout.total,{intro,base:winBaseRef.current});
   const detail = [];
-  if(invalid) detail.push(cancelled?"L’unghia ha rovinato il biglietto.":"Biglietto falso. Perdi uno stato dell’unghia.");
+  if(invalid) detail.push(cancelled?"L’unghia ha rovinato il biglietto.":"Biglietto falso. Un colpo all’unghia.");
   else if(winFound){
     if(bis) detail.push("Bis del Disco Rotto · metà listino arrotondata per difetto");
     detail.push(...extra.lines);
@@ -759,7 +759,7 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
         {showdown ? <LastCall chances={close} tourist={card.id==="turistaPerSempre"} remaining={remaining} paused={lanePaused||askAboutRot}/> : <div className="st-progress">
           <span className="k-spread"><span>{isRuota ? "Rulli fermati" : "Caselle grattate"} {scratched} / {totalCells}</span>
             <span style={{ color: equippedGrattatore ? "#8ab9e7" : "#ffcf38" }}>
-              {cat?.phase==="hunt" ? (cat.turns ? "Sfiora le ombre" : "È qui! Gratta gli occhi verdi") : cat?.phase==="helped" ? "Aiuto ricevuto" : isRuota ? "Clicca un rullo per fermarlo" : equippedGrattatore ? "Gratti col grattatore: l'unghia è salva" : precision ? saved ? "Usura risparmiata "+saved : "Segui la fascia o tieni premuta la freccia destra" : "Trascina per grattare"}</span></span>
+              {cat?.phase==="hunt" ? (cat.turns ? "Sfiora le ombre" : "È qui! Gratta gli occhi verdi") : cat?.phase==="helped" ? "Aiuto ricevuto" : isRuota ? "Clicca un rullo per fermarlo" : equippedGrattatore ? "Il grattatore evita l’usura" : precision ? saved ? "Usura risparmiata "+saved : "Segui la fascia o tieni premuta la freccia destra" : "Trascina per grattare"}</span></span>
           <div className="k-meter"><span style={{ width: `${totalCells ? scratched / totalCells * 100 : 0}%` }} /></div>
         </div>}
         {!finished && !showNoWin && !askAboutRot && !winFound && <>

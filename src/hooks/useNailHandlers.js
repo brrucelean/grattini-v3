@@ -1,7 +1,7 @@
-import { useRef, useMemo, useCallback } from "react";
+import { useEffect, useRef, useMemo, useCallback } from "react";
 import { C } from "../data/theme.js";
 import { FIXED_WEAR, ticketWear } from "../utils/wear.js";
-import { degradeNailObj, scratchNail } from "../utils/nail.js";
+import { degradeNailObj, scratchNail, hitReceipt } from "../utils/nail.js";
 import { effectiveFortuneOf } from "../utils/fortune.js";
 import { spendGrattatoreUse, grattatoreGoneText } from "../utils/grattatore.js";
 
@@ -50,9 +50,26 @@ export function useNailHandlers({ player, updatePlayer, triggerNpcComment, scrat
     });
   }, [updatePlayer, triggerNpcComment, scratchingCard, playerRelicEffects, addLog]);
 
-  // Danno diretto all'unghia attiva (trappole boccaDrago, bust Tredici)
+  // Mostra l'esito dopo il commit. Non annunciare sangue se la crema,
+  // lo smalto o un impianto hanno fermato il colpo.
+  const beforeHit=useRef(null);
+  const markHit=useCallback(()=>{
+    if(!import.meta.env.VITE_GOD)beforeHit.current ??= player.nails;
+  },[player?.nails]);
+  useEffect(()=>{
+    const before=beforeHit.current;
+    if(!before||!player)return;
+    beforeHit.current=null;
+    const lines=hitReceipt(before,player.nails);
+    for(const {text,hurt} of lines)addLog(text,hurt?C.red:C.cyan);
+    if(!lines.length)addLog("Colpo assorbito · unghia intatta.",C.cyan);
+    if(lines.some(l=>l.hurt))triggerNpcComment("nail_sanguinante");
+  },[player?.nails,addLog,triggerNpcComment]);
+
+  // Danno diretto all'unghia attiva
   const handleNailDamage = useCallback(() => {
     if(import.meta.env.VITE_GOD)return;
+    markHit();
     updatePlayer(p => {
       const nails = [...p.nails];
       const active = p.activeNail;
@@ -67,9 +84,7 @@ export function useNailHandlers({ player, updatePlayer, triggerNpcComment, scrat
       }
       return {...p, nails, activeNail: newActive};
     });
-    addLog("L'unghia in uso scende di 1 stato.", C.red);
-    triggerNpcComment("nail_sanguinante");
-  }, [updatePlayer, addLog, triggerNpcComment]);
+  }, [updatePlayer, markHit]);
 
   // Avviso quando un grattatore finisce (consumato, rotto, effetto esaurito):
   // riga nello scontrino + avviso che sparisce da solo (niente OK da premere:
@@ -118,7 +133,7 @@ export function useNailHandlers({ player, updatePlayer, triggerNpcComment, scrat
     effectiveFortune,
     getActiveNailState,
     handleCellScratch,
-    handleNailDamage,
+    handleNailDamage, markHit,
     handleCombatCellScratch,
     consumeGrattatore,
     notifyGrattatoreGone,

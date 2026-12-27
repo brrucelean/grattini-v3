@@ -3,6 +3,20 @@ import {roundMoney} from "./money.js";
 // Prima questa logica esisteva in tre copie (grattini, combattimento, effetti
 // da combattimento), con il log "consumato!" lanciato dentro l'updater.
 
+// Il posto distingue due copie dello stesso attrezzo. Dopo una ricarica
+// anche la copia in mano deve leggere usi e serie dalla stessa scorta.
+export function refreshTools(p,grattatori) {
+  const held=p.equippedGrattatore;
+  const item=held && grattatori[held.inventoryIdx];
+  const equippedGrattatore=item && item.id===held.id ? {...item,inventoryIdx:held.inventoryIdx} : null;
+  return {...p,grattatori,equippedGrattatore};
+}
+
+export const canRecharge=g=>g.effect!=="portaChiavi";
+export function rechargeTools(p) {
+  return refreshTools(p,p.grattatori.map(g=>canRecharge(g)?{...g,usesLeft:g.usesLeft+2}:g));
+}
+
 // Un uso in meno al grattatore equipaggiato: esaurito, esce dall'inventario e
 // si sgancia. Funzione pura, da passare a updatePlayer.
 export function spendGrattatoreUse(p) {

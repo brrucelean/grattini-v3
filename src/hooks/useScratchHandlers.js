@@ -28,7 +28,7 @@ const IMPLANT_ON_EXHAUST = {
 // dalla fiancata, unghia attiva morta nel frattempo...). Nessun consumatore è
 // memoizzato, quindi ricrearle a ogni render non costa nulla.
 export function useScratchHandlers({
-  player, scratchingCard, returnScreen, currentNode, currentRow, currentBiome,
+  player, scratchingCard, returnScreen, currentNode, currentRow, currentBiome, markHit,
   updatePlayer, addLog, triggerNpcComment, consumeGrattatore, unlockAchievement,
   setGameStats, setScratchingCard, setReturnScreen, setCardSelectMode, setSelectedCardIdx,
   setScreen, setIntroCardsLeft, setIntroPrizes, setItemFoundModal,
@@ -70,12 +70,12 @@ export function useScratchHandlers({
       addLog("Il «vincente garantito» era taroccato: niente premio.", C.red);
       setItemFoundModal({
         portrait: "spacciatore", name: "Era taroccato",
-        desc: "I simboli si cancellano sotto le dita.\nNiente premio, e l'unghia peggiora di 1 stato.",
+        desc: "I simboli si cancellano sotto le dita.\nNiente premio. Un colpo all’unghia.",
         subtitle: "Truffato",
         buttonLabel: "Bastardo",
       });
     }
-    const won = result.win && result.prize > 0;
+    const won = result.win && result.prize > 0 && !card?.isContrabbando;
     const settlement = ticketSettlement(won ? result.prize : 0, card?.id, {player, currentBiome, returnScreen, paid:card?.paid});
     const creditedPrize = settlement.total;
     recordScratch(won);
@@ -136,11 +136,12 @@ export function useScratchHandlers({
       const schiaffi = Math.round(100 + rng() * 900); // 100-1000 schiaffi
       setItemFoundModal({
         emoji: "👋", name: `Hai vinto ${schiaffi} schiaffi`,
-        desc: "In euro fa €0. E l'unghia peggiora di 1 stato.\nDa qualche parte lo spacciatore sta ridendo.",
+        desc: "In euro fa €0. Un colpo all’unghia.\nDa qualche parte lo spacciatore sta ridendo.",
         subtitle: "Truffato"
       });
       addLog(`Contrabbando: hai vinto ${schiaffi} schiaffi e €0.`, C.red);
       // Danno unghia per lo shock
+      markHit();
       updatePlayer(p => {
         const nails = [...p.nails];
         nails[p.activeNail] = degradeNailObj(nails[p.activeNail]);
@@ -229,6 +230,7 @@ export function useScratchHandlers({
 
     // Apply card malus (nail damage type) — scaled by map row
     if (result.applyNailMalus) {
+      markHit();
       updatePlayer(p => {
         const nails = [...p.nails];
         // Scale malus by progression: row 0-3: -1, row 4-6: -2, row 7+: -3
@@ -237,7 +239,6 @@ export function useScratchHandlers({
         nails[p.activeNail] = degradeNailObj(nails[p.activeNail], scaledMalus);
         return {...p, nails};
       });
-      addLog("Biglietto perso: l'unghia in uso peggiora.", C.red);
     }
 
     if(!isIntro){

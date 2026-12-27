@@ -1,3 +1,4 @@
+import {fmtMoney} from "../../utils/money.js";
 import {useState} from "react";
 import {pouchCapacity,canBarterWith,barterNeed,barterValue,canSwapToken} from "../../utils/tokens.js";
 import {TOKENS,TOKEN_RARITY,PEDINARO} from "../../data/tokens.js";
@@ -29,7 +30,7 @@ function Offer({id,mode,i,visit,tokens,money,tickets,onBuy,onBarterToken,onBarte
       {mode==="collection"?<KBtn disabled={active||!canSwapToken(tokens)} onClick={()=>onEquip(id)}>{active?"In uso":canSwapToken(tokens)?"Usa sulla mappa":"Bloccata"}</KBtn>
       :owned||visit.done[id]?<strong>{owned?"Nella custodia":"Già presa"}</strong>
       :visit.gift?<KBtn onClick={()=>onGift(id)}>Prendila gratis</KBtn>
-      :mode==="sale"?<KBtn disabled={money<rarity.price} onClick={()=>onBuy(id)}>{money>=rarity.price?"Compra €"+rarity.price:"Ti mancano €"+Math.ceil(rarity.price-money)}</KBtn>
+      :mode==="sale"?<KBtn disabled={money<rarity.price} onClick={()=>onBuy(id)}>{money>=rarity.price?"Compra €"+rarity.price:"Ti mancano €"+fmtMoney(rarity.price-money)}</KBtn>
       :<>
         <KBtn kind="plain" size="small" disabled={tickets<need} onClick={()=>onBarterTickets(id)}>
           {tickets<need?"Biglietti "+tickets+"/"+need:"Dai "+need+" biglietti"}
@@ -69,7 +70,7 @@ export function PedinaroDesk({visit,line,tokens,onLeave,...deal}){
       <div className="pd-pair">
         {offers.map((offer,i)=><Offer key={offer.id} {...offer} i={i} visit={visit} tokens={tokens} {...deal}/>)}
       </div>
-      <small>{collection?"Sono già tutte tue. Scegli quale usare.":visit.gift?"Scegli una delle due in regalo.":"Per usare una pedina trascinala sulla mappa."}</small>
+      <small>{collection?"Sono già tutte tue. Scegli quale usare.":visit.gift?"Scegli una delle due in regalo.":"Nel baratto cedi i due biglietti meno cari o la pedina indicata."}</small>
     </main>
   </section>;
 }

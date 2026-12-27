@@ -197,6 +197,24 @@ export function degradeNailObj(nail, amount=1) {
   return newNail;
 }
 
+// Con il Disco o una trappola più colpi possono entrare nello stesso
+// aggiornamento. Il riepilogo legge solo i cambiamenti effettivi per dito.
+export function hitReceipt(before,after){
+  const lines=[];
+  before.forEach((prev,i)=>{
+    const n=after[i];
+    if(!n || prev.state==="morta")return;
+    const details=[];
+    for(const [key,name] of [["cremaHP","Crema"],["smalto","Smalto"]]){
+      if(prev[key]>(n[key]||0))details.push(name+" "+prev[key]+" → "+(n[key]||0));
+    }
+    const hurt=nailRank(n.state)<nailRank(prev.state);
+    if(hurt)details.push(NAIL_INFO[prev.state].label+" → "+NAIL_INFO[n.state].label);
+    if(details.length)lines.push({hurt,text:"Dito "+(i+1)+" · "+details.join(" · ")});
+  });
+  return lines;
+}
+
 // Il trattamento Kawaii non deve sostituire il premio ×3 dell’alluce integro.
 export function applyKawaii(n){
   if(n.state==="piede")return {...n,hand:"piede",kawaiiToe:true};

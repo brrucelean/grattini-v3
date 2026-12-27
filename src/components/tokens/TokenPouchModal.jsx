@@ -1,3 +1,4 @@
+import {fmtMoney} from "../../utils/money.js";
 import { useState } from "react";
 import { canDiscard } from "../../utils/tokens.js";
 import { KBtn, KWindow } from "../kit/Kit.jsx";
@@ -9,7 +10,7 @@ import { TokenCard } from "./TokenCard.jsx";
 // ─── CUSTODIA PIENA — scelta obbligatoria ────────────────────────
 // Butti una pedina a scelta e la nuova la usi subito (equip) o la tieni di
 // riserva (keep). Altrimenti la lasci lì (refuse).
-export function TokenPouchModal({ tokens, newId, canEquip = true, onResolve }) {
+export function TokenPouchModal({ tokens, newId, pay, canEquip = true, onResolve }) {
   const [discardId, setDiscardId] = useState(null);
   const pick = !!discardId && canDiscard(tokens, discardId);
 
@@ -21,6 +22,7 @@ export function TokenPouchModal({ tokens, newId, canEquip = true, onResolve }) {
     </>}>
       <TokenCard id={newId} badge="Nuova" />
       <p style={{ margin: "22px 0 16px", fontSize: 19 }}>
+        {pay?.tickets ? "Cedi i "+pay.tickets+" biglietti meno cari solo se confermi. " : pay?.money ? "Paghi €"+fmtMoney(pay.money)+" solo se confermi. " : ""}
         Scegli quale buttare per farle posto.{!canEquip && " Potrai metterla in uso quando torni sulla mappa."}
       </p>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(5,minmax(0,1fr))", gap: 9 }}>

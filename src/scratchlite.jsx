@@ -434,7 +434,7 @@ export default function Grattini({ labTicket, backToLab, onPractice }) {
   } = useItemHandlers({ player, updatePlayer, addLog, showToast });
 
   // ─── HOOK: useNailHandlers ───
-  const { playerRelicEffects, effectiveFortune, getActiveNailState, handleCellScratch, handleNailDamage, handleCombatCellScratch, consumeGrattatore } = useNailHandlers({
+  const { playerRelicEffects, effectiveFortune, getActiveNailState, handleCellScratch, handleNailDamage, markHit, handleCombatCellScratch, consumeGrattatore } = useNailHandlers({
     player, updatePlayer, triggerNpcComment, scratchingCard, addLog, showToast,
   });
   // Riferimento stabile per HUD (memoizzato) — un'arrow function inline nel JSX
@@ -532,8 +532,16 @@ export default function Grattini({ labTicket, backToLab, onPractice }) {
       return opts.choice === "refuse" ? next : payFor(next, pay); // rifiutato = non paghi
     });
     setPendingToken(null);
-    if (opts.choice === "refuse") { addLog(`Lasci lì ${TOKENS[id].name}.`, C.dim); return; }
-    if (pay) setPedinaroVisit(v => (v ? {...v, done: {...v.done, [id]: true}} : v));
+    if (opts.choice === "refuse") {
+      if(pay)setPedinaroLine("Ci ripensi? L’offerta resta sul banco.");
+      addLog(`Lasci lì ${TOKENS[id].name}.`, C.dim);
+      return;
+    }
+    if (pay) {
+      pedinaroDone(id, pay.tickets ? PEDINARO_LINES.barter : PEDINARO_LINES.buy);
+      addLog(pay.tickets ? `Dai ${pay.tickets} biglietti e prendi ${TOKENS[id].name}.`
+        : `Comprato dal Pedinaro: ${TOKENS[id].name} (€${fmtMoney(pay.money)}).`, C.gold);
+    }
     AudioEngine.tokenInsert();
     addLog(`Butti ${TOKENS[opts.discardId].name} e tieni ${TOKENS[id].name}.`, C.gold);
   };
@@ -761,7 +769,7 @@ export default function Grattini({ labTicket, backToLab, onPractice }) {
 
   // ─── HOOK: useScratchHandlers ─── (dopo i gettoni: riceve makeMap)
   const { doppioONulla, setDoppioONulla, recordScratch, handleScratchDone, handleDoppioDecline, handleDoppioResult } = useScratchHandlers({
-    player, scratchingCard, returnScreen, currentNode, currentRow, currentBiome,
+    player, scratchingCard, returnScreen, currentNode, currentRow, currentBiome, markHit,
     updatePlayer, addLog, triggerNpcComment, consumeGrattatore, unlockAchievement,
     setGameStats, setScratchingCard, setReturnScreen, setCardSelectMode, setSelectedCardIdx,
     setScreen, setIntroCardsLeft, setIntroPrizes, setItemFoundModal,
@@ -1542,8 +1550,8 @@ export default function Grattini({ labTicket, backToLab, onPractice }) {
           const target = ls.grid[nr][nc];
           if (target === "💀") {
             handleNailDamage();
-            addLog("Labirinto: teschio. Perdi il bottino e l'unghia scende di 1 stato.", C.red);
-            endMinigame({ kind: "lose", title: "TRAPPOLA!", detail: `Hai trovato un teschio. Perdi €${ls.prize} raccolti e la tua unghia scende di uno stato.` }, () => setLabirintoState(st => st && ({...st, done: true, pos: [nr, nc], revealed: new Set(Array.from({length:16}, (_, i) => `${Math.floor(i/4)},${i%4}`))})));
+            addLog("Labirinto · teschio. Bottino perso.", C.red);
+            endMinigame({ kind: "lose", title: "TRAPPOLA!", detail: `Hai trovato un teschio. Bottino perso · €${fmtMoney(ls.prize)}.` }, () => setLabirintoState(st => st && ({...st, done: true, pos: [nr, nc], revealed: new Set(Array.from({length:16}, (_, i) => `${Math.floor(i/4)},${i%4}`))})));
             return;
           }
           // Il premio si paga SOLO per celle nuove: se la traiettoria entra in un
@@ -1745,8 +1753,8 @@ export default function Grattini({ labTicket, backToLab, onPractice }) {
           if (ts.bombs.has(idx)) {
             // Bomba!
             handleNailDamage();
-            addLog("Mappa: bomba. Perdi il bottino e l'unghia scende di 1 stato.", C.red);
-            endMinigame({ kind: "lose", title: "BOOM!", detail: `Hai scoperto una bomba. Perdi €${ts.prize} trovati e la tua unghia scende di uno stato.` }, () => setTesoroState(st => st && ({...st, done: true, revealed: Array(16).fill(true)})));
+            addLog("Mappa · bomba. Bottino perso.", C.red);
+            endMinigame({ kind: "lose", title: "BOOM!", detail: `Hai scoperto una bomba. Bottino perso · €${fmtMoney(ts.prize)}.` }, () => setTesoroState(st => st && ({...st, done: true, revealed: Array(16).fill(true)})));
             return;
           }
 
@@ -1952,7 +1960,7 @@ export default function Grattini({ labTicket, backToLab, onPractice }) {
 
       {/* ═══ CUSTODIA GETTONI PIENA — scelta obbligatoria (G-01) ═══ */}
       {pendingToken && player?.tokens && (
-        <TokenPouchModal tokens={player.tokens} newId={pendingToken.id}
+        <TokenPouchModal tokens={player.tokens} newId={pendingToken.id} pay={pendingToken.pay}
           canEquip={canSwapToken(player.tokens)} onResolve={resolvePendingToken} />
       )}
 

@@ -53,6 +53,7 @@ function triggerCrtGlitch() {
 }
 
 function armCrtGlitch() {
+  if (crtTimer != null) return;
   if (crtTimer) return;
   AudioEngine.init();
   crtTimer = window.setTimeout(triggerCrtGlitch, 45000 + Math.random() * 15000);

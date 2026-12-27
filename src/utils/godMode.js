@@ -2,6 +2,7 @@ import {ITEM_DEFS,GRATTATORE_DEFS,makeGrattatore,RELIC_DEFS} from "../data/items
 import {TOKENS} from "../data/tokens.js";
 import {CARD_TYPES} from "../data/cards.js";
 import {generateCard} from "./card.js";
+import {refreshTools} from "./grattatore.js";
 import {recipes} from "./crafting.js";
 
 const ids=Object.keys(TOKENS);
@@ -15,10 +16,8 @@ export function refillGod(p){
   if(!p?.godMode)return p;
   const grattatori=p.grattatori.map(g=>makeGrattatore(g.id));
   for(const id of tools)if(!grattatori.some(g=>g.id===id))grattatori.push(makeGrattatore(id));
-  const held=p.equippedGrattatore;
   const missing=CARD_TYPES.filter(t=>!p.scratchCards.some(c=>c.id===t.id));
-  return {...p,items:[...p.items,...items.filter(id=>!p.items.includes(id))],grattatori,
-    equippedGrattatore:held?{...held,usesLeft:held.maxUses}:null,
+  return {...refreshTools(p,grattatori),items:[...p.items,...items.filter(id=>!p.items.includes(id))],
     relics:[...p.relics,...relics.filter(r=>!p.relics.some(g=>g.id===r.id))],
     tokens:{...p.tokens,pouch:ids.slice(),pouchSize:ids.length,counters:{...p.tokens.counters,lockNodes:0}},
     scratchCards:[...p.scratchCards,...missing.map(t=>({...generateCard(t.id,fortune),paid:t.cost,owned:true}))]};

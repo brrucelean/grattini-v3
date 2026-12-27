@@ -17,7 +17,7 @@ import "./shell.css";
 const benefits={
   bottone:"+20% · minimo +€1",ditale:"+20% · minimo +€1",bullone:"Evita 8 malus su 10",
   unghiaFinta:"Nessuna usura",plettro:"Premio ×2 · furtivo",moneta_argento:"Premio ×2",moneta_oro:"Premio ×4",
-  discoRotto:"Scopri 2 caselle",chiaveOttone:"Liv. 3 e 4 · 2 caselle",portaChiavi:"Cede a 3 KO di fila",
+  discoRotto:"Scopri 2 caselle",chiaveOttone:"Liv. 3 e 4 · 2 caselle",
   gettoneLavaggio:"Cura le unghie vive",monetaCinese:"×5 e voli in Cina",guantoBoss:"Scudo contro i boss",
   coltelloAffilato:"Attacco +50%",fasciaPolso:"Zona blu ×2",guantoFerro:"1ª parata perfetta"
 };
@@ -77,6 +77,9 @@ function WearGuide({n,fast,tool,mania,tools,onEquip,toolLocked}) {
   },[]);
   const card=CARD_TYPES.find(c=>c.id===preview);
   const [offset,setOffset]=useState(0);
+  useEffect(()=>{
+    if(tool?.inventoryIdx!=null)setOffset(tool.inventoryIdx);
+  },[tool?.inventoryIdx]);
   const picked=tool?.inventoryIdx??(offset%Math.max(1,tools.length));
   const item=tools[picked]||tool;
   // Uno scatto per gesto. Lo scorrimento esplora a mano libera e cambia
@@ -130,7 +133,7 @@ function WearGuide({n,fast,tool,mania,tools,onEquip,toolLocked}) {
           <span className="relief"><Asset id={"item-"+item.id} emoji={item.emoji} size="100%" pixel={false}/></span>
         </span>
         <strong aria-live="polite">{item.id==="portaChiavi"?"SCRATCH-LITE":item.name}</strong>
-        <span className="tool-effect">{benefits[item.id]||"Protegge l’unghia"}</span>
+        <span className="tool-effect">{item.effect==="portaChiavi" ? "Sconfitte di fila "+(item.consecutiveLosses||0)+"/3" : benefits[item.id]||"Protegge l’unghia"}</span>
         <b>{toolLocked?"Bloccato":tool?"Posa":"Impugna"} <em>{item.usesLeft>90?"∞":item.usesLeft===1?"1 uso":item.usesLeft+" usi"}</em></b>
       </button>
       {browse&&<>

@@ -2,6 +2,7 @@ import { cashFavor, favorHint, favorOffer, keepFavor } from "../utils/npcFavors.
 import { digitLabel } from "../utils/handSide.js";
 import { bless, blessingTargets, priestOffers, sellToCollector, stallFor, stripNails } from "../utils/npcEncounters.js";
 import { isToe } from "../utils/wear.js";
+import { canRecharge, rechargeTools } from "../utils/grattatore.js";
 import { buyHerb } from "../utils/crafting.js";
 import { addFortune, doubleFortune, hasFortuneBonus } from "../utils/fortune.js";
 import { C, MAX_ITEMS } from "../data/theme.js";
@@ -403,14 +404,11 @@ export function useEventHandlers({
           addLog("Luna piena: +3 Fortuna per 8 tappe.", C.magenta);
           setItemFoundModal({ emoji: "🌙", name: "Luna piena", desc: "+3 Fortuna per 8 tappe.", subtitle: "Evento" });
         } else if (outcome === "scintille") {
-          // ✨ Esplosione di scintille — +1 uso a TUTTI i grattatori
-          if (player.grattatori && player.grattatori.length > 0) {
-            updatePlayer(p => ({
-              ...p,
-              grattatori: p.grattatori.map(g => ({...g, usesLeft: g.usesLeft + 2})),
-            }));
-            addLog("Scintille: +2 usi a tutti i grattatori.", C.cyan);
-            setItemFoundModal({ emoji: "✨", name: "Pioggia di scintille", desc: "+2 usi a tutti i tuoi grattatori.", subtitle: "Evento" });
+          if (player.grattatori?.some(canRecharge)) {
+            updatePlayer(rechargeTools);
+            const desc = "+2 usi a ogni grattatore a cariche.";
+            addLog("Scintille · "+desc, C.cyan);
+            setItemFoundModal({ emoji: "✨", name: "Pioggia di scintille", desc, subtitle: "Evento" });
           } else {
             // fallback se non hai grattatori: piccolo bonus monete
             const tip = Math.round(15 + rng() * 25);
