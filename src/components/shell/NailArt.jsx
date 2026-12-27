@@ -1,0 +1,85 @@
+import {ALL_IMPLANTS_META} from "../../data/items.js";
+import {NAIL_INFO} from "../../data/nails.js";
+import {Asset} from "../Asset.jsx";
+
+const implants=Object.fromEntries(ALL_IMPLANTS_META.map(i=>[i.id,i]));
+export const wornImplant=n=>n.state!=="morta"&&n.implantUses>0?implants[n.implant]:null;
+export const nailLabel=n=>wornImplant(n)?.name||NAIL_INFO[n.state]?.label;
+const enamel={
+  plastica:"#40c7d8", ferro:"#617393", oro:"#ffba13", baddie:"#bc1649", neonato:"#ffb5c5",
+  marcione:"#788733", sacra:"#fff1b7", kawaii:"#f940a1", polliceVerde:"#169556", unghiaNera:"#231734",
+  morta:"#332b47",marcia:"#62384a",
+};
+function Detail({kind}){
+  switch(kind){
+    case "plastica":return <>
+      <path fill="#9dfbff" d="M-4-3l2-2h5v2l-5 7h-1l-1-2Z"/>
+      <path fill="#147aab" d="M4-2v5L2 5h-4ZM-4-1h2v3h-2Z"/>
+      <path fill="white" d="M-3-3h2v3h-2ZM1 1h2v1H1Z"/></>;
+    case "ferro":return <>
+      <path fill="#cedce8" d="M-4-3l2-2h5l1 2-8 5Zm1 7 7-5v2L0 5h-2Z"/>
+      <path fill="#172239" d="M-3-3h2v2h-2Zm4 4h2v2H1Z"/>
+      <path fill="#fff" d="M-3-3h1v1h-1ZM1 1h1v1H1Z"/></>;
+    case "oro":return <>
+      <path fill="#a45309" d="M-4-2l5-3h2l-7 6Zm1 6 7-6v5L2 5h-4Z"/>
+      <path fill="#fff693" d="M-4-3l2-2h3l-5 4ZM-4 2l8-6v2l-7 6ZM0 5l4-3-2 3Z"/>
+      <path fill="#ffe021" d="M-2 4l6-5v2L0 5h-2Z"/></>;
+    case "kawaii":return <>
+      <path fill="#aa0c62" d="M-4 0h8L1 5h-2Z"/>
+      <path fill="#fff5ec" d="M-3-2h2l1 1 1-1h2v2L0 3l-3-3Z"/></>;
+    case "sacra":return <path fill="#c17416" d="M-1-4h2v2h2v2H1v4h-2V0h-2v-2h2Z"/>;
+    case "baddie":return <path fill="#ffb5bd" d="M-4 0l3-2 1 1 1-1 3 2-3 2h-2ZM-2 0h4L0 1Z" fillRule="evenodd"/>;
+    case "neonato":return <path fill="#fff" d="M-3 2h6v2H-3ZM-2-2h1v2h-1ZM1-2h1v2H1Z"/>;
+    case "marcione":return <path fill="#253228" d="M-4-2h3v3h-3ZM1-3h2v4H1ZM-2 3h4v2h-4Z"/>;
+    case "polliceVerde":return <path fill="#b3ff96" d="M-3 3Q-4-3 3-3Q4 2-3 3L1-1Z"/>;
+    case "unghiaNera":return <path fill="#ccafff" d="M0-3L3 0 0 3-3 0Z"/>;
+    case "graffiata":return <path fill="#ad3836" d="M3-5L0 0h2l-6 6 3-5h-2L1-5Z"/>;
+    case "sanguinante":return <><path fill="#82142e" d="M-4-3l3-3h5V1H2v4h2v8H2V7H0V2h-3v-6ZM-4 5h2v4h-2Z"/>
+      <path fill="#f43135" d="M-2-4h5v2H1v5H0V0h-2zM2 7h1v4H2Z"/><path fill="#ffb59d" d="M-1-4h2v1h-2Z"/></>;
+    case "marcia":return <path fill="#221935" d="M-4 1v-3h3v-2h3v2h2v5H2V2H0v3h-2V1Z"/>;
+    case "morta":return <path stroke="#fff4dd" strokeWidth="1.6" d="m-3-3 6 6m-6 0 6-6"/>;
+    default:return null;
+  }
+}
+// Il velo resta sulla falange, sotto il bordo dello smalto e il contorno di selezione.
+function Cream({hp}){
+  if(!(hp>0))return null;
+  const amount=Math.min(3,hp);
+  return <g data-cream={hp} transform={`translate(0 11) scale(${.46+amount*.18} ${.64+amount*.12})`}>
+    <path fill="#934952" opacity=".8" d="M-5 1l2-2 7-1 1 2-3 3h-5Z"/>
+    <path fill="#9fcdda" d="M-5 0l3-1 2-2h1v1h3l1 2-2 2h-6Z"/>
+    <path fill="#fff9dd" d="M-5 0l3-2h2l1-1 1 1h2l1 1-3 1-2 1h-3Z"/>
+    <path fill="#fff" d="M-3-1l4-2v1l-2 2h-2Z"/>
+    {amount===3&&<path fill="#fff8de" d="M3 2h1v1H3ZM-5-3h1v1h-1Z"/>}
+  </g>;
+}
+export function Nail({nail}){
+  const kind=wornImplant(nail)?.id||nail.state;
+  const dark=enamel[kind];
+  return <g data-nail={kind}>
+    <path fill={dark?"#301a2e":"#813d3a"} d="M-5-3l2-3h6l2 3v7L2 6h-5l-2-2Z"/>
+    <path fill={dark||"#efaa88"} d="M-4-3l2-2h5l1 2v6L2 5h-4l-2-2Z"/>
+    <path fill={dark?"#ffede580":"#ffdfaf"} d="M-4-2v-2l2-1h5l1 3-3-1h-3zm1 2h1v2h-1zm1 4h4v1h-4Z"/>
+    <Detail kind={kind}/>
+    {["oro","kawaii","sacra","baddie"].includes(kind)&&<path className="nail-glint" fill="#ffffec" d="M2-6h1v2h2v1H3v2H2v-2H0v-1h2Z"/>}
+    {kind!=="morta"&&nail.smalto>0&&<path fill="#ff56c9" d="M-5 2l3 3h4l3-3v2L2 7h-4l-3-3Z"/>}
+    {kind!=="morta"&&<Cream hp={nail.cremaHP}/>}
+  </g>;
+}
+export function Toe({nail,size}){
+  return <span className="toe-art" style={{width:size}}>
+    <Asset id="nail-piede" size="100%"/>
+    {(nail.cremaHP>0||nail.smalto>0)&&<svg viewBox="0 0 160 160" aria-hidden shapeRendering="crispEdges">
+      {nail.smalto>0&&<path fill="#fa54a9" d="M68 61l7 5h15l6-3-3 6H73l-5-3Z"/>}
+      <g transform="translate(80 51) scale(2.5)"><Cream hp={nail.cremaHP}/></g>
+    </svg>}
+  </span>;
+}
+export function NailIcon({nail,size}){
+  if(nail.state==="piede"&&!wornImplant(nail))return <Toe nail={nail} size={size}/>;
+  return <svg width={size} height={size} viewBox={nail.cremaHP>0?"-12 -9 24 24":"-10 -9 20 20"} aria-hidden shapeRendering="crispEdges">
+    <path stroke="#241930" fill="#bf695a" d="M-7 16V-2l3-5h7l4 4v19Z"/>
+    <path fill="#f2ae8b" d="M-6 16V-2l3-4h6l2 4v18Z"/>
+    <Nail nail={nail}/>
+  </svg>;
+}

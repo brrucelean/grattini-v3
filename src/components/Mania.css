@@ -1,5 +1,5 @@
 .mania-contract{
-  padding:0;margin:auto;box-sizing:border-box;width:min(760px,94vw);max-height:94vh;
+  padding:0;margin:auto;box-sizing:border-box;width:min(800px,94vw);max-height:94vh;
   color:#fff1ce;border:2px solid #210715;background:#250b17;
   box-shadow:0 0 0 2px #df9454,0 0 0 6px #150711,0 15px 50px #010309ec,0 0 100px #c30b3938;
   font:20px/1.2 Tiny5,monospace;text-align:center;scrollbar-color:#ad2c40 #170b15
@@ -17,35 +17,11 @@
   filter:drop-shadow(0 1px #b8403e);z-index:-1
 }
 .mania-print:after{left:auto;right:13px}
-.mania-print header{display:flex;align-items:center;text-align:left;gap:18px;outline:none}
-.mania-seal{width:20%;flex:none;filter:drop-shadow(3px 4px #0e0616)}
+.mania-print header{display:flex;align-items:center;text-align:left;outline:none}
+.mania-seal{width:76px;flex:none;filter:drop-shadow(3px 4px #0e0616)}
 .mania-press{font-size:16px;letter-spacing:2px;text-transform:uppercase;color:#ffc270}
-.mania-print h1{width:min(380px,100%);margin:2px 0 6px;line-height:0}
+.mania-print h1{width:255px;margin:2px 0 6px;line-height:0}
 .mania-print h1 svg{display:block;width:100%;filter:drop-shadow(2px 3px #7f0b24) drop-shadow(2px 3px #090711)}
-.mania-print blockquote{margin:0;color:#ffddbb;font-size:21px}
-.mania-print ol{display:grid;grid-template-columns:repeat(3,1fr);margin:14px 0;padding:0;list-style:none;border:1px solid #a34a44}
-.mania-print li{display:flex;gap:12px;align-items:center;justify-content:center;min-height:72px;color:#dcaa98;background:#120a14a8}
-.mania-print li+li{border-left:2px dashed #b67054}
-.mania-print li b{font:46px/1 Tiny5,monospace}
-.mania-print li span{text-align:left;font-size:14px;text-transform:uppercase;letter-spacing:1px}
-.mania-print li strong{display:block;font:20px Tiny5,monospace;letter-spacing:0;text-transform:none}
-.mania-print li[data-past=true]{color:#a99096;background:repeating-linear-gradient(120deg,#0c0510bf 0 5px,transparent 5px 8px)}
-.mania-print li[aria-current=step]{position:relative;color:#fff4c4;outline:2px solid #ffca76;text-shadow:0 2px #70091f;z-index:1;
-  background:repeating-conic-gradient(at 23% 50%,#fe675425 0 6deg,transparent 6deg 12deg),linear-gradient(120deg,#e42837,#8c0924);box-shadow:0 0 21px #ff263842}
-.mania-print p{margin:6px auto}
-.mania-print p b{font-weight:400;color:#ff7273}
-.mania-print p.mania-offer{font-size:29px;line-height:1}
-.mania-print p.mania-offer b{color:#ffcb6b}
-.mania-detail,.mania-exit{font-size:17px;color:#e3c2b9}
-.mania-print footer{display:grid;grid-template-columns:1.15fr 1fr;gap:15px;margin:18px 0}
-.mania-print button{
-  min-height:50px;border:2px solid #ad8275;font:22px Tiny5,monospace;cursor:pointer;letter-spacing:1px;
-  color:#fff1cd;text-transform:uppercase;background:#281421;box-shadow:0 4px #59303a,3px 7px #090510
-}
-.mania-print button.mania-sign{background:linear-gradient(148deg,#fa3d45,#a80526);border-color:#ffb36b;box-shadow:inset 0 2px #ff918471,0 4px #790822,3px 7px #090510;text-shadow:0 2px #820b25}
-.mania-print button:hover{filter:brightness(1.23)}
-.mania-print button:focus-visible{outline:3px solid #fff3cc;outline-offset:4px}
-.mania-print button:active{translate:0 3px;box-shadow:none}
 @media(prefers-reduced-motion:no-preference){
  .mania-print{animation:mania-ink .24s steps(6) both}
  .mania-contract .mania-iris{animation:mania-glance 4s steps(4) infinite}
@@ -53,51 +29,44 @@
  @keyframes mania-glance{0%,40%,64%,100%{transform:none}47%,56%{transform:translateX(-4px)}81%,88%{transform:translateX(4px)}}
 }
 
-/* Un contratto su carta carbone e la sua matrice staccabile. */
-.mania-contract[open]{display:grid;grid-template-columns:1.55fr 1fr;width:min(1050px,96vw);background:#210e15;overflow:auto}
-.mania-contract .mania-print{display:flex;flex-direction:column;justify-content:center;padding-block:22px}
-.mania-contract .mania-print header{gap:16px}
-.mania-contract .mania-print ol{margin:13px 0}
-.mania-contract .mania-print p{margin:2px auto}
-.mania-contract .mania-print footer{margin:12px 0 15px}
-.cf-warning{display:flex;gap:12px;align-items:center;margin:10px 0;padding:6px 12px;border-block:1px dashed #bb805cab;background:#07091775;text-align:left}
-.cf-warning small,.cf-warning strong{display:block;font-weight:400}
-.cf-warning small{color:#dba994;font-size:16px}
-.cf-warning strong{font-size:21px}
-.cf-warning span{margin-left:auto;color:#ebbd85;font-size:16px}
-.cf-warning[data-fatal=true] span{background:#ff565a;color:#230f18;padding:4px 7px}
-.cf-slip{display:flex;flex-direction:column;justify-content:center;position:relative;padding:23px 26px 26px 30px;text-align:left;color:#21152a;background:repeating-linear-gradient(#962e1408 0 1px,transparent 1px 4px),linear-gradient(97deg,#ceaa7d,#fff1ce 13%,#efd6a7);border-left:3px dashed #3e0e21}
-.cf-slip:before{content:"";position:absolute;inset:0 auto 0 -7px;width:11px;background:radial-gradient(circle,#110a12 4px,transparent 4.5px) center / 100% 20px}
-.cf-number,.cf-calculation,.cf-coins,.cf-coupon{display:flex;align-items:center;justify-content:space-between}
-.cf-number{font:15px Tiny5;letter-spacing:2px;border-bottom:2px dashed #7b502f;padding-bottom:7px}
-.cf-slip h2{font:37px/1 Tiny5;margin:10px 0;text-transform:uppercase;letter-spacing:1px}
-.cf-coupon{background:repeating-conic-gradient(at 15% 50%,#fbe58b0d 0 7deg,transparent 7deg 14deg),linear-gradient(120deg,#153733,#052227);padding:6px 16px;color:#ffefb4;border:4px double #b79449;box-shadow:0 3px #442731}
-.cf-coupon>b{font:58px/.98 Tiny5;color:#ffda6f;text-shadow:0 3px #8e431b,2px 6px #05131e}
-.cf-coins{justify-content:flex-start;gap:4px;margin-top:4px}
-.cf-coins i{font:15px/21px system-ui;width:21px;background:#1f1520;color:#7a5950;border-radius:50%;text-align:center}
-.cf-coins i[data-lit=true]{background:linear-gradient(#fff0a1,#e3912f);color:#773713;box-shadow:0 2px #884316}
-.cf-coins i[data-new=true]{outline:1px dashed #ffdf71;outline-offset:2px;box-shadow:0 0 11px #ffd03f}
-.cf-coins strong{font:18px Tiny5;margin-left:7px;color:#ffe599}
-.cf-slip p,.cf-none{font-size:18px;line-height:1.15;margin:15px 0 10px}
-.cf-slip p b,.cf-cost b{color:#a72423;font-weight:400}
-.cf-fingers{display:flex;gap:4px;justify-content:center;flex-wrap:wrap}
-.cf-fingers button{color:inherit;background:#cb9a5d40;border:1px solid #a87d51;padding:2px;min-width:45px;flex:1;cursor:pointer;box-shadow:0 3px #7f5140;transition:transform .14s}
-.cf-fingers button:hover{transform:translateY(-3px);background:#ffebb9}
-.cf-fingers button[aria-pressed=true]{color:#fff3bd;background:#831d2e;border-color:#471a23;box-shadow:0 3px #531426}
-.cf-fingers img{display:block;margin:auto;filter:drop-shadow(1px 2px 1px #35142466)}
-.cf-fingers small{font:14px Tiny5}
-.cf-cost,.cf-none{display:grid;align-content:center;justify-items:center;min-height:64px;font-size:18px;text-align:center}
-.cf-cost b{display:block}
-.cf-calculation{border-top:2px dashed #8d5a39;padding:10px 0;font-size:17px}
-.cf-calculation b{font:26px Tiny5;color:#0b5b4b}
-.cf-confirm{padding:10px;background:linear-gradient(#1b6458,#0e3439);color:#fff3c8;border:2px solid #11353b;box-shadow:0 4px #071b25;font:22px Tiny5;text-transform:uppercase;cursor:pointer}
-.cf-confirm:not(:disabled):hover{filter:brightness(1.2)}
-.cf-confirm:disabled{background:#ceb991;color:#6b5844;border-color:#947a59;box-shadow:0 3px #886d50;cursor:default}
-.cf-slip button:focus-visible{outline:3px solid #b92723;outline-offset:2px}
-@media(max-height:700px){.mania-contract .mania-print{padding-block:14px}.mania-contract .mania-print li{min-height:55px}.cf-slip{padding-block:12px}}
-@media(prefers-reduced-motion:no-preference){.cf-slip{animation:cf-pull .32s ease-out}@keyframes cf-pull{from{transform:translateX(-22px);opacity:.2}}}
-.cf-fingers{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
-.cf-fingers button{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:1px 0 3px}
-.cf-fingers button:disabled{opacity:.42;filter:grayscale(1);cursor:default;transform:none;background:#d3bc94}
-.cf-warning small{font-size:15px}
-.cf-cost{min-height:57px}
+.mania-print header{border-bottom:1px dashed #bb805cab;padding-bottom:8px;gap:12px}
+.mania-print .mania-press{margin-left:auto}
+.mania-print h2{margin:16px 0 5px;font:32px/1 Tiny5;color:#ffefc7}
+.mania-print p{margin:0;color:#e3c4b8;font:19px/1.2 Tiny5}
+.mania-print button{font:20px/1.1 Tiny5;color:inherit;cursor:pointer;background:#261326;border:1px solid #d5a47f;padding:11px 22px;box-shadow:0 4px #0e0511}
+.mania-print button:enabled:hover{filter:brightness(1.13);transform:translateY(-2px)}
+.mania-print button:disabled{filter:grayscale(.8);opacity:.62;cursor:default}
+.mania-print button:focus-visible{outline:3px solid #fff3cc;outline-offset:3px}
+.mania-print .mania-pair{display:grid;grid-template-columns:1fr 1fr;gap:17px;margin:18px 0}
+.mania-pair button{display:flex;flex-direction:column;align-items:center;padding:0;color:#26192a;border:2px solid #d3a266;background:repeating-linear-gradient(#572e1608 0 1px,transparent 1px 4px),linear-gradient(125deg,#fff1ce,#e7cb98);--ink:#972437}
+.mania-pair .cf-open{--ink:#0d534d}
+.mania-pair strong{font:59px/.98 Tiny5;color:var(--ink);margin:7px 0 6px}
+.mania-pair strong em{font:23px Tiny5;vertical-align:middle}
+.mania-pair span{margin:auto 0;padding:0 10px}
+.mania-pair small{color:var(--ink);font:18px/1.2 Tiny5;padding:5px 0 11px}
+.mania-pair b{align-self:stretch;border-top:2px dashed #ecc995;background:var(--ink);color:#fff3cd;text-transform:uppercase;font:20px/1.1 Tiny5;letter-spacing:1px;padding:12px 0}
+.cf-warning{display:flex;gap:14px;align-items:center;padding:9px 14px;text-align:left;background:#0e0814a6;border-block:1px dashed #b97e5d}
+.cf-warning small{display:block;color:#ffce85;font:17px Tiny5}
+.cf-warning strong{font:22px Tiny5}
+.cf-warning[data-fatal=true] strong{color:#ff8583}
+.cf-warning>span{margin-left:auto;text-align:right;font-size:16px;color:#dac2ab}
+.mania-print .mania-tool{font-size:17px;text-align:left;margin:9px 0 0}
+.mania-print footer{margin-top:16px;display:flex;gap:18px;align-items:center;text-align:left;font:17px/1.12 Tiny5;color:#d9c5b6}
+.mania-print footer button{font-size:21px;color:#fff4d9}
+.mania-print .mania-stop{min-width:170px;background:#302231}
+.cf-fingers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:18px 0}
+.cf-fingers button{display:flex;text-align:left;align-items:center;gap:6px;padding:8px 4px;background:#f4dfb7;color:#20152b;font-size:18px}
+.cf-fingers small{display:block;font:15px/1.15 Tiny5;color:#852633}
+.cf-fingers button[aria-pressed=true]{background:#12544c;color:#fff5cb;border-color:#96ebc8}
+.cf-fingers button[aria-pressed=true] small{color:#f5d992}
+.cf-cost{padding:10px 0;font-size:18px;border-block:1px dashed #b97e5d}
+.cf-cost b{color:#ffcd7a;font-weight:400}
+.mania-print .cf-confirm{flex:1;background:#105148;border-color:#85c1a6}
+@media(max-height:700px){
+ .mania-contract .mania-print{padding-block:15px}
+ .mania-seal{width:53px}
+ .mania-print h2{margin-top:10px;font-size:28px}
+ .mania-pair strong{font-size:43px}
+ .mania-print .mania-pair,.cf-fingers{margin-block:12px}
+ .mania-print footer{margin-top:10px}
+}

@@ -1,4 +1,4 @@
-import {ITEM_DEFS,GRATTATORE_DEFS,makeGrattatore,RELIC_DEFS} from "../data/items.js";
+import {ALL_IMPLANTS_META,ITEM_DEFS,GRATTATORE_DEFS,makeGrattatore,RELIC_DEFS} from "../data/items.js";
 import {TOKENS} from "../data/tokens.js";
 import {CARD_TYPES} from "../data/cards.js";
 import {generateCard} from "./card.js";
@@ -13,4 +13,16 @@ export function stockShowcase(p) {
     nails:[...p.nails.map((n,i)=>({...n,state:["sana","graffiata","sanguinante","marcia","sana"][i]})),
       {...p.nails[0],state:"piede",hand:"piede"},...p.nails.map(n=>({...n,hand:"sx"}))],
     scratchCards:CARD_TYPES.map(c=>({...generateCard(c.id),paid:c.cost,owned:true}))};
+}
+
+// Vetrina su richiesta. Nessuna modifica alle mani delle partite normali.
+export function showManicure(player){
+  const kinds=["plastica","oro","ferro","kawaii","sacra",null,"neonato","marcione","baddie","polliceVerde","unghiaNera"];
+  const nails=player.nails.map((n,i)=>{
+    const k=kinds[i];
+    if(!k)return n;
+    const mod=ALL_IMPLANTS_META.find(a=>a.id===k);
+    return {...n,state:mod?"sana":k,implant:mod?.id||null,implantUses:mod?.uses||0,scratchCount:0,smalto:k==="kawaii"?3:0,cremaHP:k==="kawaii"?3:0};
+  });
+  return {...player,nails,activeNail:1,equippedGrattatore:null};
 }

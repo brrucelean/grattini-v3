@@ -1,3 +1,4 @@
+import {NailIcon,nailLabel} from "../shell/NailArt.jsx";
 import {goldFactor} from "../../utils/gold.js";
 import { memo, useCallback } from "react";
 import { GRATTATORE_DEFS } from "../../data/items.js";
@@ -113,13 +114,13 @@ function NailChip({ n, i, active }) {
   const m = readNail(n);
   const col = m.off ? m.off.borderCol : m.col;
   return (
-    <Tooltip text={`Dito ${i + 1}: ${m.info.label}${active ? ", in uso" : ""}`} color={col}>
-      <span role="listitem" aria-label={`Dito ${i + 1}, ${m.info.label}${active ? ", in uso" : ""}`} style={{
+    <Tooltip text={`Dito ${i + 1}: ${nailLabel(n)}${active ? ", in uso" : ""}`} color={col}>
+      <span role="listitem" aria-label={`Dito ${i + 1}, ${nailLabel(n)}${active ? ", in uso" : ""}`} style={{
         position: "relative", width: active ? 44 : 34, height: active ? 44 : 34, display: "grid", placeItems: "center",
         opacity: m.isDead ? 0.5 : 1, background: "#161d38",
         boxShadow: active ? `inset 0 0 0 3px ${col}, 0 0 0 2px #fff1ca` : `inset 0 0 0 2px ${col}`,
       }}>
-        <Asset id={n.implant ? null : `nail-${n.state}`} emoji={m.visual?.emoji || "🖐"} size={active ? 34 : 26} pixel={false} />
+        <NailIcon nail={n} size={active ? 34 : 26}/>
         {m.glyph && <span aria-hidden style={{ position: "absolute", right: 2, top: 1, fontSize: 14, color: col, lineHeight: 1 }}>{m.glyph}</span>}
       </span>
     </Tooltip>

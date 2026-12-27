@@ -25,7 +25,7 @@
 .tu-path { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; text-align: center; font-size: 16px; position: relative; }
 .tu-path::before { content: ""; position: absolute; left: 8%; right: 8%; top: 35px; border-top: 3px dashed #a6cfc0; }
 .tu-path .pic { position: relative; width: 70px; height: 70px; margin: 0 auto 8px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: #fff4d7; box-shadow: 0 0 0 3px var(--k-ink); }
-.tu-path .is-boss { background: repeating-conic-gradient(#ffcf38 0 10deg, #ffa14a 10deg 20deg); }
+.tu-path .is-boss { background: var(--boss-night); }
 .tu-doors { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; text-align: center; }
 .tu-doors > div { padding: 10px 6px; font-size: 16px; line-height: 1.1; } .tu-doors b { display: block; font-weight: 400; font-size: 26px; line-height: 1.1; color: #a22d1c; }
 @media (prefers-reduced-motion: reduce) { .tu-book > *, .tu-zone i { animation: none; } .tu-zone i { left: 49.5%; } }

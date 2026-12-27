@@ -18,8 +18,8 @@ const card = id => [RICH, `g.setReturnScreen("shop"); g.setScratchingCard({...g.
 
 const SCENES = {
   title: null,
-  tutorial0: [`g.setTutorialPage(0)`], tutorial1: [`g.setTutorialPage(1)`],
-  tutorial2: [`g.setTutorialPage(2)`], tutorial3: [`g.setTutorialPage(3)`],
+  tutorial0: [`g.setScreen("tutorialNails");g.setTutorialPage(0)`], tutorial1: [`g.setScreen("tutorialNails");g.setTutorialPage(1)`],
+  tutorial2: [`g.setScreen("tutorialNails");g.setTutorialPage(2)`], tutorial3: [`g.setScreen("tutorialNails");g.setTutorialPage(3)`],
   intro: [`g.setScreen("introScratch")`],
   map: [`g.setScreen("map")`], mapRich: [RICH, `g.setScreen("map")`],
   mapB1: [`g.setCurrentBiome(1);g.setMap(g.generateMap(1));g.setScreen("map")`],

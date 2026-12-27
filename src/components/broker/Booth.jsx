@@ -1,3 +1,4 @@
+import {currentPrint,printPortrait} from "../cast/print.js";
 import { useEffect, useRef } from "react";
 import portrait from "./broker.webp";
 import { useReducedMotion } from "../../hooks/useReducedMotion.js";
@@ -23,10 +24,12 @@ export function Booth({hit, focus, speaking}) {
   const booth=useRef(null), actor=useRef(null);
   const action=useRef({});
   action.current={focus,speaking};
-  const calm=useReducedMotion();
+  const calm=useReducedMotion(), mode=currentPrint();
   useEffect(()=>{
-    const img=new Image(), wall=booth.current, face=actor.current;
+    let img;
+    const sourceImg=new Image(), wall=booth.current, face=actor.current;
     const a=face.getContext("2d");
+    a.imageSmoothingEnabled=mode==="original";
     let timer, last=0, x=0, y=0, tx=0, ty=0, lastLook=-1000, ready=false;
     const start=performance.now();
     const draw=(ctx,t)=>{
@@ -66,15 +69,15 @@ export function Booth({hit, focus, speaking}) {
       ty=Math.max(-3,Math.min(5,(e.clientY-r.top-r.height*.31)*12/r.height));
       lastLook=performance.now()-start;
     };
-    img.onload=()=>{ready=true;frame(performance.now())};
-    img.src=portrait;
+    sourceImg.onload=()=>{img=printPortrait(sourceImg,mode);ready=true;frame(performance.now())};
+    sourceImg.src=portrait;
     if(!calm) window.addEventListener("pointermove",point,{passive:true});
-    return ()=>{ready=false;img.onload=null;cancelAnimationFrame(timer);window.removeEventListener("pointermove",point)};
-  },[calm]);
+    return ()=>{ready=false;sourceImg.onload=null;cancelAnimationFrame(timer);window.removeEventListener("pointermove",point)};
+  },[calm,mode]);
   return <div ref={booth} className={'bk-booth'+(hit?' hit':'')} aria-hidden>
     <div className="bk-drape"/><div className="bk-shutter"/>
     <div className="bk-mirror"><span>T<small>TABACCHI</small></span></div>
-    <canvas className="bk-actor" width="768" height="768" ref={actor}/>
+    <canvas data-print={mode} style={mode==="original"?undefined:{imageRendering:"pixelated"}} className="bk-actor" width="768" height="768" ref={actor}/>
     <div className="bk-glass"/><div className="bk-counter"/>
   </div>;
 }

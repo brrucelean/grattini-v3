@@ -75,7 +75,7 @@ function Clover({ petals }) {
   </svg>;
 }
 
-function RunBarImpl({ player, onDemoPact, onDemoBoss, onDemoShop, onDemoCell, onDemoFight, onTickets, onPurse, onSlip, onOpenInventory, inventoryOpen = false, moneyBling = 0, hideInventoryButton = false }) {
+function RunBarImpl({ player, onDemoNails, onDemoPact, onDemoBoss, onDemoShop, onDemoCell, onDemoFight, onTickets, onPurse, onSlip, onOpenInventory, inventoryOpen = false, moneyBling = 0, hideInventoryButton = false }) {
   const alive = player.nails.filter(n => n.state !== "morta").length;
   const owned = player.scratchCards.filter(c => c.owned).length;
   const bag = (player.items?.length || 0) + (player.grattatori?.length || 0);
@@ -135,11 +135,13 @@ function RunBarImpl({ player, onDemoPact, onDemoBoss, onDemoShop, onDemoCell, on
       </div>
       {onDemoShop && <div className="demo-links">
         <button onClick={onDemoShop}>Tabaccaio</button><button onClick={onDemoCell}>Cella</button>
-        {onDemoBoss && <select aria-label="Prova un boss o la Controfirma" value="" onChange={e=>{
+        {onDemoBoss && <select aria-label="Prove di gioco" value="" onChange={e=>{
           if(e.target.value==="patto")onDemoPact();
+          else if(e.target.value==="dita")onDemoNails();
           else if(e.target.value)onDemoBoss(Number(e.target.value));
         }}>
           <option value="" disabled>Prove</option>
+          {onDemoNails&&<option value="dita" disabled={player.grattaMania}>Unghie speciali</option>}
           <option value="patto" disabled={player.grattaMania}>Controfirma · 2 timbri</option>
           {BIOMES.map((zone,i)=><option key={zone.id} value={i}>{zone.boss}</option>)}
         </select>}

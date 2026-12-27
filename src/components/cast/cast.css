@@ -1,2 +1,12 @@
 .cast-actor {display:inline-block;flex-shrink:0;position:relative;vertical-align:middle;line-height:0;isolation:isolate;pointer-events:none}
 .cast-actor>canvas {width:100%;height:100%;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(4px 5px 0 #12091155)}
+.print-names,.print-choices{display:flex;gap:8px;align-items:center}
+.print-choices{gap:16px;justify-content:center;padding:8px 0}
+.print-names button,.print-choices button,.print-reset{font:18px/1.1 Tiny5;cursor:pointer;background:#0b1c22;color:#e0e0cb;padding:9px 12px;border:0}
+.print-names button[aria-pressed=true]{background:#e8d09a;color:#161729}
+.print-choices button{display:grid;gap:0;padding:4px;box-shadow:0 6px #041418;background:radial-gradient(ellipse at 60% 35%,#66363b,#120e1c 76%);font-size:23px}
+.print-choices button>span:last-child{padding:10px 0;background:#11252a}
+.print-choices button[aria-pressed=true]{outline:3px solid #ffce58}
+.print-choices button[aria-pressed=true]>span:last-child{background:#ffce58;color:#1c192a}
+.print-reset{margin-right:auto;background:none;color:#b1cfc3}
+.print-names button:hover,.print-choices button:hover,.print-reset:hover{outline:2px solid #f4e3b2}

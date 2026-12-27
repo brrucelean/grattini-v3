@@ -1,3 +1,4 @@
+import {printThumbnail} from "../cast/print.js";
 import "./threshold.css";
 import { NODE_ICONS, NODE_TOOLTIPS } from "../../data/map.js";
 import { BOSS_SPRITE } from "../../data/biomes.js";
@@ -55,10 +56,10 @@ export function NodeThreshold({ node, player, preScratchCount, onPreScratch, onE
 
   return (
     <KScreen className="prep97" width={1136}>
-      <article aria-label={`Prossima tappa: ${name}`} className="prep-scene k-drop" style={{"--family":tone}}>
+      <article aria-label={`Prossima tappa: ${name}`} className="prep-scene k-drop" data-boss={isBoss} style={{"--family":tone}}>
         <div className="prep-wing">{isBoss && name==="Il Broker" ?
           <div aria-hidden className="prep-broker">
-            <img src={broker} alt="" />
+            <img src={broker} onLoad={printThumbnail} alt="" />
           </div> : <StagePortrait spriteId={spriteId} accent={tone} icon={icon} size={180} />}</div>
         <div style={{ minWidth: 0 }}>
           <div className="k-row" style={{ marginBottom: 7 }}>

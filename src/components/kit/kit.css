@@ -3,6 +3,7 @@
    menu, dialoghi e giochi. Testi: 14 px minimo, 16-18 corpo, 20+ dialoghi.
    Profondità: ombra netta staccata dal piano + inclinazione (utils/tilt.js). */
 :root {
+  --boss-night: radial-gradient(ellipse at 42% 42%, #984555 0%, #442037 53%, #101423 86%);
   --k-ink: #161d38; --k-paper: #f2e4bb; --k-cream: #fff1ca;
   --k-yellow: #ffcf38; --k-red: #e83927; --k-stitch: #477870; --k-line: #2b5951;
   --k-deep: #0b2326; --k-shade: #081f24; --k-mint: #a6cfc0;

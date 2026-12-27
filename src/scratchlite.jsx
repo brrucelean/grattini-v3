@@ -48,7 +48,7 @@ import { assetUrl } from "./assets/registry.js";
 import { Purse } from "./components/inventory/Purse.jsx";
 import { handSide,digitLabel } from "./utils/handSide.js";
 import { FingerCursor } from "./components/shell/FingerCursor.jsx";
-import {stockShowcase} from "./utils/showcase.js";
+import {stockShowcase,showManicure} from "./utils/showcase.js";
 import {TicketPocket} from "./components/shell/TicketPocket.jsx";
 import { RunBar } from "./components/shell/RunBar.jsx";
 import { NailRail } from "./components/shell/NailRail.jsx";
@@ -286,7 +286,7 @@ export default function Grattini({ labTicket, backToLab }) {
     setCurrentRow(0);
     setVisitedNodes([]);
     setLog([]);
-    setCarmeloLog(["Vedi dove manca il bottone al mio cappotto?\nTienilo. Qui le unghie valgono più dei soldi."]);
+    setCarmeloLog(["Grattali tutti e tre. Tieni un premio.\nIl Bottone te lo regalo io."]);
     setPreScratchCount(0);
     setIntroCardsLeft(3);
     setIntroPrizes([]);
@@ -294,7 +294,7 @@ export default function Grattini({ labTicket, backToLab }) {
     setFirstScratchShown(false);
     setVictoryRevealed(false);
     setTutorialPage(0);
-    setScreen(import.meta.env.VITE_SHOWCASE ? "map" : labTicket ? "ticketLab" : "tutorialNails");
+    setScreen(import.meta.env.VITE_SHOWCASE ? "map" : labTicket ? "ticketLab" : "introScratch");
     addLog(`Benvenuto a ${BIOMES[0].name}!`, C.cyan);
     addLog(import.meta.env.VITE_SHOWCASE?"Scenario · Apri soldi, biglietti e zaino. Ricarica per ricominciare.":labTicket?"Banco di prova · partita indipendente.":"Carmelo ti dà un Bottone. Selezionalo prima di grattare.", C.gold);
   };
@@ -1013,7 +1013,7 @@ export default function Grattini({ labTicket, backToLab }) {
       ...visualWrapperStyle(activeTokenVisual, reducedMotion, tokenVisualCtx),
     }}>
     {/* I coriandoli dello Spumante sono una raffica al primo nodo del bioma, non uno sfondo fisso */}
-    <FingerCursor side={handSide(player?.nails?.[player?.activeNail],player?.activeNail??0)} state={globalNailState} calm={reducedMotion} off={!!visibleTool || !player}/>
+    <FingerCursor nail={player?.nails?.[player?.activeNail]} side={handSide(player?.nails?.[player?.activeNail],player?.activeNail??0)} state={globalNailState} calm={reducedMotion} off={!!visibleTool || !player}/>
     <TokenVisualLayer reducedMotion={reducedMotion} money={player?.money || 0}
       overlay={activeTokenVisual?.overlay === "confetti" && !tokenPreview && !confettiBurst ? null : activeTokenVisual?.overlay} />
     {/* ── STAGE — sempre grafica desktop: almeno 1280×720 virtuali, scalati
@@ -1141,6 +1141,7 @@ export default function Grattini({ labTicket, backToLab }) {
       {/* ── HUD PERSISTENTE (tutte le screen tranne title e tutorial) ── */}
       {inRun && (
         <RunBar onDemoCell={()=>{setCellaProgress(0);setScreen("cella")}}
+          onDemoNails={import.meta.env.VITE_SHOWCASE?()=>updatePlayer(showManicure):null}
           onDemoPact={import.meta.env.VITE_SHOWCASE ? ()=>{
             updatePlayer(p=>p.grattaMania?p:{...p,maniaOffer:0,fever:6,feverProfit:true,goldStamps:2});
           }:null}
@@ -1218,12 +1219,16 @@ export default function Grattini({ labTicket, backToLab }) {
         </div>
       )}
 
-      {/* ═══ INTRO SCRATCH (scratch 2 starting cards, pocket 1 prize) ═══ */}
+      {/* ═══ INTRO SCRATCH (3 biglietti, 1 premio) ═══ */}
       {screen === "introScratch" && player && !scratchingCard && (
         // Desktop: Nonno Carmelo al bancone, chiaro (components/intro/IntroDesk.jsx)
         <div style={{ flex:1, minHeight:0, width:"100%", display:"flex" }}>
           <IntroDesk
             messages={carmeloLog}
+            onGuide={()=>{setTutorialPage(0);setScreen("tutorialNails")}}
+            buttonIndex={player.grattatori.findIndex(t=>t.id==="bottone")}
+            equipped={visibleTool?.id==="bottone"} onEquip={handleRailEquipGrattatore}
+            calm={reducedMotion}
             cards={scratchingCard ? [] : player.scratchCards}
             prizes={introPrizes}
             onScratch={(card) => {
@@ -1780,7 +1785,7 @@ export default function Grattini({ labTicket, backToLab }) {
               ["DUELLI PERSI", gameStats.combatsLost||0],
             ]}
             canvas={
-              <canvas ref={victoryCanvasRef} width={520} height={140}
+              <canvas className="victory-foil" ref={victoryCanvasRef} width={520} height={140}
                 style={{ position:"absolute", inset:0, width:"100%", height:"100%", cursor:"crosshair", touchAction:"none" }}
                 {...victoryInput} />
             } />

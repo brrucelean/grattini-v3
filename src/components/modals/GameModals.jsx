@@ -7,7 +7,7 @@ import { PrintMark } from "../PrintMark.jsx";
 import { ACHIEVEMENTS } from "../../data/achievements.js";
 import { CARD_TYPES } from "../../data/cards.js";
 import { RELIC_DEFS } from "../../data/items.js";
-import { NAIL_INFO } from "../../data/nails.js";
+import {NailIcon,nailLabel} from "../shell/NailArt.jsx";
 import { MAX_ITEMS } from "../../data/theme.js";
 import { assetIdByName } from "../../assets/nameIndex.js";
 import { fmtMoney } from "../../utils/money.js";
@@ -83,12 +83,12 @@ export function NailPickModal({ item, result, nails, activeNail, canPick, onPick
       <div className="md-ask">Su quale unghia?</div>
       <div className="md-nails">
         {nails.map((n, i) => {
-          const info = NAIL_INFO[n.state], ok = canPick(n);
+          const label=nailLabel(n), ok = canPick(n);
           return (
             <button key={i} type="button" disabled={!ok} data-tilt={ok ? "" : undefined} className="k-tilt md-nail" onClick={() => onPick(i, n)}
-              aria-label={`${info.label}${i === activeNail ? ", in uso" : ""}`}>
-              <Asset id={`nail-${n.state}`} emoji="💅" size={66} pixel={false} />
-              <span>{info.label}</span>
+              aria-label={`${label}${i === activeNail ? ", in uso" : ""}`}>
+              <NailIcon nail={n} size={66}/>
+              <span>{label}</span>
               {i === activeNail && <small>In uso</small>}
             </button>
           );

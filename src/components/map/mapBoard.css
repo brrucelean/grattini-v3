@@ -75,9 +75,9 @@
   overflow: hidden;
   border-radius: 50%;
   isolation: isolate;
-  background: var(--yellow);
+  background: var(--boss-night);
+  box-shadow:0 0 0 2px #a36270;
 }
-.mb-bust img, .mb-node.boss img { mix-blend-mode: multiply; }
 .mb-boss span { display: grid; gap: 3px; }
 .mb-boss small { color: var(--yellow); letter-spacing: 1px; }
 .mb-boss strong { font-size: 21px; letter-spacing: -.025em; }
@@ -173,7 +173,7 @@
   border: 3px solid var(--ink);
   isolation: isolate;
   overflow: hidden;
-  background: repeating-conic-gradient(var(--yellow) 0 10deg, #ffa14a 10deg 20deg);
+  background: var(--boss-night);
 }
 .mb-node.boss .mb-label { background: var(--ink); padding: 1px 5px; color: var(--paper); }
 .mb-node.secret .mb-face { font-size: 34px; }

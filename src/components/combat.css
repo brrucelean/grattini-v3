@@ -7,7 +7,7 @@
 /* Il ritratto è già centrato con translate:-50%. Non sostituire quel centro durante il colpo. */
 @keyframes cbHit { 0% { transform:translate(0,0); filter: brightness(2.2); } 25% { transform:translate(10px,-3px); } 55% { transform:translate(-7px,2px); filter: none; } 100% { transform:translate(0,0); } }
 .cb-face { width: 108px; height: 108px; overflow: hidden; display: grid; place-items: center; box-shadow: 0 0 0 3px var(--k-cream), 0 0 0 5px var(--k-ink), 3px 9px 0 3px #2a0806;
-  background: repeating-conic-gradient(from 6deg at 50% 42%, #ffcf38 0 9deg, #ff9f4a 9deg 20deg); }
+  background: var(--boss-night); }
 .cb-face img { transform: translate(calc(var(--tx, 0) * 5px), calc(var(--ty, 0) * 5px)); animation: kBreathe 2.6s steps(4) infinite; mix-blend-mode: multiply; }
 .cb-foe h2 { margin: 0; font: 400 32px/1 'Tiny5', monospace; color: var(--k-yellow); letter-spacing: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 2px 2px 0 #2a0806; }
 .cb-bars { display: grid; grid-template-columns: 62px minmax(0, 1fr) 82px; gap: 8px 12px; align-items: center; font-size: 18px; line-height: 1; margin-top: 11px; }

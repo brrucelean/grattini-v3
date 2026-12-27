@@ -1,10 +1,11 @@
+import {currentPrint,printPortrait} from "./print.js";
 import {useEffect,useRef} from "react";
 import {assetUrl} from "../../assets/registry.js";
 import {useReducedMotion} from "../../hooks/useReducedMotion.js";
 import {features} from "./features.js";
 import "./cast.css";
 
-export function CastPortrait({id, size=200, style, className="", alt=""}) {
+export function CastPortrait({id, mode=currentPrint(), size=200, style, className="", alt=""}) {
   const who=id.replace(/^spr-/,"");
   const source=assetUrl("spr-"+who);
   const surface=useRef(null);
@@ -12,7 +13,9 @@ export function CastPortrait({id, size=200, style, className="", alt=""}) {
   useEffect(()=>{
     const canvas=surface.current;
     const ctx=canvas.getContext("2d");
-    const img=new Image();
+    const sourceImg=new Image();
+    let img;
+    ctx.imageSmoothingEnabled=mode==="original";
     const [eyes=[],radius=0]=features[who]||[];
     let active=false,frame=0,last=0,px=0,py=0,x=0,y=0;
     const point=e=>{
@@ -34,7 +37,7 @@ export function CastPortrait({id, size=200, style, className="", alt=""}) {
       if(calm)return;
       // Lo sguardo conserva la trama della foto e la forma naturale della palpebra.
       // Solo un piccolo disco intorno all'iride si sposta entro il taglio dell'occhio.
-      const sx=img.naturalWidth/500, sy=img.naturalHeight/500;
+      const sx=img.width/500, sy=img.height/500;
       for(const [u,v] of eyes){
         ctx.save();
         ctx.beginPath();ctx.ellipse(u,v,radius*1.6,radius*.81,0,0,Math.PI*2);ctx.clip();
@@ -50,12 +53,12 @@ export function CastPortrait({id, size=200, style, className="", alt=""}) {
         ctx.restore();
       }
     };
-    img.onload=()=>{active=true;draw(performance.now())};
-    img.src=source;
+    sourceImg.onload=()=>{img=printPortrait(sourceImg,mode,canvas.clientWidth<192);active=true;draw(performance.now())};
+    sourceImg.src=source;
     if(!calm&&radius)window.addEventListener("pointermove",point,{passive:true});
-    return ()=>{active=false;img.onload=null;cancelAnimationFrame(frame);window.removeEventListener("pointermove",point)};
-  },[source,who,calm]);
+    return ()=>{active=false;sourceImg.onload=null;cancelAnimationFrame(frame);window.removeEventListener("pointermove",point)};
+  },[source,who,calm,mode]);
   return <span className={"cast-actor "+className} style={{width:size,height:size,...style}} data-actor={who} aria-hidden={!alt||undefined} aria-label={alt||undefined}>
-    <canvas ref={surface} width={500} height={500}/>
+    <canvas data-print={mode} style={mode==="original"?undefined:{imageRendering:"pixelated"}} ref={surface} width={500} height={500}/>
   </span>;
 }

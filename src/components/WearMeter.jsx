@@ -3,7 +3,7 @@ import { NAIL_INFO } from "../data/nails.js";
 import { hasChirurgoImplant, scratchNail, getNailVisual } from "../utils/nail.js";
 import { combatOnlyScratchBlock } from "../utils/grattatore.js";
 import { FIXED_WEAR, remainingWear, ticketWear } from "../utils/wear.js";
-import { Asset } from "./Asset.jsx";
+import { NailIcon,nailLabel } from "./shell/NailArt.jsx";
 import "./wear.css";
 
 const SPECIAL = {
@@ -25,8 +25,9 @@ export function forecast(nail, card, tool, mania, fast) {
   let next = nail;
   for (let i=0; i<left; i++) next = scratchNail(next, limit, !!card);
   const target = next.state !== nail.state ? NAIL_INFO[next.state].label
-    : next.cremaHP < nail.cremaHP ? "Crema −1" : "Smalto −1";
-  return {limit, left, target};
+    : next.cremaHP < nail.cremaHP ? `Crema ${nail.cremaHP} → ${next.cremaHP}`
+    : next.smalto < nail.smalto ? `Smalto ${nail.smalto} → ${next.smalto}` : "Nessun danno";
+  return {limit, left, target, transition:next.state!==nail.state?"→ "+target:target};
 }
 
 // Mostra il cambio effettivo anche se il gioco è già passato al dito successivo.
@@ -55,15 +56,14 @@ export function WearMeter({nails, activeNail, card, tool, mania, fast, mode}) {
   const nail=nails[activeNail];
   const notice=useWearNotice(nails,activeNail);
   if (!nail) return null;
-  const {limit,left,target,note}=forecast(nail,card,tool,mania,fast);
-  const info=NAIL_INFO[nail.state];
+  const {limit,left,transition,note}=forecast(nail,card,tool,mania,fast);
   const unit=mode==="combat" ? ["carta","carte"] : ["grattata","grattate"];
   const warning=left===1;
   const heading = <small className={notice ? "wear-label wear-notice" : "wear-label"}>{notice || "USURA · DITO "+(activeNail+1)}</small>;
   return <section className={"wear"+(card?"":" compact")+(warning?" last":"")} aria-label="Usura dell’unghia" role="status" aria-atomic="true">
     {card && <div className="wear-finger">
-      <Asset id={nail.implant ? null : "nail-"+nail.state} emoji={getNailVisual(nail).emoji} size={46} pixel={false}/>
-      <div>{heading}<span style={{color:nail.state==="unghiaNera"?"#c5c6e4":info.color}}>{info.label}</span></div>
+      <NailIcon nail={nail} size={46}/>
+      <div>{heading}<span style={{color:nail.state==="unghiaNera"?"#c5c6e4":getNailVisual(nail).color}}>{nailLabel(nail)}</span></div>
     </div>}
     {!card && heading}
     {note ? <div className="wear-note">{note}</div> : <>
@@ -74,7 +74,7 @@ export function WearMeter({nails, activeNail, card, tool, mania, fast, mode}) {
       <div className="wear-track" aria-hidden="true">
         {Array.from({length:limit},(_,i)=><i key={i} className={i<left?"full":""}/>)}
       </div>
-      <div className="wear-target">→ {target}</div>
+      <div className="wear-target">{transition}</div>
     </>}
   </section>;
 }

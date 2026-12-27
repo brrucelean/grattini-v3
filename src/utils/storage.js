@@ -6,6 +6,7 @@ const scratchStorage = () => (import.meta.env?.VITE_TICKET_LAB || import.meta.en
 //
 // Keys centralizzate qui per evitare typo nei nomi chiave.
 export const STORAGE_KEYS = {
+  portraits:         "grattini_portraits",
   nextVice:          'grattini_nextVice',
   recipes:           'grattini_recipes',
   achievements:      'grattini_achievements',

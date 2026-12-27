@@ -8,6 +8,10 @@
   box-shadow:inset 0 -4px #a68347,inset 0 -8px #2c201b,0 5px #0e0e13;
 }
 .prep-wing{position:absolute;inset:0 auto 8px 0;width:31%;overflow:hidden;z-index:-1;mask-image:linear-gradient(90deg,black 68%,transparent);background:repeating-linear-gradient(0deg,#06071842 0 3px,#06071816 3px 13px)}
+.prep-scene[data-boss=true]{background:radial-gradient(ellipse 42% 135% at 14% 48%,#792e47,#28182b 52%,#0b111c)}
+.prep-scene[data-boss=true] .prep-wing{background:none}
+.prep-scene[data-boss=true] .k-portrait{background:var(--boss-night)}
+.prep-scene[data-boss=true] .k-portrait-rays{display:none}
 .prep-wing>span,.prep-wing>div{position:absolute!important;bottom:0;left:40%;translate:-50% 0}
 .prep-wing .cast-actor,.prep-broker{height:104%!important;aspect-ratio:1;width:auto!important}
 .prep-broker img{width:181%;margin-left:-40%;margin-top:-11%;image-rendering:pixelated}

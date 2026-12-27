@@ -1,13 +1,13 @@
 import {useEffect,useRef} from "react";
 import {createPortal} from "react-dom";
-import {Nail} from "./DealerHand.jsx";
-import {assetUrl} from "../../assets/registry.js";
+import {Nail,Toe,wornImplant} from "./NailArt.jsx";
+
 
 // Le coordinate indicano il bordo libero dell'unghia nella texture, incluse
 // le aree trasparenti. La rotazione è sempre intorno al punto di grattata.
-const scratchArea=".cell97-stone[aria-disabled=false],.st-ticket canvas:not([aria-disabled=true]),.cb-card[aria-disabled=false],.rail97[aria-disabled=false],.night97 canvas:not([aria-disabled=true]),.casino97 canvas:not([aria-disabled=true])";
+const scratchArea="[data-scratch-field],.victory-foil,.cell97-stone[aria-disabled=false],.st-ticket canvas:not([aria-disabled=true]),.cb-card[aria-disabled=false],.rail97[aria-disabled=false],.night97 canvas:not([aria-disabled=true]),.casino97 canvas:not([aria-disabled=true])";
 
-export function FingerCursor({state,off,calm=false,side="dx"}) {
+export function FingerCursor({state,nail,off,calm=false,side="dx"}) {
   const pointer=useRef(null);
   useEffect(()=>{
     if(off)return;
@@ -43,18 +43,24 @@ export function FingerCursor({state,off,calm=false,side="dx"}) {
   },[off,calm]);
   // La punta è l'origine. Specchiando solo il disegno la coordinata non cambia.
   return off?null:createPortal(<span ref={pointer} hidden className="finger97" data-side={side} data-calm={calm} aria-hidden>
-    {side==="piede"?<img src={assetUrl("nail-"+state)} alt=""/>:
-    <svg viewBox="-3 -3 80 74" shapeRendering="crispEdges">
-      <g transform="rotate(-23)">
-        <path stroke="#181624" strokeWidth="2" fill="#aa5140" d="M0 0H7L12 5 14 17 18 26 23 30 28 24 34 24 39 29 44 29 49 34 53 34 58 40 61 46 61 62 52 75H26L17 68 8 64 4 57 4 48 9 44 3 35-5 18-6 7Z"/>
-        <path fill="#dc8057" d="M-5 8L0 1H7L11 6 13 19 18 27 25 32 30 42 21 47 12 43 4 34-4 18ZM24 31l5-6h5l4 5 1 11-6 6-2-9ZM39 33l4-3 5 5 1 9-5 4-4-7ZM49 37l4-2 5 6 2 6-5 3-5-6ZM5 50l6-5 9 3 1 7 11 4 8 10-10 2-13-7-10-6Z"/>
-        <path fill="#f3aa74" d="M-5 8L0 1H6L10 6 6 12 5 20 2 23-4 17ZM4 26l4-2 6 3 6 8-7-3-3 6ZM6 50l5-4 5 4-3 7-6-2ZM26 30l4-4h3l3 5-6 1ZM41 33h4l2 5h-4ZM51 38l4 1 1 5Z"/>
-        <path fill="#76333a" d="M4 23l4-3 5 1-5 1ZM6 27l5-3 4 1-6 1ZM9 44l9-2 9 7 6-5-3 8-9 2-2-5ZM36 47l5-6 1 8 8-6-5 10 10-3-10 10-1 7-11-8Z"/>
-        <g transform="translate(2.5 9) scale(1.34 1.16)"><Nail state={state}/></g>
-        <path fill="#151d31" stroke="#101323" strokeWidth="2" d="M21 71L62 56 68 68 30 83Z"/>
-        <path fill="#314058" d="M25 71l35-13 3 5-35 13Z"/>
-        <path fill="#942438" d="M35 69l4-2 5 10-4 1Z"/>
-      </g>
-    </svg>}
+    {side==="piede"&&!(nail&&wornImplant(nail))?<Toe nail={nail||{state}} size="100%"/>:
+    <ScratchFinger nail={nail||{state}}/>}
   </span>,document.body);
+}
+
+export function ScratchFinger({nail}){
+  return (
+    <svg viewBox="-12 -4 64 80" shapeRendering="crispEdges">
+      {/* La punta in (0,0) resta ferma anche premendo o cambiando lato. */}
+      <path stroke="#1b1729" strokeWidth="1.8" strokeLinejoin="round" fill="#99505a"
+        d="M0 0L6 1 11 5 15 15 19 21 29 30 36 35 41 43 52 68 31 79 22 53 18 48 9 38 2 29-3 17-6 9-5 4Z"/>
+      <path fill="#d9846a" d="M-5 7L-3 3 1 1 6 2 10 6 14 16 18 22 28 31 35 36 40 44 51 68 36 75 26 51 22 46 14 38 5 28 0 17Z"/>
+      <path fill="#f3ae86" d="M-4 6L0 1 6 2 10 7 14 18 12 22 6 26 1 17ZM9 28L15 22 19 24 32 35 30 40 24 43 16 37ZM28 47L35 40 39 45 50 69 43 72 35 56Z"/>
+      <path fill="#ffdaa9" d="M7 4L10 7 13 16 11 14ZM15 25L19 26 29 34 24 33ZM33 45L36 42 39 47 37 47Z"/>
+      <path fill="#af5752" d="M3 25L8 21 14 20 9 23ZM6 28L12 24 15 24 10 26ZM16 41L20 41 26 37 23 41ZM21 45L28 42 33 36 31 41 25 45ZM25 48L31 45 28 48Z"/>
+      <g transform="translate(2.5 8.3) rotate(-17) scale(1.16 1.4)">
+        <Nail nail={nail}/>
+      </g>
+    </svg>
+  );
 }

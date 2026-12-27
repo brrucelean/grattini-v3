@@ -96,6 +96,7 @@
 .tc-intro .q-vecchio .q-dialog h2,.tu .q-vecchio .q-dialog h2{color:#f4be72;font-size:20px;text-transform:uppercase;letter-spacing:2px}
 .tc-intro .q-vecchio .q-dialog .k-line{font:clamp(23px,2.5cqw,32px)/1.12 Tiny5;color:#fff3d4;text-wrap:pretty}
 @media (prefers-reduced-motion:no-preference){
- .tc-intro[data-deal=true] .tc-display .k-deal{animation-delay:calc(.52s + var(--i)*65ms)}
+ @keyframes counter-in{from{opacity:.35;transform:scale(.94)}to{opacity:1;transform:none}}
+ .tc-intro[data-deal=true] .tc-display .k-deal{animation:counter-in .24s ease-out calc(var(--i)*45ms) backwards;transform-origin:center}
  .tc-intro[data-deal=true] .tc-display:focus-within .k-deal{animation:none}
 }

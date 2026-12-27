@@ -649,7 +649,7 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
       })}
     </div>
   ) : (
-    <div className={isCat?"cat-board"+(cat?.turns?" tracking":""):undefined} style={{
+    <div data-scratch-field={locked?undefined:""} className={isCat?"cat-board"+(cat?.turns?" tracking":""):undefined} style={{
       display: "grid", gridTemplateColumns: `repeat(${card.cols}, 1fr)`, gridTemplateRows: `repeat(${gridRows}, 1fr)`,
       gap: "2%", width: gridSize, height: gridSize, margin: "auto",
       background: bloodyCells.size > 0 || scratchedWhileMarcia.current

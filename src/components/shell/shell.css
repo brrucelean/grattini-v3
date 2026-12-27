@@ -128,7 +128,7 @@ html.rub97 body *{cursor:none!important}
 .demo-links button{color:#ecd3a4;border:1px solid #a87b4d;padding:6px 7px;font:15px Tiny5;background:#2d2221}
 .demo-links button:hover{background:#764237}
 .hand-print{width:min(97%,64cqh,196px);aspect-ratio:100/142;position:relative;margin:15px auto 10px;filter:drop-shadow(3px 4px 0 #02091499);transition:transform .16s ease-out}
-.hand-print>svg{position:absolute;width:100%;height:100%;inset:0;pointer-events:none}
+.hand-print>svg{mask-image:linear-gradient(#000 81%,transparent 100%);position:absolute;width:100%;height:100%;inset:0;pointer-events:none}
 .hand-print[data-side=sx],.hand-print[data-side=sx] .digit97 b{scale:-1 1}
 .hand-print:has(.digit97:hover){transform:translateY(-2px) rotate(1deg)}
 .digit97{position:absolute;translate:-50% 0;transform-origin:50% 9px;border:0;background:transparent;padding:0;outline-offset:1px}
@@ -140,14 +140,17 @@ html.rub97 body *{cursor:none!important}
 .hand-switch button:disabled{opacity:.55}
 @container(max-height:460px){.hand-print{width:min(94%,53cqh)}}
 @media(prefers-reduced-motion:reduce){.hand-print:has(.digit97:hover){transform:none}}
-.finger97{position:fixed;left:0;top:0;width:clamp(128px,16vh,161px);pointer-events:none;z-index:200001;will-change:transform;filter:drop-shadow(3px 6px 2px #1009208a)}
-.finger97 svg{width:100%;display:block;overflow:visible;translate:-3.75% -4.054%;transform-origin:3.75% 4.054%;transform:rotate(var(--bend,0deg)) scaleX(var(--hand-dir,1));transition:transform 78ms ease-out}
+.finger97{position:fixed;left:0;top:0;width:clamp(94px,13vh,128px);pointer-events:none;z-index:200001;will-change:transform;filter:drop-shadow(3px 6px 2px #1009208a)}
+.finger97>svg{width:100%;display:block;overflow:visible;mask-image:linear-gradient(145deg,#000 62%,transparent 90%);translate:-18.75% -5%;transform-origin:18.75% 5%;transform:rotate(var(--bend,0deg)) scaleX(var(--hand-dir,1));transition:transform 78ms ease-out}
 .finger97[data-side=sx] svg{--hand-dir:-1}
 .finger97[data-down=true]{filter:drop-shadow(1px 2px 0 #21102299)}
-.finger97[data-calm=false][data-down=true] svg{transform:rotate(calc(var(--bend,0deg) + 3deg * var(--hand-dir,1))) scale(var(--hand-dir,1),.96)}
-.finger97[data-side=piede] img{width:100%;translate:-51% -23%}
-.finger97:after{content:"";position:absolute;left:-2px;top:-2px;width:4px;height:3px;background:#fff2b3;outline:1px solid #342137}
-.finger97[data-down=true]:after{background:white;box-shadow:0 0 5px #ffcf38}
+.finger97[data-calm=false][data-down=true]>svg{transform:rotate(calc(var(--bend,0deg) + 3deg * var(--hand-dir,1))) scale(var(--hand-dir,1),.96)}
+.finger97[data-side=piede]:has(img){width:clamp(128px,16vh,161px)}
+.toe-art{position:relative;display:block;aspect-ratio:1}
+.toe-art>svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.finger97[data-side=piede] .toe-art{translate:-51% -23%}
+.finger97[data-side=piede]:has(img):after{content:"";position:absolute;left:-2px;top:-2px;width:4px;height:3px;background:#fff2b3;outline:1px solid #342137}
+.finger97[data-side=piede][data-down=true]:has(img):after{background:white;box-shadow:0 0 5px #ffcf38}
 .thumb-tool{margin:0 4px 3px;padding:6px 3px 4px;color:#eff4df;background:#081621;border-top:1px solid #446771;text-align:center}
 .thumb-tool small{font-size:13px;letter-spacing:1px;color:#6ce3ca}
 .thumb-tool div{display:flex;align-items:stretch;margin-top:3px;gap:2px}
@@ -168,3 +171,7 @@ html.rub97 body *{cursor:none!important}
 .nail-guards b{font-weight:400;padding:2px 3px;color:#c3f6ff;background:#133e52}
 .nail-guards .polish{color:#ffb1d2;background:#52203b}
 @container(max-height:600px){.hand97:has(.nail-guards) .hand-print{max-width:calc((100cqh - 301px) * .70)}}
+@media(prefers-reduced-motion:no-preference){
+ .hand-print .nail-glint,.finger97[data-calm=false] .nail-glint{animation:nail-light 3.2s ease-in-out infinite;transform-origin:2px -3px}
+ @keyframes nail-light{0%,62%,100%{opacity:.55;scale:.63}73%{opacity:1;scale:1.35}}
+}

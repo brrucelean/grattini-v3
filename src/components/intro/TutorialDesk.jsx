@@ -125,7 +125,7 @@ const PAGES = [
     rules: [
       "La pedina ti rappresenta sulla mappa. Cliccala per leggere la scheda.",
       "Ognuna ha un vantaggio e quasi sempre un difetto.",
-      "Ne porti 3 al massimo e ne usi una alla volta.",
+      "Parti con 3 posti. Puoi arrivare a 5 e poi a 10. Usi una pedina alla volta.",
       "La cambi solo sulla mappa, prima di scegliere la tappa.",
     ],
   },
@@ -139,6 +139,7 @@ export function TutorialDesk({ page, onPage, onDone }) {
   // ← → per sfogliare
   useEffect(() => {
     const onKey = (e) => {
+      if (e.key === "Escape") { e.preventDefault(); onDone(); }
       if (e.key === "ArrowRight") { e.preventDefault(); last ? onDone() : onPage(page + 1); }
       if (e.key === "ArrowLeft" && page > 0) { e.preventDefault(); onPage(page - 1); }
     };
@@ -161,11 +162,11 @@ export function TutorialDesk({ page, onPage, onDone }) {
           </section>
         </article>
         <footer className="k-spread" style={{ flexShrink: 0, paddingBottom: 10 }}>
-          <KBtn kind="dark" onClick={() => onPage(page - 1)} style={{ visibility: page > 0 ? "visible" : "hidden", minWidth: 170 }}>Indietro</KBtn>
+          <KBtn kind="dark" onClick={onDone} style={{ minWidth: 170 }}>Chiudi · Esc</KBtn>
           <nav aria-label="Pagine" className="tu-tabs">
             {PAGES.map((p, i) => <button key={p.tab} type="button" onClick={() => onPage(i)} aria-current={i === page ? "step" : undefined}>{i + 1}. {p.tab}</button>)}
           </nav>
-          <KBtn onClick={last ? onDone : () => onPage(page + 1)} style={{ minWidth: 170 }}>{last ? "Comincia" : "Avanti"}</KBtn>
+          <KBtn onClick={last ? onDone : () => onPage(page + 1)} style={{ minWidth: 170 }}>{last ? "Al banco" : "Avanti"}</KBtn>
         </footer>
       </div>
     </div>

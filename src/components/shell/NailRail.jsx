@@ -1,10 +1,11 @@
+import {NailIcon,nailLabel,wornImplant} from "./NailArt.jsx";
 import {DealerHand,joints} from "./DealerHand.jsx";
 import {sideGroups,usableDigit} from "../../utils/handSide.js";
 import {CARD_TYPES} from "../../data/cards.js";
 import { forecast, WearMeter } from "../WearMeter.jsx";
 import { memo, useState, useEffect, useRef } from "react";
 import { NAIL_INFO } from "../../data/nails.js";
-import { ALL_IMPLANTS_META, CHIRURGO_IMPLANT_IDS } from "../../data/items.js";
+import { CHIRURGO_IMPLANT_IDS } from "../../data/items.js";
 import { getNailVisual } from "../../utils/nail.js";
 import { Tooltip } from "../Tooltip.jsx";
 import { Asset } from "../Asset.jsx";
@@ -31,6 +32,8 @@ function tipFor(n, info, chirurgo, meter) {
   if (chirurgo) {
     lines.push(`${chirurgo.label}: ancora ${n.implantUses} biglietti su ${chirurgo.max}`);
     lines.push("Non si rovina, ma finiti gli usi muore.");
+  } else if (wornImplant(n)) {
+    lines.push(nailLabel(n),wornImplant(n).desc);
   } else if (n.state === "morta") {
     lines.push("Morta: non gratta più. La riportano in vita il Siero e la locanda.");
   } else {
@@ -40,10 +43,6 @@ function tipFor(n, info, chirurgo, meter) {
   }
   if (n.cremaHP > 0) lines.push(`🧴 Crema: ignora i prossimi ${n.cremaHP} danni`);
   if (n.smalto > 0) lines.push(`💅 Smalto: ignora i prossimi ${n.smalto} danni`);
-  if (n.implant) {
-    const imp = ALL_IMPLANTS_META.find(im => im.id === n.implant);
-    if (imp) lines.push(`${imp.name}: ${imp.desc}`);
-  }
   return lines.join("\n");
 }
 
@@ -90,7 +89,7 @@ function WearGuide({n,fast,tool,mania,tools,onEquip,toolLocked}) {
   return <div className="wear-guide" aria-live="polite">
     <small>{card.name}</small>
     {f.note?<span>{f.note}</span>:<>
-      <strong>{f.left===1?"Alla prossima casella":"Tra "+f.left+" caselle"}<br/>→ {f.target}</strong>
+      <strong>{f.left===1?"Alla prossima casella":"Tra "+f.left+" caselle"}<br/>{f.transition}</strong>
       <div className="wear-track">{Array.from({length:f.limit},(_,j)=><i key={j} className={j<f.left?"full":""}/>)}</div>
     </>}
   </div>;
@@ -111,7 +110,8 @@ function Hand({nails,groups,active,locked,select,combat,fast,tool,mania,tools,on
   const foot=group.key==="piede";
   const i=group.items.includes(inspected)?inspected:group.items.includes(active)?active:group.items[0],n=nails[i];
   const info=NAIL_INFO[n.state], visual=getNailVisual(n);
-  const implant=CHIRURGO_IMPLANT_IDS.has(n.implant)?CHIRURGO_SLOTS[n.implant]:null;
+  const mod=wornImplant(n);
+  const implant=mod&&CHIRURGO_IMPLANT_IDS.has(n.implant)?CHIRURGO_SLOTS[n.implant]:null;
   const name=idx=>foot?"Alluce":fingerNames[group.items.indexOf(idx)];
   return <section className="hand97" aria-label={GROUP_LABEL[group.key]}>
     {groups.length>1&&<div className="hand-switch">
@@ -123,13 +123,13 @@ function Hand({nails,groups,active,locked,select,combat,fast,tool,mania,tools,on
       {group.items.map((index,j)=>{
         const [x,y,a,w,h]=joints[j]||joints[0];
         const digit=nails[index],chosen=index===active;
-        return <button type="button" className={foot?"toe97":"digit97"} key={index} aria-label={name(index)+" "+(index+1)+" · "+NAIL_INFO[digit.state].label}
+        return <button type="button" className={foot?"toe97":"digit97"} key={index} aria-label={name(index)+" "+(index+1)+" · "+nailLabel(digit)}
           aria-pressed={chosen} aria-disabled={locked||digit.state==="morta"}
           style={foot?undefined:{left:x+"%",top:(y-6)/142*100+"%",width:w+"%",height:h/142*100+"%",rotate:a+"deg","--counter":-a+"deg"}}
           data-audio="nail" data-audio-variant={j} onPointerEnter={()=>inspect(index)} onPointerLeave={()=>inspect(null)}
           onFocus={()=>inspect(index)} onBlur={()=>inspect(null)}
           onClick={()=>{if(!locked&&!chosen&&digit.state!=="morta"){select(index)}}}>
-          {foot&&<span><Asset id={"nail-"+digit.state} size="100%" pixel={false}/></span>}
+          {foot&&<span><NailIcon nail={digit} size={116}/></span>}
           <b>{index+1}</b>
         </button>
       })}
@@ -137,10 +137,10 @@ function Hand({nails,groups,active,locked,select,combat,fast,tool,mania,tools,on
     <Tooltip text={tipFor(n,info,implant,readNail(n))}>
       <div className="digit-info">
         <small>{name(i)} · {i===active?"IN USO":"DITO "+(i+1)}</small>
-        <strong style={{color:n.state==="morta"?"#ad9aaa":n.state==="unghiaNera"?"#c5c6e4":n.state==="piede"?"#ffbb87":info.color}}>{implant?.label||info.label}</strong>
-        <span>{PAYS_SHORT[n.state]||"premio ×"+info.mult}</span>
+        <strong style={{color:mod?visual.color:n.state==="morta"?"#ad9aaa":n.state==="unghiaNera"?"#c5c6e4":n.state==="piede"?"#ffbb87":info.color}}>{mod?mod.name.replace(/^Unghia (di |da |d[’'])?/,""):info.label}</strong>
+        <span>{mod?"premio ×"+String(mod.prizeMult).replace(".",","):PAYS_SHORT[n.state]||"premio ×"+info.mult}</span>
         {implant?<NailSlotBar nail={n} chirurgo={implant}/>:<NailTierBar nail={n}/>}
-        {n.implant && <span>{visual?.emoji} {ALL_IMPLANTS_META.find(a=>a.id===n.implant)?.name}</span>}
+        {mod && <span>{n.implantUses} {n.implantUses===1?"uso":"usi"}</span>}
 
       </div>
     </Tooltip>
