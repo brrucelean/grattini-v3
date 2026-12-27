@@ -62,26 +62,34 @@ const albumId = c => c.typeId || c.name;
 export function collectorQuote(player, cards = player.grattedCards || []) {
   const album = new Set(player.collectorAlbum || []);
   // Per ogni serie ancora mancante il bambino sceglie la copia migliore.
-  const sorted = [...cards].sort((a,b) => Number(!!b.isWinner) - Number(!!a.isWinner));
-  const rows = sorted.map(card => {
+  const sorted = cards.map((card,index)=>({card,index})).sort((a,b) => Number(!!b.card.isWinner) - Number(!!a.card.isWinner));
+  const rows = sorted.map(({card,index}) => {
     const id = albumId(card);
     const duplicate = album.has(id);
     album.add(id);
     const base = (prices[card.tier] || 3) * (card.isWinner ? 2 : 1);
-    return {card, duplicate, price:duplicate ? Math.max(1, Math.floor(base/5)) : base};
+    return {card, index, duplicate, price:duplicate ? Math.max(1, Math.floor(base/5)) : base};
   });
   return {rows, album:[...album], total:rows.reduce((sum,row) => sum + row.price,0)};
 }
-export function sellToCollector(player, one, triple) {
+export function collectorOffer(player, indices) {
   const used = player.grattedCards || [];
-  if (!used.length) return null;
-  const quote = collectorQuote(player, one ? used.slice(0,1) : used);
+  const selected = new Set(indices.filter(i=>Number.isInteger(i) && i>=0 && i<used.length));
+  const keys = [...selected];
+  const quote = collectorQuote(player, keys.map(i=>used[i]));
+  return {...quote, rows:quote.rows.map(row=>({...row, index:keys[row.index]}))};
+}
+export function sellToCollector(player, selection, triple) {
+  const used = player.grattedCards || [];
+  const quote = collectorOffer(player, Array.isArray(selection) ? selection : selection ? [0] : used.map((_,i)=>i));
+  if (!quote.rows.length) return null;
+  const sold = new Set(quote.rows.map(row=>row.index));
   let rare = 0;
   const paid = quote.rows.reduce((sum,row) => {
     if (!row.duplicate && triple()) { rare++; return sum + 3*row.price; }
     return sum + row.price;
   },0);
-  return {paid, rare, collectorAlbum:quote.album, grattedCards:one ? used.slice(1) : []};
+  return {paid, rare, collectorAlbum:quote.album, grattedCards:used.filter((_,i)=>!sold.has(i))};
 }
 
 export function winLiveBand(p) {

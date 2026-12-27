@@ -43,8 +43,9 @@ function Entrance({extraHp, startCombat, furyTurn, boss, name}) {
   </section>;
 }
 export function BrokerStage({remaining,available,extraHp,rule,played,tear,cut,boss,name,phase,turn,enemyHp,enemyMaxHp,enemyShield,enemyPlan,activeEx,terms,receipt,hit,
-  startCombat,nextTurn,grid,tools,loot,log,busy,furyTurn,toolName,alert}) {
+  startCombat,grid,tools,loot,log,busy,furyTurn,toolName,alert}) {
   const [drawer,setDrawer]=useState(false);
+  useEffect(()=>setDrawer(false),[turn]);
   const [jam,setJam]=useState(false);
   const speed=terms.fury?1.7:1;
   const intro=phase==="intro";
@@ -93,7 +94,7 @@ export function BrokerStage({remaining,available,extraHp,rule,played,tear,cut,bo
         {cut}
         <div className="bk-cash"><small>BOTTINO</small>€{loot}</div></header>
       <div className="bk-action">{alert||<><b>{label}</b>
-        {end?<button className="bk-next" onClick={()=>{setDrawer(false);nextTurn()}}>{remaining?"Prossimo turno":"Pesca 9 carte"}　▶</button>:
+        {end?<span role="status">{remaining?remaining+" carte in mano":"Distribuisco 9 carte…"}</span>:
         <span>{win?"":busy?move?.name:attack?(available.has("DIFESA")?"Puoi parare il colpo.":"Parate esaurite."):available.has("COMBATTIMENTO")?"Puoi attaccare.":available.has("DENARO")?"Puoi prendere un premio.":"Restano solo parate."}</span>}</>}</div>
       {rule&&<div className="bk-law" data-turn={turn}>
         <strong>{rule.title}</strong><span>{rule.text}</span>

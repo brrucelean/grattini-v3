@@ -1,10 +1,9 @@
-import { counterSprites } from "./counterSprites.js";
 // ─── ASSET REGISTRY — auto-registro sprite ──────────────────
 // Ogni file in ./img/<id>.png|webp|svg diventa disponibile con chiave =
 // nome-file senza estensione (es. "combat-attacco", "nail-sana", "hud-hp").
 // Basta droppare un PNG con il nome giusto e si "accende" nel gioco via <Asset>,
 // senza toccare altro codice. Vite fa il bundling con import.meta.glob.
-const modules = import.meta.glob(["./img/*.{png,webp,svg}", "!./img/ticket-*"], {
+const modules = import.meta.glob(["./img/*.{png,webp,svg}", "!./img/ticket-*", "!./img/cursor-item-*"], {
   eager: true,
   query: "?url",
   import: "default",
@@ -16,8 +15,6 @@ for (const path in modules) {
   ASSETS[id] = modules[path];
 }
 
-// Il disegno stampato sostituisce le precedenti foto in tutti i contenitori.
-Object.assign(ASSETS, counterSprites);
 
 // URL dello sprite per un id, o null se non ancora prodotto.
 export function assetUrl(id) {

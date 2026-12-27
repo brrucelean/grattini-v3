@@ -128,6 +128,7 @@ function RunBarImpl({ player, onCast, onDemoEvent, onRefill, onDemoCarmelo, onDe
           else if(e.target.value==="vizi")onDemoEvent("vizi");
           else if(e.target.value==="inn")onDemoEvent("locanda");
           else if(e.target.value==="stall")onDemoEvent("mendicante");
+          else if(e.target.value==="album")onDemoEvent("bambino");
           else if(e.target.value==="thief")onDemoEvent("ladro");
           else if(e.target.value==="shop")onDemoShop();
           else if(e.target.value==="cell")onDemoCell();
@@ -142,7 +143,7 @@ function RunBarImpl({ player, onCast, onDemoEvent, onRefill, onDemoCarmelo, onDe
           <option value="" disabled>{onRefill?"GOD MODE":"Prove"}</option>
           {onRefill&&<><option disabled>Invulnerabile · Danni ×3 · Oro ×8</option>
             <option value="cast">Cast e pellicola</option><option value="fill">Rifornisci tutto</option><option value="shop">Tabaccaio</option><option value="inn">Locanda</option><option value="vizi" disabled={player.maniaOffer!=null}>Vizi</option><option value="stall">Mendicante</option><option value="pedinaro">Pedinaro</option>
-            <option value="thief">Dialogo · Ladro</option><option value="fight">Duello · Ladro</option><option value="cell">Cella</option></>}
+            <option value="album">Bambino · Raccoglitore</option><option value="thief">Dialogo · Ladro</option><option value="fight">Duello · Ladro</option><option value="cell">Cella</option></>}
           {onDemoLast&&<><option value="last" disabled={(player.prizeSeal||player.grattaMania)}>Ultima grattata · Vincita</option>
           <option value="miss" disabled={(player.prizeSeal||player.grattaMania)}>Ultima grattata · Perdita</option></>}
           {onDemoCarmelo&&<option value="carmelo">Incontro · Carmelo</option>}

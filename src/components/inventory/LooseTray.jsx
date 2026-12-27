@@ -177,7 +177,7 @@ export function LooseTray({entries,kind,stamp,empty,children,archive=false,help,
     if(e.detail===1)lastClick.current=a.key;
     if(e.detail===2&&previous===a.key)onDoublePick(a);
   };
-  const button=(a,i)=><button type="button" className="loose-piece" data-note={a.paper?"yes":undefined} key={a.key} data-loose={a.key}
+  const button=(a,i)=><button type="button" className="loose-piece" data-tilt={a.paper?"":undefined} data-note={a.paper?"yes":undefined} key={a.key} data-loose={a.key}
             aria-label={a.name} aria-pressed={a===entry}
             data-tool={a.audition?a.id:undefined} data-audition={a.audition?"":undefined}
             onPointerEnter={browsable?e=>{if(!e.buttons && e.pointerType!=="touch")peek(a.key)}:undefined}
@@ -209,7 +209,7 @@ export function LooseTray({entries,kind,stamp,empty,children,archive=false,help,
 
 export function PieceInfo({entry:a,action,onAction,disabled=false}) {
   return <div className="loose-note k-sheet" key={a.key}>
-    <div className="inspect97"><Face entry={a} size={94}/></div>
+    <div className="inspect97" data-tilt={a.paper?"":undefined}><Face entry={a} size={94}/></div>
     <small>{a.coin?"CONTANTE":a.tool?"GRATTATORE":"OGGETTO"}</small>
     <h3>{a.name}</h3><hr className="k-dash"/>
     <p>{a.desc}</p>

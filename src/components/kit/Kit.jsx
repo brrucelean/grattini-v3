@@ -26,7 +26,7 @@ export function KRuling({ children }) {
 }
 
 // Finestra sopra il gioco: si chiude con Esc o cliccando fuori (se onClose).
-export function KWindow({ label, title, width = 560, z, onClose, footer, children, bodyStyle, headRight }) {
+export function KWindow({ label, title, width = 560, z, onClose, footer, children, bodyStyle, headRight, bare = false }) {
   useEffect(() => {
     if (!onClose) return undefined;
     const onKey = (e) => { if (e.key === "Escape") onClose(); };
@@ -36,7 +36,7 @@ export function KWindow({ label, title, width = 560, z, onClose, footer, childre
   return (
     <div className="k-veil" role="dialog" aria-modal="true" aria-label={title || label} style={z ? { zIndex: z } : undefined}
       onClick={onClose ? (e) => { if (e.target === e.currentTarget) onClose(); } : undefined}>
-      <div className="k-window k-pop" style={{ "--w": `${width}px` }}>
+      {bare ? children : <div className="k-window k-pop" style={{ "--w": `${width}px` }}>
         {(title || label) && (
           <header>
             <div style={{ flex: 1, minWidth: 0 }}>
@@ -48,7 +48,7 @@ export function KWindow({ label, title, width = 560, z, onClose, footer, childre
         )}
         <div className="k-body" style={bodyStyle}>{children}</div>
         {footer && <footer>{footer}</footer>}
-      </div>
+      </div>}
     </div>
   );
 }

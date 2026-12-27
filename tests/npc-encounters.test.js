@@ -123,3 +123,18 @@ for(const win of [true,false])test("Il regalo in diretta rientra in mappa dopo "
   await new Promise(resolve=>setTimeout(resolve,130));
   assert.equal(ctx.screen,"map");
 });
+
+test("Album · scelta parziale, doppioni, offerte alla visita successiva",()=>{
+  const c={typeId:"puzzle",tier:2,isWinner:false};
+  const w={...c,isWinner:true};
+  const p={grattedCards:[c,c,w]};
+  const first=sellToCollector(p,[0,2,2,80,-1],()=>false);
+  assert.equal(first.paid,22);
+  assert.deepEqual(first.grattedCards,[c]);
+  assert.deepEqual(first.collectorAlbum,["puzzle"]);
+  const second=sellToCollector(first,[0],()=>true);
+  assert.equal(second.paid,2);
+  assert.equal(second.rare,0);
+  assert.equal(sellToCollector(first,[],()=>true),null);
+  assert.equal(p.grattedCards.length,3);
+});

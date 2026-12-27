@@ -30,7 +30,6 @@ html .sh-bar.rb .sh-pill.is-money,html .sh-bar.rb .rb-key.rb-bag{
 html .sh-bar.rb .rb-key.rb-bag{background:linear-gradient(#392c63,#1d1b40);border-color:#6f599e;color:#efefff}
 html .sh-bar.rb .rb-key:is(:hover,:focus-visible,:active,[aria-expanded=true]){border-color:var(--night-light)}
 html .rb .demo-links select{color:#b6daff;background:#0b223d;border-color:#408296}
-html .sh-last{box-shadow:0 3px #0e317c}
 html .digit-info,html .wear-guide,html .wear{background:#0b1e36;border-color:#27516e}
 html .wear{--lit:var(--night-light)}
 html .mb{--yellow:var(--night-light)}

@@ -182,7 +182,7 @@ export function NightGame({pair,card,dragon,closed,tool,relics,wear,block,blocke
   const missing=tiles.filter(t=>!t.scratched).length;
   return <>
     <div className="st-stage">
-      <div className={"night97 "+(dragon?"dragon97":"bank97")} data-heat={pot.heat} onPointerMove={dragon?follow:undefined}>
+      <div data-tilt="" data-foil={dragon?"prisma":"satin"} className={"night97 "+(dragon?"dragon97":"bank97")} data-heat={pot.heat} onPointerMove={dragon?follow:undefined}>
         {dragon?<><Mask/><div className="throat97"/><div className="jaw97"/>
           <div className="danger97">BOCCA DEL DRAGO</div>
           <div className="temp97" data-ice={ice&&!closed}>{ice&&!closed?"TEMPRA PRONTA":pot.heat===2?"SVEGLIO":hot?"UN ALTRO FUOCO E SI SVEGLIA":closed?"AL SICURO":"DORME"} · {pot.heat}/2</div>

@@ -13,6 +13,7 @@ export const STORAGE_KEYS = {
   portraits:         "grattini_portraits",
   nextVice:          'grattini_nextVice',
   recipes:           'grattini_recipes',
+  trophyPins:        'grattini_trophyPins',
   trophyProgress:    'grattini_trophyProgress',
   achievements:      'grattini_achievements',
   cedola:            'grattini_cedola',

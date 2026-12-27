@@ -34,6 +34,7 @@ function signFor({action:a,cost}){
   return cost?"coin":"eye";
 }
 export function ReplyMark({choice}){
+  if(choice.action==="bambinoAlbum")return <img alt="" src={assetUrl("collection-album")} draggable={false}/>;
   if(choice.ticket)return <TicketMark id={choice.ticket}/>;
   const key=choice.action.match(/^(?:stall|buyGrat|implant)_(.+)$/)?.[1]||goods[choice.action];
   const src=key&&assetUrl("item-"+key);

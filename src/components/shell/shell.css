@@ -28,15 +28,6 @@
 .sh-hint { flex-shrink: 0; padding: 9px 12px 11px; text-align: center; font-size: 15px; color: #a3bad2; border-top: 2px dashed #28355c; }
 
 .sh-log { width: 244px; flex-shrink: 0; box-sizing: border-box; display: flex; flex-direction: column; min-height: 0; background: #0a1127; border-left: 2px solid #28355c; padding: 12px 14px 14px 12px; }
-.sh-receipt { flex: 1; min-height: 0; display: flex; flex-direction: column; color: var(--k-ink); font: 16px/1.24 'Tiny5', monospace; filter: drop-shadow(4px 6px 0 #050a1a); }
-.sh-receipt::before, .sh-receipt::after { content: ""; flex-shrink: 0; height: 5px; background: conic-gradient(from 135deg at 50% 0, var(--k-paper) 90deg, transparent 0) 0 0 / 10px 5px repeat-x; }
-.sh-receipt::after { transform: scaleY(-1); }
-.sh-receipt > div { flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--k-paper); padding: 6px 12px; }
-.sh-receipt h2 { margin: 0; text-align: center; font: 400 23px/1 'Tiny5', monospace; letter-spacing: 2px; padding-bottom: 8px; border-bottom: 2px dashed #57839c; }
-.sh-last { flex-shrink: 0; margin: 10px 0; padding: 9px 10px; background: var(--k-yellow); box-shadow: 0 3px 0 #143782; overflow-wrap: anywhere; }
-.sh-receipt ol { flex: 1; min-height: 0; overflow-y: auto; margin: 0; padding: 0; list-style: none; }
-.sh-receipt li { padding: 7px 0 7px 10px; border-bottom: 2px dotted #c0ab7a; box-shadow: inset 4px 0 0 -1px var(--k-paper); position: relative; overflow-wrap: anywhere; }
-.sh-receipt li::before { content: ""; position: absolute; left: 0; top: 9px; bottom: 9px; width: 4px; background: var(--tone); }
 
 .sh-ticker { height: 28px; flex-shrink: 0; box-sizing: border-box; width: 100%; align-self: stretch; display: flex; align-items: center; padding: 0 16px; background: #070e25; border-bottom: 2px solid #28355c; font: 16px/1 'Tiny5', monospace; overflow: hidden; }
 
@@ -86,7 +77,6 @@
 .stage-map .sh-rail>header{padding-inline:10px}
 .stage-map .pk{padding:4px 12px 7px}
 .stage-map .pk button{height:33px;font-size:14px}
-.stage-map .sh-last{font-size:15px}
 html.rub97,html.rub97 body,html.rub97 body *{cursor:none!important}
 .hand97{padding:10px 10px 12px;flex:1;min-height:0;overflow:auto;scrollbar-width:thin}
 .digit-info{background:#101a39;border-block:2px dashed #2e3d5c;display:grid;justify-items:center;gap:6px;padding:12px 4px;margin:0 0 11px;font-size:16px;text-align:center}

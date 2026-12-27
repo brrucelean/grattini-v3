@@ -66,7 +66,7 @@ function Ribbon({entries,picked,pick}){
         const center=50+(at-(n-1)/2)*unit;
         const d=(center-50)/30;
         const chosen=at===picked;
-        return <button key={index} data-at={at} aria-label={card.name+" · "+(at+1)+(card.stamped?" · Timbrato":"")} aria-pressed={chosen}
+        return <button key={index} data-tilt="" data-at={at} aria-label={card.name+" · "+(at+1)+(card.stamped?" · Timbrato":"")} aria-pressed={chosen}
           className="ribbon-card" tabIndex={chosen?0:-1}
           style={{"--pos":center+Math.sign(at-picked)*8.4+"%","--tilt":d*11+"deg","--sag":d*d*3+"cqw","--lift":center+"%",zIndex:chosen?n+2:n-Math.abs(at-picked)}}
           onClick={e=>{if(e.detail===0)pick(at)}}><Mini card={card}/>{card.stamped&&<span className="win-print">VINCENTE</span>}</button>

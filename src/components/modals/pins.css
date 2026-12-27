@@ -1,0 +1,13 @@
+.pin-show{display:flex;justify-content:center;align-items:center;gap:4%;padding:6px 0 12px;background:radial-gradient(ellipse at 32% 50%,#5242a680,transparent 58%)}
+.pin-bag{position:relative;width:min(56%,62vh,580px);aspect-ratio:1;background:url(../../assets/img/collection-backpack.webp) center/contain no-repeat;user-select:none}
+.pin-bag button{position:absolute;width:15%;aspect-ratio:1;padding:0;transform:translate(-50%,-50%) rotate(var(--angle));border:0;background:transparent;touch-action:none;filter:drop-shadow(0 3px 2px #03061e);transition:left .2s,top .2s,transform .15s}
+.pin-bag button img{pointer-events:none}
+.pin-bag button[aria-pressed=true]{filter:drop-shadow(0 4px 2px #03061e) drop-shadow(0 0 4px #dec2ff)}
+.pin-bag button:is(:hover,:focus-visible),.pin-bag button[data-held=true]{z-index:2;transform:translate(-50%,-54%) scale(1.13)}
+.pin-bag button[data-held=true]{transition:none;filter:drop-shadow(0 12px 6px #000b)}
+.pin-note{display:flex;align-items:center;text-align:center;flex-direction:column;justify-content:center;gap:1.6vh;max-width:36%;padding:3%;background:radial-gradient(ellipse at calc(50% + var(--tx,0) * 40%) 30%,#50397e,#121537 75%);box-shadow:0 6px #060e2a;border:2px solid #9896f5;outline:1px dashed #aa9eef80;outline-offset:-10px;color:#fffbff;font:clamp(17px,2.8vh,24px)/1.15 Tiny5}
+.pin-note img{transform:rotateY(calc(var(--tx,0) * 22deg)) rotateZ(-6deg);filter:drop-shadow(0 6px 5px #090521)}
+.pin-note h3,.pin-note p{margin:0}
+.pin-note h3{font:clamp(24px,4.3vh,36px)/1 Tiny5;color:#ffcdf2}
+.pin-note small{color:#c1cbff}
+.pin-note button{background:linear-gradient(110deg,#8ecfff,#ffcaef);font:inherit;border:0;padding:9px 16px;color:#121339}

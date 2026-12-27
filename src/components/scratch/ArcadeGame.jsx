@@ -118,7 +118,7 @@ export function ArcadeGame({card,closed,tool,block,blocked,ambidestri,wear,win,l
     scratchLabel={"Gratta · "+label} toolId={tool?.id} blocked={blocked||hold} onBlockedAttempt={hold?undefined:block} finished={hold||closed} ambidestri={ambidestri}/>;
   const grab=cashValue(s);
   return <>
-    <div className="st-stage"><div className={"arc-board arc-"+card.id}>
+    <div className="st-stage"><div data-tilt="" data-foil={card.cost>=20?"prisma":"satin"} className={"arc-board arc-"+card.id}>
       {s.fuses?<Power {...{s,foil,tool}}/>:s.digits?<Vault {...{s,foil,act,closed}}/>:<Wheels {...{s,foil,act,closed}}/>}
     </div></div>
     {!closed&&<div className="st-dock">

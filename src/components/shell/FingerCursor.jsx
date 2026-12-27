@@ -54,7 +54,7 @@ export function FingerCursor({state="sana",nail,tool,calm=false,side="dx"}) {
     return ()=>{const saved=position.current;clear();position.current=saved;names.forEach(event=>window.removeEventListener(event,point,true));
       document.removeEventListener("pointerleave",clear);window.removeEventListener("pointercancel",clear,true);window.removeEventListener("blur",clear)};
   },[host]);
-  const sprite=tool?.id && (assetUrl("cursor-item-"+tool.id)||assetUrl("item-"+tool.id));
+  const sprite=tool?.id && assetUrl("item-"+tool.id);
   // La punta è l'origine. Specchiando solo il disegno la coordinata non cambia.
   return createPortal(<span ref={pointer} hidden className="finger97" data-side={side} data-calm={calm} aria-hidden>
     {sprite ? <img className="grip-cursor" data-grip={tool.id} src={sprite} draggable={false} alt=""/>

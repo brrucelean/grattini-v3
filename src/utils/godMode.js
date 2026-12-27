@@ -1,5 +1,6 @@
 import {ITEM_DEFS,GRATTATORE_DEFS,makeGrattatore,RELIC_DEFS} from "../data/items.js";
 import {TOKENS} from "../data/tokens.js";
+import {ticketHistory} from "./runLedger.js";
 import {CARD_TYPES} from "../data/cards.js";
 import {generateCard} from "./card.js";
 import {refreshTools} from "./grattatore.js";
@@ -24,7 +25,9 @@ export function refillGod(p){
 }
 
 export function stockGod(p){
-  return refillGod({...p,scratchCards:[],godMode:true,hasVIP:true,money:1_000_000,goldStamps:3,goldRedeemed:2,
+  return refillGod({...p,scratchCards:[],godMode:true,
+    collectorAlbum:[CARD_TYPES[0].id,CARD_TYPES[4].id],
+    grattedCards:[0,1,1,2,3,6,13].map((n,i)=>ticketHistory(CARD_TYPES[n],[1,0,6,0,12,0,0][i])),hasVIP:true,money:1_000_000,goldStamps:3,goldRedeemed:2,
     skills:["ambidestri"],knownRecipes:recipes.map(r=>r.id),fortune,fortuneTurns:999,
     fortuneEffects:[{amount:fortune,turns:999,source:"God Mode"}],
     nails:[...p.nails,{...p.nails[0],state:"piede",hand:"piede"},...p.nails.map(n=>({...n,hand:"sx"}))]});

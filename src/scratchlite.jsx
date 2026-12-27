@@ -1997,9 +1997,8 @@ export default function Grattini({ labTicket, backToLab, onPractice }) {
       </div>{/* fine DESK */}
 
       {shellLog && screen!=="map" && <LogColumn log={log} />}
-      {showSlip && screen==="map" && <KWindow title="Registro" width={480} z={99000} onClose={()=>openSlip(false)}
-        headRight={<KBtn size="small" onClick={()=>openSlip(false)}>Chiudi</KBtn>}>
-        <div style={{display:"flex",height:"55vh"}}><ReceiptPaper log={log}/></div>
+      {showSlip && screen==="map" && <KWindow bare title="Scontrino" z={99000} onClose={()=>openSlip(false)}>
+        <ReceiptPaper log={log} balance={player.money} zone={currentBiome+1} step={Math.min(currentRow+1,map.rows.length)} onClose={()=>openSlip(false)}/>
       </KWindow>}
 
       </div>{/* fine 3-column */}

@@ -41,7 +41,7 @@ export function useEventHandlers({
   handleSelectCard, grantToken,
   tokenBlocksNegative, tokenTheftMult = 1, giftFromNpc,
 }) {
-  const handleEventChoice = (action) => {
+  const handleEventChoice = (action, indices) => {
     if(action.startsWith("stall_")){
       if(currentNode.type!=="mendicante")return;
       const offer=stallFor(player).offers.find(o=>"stall_"+o.id===action);
@@ -768,13 +768,15 @@ export function useEventHandlers({
         setItemFoundModal({ emoji: "👦", name: typeDef2.name, desc: "«Tanto ce l'ho doppio!»", subtitle: "Dal bambino" });
         setScreen("map"); break;
       }
-      case "bambinoVendiTutte":
-      case "bambinoVendiUna": {
-        const sale = sellToCollector(player, action === "bambinoVendiUna", () => roll(0.1));
+      case "bambinoVendi": {
+        if (!Array.isArray(indices)) break;
+        const sale = sellToCollector(player, indices, () => roll(0.1));
         if (!sale) break;
         const {paid, rare, collectorAlbum, grattedCards} = sale;
         updatePlayer(p => ({...p, money:p.money + paid, collectorAlbum, grattedCards}));
         const bonus = rare ? ` Serie pagate il triplo · ${rare}.` : "";
+        setItemFoundModal({assetId:"collection-album", name:"Incassi €"+paid, subtitle:"Il Bambino",
+          desc:"Serie nel raccoglitore · "+collectorAlbum.length+"."+bonus+" Biglietti usati rimasti · "+grattedCards.length});
         addLog(`Il bambino ti paga €${paid}.${bonus}`, C.gold);
         setScreen("map"); break;
       }

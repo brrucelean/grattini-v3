@@ -91,7 +91,7 @@ export function useMeta() {
   // Solo dati locali della metaprogressione; la run in corso non si tocca.
   const resetMeta = useCallback((parts) => {
     if (parts.trophies) {
-      unlocked.current={}; enqueue([]); removeStored(STORAGE_KEYS.trophyProgress);
+      unlocked.current={}; enqueue([]); removeStored(STORAGE_KEYS.trophyProgress); removeStored(STORAGE_KEYS.trophyPins);
       setAchievements({}); removeStored(STORAGE_KEYS.achievements);
       removeStored(STORAGE_KEYS.totalScratches); // contatore dei trofei "gratta N volte"
     }

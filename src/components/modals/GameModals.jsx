@@ -1,3 +1,4 @@
+import {PinBackpack} from "./PinBackpack.jsx";
 import {CastPortrait} from "../cast/CastPortrait.jsx";
 import { smokePreview } from "../../utils/fortune.js";
 import {useRef,useState} from "react";
@@ -178,24 +179,18 @@ function Progress({ n, tot, onClose }) {
   </>);
 }
 
-function Medal({entry}) {
-  return <span aria-hidden="true" className="arch-medal" data-rare={!!entry.secret}>
-    <span><TrophyStamp entry={entry}/></span>
-  </span>;
-}
-
 export function TrophiesModal({ unlocked={}, onClose }) {
   const earned=ACHIEVEMENTS.filter(a=>unlocked[a.id]).map(a=>({...a,key:a.id}));
   const missing=ACHIEVEMENTS.filter(a=>!unlocked[a.id]);
   const open=missing.filter(a=>!a.secret);
   const hidden=missing.filter(a=>a.secret);
-  const [tab,show]=useState(earned.length ? 0 : 1);
+  const [tab,show]=useState(0);
   const counts=currentCounts(), rooms=trophyProgress().rooms||[];
   const entries=tab===1 ? open : hidden;
-  return <ArchiveWindow label="Medagliere" title="I trofei" onClose={onClose}
+  return <ArchiveWindow label="Zaino" title="I trofei" onClose={onClose}
     headRight={<Progress n={earned.length} tot={ACHIEVEMENTS.length} onClose={onClose}/>}>
     <div className="archive-tabs">
-      {["Medaglie · "+earned.length,"Sfide · "+open.length,"Segreti · "+hidden.length].map((label,i)=>
+      {["Spille · "+earned.length,"Sfide · "+open.length,"Segreti · "+hidden.length].map((label,i)=>
         <KBtn key={i} size="small" kind={tab===i?"":"dark"} aria-pressed={tab===i} data-audio="card" onClick={()=>show(i)}>{label}</KBtn>)}
     </div>
     {tab!==0?<section className="trophy-grid">
@@ -211,16 +206,7 @@ export function TrophiesModal({ unlocked={}, onClose }) {
         </div>
       </article>)}
       {!entries.length&&<p>{tab===1?"Hai superato tutte le sfide.":"Hai svelato tutti i segreti."}</p>}
-    </section>:<LooseTray archive kind="medals" entries={earned} stamp="AL MERITO" empty="Qui andrà la tua prima medaglia."
-      emptyNote="Apri «Sfide» per vedere gli obiettivi. I trofei segreti si svelano quando li ottieni."
-      art={a=><Medal entry={a}/>}>
-      {a=><div className="loose-note k-sheet">
-        <small>{a.secret?"TROFEO SEGRETO":"TROFEO"} · N° {String(1+ACHIEVEMENTS.findIndex(x=>x.id===a.id)).padStart(2,"0")}</small>
-        <div className="inspect97"><Medal entry={a}/></div>
-        <h3>{a.name}</h3><hr className="k-dash"/><p>{a.desc}</p>
-        <small>{new Date(unlocked[a.id].unlockedAt).toLocaleDateString("it-IT")}</small>
-      </div>}
-    </LooseTray>}
+    </section>:<PinBackpack earned={earned} unlocked={unlocked} goals={()=>show(1)}/>}
   </ArchiveWindow>;
 }
 

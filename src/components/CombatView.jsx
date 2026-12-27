@@ -789,12 +789,20 @@ export function CombatView({ onCut, onTear, enemy, node, biome, player, onEnd, o
     setTimeout(() => setPhase("win"), 600);
   };
 
-  const nextTurn = () => {
-    if (dead.current) return;
+  // Una sola transizione dopo la risoluzione, anche se cambiano gli effetti sul giocatore.
+  const advance = useRef(null);
+  advance.current = () => {
+    if (dead.current || hpRef.current <= 0 || phase !== "turnEnd") return;
     setTurn(t => t + 1);
     setPhase("player");
     dealTurn();
   };
+
+  useEffect(() => {
+    if (phase !== "turnEnd" || !aliveNails) return;
+    const timer = setTimeout(() => advance.current(), 740);
+    return () => clearTimeout(timer);
+  }, [phase, aliveNails]);
 
   const finishWin = () => {
     onEnd({
@@ -818,7 +826,6 @@ export function CombatView({ onCut, onTear, enemy, node, biome, player, onEnd, o
   const spaceRef = useRef(null);
   spaceRef.current = () => {
     if (phase === "intro") startCombat();
-    else if (phase === "turnEnd") nextTurn();
     else if (phase === "win") finishWin();
   };
   useEffect(() => {
@@ -946,7 +953,7 @@ export function CombatView({ onCut, onTear, enemy, node, biome, player, onEnd, o
       {featured ? <>
         {effects}
         <BrokerStage remaining={reserve.length} available={available} extraHp={enemy.extraHp} rule={rule} played={played} tear={tear} cut={cut} boss={BOSS_SPRITE[enemy.name]} name={enemy.name} {...{phase,turn,enemyHp,enemyMaxHp,enemyShield,enemyPlan,activeEx,terms,receipt,
-          startCombat,nextTurn,grid,tools,loot,log,busy,alert}} hit={enemyHitFlash} furyTurn={FURY_TURN}
+          startCombat,grid,tools,loot,log,busy,alert}} hit={enemyHitFlash} furyTurn={FURY_TURN}
           toolName={gear?.name}/>
       </> : <>
       <div className="cb-main" data-opening={phase==="intro"} style={{"--street":"url("+assetUrl("scene-biome-"+biome)+")"}}>
@@ -1012,7 +1019,7 @@ export function CombatView({ onCut, onTear, enemy, node, biome, player, onEnd, o
             {coins.map(c => <span key={c.id} style={{ position: "absolute", left: "50%", top: 0, animation: "coinFly 1s ease-out forwards", "--dx": `${c.dx}px`, "--dy": `${c.dy}px`, "--rot": `${c.rot}deg`, fontSize: 18, pointerEvents: "none" }}>🪙</span>)}
           </span>
           {phase === "intro" && <KBtn kind="red" size="big" onClick={startCombat}>Combatti</KBtn>}
-          {phase === "turnEnd" && <KBtn onClick={nextTurn}>{reserve.length?"Prossimo turno":"Pesca 9 carte"}</KBtn>}
+
         </footer>
       </div>
 

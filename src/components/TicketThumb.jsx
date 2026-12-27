@@ -41,7 +41,7 @@ function Proof({card}){
 
 // Il contenitore riceve gli eventi su un piano fisso. Solo il figlio ruota:
 // il bordo della carta non può causare un ciclo pointerleave / pointerenter.
-export function TicketThumb({ card, width = 190, style, children }) {
+export function TicketThumb({ card, width = 190, style, children, used = false }) {
   if (!card) return null;
   const layout = ticketLayout(card.id);
   const generic=card.id==="fintoMilionario"&&(card.bluffCard||card.isContrabbando);
@@ -51,7 +51,7 @@ export function TicketThumb({ card, width = 190, style, children }) {
         <TicketHeader card={card} layout={layout}/>
         <span className={`thumb-grid thumb-${generic?"standard":card.id}`} aria-hidden="true"
           style={{inset:inset(layout.play),"--cols":card.cols||3,"--rows":card.rows||3}}>
-          <Proof card={card}/>
+          {used ? <span className="thumb-used">GRATTATO</span> : <Proof card={card}/>}
         </span>
         {children}
       </span>

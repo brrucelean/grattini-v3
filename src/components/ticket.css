@@ -112,3 +112,48 @@
 .thumb-bets i:nth-child(even){background:#101328}
 .thumb-wheel{display:grid;place-items:center}
 .thumb-wheel i{width:96%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#fff6c8 11%,#eea746 12% 21%,transparent 22% 57%,#d89f50 58% 64%,#522e16 65%),repeating-conic-gradient(#db343c 0 45deg,#16142f 45deg 90deg)}
+
+/* Stampa notturna. Il letto opaco copre la vernice sotto ogni casella. */
+.ticket97,.arc-board,.night97{
+  --sweep:calc(48% - var(--tx,0) * 41% - var(--ty,0) * 14%);
+  --spectrum:linear-gradient(116deg,#b77cff,#759dff 11%,#fefaff 18%,#faa7da 25%,#ac79ff 32%,#8adaff 41%,#ffe8fa 46%,#ffb1c9 50%,#b1b2ff 57%,#f3d9ff 66%,#a583ff 72%,#60c4ff 87%,#fbbcfa);
+}
+.ticket97,.ticket97-holder[data-lit] .ticket97{box-shadow:0 2px #c5bafa,0 4px #63519a,2px 9px 10px #02041596,0 0 16px #855ae54d}
+.print97{background:radial-gradient(ellipse at 12% 9%,var(--print),transparent 54%),linear-gradient(123deg,#131335,var(--print),#130f33);border-color:#d6c3ff}
+.print97-raster{background:repeating-radial-gradient(ellipse at 16% 17%,transparent 0 3px,#c3c0ff29 3px 4px),linear-gradient(115deg,#957cff36,transparent 71%,#e0c3ff4a);border-color:#c3b4ff}
+.print97-rays{opacity:.34}
+.print97-mark{filter:drop-shadow(1px 3px 1px #0e0a39) drop-shadow(0 0 5px #c5dcff80)}
+.print97[data-foil=prisma] .print97-raster{
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 94 76'%3E%3Cpath d='M13 1Q14 12 22 13Q14 14 13 25Q12 14 4 13Q12 12 13 1M63 44l2 5 5 2-5 2-2 5-2-5-5-2 5-2' fill='%23f8eaff' opacity='.72'/%3E%3Ccircle cx='74' cy='18' r='1.5' fill='%23fff'/%3E%3C/svg%3E") 0 0/19% auto,
+    repeating-conic-gradient(from 23deg at 14% 17%,#ddceff42 0deg 1deg,transparent 1.1deg 4deg),
+    var(--spectrum) var(--sweep) 50%/185% 150%;
+  opacity:.64;mix-blend-mode:hard-light
+}
+.print97[data-foil=prisma]:before{content:"";position:absolute;inset:0;border:4px solid;border-image:var(--spectrum) 1}
+.print97[data-foil=prisma] .print97-stub{background:var(--spectrum) var(--sweep) 50% / 180% 140%}
+.print97[data-foil=prisma] .print97-stub rect{opacity:.27}
+.print97[data-foil=prisma]:after{background:linear-gradient(114deg,transparent 33%,#c69bff44 39%,#ffe1f857 43%,#e9faff7a 45%,#94c9ff4f 47%,transparent 51%) var(--sweep) 50% / 240% 115%;opacity:.82}
+.ticket97-silver{background:linear-gradient(119deg,#9a98c3,#d3d8fb 24%,#f7f0ff 25%,#e1e9ff 38%,#b3bde1 39%,#ccc5ed 61%,#afb2d9 62%,#d1d9ff)}
+.thumb-grid:has(.thumb-used){display:grid;grid-template:1fr/1fr;place-items:center;container-type:inline-size;background:repeating-linear-gradient(-13deg,#42366140 0 1px,transparent 2px 6px),#bdb3da}
+.thumb-used{color:#36275c;font:14cqw/1 Tiny5;border:3px double;padding:2%;transform:rotate(-8deg)}
+.st-stage :is(.arc-board,.night97){
+  border:5px solid;border-image:var(--spectrum) 1;outline:1px solid #956fe2;box-shadow:0 5px #52387a,0 11px 18px #0009,0 0 24px #924bf24a
+}
+.st-stage .arc-board{--a:#c5b7ff;--metal:#abacdf}
+.st-stage .arc-board strong{background:var(--spectrum) var(--sweep) 50%/190% 110%;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(2px 3px #100934)}
+.st-stage .dragon97{background:repeating-radial-gradient(ellipse at 50% 20%,#907eff33 0 2px,transparent 2px 7px),linear-gradient(#140d33,#6e245b,#190d34)}
+.st-stage .dragon97 .danger97,.st-stage .dragon97 .temp97{color:#ffe5f7}
+.st-stage .bank97{background:repeating-radial-gradient(ellipse at 18% 48%,transparent 0 3px,#968aec44 3px 4px),#211b51}
+.st-stage .mint97,.st-stage .bank97 .ticker97{color:#faf4ff;background:linear-gradient(105deg,#201844,#443586,#16265d)}
+.st-stage .voucher97:not([data-lit=true]):not([data-stamp]){background:repeating-linear-gradient(-30deg,#36345616 0 1px,transparent 1px 4px),#dedaff;color:#1c1743;border-color:#49406a}
+.st-stage .casino97{background:linear-gradient(120deg,#241345,#14254c);color:#e7e2ff}
+.st-stage .casino97 section{border-color:#b199fb}
+.st-stage .casino97 header,.st-stage .casino97 footer span{color:#e7bcff}
+.st-stage .casino97 button[aria-pressed=true],.st-stage .casino97 .bank-take{background:#e8cafe;outline-color:#a6d9ff;box-shadow:0 3px #633b96}
+
+.st-stage :is(.arc-board,.night97)[data-foil=satin]{border-image:linear-gradient(120deg,#7e8cdf,#efccff,#9a8fe7) 1}
+.st-stage :is(.arc-board,.night97)[data-foil=prisma]::before{
+ content:"";position:absolute;inset:0;pointer-events:none;z-index:5;
+ background:linear-gradient(113deg,transparent 31%,#cc88ff50 39%,#97dfff66 44%,#fff8 46%,#ffb4de44 49%,transparent 55%) var(--sweep) 50% / 230% 120%;
+ clip-path:polygon(0 0,100% 0,100% 100%,0 100%,0 0,1.8% 2.5%,1.8% 97.5%,98.2% 97.5%,98.2% 2.5%,1.8% 2.5%,0 0);
+}

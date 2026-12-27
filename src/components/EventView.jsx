@@ -10,6 +10,8 @@ import { pickNewRelic } from "../utils/hasRelic.js";
 import { surgeonPrice } from "../utils/shop.js";
 import { useReducedMotion } from "../hooks/useReducedMotion.js";
 import { AudioEngine } from "../audio.js";
+import { CollectorAlbum } from "./event/CollectorAlbum.jsx";
+import { CARD_TYPES } from "../data/cards.js";
 import { EventStage } from "./event/EventStage.jsx";
 import "./event/npcFavors.css";
 
@@ -250,7 +252,6 @@ export function EventView({ node, player, onChoice }) {
       const used = player.grattedCards || [];
       const quote = collectorQuote(player);
       const missing = quote.rows.find(r => !r.duplicate);
-      const duplicates = quote.rows.filter(r => r.duplicate).length;
       const n = player.scratchCards.length;
       const owned = player.collectorAlbum?.length || 0;
       return {
@@ -261,12 +262,8 @@ export function EventView({ node, player, onChoice }) {
           : n ? "Ho biglietti fuori produzione da anni. Scambiamo? Dai dai dai!"
           : "Niente biglietti? Che noia. Però se vuoi te ne vendo uno raro.",
         choices: [
-          ...(used.length ? [
-            { label: used.length === 1 ? "Vendigli il biglietto usato" : `Vendigli i ${used.length} biglietti usati`,
-              hint: (duplicates ? duplicates + (duplicates === 1 ? " doppione. " : " doppioni. ") : "") + (missing ? "Ogni serie nuova può valere il triplo (10%)." : "Prezzo fisso."),
-              action: "bambinoVendiTutte", tag: `+€${quote.total}` },
-            ...(used.length > 1 ? [{ label: `Vendi solo «${used[0].name}»`, hint: "Gli altri li tieni.", action: "bambinoVendiUna", tag: `+€${collectorQuote(player,used.slice(0,1)).total}` }] : []),
-          ] : []),
+          {label:"Apri il raccoglitore", hint:used.length ? "Scegli quali biglietti usati vendergli." : "Guarda quali serie gli mancano.",
+            action:"bambinoAlbum", tag:owned+"/"+CARD_TYPES.length},
           ...(n ? [
             { label: "Scambia un biglietto", hint: "Ne prende uno a caso e te ne dà uno raro.", action: "bambinoSwap1", cost: "1 biglietto" },
             { label: "Scambia due biglietti", hint: "Ti dà un Maledetto in edizione limitata: se vince, paga metà in più.", action: "bambinoSwap2", cost: "2 biglietti", condition: n >= 2, disabledNote: "Ne hai solo uno" },
@@ -396,11 +393,14 @@ export function EventView({ node, player, onChoice }) {
     AudioEngine.talkBlip((TALK_PITCH[node.secret ? "segreto" : node.type] || 220) + (ch.charCodeAt(0) % 8) * 15);
   }, [typedChars]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const [albumOpen,openAlbum]=useState(false);
+  if (albumOpen && node.type==="bambino") return <CollectorAlbum player={player}
+    onBack={()=>openAlbum(false)} onSell={indices=>onChoice("bambinoVendi",indices)}/>;
   return (
     <EventStage node={node} ev={ev} cat={cat} variant={node._isVecchio && (player.vecchioVisits || 0) < 3 ? "vecchio" : eventoVariant}
       fullText={fullText} typedText={typingDone ? fullText : fullText.slice(0, visible)} typingDone={typingDone}
       onSkip={() => { if (!typingDone) setTypedChars(fullText.length); }}
       choices={ev.choices.map(ch => ({ ...ch, isDisabled: ch.condition === false }))}
-      onChoice={onChoice} />
+      onChoice={action=>action==="bambinoAlbum"?openAlbum(true):onChoice(action)} />
   );
 }
