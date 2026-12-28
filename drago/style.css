@@ -35,3 +35,14 @@ textarea{width:100%;margin-top:20px;height:80px}
 aside>div:last-child svg{filter:drop-shadow(0 0 3px #8acbff)}
 @media(orientation:landscape) and (max-height:550px){main{padding-top:6px;max-width:205vh}header{padding-bottom:4px}footer{margin-top:8px}h1{margin-top:8px}}
 @media(max-width:365px){p{font-size:13px}header{font-size:16px}}
+.target{display:block;color:#ffdc94;font:clamp(18px,4.7vw,23px)/1.2 Tiny5,monospace;margin-bottom:6px}
+.scoreboard{max-width:470px;margin:0 auto 15px;padding:4px 10px;background:#0d0e25df;border:1px solid #9385cf;border-radius:6px}
+.moves{display:grid;grid-template-columns:1.55fr repeat(5,1fr) 1.65fr;align-items:center;font-size:clamp(16px,4vw,20px);padding:4px 0;color:#ffceeb;text-align:left}
+.moves+.moves{border-top:1px dashed #716088}
+.moves:first-child{color:#c3d9ff}
+.moves strong{font-weight:normal;text-align:right;white-space:nowrap}
+.move,.skip{display:flex;align-items:center;justify-content:center;gap:2px}
+.skip{opacity:.5}
+.move .tooth97{font-size:0;background:none;height:auto}
+.move svg{width:clamp(14px,4.5vw,24px)!important;height:auto!important;vertical-align:middle}
+@media (orientation:landscape) and (max-height:550px){.scoreboard{width:100%;margin-bottom:2px;padding:1px 5px}.moves{font-size:16px}.move svg{width:16px!important}.target{font-size:16px}main{grid-template-columns:51% minmax(0,1fr);column-gap:12px}}

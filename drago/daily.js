@@ -33,3 +33,24 @@ export function play(board,actions){
   }
   return {...pot,picks,done};
 }
+
+// A challenge carries a short replay, never a self-reported score.
+export function encodeRound(board,actions){
+  const round=play(board,actions);
+  if(!round.done)return '';
+  const moves=round.picks.map(n=>n.toString(12)).join('');
+  return moves+(play(board,round.picks).done?'':'s');
+}
+export function decodeRound(board,code){
+  if(typeof code!=='string'||!/^[0-9ab]{1,5}s?$/.test(code))return null;
+  const actions=Array.from(code,c=>c==='s'?'stop':parseInt(c,12));
+  if(encodeRound(board,actions)!==code)return null;
+  return play(board,actions);
+}
+export function inviteUrl(base,day,board,actions){
+  const url=new URL('./',base);
+  url.searchParams.set('giorno',day);
+  const code=encodeRound(board,actions);
+  if(code)url.hash='sfida='+code;
+  return url.href;
+}

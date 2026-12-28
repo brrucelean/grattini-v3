@@ -4,7 +4,7 @@
   <strong><a href="https://brrucelean.github.io/grattini-v3/">▶ Gioca nel browser</a></strong> · <a href="https://brrucelean.github.io/grattini-v3/press/">Trailer e immagini</a>
 </p>
 
-**[Non svegliare il Drago](https://brrucelean.github.io/grattini-v3/drago/)** · Hai cinque grattate. Al secondo fuoco perdi tutto. Sfida un amico sullo stesso biglietto anche dal telefono.
+**[Non svegliare il Drago](https://brrucelean.github.io/grattini-v3/drago/)** · Hai cinque grattate. Al secondo fuoco perdi tutto. A fine partita premi **Sfida un amico**. Chi apre il link vede il punteggio da battere e gioca sul tuo stesso biglietto. Le vostre mosse si vedono solo alla fine.
 
 Carmelo ti regala tre gratta e vinci. Puoi tenere un solo premio. Ora devi battere quattro boss prima di finire le unghie.
 
