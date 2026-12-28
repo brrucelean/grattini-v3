@@ -5,6 +5,7 @@ import { KScreen } from "../kit/Kit.jsx";
 import { CastPortrait } from "../cast/CastPortrait.jsx";
 import { finalQuote, pactRows } from "../../utils/lastReceipt.js";
 import "./lastReceipt.css";
+import {ShareStory} from "./ShareStory.jsx";
 
 // ─── FINE PARTITA E CEDOLE ──────────────────────────────────────
 // Lo scontrino di fine run e i contratti del Broker, su carta termica.
@@ -68,6 +69,7 @@ export function GameOverDesk({ gameStats: s, player, district, boss, onRetry, on
       </div>
       <div className="k-row closing-actions">
         <MkButton size="big" onClick={onRetry}>Torna al banco</MkButton>
+        <ShareStory stats={s} peak={peak} district={district} cause={cause}/>
         <MkButton size="big" kind="secondary" onClick={onTrophies}>Trofei</MkButton>
       </div>
     </KScreen>
@@ -120,6 +122,7 @@ export function VictoryDesk({ balance, revealed, canvas, stats, bossName, biomeC
     </div>
     {revealed && <div className="k-row closing-actions">
       <MkButton size="big" onClick={onNewRun}>Torna al banco</MkButton>
+      <ShareStory stats={stats} title={title} balance={balance}/>
       <MkButton size="big" kind="secondary" onClick={onTrophies}>Trofei</MkButton>
     </div>}
   </KScreen>;

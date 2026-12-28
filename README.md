@@ -1,21 +1,21 @@
-[![Grattini — Cinque unghie, quattro quartieri e nemmeno un euro. Clicca per giocare.](docs/screens/grattini.webp)](https://brrucelean.github.io/grattini-v3/)
+[![Grattini — Cinque unghie, quattro quartieri e nemmeno un euro. Clicca per giocare.](public/press/screens/grattini.webp)](https://brrucelean.github.io/grattini-v3/)
 
 <p align="center">
-  <strong><a href="https://brrucelean.github.io/grattini-v3/">▶ Gioca nel browser</a></strong> · Roguelike in italiano · Beta 3
+  <strong><a href="https://brrucelean.github.io/grattini-v3/">▶ Gioca nel browser</a></strong> · <a href="https://brrucelean.github.io/grattini-v3/press/">Trailer e immagini</a> · Beta 3
 </p>
 
 Carmelo ti regala tre gratta e vinci. Puoi tenere un solo premio. Ora devi battere quattro boss prima di finire le unghie.
 
 <p align="center">
-  <img src="docs/screens/drago.webp" width="49%" alt="Bocca del Drago. Il rubino raddoppia i 7 euro e un dente si scalda sotto il dito.">
-  <img src="docs/screens/ladro.webp" width="49%" alt="Duello col Ladro. Nove carte in mano e le sue prossime tre mosse sul tavolo.">
+  <img src="public/press/screens/drago.webp" width="49%" alt="Bocca del Drago. Il rubino raddoppia i 7 euro e un dente si scalda sotto il dito.">
+  <img src="public/press/screens/ladro.webp" width="49%" alt="Duello col Ladro. Nove carte in mano e le sue prossime tre mosse sul tavolo.">
 </p>
 
 **Il Drago** ha 14 € tra i denti. Un altro fuoco e li perdi. Incassi o gratti ancora?
 
 **Il Ladro** si copre due volte, poi si cura. Hai nove carte e ne puoi giocare tre. Quali scegli?
 
-![Le otto reliquie sul davanzale di notte, con il Cornetto Rosso e l’Orologio di Luna selezionati](docs/screens/davanzale.webp)
+![Le otto reliquie sul davanzale di notte, con il Cornetto Rosso e l’Orologio di Luna selezionati](public/press/screens/davanzale.webp)
 
 Sblocca otto reliquie. A ogni nuova partita puoi portarne con te due.
 

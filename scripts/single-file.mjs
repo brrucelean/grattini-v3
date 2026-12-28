@@ -1,3 +1,4 @@
+import { notices } from "./notices.mjs";
 // Tutto il gioco in un solo file HTML, da aprire con un doppio clic.
 //   node scripts/single-file.mjs [file di uscita]
 import { build } from "vite";
@@ -14,7 +15,7 @@ const { output } = [].concat(await build({
     alias: { "./scratchlite.jsx": resolve("src/components/"+trial+".jsx") },
   } : undefined,
   define: { "import.meta.env.VITE_GOD": JSON.stringify(god), "import.meta.env.VITE_SHOWCASE": JSON.stringify(god || process.argv.includes("--scenario")), "import.meta.env.VITE_TICKET_LAB": JSON.stringify(process.argv.includes("--banco")) },
-  configFile: false, logLevel: "warn", base: "./", plugins: [react()],
+  configFile: false, logLevel: "warn", base: "./", plugins: [react(), notices()],
   build: { write: false, assetsInlineLimit: () => true, cssCodeSplit: false, modulePreload: false,
     chunkSizeWarningLimit: 1e6, rollupOptions: { output: { inlineDynamicImports: true } } },
 }))[0];

@@ -1,0 +1,18 @@
+.closing-desk .story-share {
+  display:flex;
+  align-items:center;
+  gap:36px;
+  padding:24px;
+  background:radial-gradient(ellipse at 82% 5%,#41235d,transparent 58%),#0a1031;
+  border:3px solid;
+  border-image:linear-gradient(105deg,#d9efff,#9583e6,#ecbaff,#b6dafe) 1;
+  box-shadow:0 12px 0 #07091c;
+  color:#e4eaff;
+}
+.story-share img {width:306px; aspect-ratio:9/16}
+.story-share section {display:grid;gap:18px;width:414px}
+.story-share section button:first-child {justify-self:end}
+.story-share h2 {margin:24px 0 0;font:48px/1 Tiny5,monospace}
+.story-share a {text-decoration:none}
+.story-share p {margin:30px 0 0;font:24px/1 Tiny5,monospace;color:#e0ceff}
+.story-share input {width:100%;padding:12px 8px;font:18px Tiny5,monospace;color:#e7edff;background:#060b22;border:2px solid #525d88}

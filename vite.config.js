@@ -1,3 +1,4 @@
+import { notices } from "./scripts/notices.mjs";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { visualizer } from "rollup-plugin-visualizer";
@@ -5,7 +6,7 @@ import { ticketLayoutPlugin } from "./vite-plugin-ticket-layout.js";
 
 export default defineConfig({
   plugins: [
-    react(),
+    react(), notices(),
     ticketLayoutPlugin(),
     ...(process.env.ANALYZE
       ? [visualizer({ filename: ".stats/stats.html", gzipSize: true, brotliSize: true })]

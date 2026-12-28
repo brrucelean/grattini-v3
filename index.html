@@ -13,7 +13,25 @@
     <meta property="og:title" content="Grattini · Beta 3" />
     <meta property="og:description" content="Un roguelike italiano dove gratti biglietti e sfidi i boss a carte prima di finire le unghie." />
     <meta property="og:type" content="website" />
+    <link rel="canonical" href="https://brrucelean.github.io/grattini-v3/" />
+    <meta property="og:url" content="https://brrucelean.github.io/grattini-v3/" />
+    <meta property="og:locale" content="it_IT" />
+    <meta property="og:image" content="https://brrucelean.github.io/grattini-v3/press/share.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Grattini. Cinque unghie, quattro quartieri e nemmeno un euro." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json">
+      {"@context":"https://schema.org","@type":"VideoGame","name":"Grattini","url":"https://brrucelean.github.io/grattini-v3/","image":"https://brrucelean.github.io/grattini-v3/press/share.jpg","inLanguage":"it","genre":["Roguelike","Card Game"],"gamePlatform":"Web browser","isAccessibleForFree":true,"description":"Un roguelike italiano con 17 grattini, quattro quartieri e boss da sfidare a carte. Soldi e premi fittizi."}
+    </script>
     <style>
+      .rotate-tip {display:none}
+      @media (max-aspect-ratio: 4/5) {
+        body:has(.tm-play) .rotate-tip {
+          display:block;position:fixed;bottom:10%;width:100%;text-align:center;
+          font: 20px Tiny5,monospace; color:#d5dcff; pointer-events:none
+        }
+      }
       * { margin: 0; padding: 0; box-sizing: border-box; }
       html, body {
         width: 100%; height: 100%;
@@ -120,6 +138,8 @@
   </head>
   <body>
     <div id="root"></div>
+    <div class="rotate-tip">Gira il telefono per giocare a schermo largo</div>
+    <noscript>Attiva JavaScript per giocare a Grattini.</noscript>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
