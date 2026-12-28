@@ -1,8 +1,10 @@
 [![Grattini — Cinque unghie, quattro quartieri e nemmeno un euro. Clicca per giocare.](public/press/screens/grattini.webp)](https://brrucelean.github.io/grattini-v3/)
 
 <p align="center">
-  <strong><a href="https://brrucelean.github.io/grattini-v3/">▶ Gioca nel browser</a></strong> · <a href="https://brrucelean.github.io/grattini-v3/press/">Trailer e immagini</a> · <a href="https://luciodallas.itch.io/grattini">itch.io</a> · <a href="https://luciodallas.itch.io/grattini/donate">Sostieni il gioco</a>
+  <strong><a href="https://brrucelean.github.io/grattini-v3/">▶ Gioca nel browser</a></strong> · <a href="https://brrucelean.github.io/grattini-v3/press/">Trailer e immagini</a>
 </p>
+
+**[Non svegliare il Drago](https://brrucelean.github.io/grattini-v3/drago/)** · Hai cinque grattate. Al secondo fuoco perdi tutto. Sfida un amico sullo stesso biglietto anche dal telefono.
 
 Carmelo ti regala tre gratta e vinci. Puoi tenere un solo premio. Ora devi battere quattro boss prima di finire le unghie.
 
@@ -19,9 +21,9 @@ Carmelo ti regala tre gratta e vinci. Puoi tenere un solo premio. Ora devi batte
 
 Sblocca otto reliquie. A ogni nuova partita puoi portarne con te due.
 
-**[La sfida del Broker](https://luciodallas.itch.io/grattini/devlog/1925249/il-primo-oggetto-che-ti-salva-la-vita-un-bottone)** · Quante unghie sane ti rimangono quando lo incontri? A fine partita premi **Condividi** per salvare lo scontrino.
+**La sfida del Broker** · Quante unghie sane ti rimangono quando lo incontri? A fine partita premi **Condividi** per salvare lo scontrino.
 
-La beta è gratuita. Soldi e premi sono fittizi. Il sostegno su itch.io è facoltativo e non dà vantaggi in gioco.
+La beta è gratuita. Soldi e premi sono fittizi.
 
 <details>
 <summary>Sviluppo locale</summary>

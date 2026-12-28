@@ -15,7 +15,7 @@ export default defineConfig({
   base: "/grattini-v3/",
   server: { port: Number(process.env.PORT) || 5173 },
   build: {
-    rollupOptions: { output: { manualChunks: { vendor: ["react", "react-dom"] } } },
+    rollupOptions: { input: ["index.html", "drago/index.html"], output: { manualChunks: { vendor: ["react", "react-dom"] } } },
     chunkSizeWarningLimit: 320,
   },
 });

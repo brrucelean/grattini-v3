@@ -1,0 +1,37 @@
+@font-face{font-family:Tiny5;src:url(../node_modules/@fontsource/tiny5/files/tiny5-latin-400-normal.woff2);font-display:swap}
+*{box-sizing:border-box}
+body{margin:0;color:#fbf6ff;background:radial-gradient(ellipse at 48% 45%,#541442,transparent 58%),repeating-conic-gradient(from 2deg,#111330 0 10deg,#0d0e25 10deg 20deg);font-family:Tiny5,monospace;min-height:100svh}
+main{width:min(96%,630px,85vh);margin:auto;text-align:center;padding:clamp(12px,3vh,36px) 0}
+a{color:#c6dbff;text-underline-offset:3px}
+header{display:flex;justify-content:space-between;align-items:center;font-size:18px;letter-spacing:1px;color:#ffbfd8;border-bottom:1px dashed #876da8;padding:0 6px 12px}
+header a{color:white;text-shadow:0 3px #504ccb;font-size:26px;text-decoration:none}
+h1{font-size:clamp(31px,8.5vw,53px);line-height:1;text-shadow:0 4px #50307b;margin:22px 0 12px}
+em{font-style:normal;color:#ffbb98}
+p{font:500 clamp(15px,3.8vw,18px)/1.45 system-ui;color:#e6dffb;margin:0 0 18px}
+.night97.dragon97{width:100%;margin:auto;border:4px solid #ffc690;box-shadow:0 6px #782741,0 12px 28px #08041d;--dx:0px;--dy:0px}
+.dragon97 .ticker97{font-size:3.7cqw;background:#230c28;color:white}
+.ticker97 strong{color:#ffd090;font-size:4.7cqw}
+.dragon97 .mask97,.dragon97 .jaw97{animation:none!important}
+.tile97{padding:0;border:0;cursor:crosshair;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.tile97:disabled{opacity:1;cursor:default}
+.tile97:not(:disabled):hover,.tile97:focus-visible{outline:3px solid white;outline-offset:1px}
+.tile97 canvas{position:absolute;width:100%;height:100%;top:0;left:0;pointer-events:none}
+.tile97:disabled canvas{filter:brightness(.5)}
+.tile97 .tooth97{font-size:2.9cqw}
+[role=status]{font-size:clamp(19px,5vw,26px);padding:24px 0 14px}
+.row,aside{display:flex;justify-content:center;gap:12px}
+.action,.row button{flex:1;background:linear-gradient(120deg,#a7c7ff,#fff0ff,#ffb5c5);font:clamp(18px,4vw,25px) Tiny5,sans-serif;display:grid;place-items:center;min-height:54px;padding:8px;color:#171432;box-shadow:0 5px #6255a9;border:0;cursor:pointer;text-decoration:none;width:100%}
+.row button{background:#242045;color:#fff;border:1px solid #a68fc7}
+.action:disabled{background:#342444;color:#e7d8ff;box-shadow:0 4px #211632;cursor:default}
+aside, .row+p{margin:26px 0 0}
+aside>div{flex:1;color:#e4e6ff;font-size:18px}
+aside .tooth97{font-size:0;background:transparent;height:auto}
+aside svg{width:32px!important;height:32px!important;filter:drop-shadow(0 1px 1px #fff8)}
+footer{margin-top:24px;color:#c1b6d6;font:14px system-ui}
+textarea{width:100%;margin-top:20px;height:80px}
+@media (orientation:landscape) and (max-height:550px){main{width:min(95%,840px);display:grid;grid-template-columns:52% 1fr;column-gap:20px} header,footer{grid-column:span 2}section{grid-column:1;grid-row:2/7}h1{font-size:25px}p{font-size:14px;margin-bottom:4px}aside{margin-top:10px}[role=status]{padding:6px 0;font-size:17px}}
+.dragon97 .mask97{left:0}
+.tile97>span{display:block;width:100%;height:100%}
+aside>div:last-child svg{filter:drop-shadow(0 0 3px #8acbff)}
+@media(orientation:landscape) and (max-height:550px){main{padding-top:6px;max-width:205vh}header{padding-bottom:4px}footer{margin-top:8px}h1{margin-top:8px}}
+@media(max-width:365px){p{font-size:13px}header{font-size:16px}}
