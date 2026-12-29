@@ -1,9 +1,10 @@
 import { fmtMoney } from "../utils/money.js";
 import { favorNames, favorHint, favorOffer } from "../utils/npcFavors.js";
-import { stallFor, collectorQuote, priestOffers } from "../utils/npcEncounters.js";
+import { stallFor, collectorQuote, priestOffers, blessingTargets } from "../utils/npcEncounters.js";
+import { isDamagedNail } from "../utils/nail.js";
 import { isToe } from "../utils/wear.js";
 import { MAX_ITEMS } from "../data/theme.js";
-import { LETTERE } from "../data/art.js";
+import { letterFor } from "../utils/letters.js";
 import { useState, useEffect } from "react";
 import { MACELLAIO_IMPLANTS, CHIRURGO_OSCURO_IMPLANTS, GRATTATORE_DEFS, ITEM_DEFS } from "../data/items.js";
 import { pickNewRelic } from "../utils/hasRelic.js";
@@ -161,10 +162,11 @@ export function EventView({ node, player, onChoice }) {
     },
     evento: (() => {
       const visits = player.vecchioVisits || 0;
-      if (visits < 3 && node._sealedLetter) return LETTERE[visits];
+      if (visits < 3 && node._sealedLetter) return letterFor(player);
       const risky = { hint: "Soldi, cure, Fortuna o un biglietto. A volte ci rimette un'unghia.", action: "acceptEvent", tag: "A caso", risk: true };
       const sure = { hint: "+2 Fortuna per 4 tappe, sicuro.", action: "acceptEventPaid", ...pay(10) };
-      const blood = { hint: "+2 Fortuna per 5 tappe, ma un'unghia scende di 1 stato.", action: "acceptEventNail", ...payNail, cost: "−1 stato" };
+      const blood = { hint: "+2 Fortuna per 5 tappe. Le protezioni assorbono il colpo.", action: "acceptEventNail", ...payNail, cost: "1 colpo",
+        ...(!player.nails.some(n=>isDamagedNail(n)||n.state==="sana")?{condition:false,disabledNote:"Serve un’unghia Sana o ferita."}:{}) };
       return {
         lettore: { title: "Il lettore di unghie", text: "Sotto l’unghia c’è un numero. Mi serve un po’ di luce.", choices: [
           { label: "Fatti leggere la mano", ...risky }, { label: "Paga per una lettura buona", ...sure }, { label: "Lasciagli un pezzo d'unghia", ...blood }, leave("Tira dritto")] },
@@ -206,7 +208,7 @@ export function EventView({ node, player, onChoice }) {
           { label: fine === 40 ? "Paga la multa doppia" : "Paga la multa", hint: favorHint(player,"verbale") ? "Verbale per lo Streamer o lo Spacciatore." : fine === 40 ? "Il rischio dura 6 tappe." : "Paghi e vai.", action: "pagaMulta", ...pay(fine) },
           ...(player.money < fine ? [
             { label: "Paga con un'unghia", hint: "La prima unghia viva muore.", action: "multaNail", ...payNail },
-            ...(!player.cappelloSbirroWorn ? [{ label: "«Non ho un euro»", hint: "Due manganellate: le unghie perdono 2 stati in tutto.", action: "manganellata", cost: "−2 stati", risk: true }] : []),
+            ...(!player.cappelloSbirroWorn ? [{ label: "«Non ho un euro»", hint: "Due colpi sulle unghie. Le protezioni contano.", action: "manganellata", cost: "2 colpi", risk: true }] : []),
           ] : []),
           ...(!player.snitchedOn ? [{ label: "Fai la spia sullo spacciatore", hint: "Prendi €30 e niente multa. Da oggi, se lo incontri, ti attacca.", action: "snitchSpacciatore", tag: "+€30", risk: true }] : []),
           { label: "Rifiuta di pagare", hint: "O lascia perdere, o si combatte.", action: "defyPoliziotto", tag: "riesci 45%", risk: true },
@@ -237,14 +239,18 @@ export function EventView({ node, player, onChoice }) {
     })(),
     sacerdote: {
       title: "Il sacerdote della Fortuna",
-      text: visits.sacerdote > 1 ? "La vernice tiene ancora? Bene. Una mano sopra l’altra, così dura di più."
+      text: !blessingTargets(player,"dona30").length ? "La mia vernice non prende sugli impianti. Torna con un’unghia naturale." : visits.sacerdote > 1 ? "La vernice tiene ancora? Bene. Una mano sopra l’altra, così dura di più."
         : "La prima offerta vale un cero blu. Portalo all’Anziana per le mani o allo Stregone per la Fortuna.",
       choices: [
-        ...Object.entries(priestOffers).map(([action, offer], i) => ({
-          label:["Una moneta","Un'offerta vera","Un'offerta che si vede"][i],
-          hint:`+${offer.fortune} Fortuna per ${offer.turns} tappe. +3 Smalto ${["su un dito naturale",alive > 1 ? "sulle 2 unghie meno protette" : "sull’unghia viva","su ogni unghia naturale"][i]}.`,
-          action, ...pay(offer.cost),
-        })),
+        ...Object.entries(priestOffers).map(([action, offer], i) => {
+          const count=blessingTargets(player,action).length;
+          return {
+            label:["Una moneta","Un'offerta vera","Un'offerta che si vede"][i],
+            hint:`+${offer.fortune} Fortuna per ${offer.turns} tappe. +3 Smalto su ${count===1?"un’unghia naturale":count+" unghie naturali"}.`,
+            action, ...pay(offer.cost),
+            ...(!count?{condition:false,disabledNote:"Serve un’unghia viva senza impianto."}:{})
+          };
+        }),
         leave("Non sono credente"),
       ],
     },
@@ -325,9 +331,11 @@ export function EventView({ node, player, onChoice }) {
       title: "Il maestro del tè",
       text: "Per le dita ho tre infusi. Del Drago, invece, parlo a tazza vuota.",
       choices: [
-        { label: "Tè verde", hint: "Cura l'unghia peggiore. +1 Fortuna per 3 tappe.", action: "teVerde", ...pay(5) },
-        { label: "Tè del drago", hint: "Cura 2 unghie. +2 Fortuna per 5 tappe.", action: "teDrago", ...pay(15) },
-        { label: "Tè imperiale", hint: "Cura tutte le unghie vive. Se naturale, quella in uso ha 3 grattate protette.", action: "teOro", ...pay(40) },
+        { label: "Tè verde", hint: "Cura l’unghia viva peggiore, se ferita. +1 Fortuna per 3 tappe.", action: "teVerde", ...pay(5) },
+        { label: "Tè del drago", hint: "Cura fino a 2 unghie. +2 Fortuna per 5 tappe.", action: "teDrago", ...pay(15) },
+        { label: "Tè imperiale", hint: "Cura tutte le unghie vive. Se naturale, quella in uso ha 3 grattate protette.", action: "teOro", ...pay(40),
+          ...(player.nails[player.activeNail]?.implant && !player.nails.some(isDamagedNail)
+            ? {condition:false,disabledNote:"Niente da curare. L’impianto non prende lo smalto."} : {}) },
         { label: "Chiedi del Drago d'Oro", hint: "Un consiglio per battere il boss di questo quartiere.", action: "dragoLore", tag: "Gratis" },
         leave("Non ho sete"),
       ],

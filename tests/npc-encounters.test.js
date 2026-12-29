@@ -6,6 +6,9 @@ import {useEventHandlers} from "../src/hooks/useEventHandlers.js";
 import {useNodeHandlers} from "../src/hooks/useNodeHandlers.js";
 import {useScratchHandlers} from "../src/hooks/useScratchHandlers.js";
 import {bless, collectorQuote, sellToCollector, stallFor, winLiveBand} from "../src/utils/npcEncounters.js";
+import {generateCard, limitedMaledetto, matchWinPrize} from "../src/utils/card.js";
+import {stampTicket} from "../src/utils/winningStamp.js";
+import {MAX_ITEMS} from "../src/data/theme.js";
 import {makeGrattatore} from "../src/data/items.js";
 
 const run = () => ({
@@ -17,10 +20,10 @@ function encounter(type,p = run()) {
   const ctx = {
     player:p, currentNode:{type}, currentBiome:0, currentRow:4, sacrifice:{current:false},
     setScreen:s=>ctx.screen=s, setReturnScreen:s=>ctx.returnScreen=s, setSelectedCardIdx:noop,
-    setCardSelectMode:noop, setScratchingCard:c=>ctx.scratchingCard=c,
+    setPreScratchCount:noop, setCardSelectMode:noop, setScratchingCard:c=>ctx.scratchingCard=c,
     setItemFoundModal:m=>ctx.modal=m, setGameStats:noop, triggerNpcComment:noop,
     updatePlayer:f=>ctx.player=f(ctx.player), setPlayer:f=>ctx.player=f(ctx.player),
-    isAlive:nails=>nails.some(n=>n.state!=="morta"), addLog:noop, unlockAchievement:noop, showItemFound:noop,
+    isAlive:nails=>nails.some(n=>n.state!=="morta"), logs:[], addLog:line=>ctx.logs.push(line), unlockAchievement:noop, showItemFound:noop,
     giftFromNpc:npc=>{if(npc==="streamer")ctx.updatePlayer(winLiveBand)},
   };
   function Fixture(){
@@ -137,4 +140,89 @@ test("Album · scelta parziale, doppioni, offerte alla visita successiva",()=>{
   assert.equal(second.rare,0);
   assert.equal(sellToCollector(first,[],()=>true),null);
   assert.equal(p.grattedCards.length,3);
+});
+
+for(const count of [1,2]) test("Bambino · scambio di "+count+" biglietti, premio visibile in Tasca",()=>{
+  const scratchCards=Array.from({length:count},()=>({...generateCard("portaFortuna"),owned:true}));
+  const ctx=encounter("bambino",{...run(),scratchCards});
+  ctx.handleEventChoice("bambinoSwap"+count);
+  assert.equal(ctx.player.scratchCards.length,1);
+  const [prize]=ctx.player.scratchCards.filter(c=>c.owned);
+  assert.equal(prize.name,ctx.modal.name);
+  assert.equal(prize.paid,0);
+  assert.ok(ctx.modal.desc.includes(scratchCards[0].name));
+  assert.equal(ctx.player.money,100);
+  if(count===2){
+    assert.equal(prize.maxPrize,2250);
+    assert.equal(prize.limitedEdition,true);
+    assert.equal(stampTicket(prize).stamped,true);
+  }
+});
+test("Bambino · niente scambio doppio con un solo biglietto",()=>{
+  const p={...run(),scratchCards:[{owned:true}]};
+  const ctx=encounter("bambino",p);
+  ctx.handleEventChoice("bambinoSwap2");
+  assert.equal(ctx.player,p);
+  assert.ok(!ctx.modal);
+});
+test("Il bonus dell'edizione limitata si applica una volta, anche con Timbro e Sacra",()=>{
+  const card={...generateCard("maledetto"),owned:true,prize:0,isWinner:false};
+  const rare=limitedMaledetto(card);
+  assert.equal(matchWinPrize(limitedMaledetto({...card,prize:1000})),1500);
+  const printed=stampTicket(rare);
+  assert.ok(printed.prize>=900 && printed.prize<=2250);
+  assert.equal(matchWinPrize(printed),printed.prize);
+  const p=run();
+  p.nails[0]={state:"sana",implant:"sacra",implantUses:1};
+  const ctx=encounter("shop",{...p,scratchCards:[rare]});
+  ctx.handleSelectCard(0);
+  assert.equal(ctx.scratchingCard,ctx.player.scratchCards[0]);
+  assert.equal(ctx.scratchingCard.limitedEdition,true);
+  assert.equal(ctx.scratchingCard.maxPrize,2250);
+  assert.ok(ctx.scratchingCard.isWinner);
+  assert.ok(ctx.scratchingCard.prize>=900 && ctx.scratchingCard.prize<=2250);
+});
+test("La Sacra lascia attivo il Cinquino sul biglietto del Nord",()=>{
+  const p=run();
+  p.nails[0]={state:"sana",implant:"sacra",implantUses:1};
+  const ctx=encounter("shop",{...p,scratchCards:[{...generateCard("portaFortuna"),isWinner:false,light:true,paid:3,owned:true}]});
+  ctx.handleSelectCard(0);
+  assert.equal(ctx.scratchingCard.light,true);
+  assert.equal(ctx.scratchingCard.paid,3);
+  assert.equal(ctx.scratchingCard.owned,true);
+});
+test("Multa · il dito sacrificato non conserva il ferro quando ricresce",()=>{
+  const p=run();
+  p.nails[0]={state:"sana",implant:"ferro",implantUses:2,duelArmor:1};
+  const ctx=encounter("poliziotto",p);
+  ctx.handleEventChoice("multaNail");
+  assert.equal(ctx.player.nails[0].state,"morta");
+  assert.equal(ctx.player.activeNail,1);
+  ctx.render();
+  ctx.handleEventChoice("anzianaRegala");
+  assert.equal(ctx.player.nails[0].state,"graffiata");
+  assert.equal(ctx.player.nails[0].implant,null);
+  assert.equal(ctx.player.nails[0].implantUses,0);
+  assert.equal(ctx.player.nails[0].duelArmor,undefined);
+});
+for (const money of [0,3.5,50]) test("Diretta persa · ricevuta sul saldo di €"+money,()=>{
+  const ctx=encounter("streamer",{...run(),money});
+  ctx.handleEventChoice("streamerGift");ctx.render();
+  ctx.handleScratchDone({win:false,prize:0});
+  assert.equal(ctx.player.money,Math.max(0,money-10));
+  assert.ok(ctx.logs.includes(money===0?"Diretta · nessun addebito.":money===3.5?"Diretta −€3,50.":"Diretta −€10."));
+  assert.equal(ctx.player.streamerFollowers,1);
+});
+for (const full of [true,false]) test("Diretta · Clip attiva, Fascia e zaino "+(full?"pieno":"libero"),()=>{
+  const items=full?Array(MAX_ITEMS).fill("cerotto"):[];
+  const ctx=encounter("streamer",{...run(),items,clipViraleActive:true});
+  ctx.handleEventChoice("streamerGift");ctx.render();
+  ctx.handleScratchDone({win:true,prize:10});
+  assert.equal(ctx.player.money,130);
+  assert.equal(ctx.player.clipViraleActive,false);
+  assert.equal(ctx.player.items.includes("clipVirale"),!full);
+  assert.match(ctx.modal.desc,/€15 → €30/);
+  assert.match(ctx.modal.desc,full?/Zaino pieno/:/Clip Virale nello zaino/);
+  assert.match(ctx.modal.desc,/Fascia da Polso/);
+  assert.equal(ctx.player.grattatori.length,1);
 });

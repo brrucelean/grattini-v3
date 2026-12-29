@@ -2,7 +2,8 @@ import {finishMania,resetFever,maniaHits} from "../utils/mania.js";
 import {ticketExtras,creditExtras,tickSmoke,smokeNote} from "../utils/ticketExtras.js";
 import {redeemGold} from "../utils/gold.js";
 import { useState } from "react";
-import { C, MAX_ITEMS } from "../data/theme.js";
+import { creditLiveMinigame, liveOutcome } from "../utils/ticketSession.js";
+import { C } from "../data/theme.js";
 import { CARD_BALANCE } from "../data/cards.js";
 import { ticketSettlement } from "../utils/ticketPlay.js";
 import { fmtMoney, roundMoney } from "../utils/money.js";
@@ -76,7 +77,7 @@ export function useScratchHandlers({
       });
     }
     const won = result.win && result.prize > 0 && !card?.isContrabbando;
-    const settlement = ticketSettlement(won ? result.prize : 0, card?.id, {player, currentBiome, returnScreen, paid:card?.paid});
+    const settlement = ticketSettlement(won ? result.prize : 0, card?.id, {player, currentBiome, returnScreen, paid:card?.paid,card,opened:result.matchedAt??result.cellsScratched});
     const creditedPrize = settlement.total;
     recordScratch(won);
 
@@ -125,7 +126,7 @@ export function useScratchHandlers({
       setIntroPrizes(prev => {
         // Defensive: if this exact card object was already recorded, skip (double-fire of onDone).
         if (prev.some(p => p._cardRef === card)) return prev;
-        return [...prev, { prize: prizeAmt, cardName: card?.name || "Biglietto", toolName:grattatore?.name, _cardRef: card }];
+        return [...prev, { prize: prizeAmt, abandoned:!!result.abandoned, cardName: card?.name || "Biglietto", toolName:grattatore?.name, _cardRef: card }];
       });
       const nm = card?.name || "Il biglietto";
       const stamp = grattatore ? nm+" · "+grattatore.name : nm+" · Unghia";
@@ -160,26 +161,30 @@ export function useScratchHandlers({
         if (label === "Diretta" || label === "Clip Virale" || label === "Serie") continue;
         addLog(`${label} ${delta>0 ? "+" : "−"}€${fmtMoney(Math.abs(delta))}.`, delta>0 ? C.gold : C.orange);
       }
-      if (isStreamerLive) {
-        addLog(`In diretta vale di più: da €${fmtMoney(result.prize)} a €${fmtMoney(streamerMultiplied)}.`, C.gold);
-        // Aggiungi clipVirale item (moltiplicatore x2 prossima vincita) se c'è spazio
-        updatePlayer(p => p.items.length >= MAX_ITEMS ? p : ({...p, items: [...p.items, "clipVirale"]}));
-        // Sprint 4: followers aumentano su vincita live → donazioni dinamiche in combat
-        const newFollowers = result.prize >= 20 ? 2 : 1;
-        updatePlayer(p => ({...p, streamerFollowers: (p.streamerFollowers || 0) + newFollowers}));
-        addLog(`${newFollowers === 1 ? "Un nuovo follower" : "2 nuovi follower"} per te.`, C.cyan);
-        // Streamer: la chat ti regala un gettone VHS (una volta per quartiere)
-        if (giftFromNpc?.("streamer")) addLog("La chat ti regala il Gettone VHS.", C.magenta);
-        setItemFoundModal({ emoji:"🎬", name:"Clip Virale", desc:"La trovi nello zaino, se c'è posto. Usala: la vincita dopo vale il doppio.", subtitle:"Sei virale" });
-      }
+      const notices=[];
       if (hasClipVirale) {
         updatePlayer(p => ({...p, clipViraleActive: false}));
-        addLog(`Clip Virale: da €${fmtMoney(streamerMultiplied)} a €${streamerMultiplied * 2}.`, C.gold);
-        setItemFoundModal({ emoji:"🎬", name:`€${fmtMoney(creditedPrize)}!`, desc:`La clip raddoppia la vincita: era €${fmtMoney(streamerMultiplied)}.`, subtitle:"Clip Virale" });
+        const line="Clip Virale · €"+fmtMoney(streamerMultiplied)+" → €"+fmtMoney(streamerMultiplied*2);
+        addLog(line+".", C.gold);
+        notices.push(line);
       }
+      if (isStreamerLive) {
+        const {clip,text,followers}=liveOutcome(player,result.prize);
+        const liveStep=steps.find(s=>s.label==="Diretta");
+        if(liveStep)addLog("Diretta +50% · +€"+fmtMoney(liveStep.delta)+".",C.gold);
+        updatePlayer(p=>creditLiveMinigame(p,result.prize));
+        addLog(text+".",clip?C.cyan:C.orange);
+        addLog("+"+followers+" follower.",C.cyan);
+        notices.push(text+(clip?" · Attivala per raddoppiare la prossima vincita.":"."));
+        if (!player.liveBandWon) notices.push("Prima vittoria · Fascia da Polso tra i grattatori.");
+        giftFromNpc?.("streamer");
+      }
+      if(notices.length) setItemFoundModal({emoji:"🎬",name:"€"+fmtMoney(creditedPrize)+"!",
+        desc:notices.join("\n"),subtitle:isStreamerLive?"Vittoria in diretta":"Clip Virale"});
       updatePlayer(p => {
         const newConsec = settlement.nextWins;
         p = redeemGold(p,creditedPrize);
+        if(settlement.cinquino) p={...p,cinquino:false};
         const finalPrize = creditedPrize;
         const newMoney = roundMoney(p.money + finalPrize);
         // Gettone Aura: una bella vincita accende l'aura (+1 Fortuna per 2 nodi)
@@ -207,20 +212,13 @@ export function useScratchHandlers({
       addLog(`Hai vinto €${fmtMoney(creditedPrize)}.`, C.green, "win");
       triggerNpcComment(creditedPrize >= 10 ? "win_big" : "win_small");
     } else {
-      // Penalità streamer: cringe in diretta → -€10 di donazioni perse dalla chat
-      const streamerPenalty = isStreamerLive ? 10 : 0;
-      updatePlayer(p => ({
-        ...p,
-        money: roundMoney(Math.max(0, p.money + (result.prize || 0) - streamerPenalty)),
-        consecutiveWins: 0,
-      }));
+      const afterTicket = p => ({...p, money:roundMoney(Math.max(0,p.money+(result.prize||0))), consecutiveWins:0});
+      updatePlayer(p => isStreamerLive ? creditLiveMinigame(afterTicket(p),0) : afterTicket(p));
       // Il motivo della sconfitta (sballo, STOP, malus, Bullone...) arriva da
       // ScratchCardView: prima veniva scritto e mai mostrato.
       if (result.message) addLog(result.message, C.red);
       if (isStreamerLive) {
-        addLog("Figuraccia in diretta: −€10.", C.red);
-        // Sprint 4: anche gli hater fanno follower → più donazioni-negative in combat
-        updatePlayer(p => ({...p, streamerFollowers: (p.streamerFollowers || 0) + 1}));
+        addLog(liveOutcome(afterTicket(player),0).text+".",C.red);
         addLog("Un follower in più, ma ti segue per ridere.", C.orange);
       }
       triggerNpcComment("lose");

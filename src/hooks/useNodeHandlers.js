@@ -1,21 +1,20 @@
 import {recordMilestone} from "../utils/trophyProgress.js";
-import {restPlayer, restSummary, dreamTurns} from "../utils/inn.js";
+import {restPlayer, restSummary, dreamTurns, dreamEffect} from "../utils/inn.js";
 import {brokerOffer} from "../utils/bossRules.js";
 import {enterBoss} from "../utils/counter.js";
 import {drawVices} from "../utils/vices.js";
-import { addFortune, loseFortunePoint } from "../utils/fortune.js";
+import { addFortune } from "../utils/fortune.js";
 import {combatFloor,gainStamps,stampLine} from "../utils/gold.js";
 import {resetSeries} from "../utils/cut.js";
 import { useState } from "react";
 import { C } from "../data/theme.js";
-import { NAIL_ORDER } from "../data/nails.js";
 import { ITEM_DEFS } from "../data/items.js";
 import { BIOMES, BIOME_MODIFIERS, BOSS_MIN_MONEY, CEDOLE } from "../data/biomes.js";
 import { CARD_TYPES } from "../data/cards.js";
 import { degradeNailObj, healDamagedNails } from "../utils/nail.js";
 import { roundMoney, fmtMoney } from "../utils/money.js";
 import { roll, pick, shuffle } from "../utils/random.js";
-import { generateCard } from "../utils/card.js";
+import { generateCard, limitedMaledetto } from "../utils/card.js";
 import { combatOnlyScratchBlock, grattatoreSpentAtFightEnd, spendCommittedDuelGear, grattatoreGoneText } from "../utils/grattatore.js";
 import { generateMap, generateLabirintoGrid, generateCombinaState, generateTesoroState } from "../utils/map.js";
 import { AudioEngine } from "../audio.js";
@@ -75,6 +74,8 @@ export function useNodeHandlers({
       }
       updatePlayer(p => ({...p, tokens: snap.state}));
     }
+    // Dopo la terza lettera resta un evento normale. Anche la soglia deve dirlo.
+    if(node._sealedLetter && player.vecchioVisits>=3)node={...node,_sealedLetter:false};
     setCurrentNode(node);
     setVisitedNodes(v => [...v, node.id]);
     setCurrentRow(rowIdx + 1);
@@ -99,8 +100,8 @@ export function useNodeHandlers({
     if (player.cappelloSbirroWorn && !player.equippedGrattatore?.silent && interceptable && roll(0.3)) {
       const interceptor = roll(0.5) ? "ladro" : "spacciatore";
       addLog(`Il cappello attira guai: ti ferma ${interceptor === "ladro" ? "un ladro" : "uno spacciatore"}.`, C.red);
-      node._originalType = node._originalType || node.type;
-      node.type = interceptor;
+      node={...node,_sealedLetter:false,_originalType:node._originalType||node.type,type:interceptor};
+      setCurrentNode(node);
     }
     if (player.cappelloSbirroWorn && player.equippedGrattatore?.silent && interceptable && roll(0.3)) {
       addLog("Col Plettro in mano nessuno ti sente.", C.cyan);
@@ -294,7 +295,9 @@ export function useNodeHandlers({
     const activeNail = player.nails[player.activeNail];
     const guaranteedImplants = ["sacra", "neonato", "marcione", "baddie"];
     if (activeNail && guaranteedImplants.includes(activeNail.implant) && (activeNail.implantUses || 0) > 0 && !card.isWinner && !card.bluffCard && !card.isContrabbando) {
-      const rebuilt = { ...generateCard(card.id, effectiveFortune, 0, true), owned: card.owned, paid:card.paid };
+      const printed = generateCard(card.id, effectiveFortune, 0, true);
+      const rebuilt = { ...(card.limitedEdition ? limitedMaledetto(printed) : printed),
+        owned:card.owned, paid:card.paid, light:card.light };
       updatePlayer(p => {
         const nc = [...p.scratchCards]; nc[idx] = rebuilt; return { ...p, scratchCards: nc };
       });
@@ -349,6 +352,15 @@ export function useNodeHandlers({
         const newCount = (s.dreamsHad || 0) + 1;
         return {...s, dreamsHad: newCount};
       });
+      // Il sogno si applica dopo la cura della stanza e dopo Radio Sogno.
+      const rested=restPlayer(player,room,tuned);
+      const effectOf = (kind,color) => {
+        const {text}=dreamEffect(rested,kind);
+        return {effect:text, effectColor:color, onConfirm:()=>{
+          updatePlayer(p=>dreamEffect(p,kind).player);
+          addLog("Sogno · "+text+".",color);
+        }};
+      };
       const RARE_DREAM_POOL = ["boccaDrago","miliardario","tredici","ruota"];
       const dreams = [
         {
@@ -364,19 +376,7 @@ export function useNodeHandlers({
         {
           emoji: "💀",
           text: "Un vecchio ti porge un biglietto già grattato. Sorride, senza denti.",
-          effect: "L'unghia in uso scende di 1 stato",
-          effectColor: C.red,
-          onConfirm: () => {
-            updatePlayer(p => {
-              const nails = [...p.nails];
-              const active = p.activeNail;
-              if (nails[active] && nails[active].state !== "morta") {
-                nails[active] = degradeNailObj(nails[active], 1);
-              }
-              return {...p, nails};
-            });
-            addLog("Sogno: l'unghia in uso scende di 1 stato.", C.red);
-          },
+          ...effectOf("damage",C.red),
         },
         {
           emoji: "👑",
@@ -399,32 +399,12 @@ export function useNodeHandlers({
         {
           emoji: "🔮",
           text: "Una strega ti lima le unghie mentre dormi. Ti svegli con le mani calde.",
-          effect: "L'unghia in uso sale di 1 stato",
-          effectColor: C.cyan,
-          onConfirm: () => {
-            updatePlayer(p => {
-              const nails = [...p.nails];
-              const active = p.activeNail;
-              if (nails[active] && nails[active].state !== "kawaii") {
-                const idx = NAIL_ORDER.indexOf(nails[active].state);
-                if (idx >= 0 && idx < NAIL_ORDER.length - 1) {
-                  nails[active] = {...nails[active], state: NAIL_ORDER[idx + 1]};
-                }
-              }
-              return {...p, nails};
-            });
-            addLog("Sogno: l'unghia in uso sale di 1 stato.", C.cyan);
-          },
+          ...effectOf("heal",C.cyan),
         },
         {
           emoji: "🃏",
           text: "Due ciliegie e un limone. Due ciliegie e un limone. Due ciliegie e un limone.",
-          effect: "−1 Fortuna",
-          effectColor: C.red,
-          onConfirm: () => {
-            updatePlayer(loseFortunePoint);
-            addLog("Sogno: −1 Fortuna.", C.red);
-          },
+          ...effectOf("luck",C.red),
         },
         {
           emoji: "🌊",

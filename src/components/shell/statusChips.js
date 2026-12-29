@@ -1,3 +1,4 @@
+import { fmtMoney } from "../../utils/money.js";
 import {synergyChips} from "../../utils/ticketSynergies.js";
 import {maniaFactor,maniaHits} from "../../utils/mania.js";
 import {viceFortune} from "../../utils/vices.js";
@@ -9,8 +10,16 @@ import { GRATTATORE_DEFS } from "../../data/items.js";
 // ─── STATI ATTIVI DELLA RUN ──────────────────────────────────────
 // Fortuna e Febbre sono strumenti fissi. Gli altri stati finiscono nel
 // cassetto Effetti, con i pericoli in testa e le reliquie per ultime.
-export function getStatusChips(player) {
+export function getStatusChips(player,biome=0) {
   const out = [];
+  if(biome===0 && player.carmeloCredit>0)out.push({
+    key:"buono",name:"Buono di Carmelo",label:"€"+fmtMoney(player.carmeloCredit),iconId:"hud-grattino",color:C.gold,
+    tip:"Il tabaccaio del Nord lo scala automaticamente dai grattini. Vale per più acquisti, fino alla fine del quartiere.",
+  });
+  if(biome===0 && player.cinquino)out.push({
+    key:"cinquino",name:"Cinquino",label:"1 vincita",iconId:"hud-soldi",color:C.gold,
+    tip:"Al Nord, +€5 alla prima vincita sui biglietti segnati. Diventano +€8 entro 2 caselle sul Poveraccio, 2 carte a Sette e Mezzo o 5 caselle su Porta Sfortuna. Il bonus si aggiunge dopo i moltiplicatori.",
+  });
   const favors=player.npcFavors || {};
   if(favors.lira)out.push({
     key:"lira",name:"Mezza lira",label:"Favore",iconId:"item-moneta_argento",color:C.green,

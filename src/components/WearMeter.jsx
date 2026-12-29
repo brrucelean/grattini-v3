@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { NAIL_INFO } from "../data/nails.js";
-import { hasChirurgoImplant, scratchNail, getNailVisual } from "../utils/nail.js";
+import { hasChirurgoImplant, duelArmor, scratchNail, getNailVisual } from "../utils/nail.js";
 import { combatOnlyScratchBlock } from "../utils/grattatore.js";
 import { FIXED_WEAR, remainingWear, ticketWear, wearLimit, isToe } from "../utils/wear.js";
 import { NailIcon,nailLabel } from "./shell/NailArt.jsx";
@@ -19,9 +19,9 @@ export function forecast(nail, card, tool, mania, fast) {
   if (SPECIAL[card?.id]) return {note:SPECIAL[card.id]};
   if (tool) return {note:card && combatOnlyScratchBlock(tool) ? "Posa l’attrezzo da duello." : "Grattatore in uso. Nessuna usura."};
 
-  if (hasChirurgoImplant(nail)) return {note:card ? "Impianto · "+nail.implantUses+" "+(nail.implantUses===1?"biglietto":"biglietti") : "Impianto protetto"};
+  if (hasChirurgoImplant(nail)) return {note:card ? "Impianto · "+nail.implantUses+" "+(nail.implantUses===1?"biglietto":"biglietti") : "Corazza "+duelArmor(nail)+" · −1 tra "+remainingWear(nail,FIXED_WEAR)+" carte"};
   if(nail.smalto>0&&!nail.implant)return {note:"Smalto · "+nail.smalto+(nail.smalto===1?" grattata protetta":" grattate protette")};
-  const threshold = card ? ticketWear(card.tier, fast) : FIXED_WEAR;
+  const threshold = card ? ticketWear(card.tier, fast, card.light) : FIXED_WEAR;
   const limit = wearLimit(nail, threshold);
   const left = remainingWear(nail, threshold);
   let next = nail;
@@ -44,6 +44,8 @@ function useWearNotice(nails, activeNail) {
       setNotice(activeNail===i
         ? NAIL_INFO[before[i].state].label+" → "+NAIL_INFO[nails[i].state].label
         : "Dito "+(i+1)+" · "+NAIL_INFO[nails[i].state].label);
+    else if(duelArmor(before[i])>duelArmor(nails[i]) && nails[i]?.implantUses===0 && nails[i]?.state!=="morta")
+      setNotice("Impianto rotto");
     else if (activeNail!==i || before[i]?.scratchCount!==nails[i]?.scratchCount) setNotice("");
   },[nails, activeNail]);
   useEffect(()=>{

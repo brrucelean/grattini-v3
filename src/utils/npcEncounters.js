@@ -50,7 +50,7 @@ export function stripNails(player, count) {
   const nails = player.nails.map(n => {
     if (count < 1 || n.state === "morta") return n;
     count--;
-    return {...n, state:"morta", scratchCount:0, implant:null, implantUses:0, smalto:0, cremaHP:0};
+    return {...n, state:"morta", scratchCount:0, implant:null, implantUses:0, duelArmor:undefined, kawaiiToe:false, smalto:0, cremaHP:0};
   });
   const first = nails.findIndex(n => n.state !== "morta");
   const change = nails[player.activeNail]?.state === "morta" && first >= 0;

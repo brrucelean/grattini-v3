@@ -1,3 +1,4 @@
+import { counterQuote, sprintLimit } from "../../utils/carmelo.js";
 import {seriesOffer} from "../../utils/cut.js";
 import {CounterVault} from "./CounterVault.jsx";
 import {availableCash} from "../../utils/counter.js";
@@ -59,13 +60,13 @@ function Shelf({ title, stock, size, className, render, budget }) {
   );
 }
 
-function Ticket({ card, price, rarity, can, i, onBuy, tooltip, left, cut }) {
+function Ticket({ card, price, rarity, can, i, onBuy, tooltip, left, cut, sprint, credit }) {
   return (
-    <Tooltip title={card.name} text={tooltip+(cut?" · "+cut.name+" · "+cut.hint:"")+" · "+(left?left===1?"Ultima copia":"Due copie disponibili":"Esaurito in questa ricevitoria")}>
+    <Tooltip title={card.name} text={tooltip+(credit ? " · Buono −€"+fmtMoney(credit) : "")+(sprint ? " · Cinquino +€5 alla prima vincita, +€8 se vinci entro "+sprint+(card.id==="setteEMezzo"?" carte":" caselle") : "")+(cut?" · "+cut.name+" · "+cut.hint:"")+" · "+(left?left===1?"Ultima copia":"Due copie disponibili":"Esaurito in questa ricevitoria")}>
       <button type="button" className="sd-ticket" data-cut={left>0?cut?.name:undefined} data-offer={price} data-wear-card={card.id} style={{ "--i": i }} onClick={onBuy} disabled={!can||!left} data-audio="card" data-series={i}
-        aria-label={left?`Compra ${card.name}, €${fmtMoney(price)}, vinci fino a €${card.maxPrize}, copie ${left}`:card.name+" esaurito"}>
-        <TicketThumb card={{ ...card, cost: price }} width="100%" />
-        <span className="sd-price">€{fmtMoney(price)}{rarity === "VIP" && <span className="sd-tag">VIP</span>}<small>{!left?"Esaurito":can ? left===1?"Ultimo":"Compra" : "Non bastano"}</small></span>
+        aria-label={left?`Compra ${card.name}, €${fmtMoney(price)}${credit?", buono da €"+fmtMoney(credit):""}, vinci fino a €${card.maxPrize}, copie ${left}`:card.name+" esaurito"}>
+        <TicketThumb card={{ ...card, cost: price+credit }} width="100%" />
+        <span className="sd-price">{credit>0 ? <span className="sd-coupon">{price ? "€"+fmtMoney(price)+" + " : ""}Buono €{fmtMoney(credit)}</span> : "€"+fmtMoney(price)}{rarity === "VIP" && <span className="sd-tag">VIP</span>}<small>{!left?"Esaurito":can ? sprint?" +5 / +8":left===1?"Ultimo":"Compra" : "Non bastano"}</small></span>
       </button>
     </Tooltip>
   );
@@ -146,14 +147,21 @@ export function ShopDesk({
         <div className="sd-counter" onPointerOver={inspect} onPointerLeave={reset}
           onFocus={inspect} onBlur={reset} onClickCapture={reset} onWheelCapture={reset}>
           <Counter id="tabaccaio" label="Il Tabaccaio">
-            <div><h2>Il Tabaccaio</h2><p role="status">{purchase?<span className="sd-bought" key={purchase.name+player.money}>✓ {purchase.name} · {purchase.subtitle}</span>:punchline}</p></div>
+            <div><h2>Il Tabaccaio</h2><p role="status">{purchase?<span className="sd-bought" key={purchase.name+player.money}>✓ {purchase.name} · {purchase.subtitle}</span>:currentBiome===0 && player.cinquino ?
+              (player.carmeloCredit?"Buono €"+fmtMoney(player.carmeloCredit)+" · ":"")+"Cinquino · prima vincita sui biglietti segnati +€5, in poche mosse +€8."
+              :currentBiome===0 && player.carmeloCredit ? "Buono di Carmelo · restano €"+fmtMoney(player.carmeloCredit)+" sui grattini." :punchline}</p></div>
             <button type="button" className="cv-show" aria-haspopup="dialog" data-closed={!!player.sealedFor} onClick={()=>vault()}><i/>{player.sealedFor?"Sigillo · €"+player.sealedFor:player.pledge?"Riscatta · €"+player.pledge.due:"Busta e pegni"}</button>
             <KBtn kind="dark" onClick={onLeave}>Esci</KBtn>
           </Counter>
 
           <Shelf budget={<><Budget biome={currentBiome} money={player.money} price={preview}/>{preview===0&&<Series ids={player.cutSeries||[]}/>}</>}
             title="Biglietti" stock={tickets} size={4} className="sd-tickets"
-            render={(c,i)=><Ticket cut={seriesOffer(player,{id:c.card.id,paid:c.price})} key={c.card.id} {...c} i={i} left={printStock(player,c.card.id)} can={player.money>=c.price} onBuy={()=>guard(c.price,()=>onBuyCard(c.card.id))} />} />
+            render={(c,i)=>{
+              const {cash,credit,light}=counterQuote(player,c.card.id,c.price,currentBiome);
+              return <Ticket cut={seriesOffer(player,{id:c.card.id,paid:cash})} key={c.card.id} {...c} price={cash} credit={credit}
+                sprint={sprintLimit(player,{id:c.card.id,light},currentBiome)} i={i} left={printStock(player,c.card.id)} can={player.money>=cash}
+                onBuy={()=>guard(cash,()=>onBuyCard(c.card.id))} />;
+            }} />
 
           <Basket tools={tools} goods={goods} player={player} buyTool={(id,price)=>guard(price,()=>onBuyGrattatore(id))} buyItem={(id,price)=>guard(price,()=>onBuyItem(id))}/>
 

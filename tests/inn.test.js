@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { restPlayer, restedNails, restSummary } from "../src/utils/inn.js";
+import { dreamEffect, restPlayer, restedNails, restSummary } from "../src/utils/inn.js";
 import { finishFortuneNode } from "../src/utils/fortune.js";
 import { createTokenState, locandaRoom } from "../src/utils/tokens.js";
 
@@ -46,4 +46,23 @@ test("Radio Sogno • due tappe complete dopo la Locanda",()=>{
   assert.equal(afterInn.fortuneTurns,2);
   assert.equal(finishFortuneNode(afterInn).fortune,1);
   assert.equal(finishFortuneNode(finishFortuneNode(afterInn)).fortune,0);
+});
+
+test("Sogno · l’avviso tiene conto della stanza e di Radio Sogno",()=>{
+  const p={money:50,activeNail:0,nails:[{state:"graffiata"}]};
+  const suite=restPlayer(p,{cost:20,kawaii:true});
+  assert.match(dreamEffect(suite,"heal").text,/Kawaii · nessun cambiamento/);
+  assert.match(dreamEffect(suite,"luck").text,/Nessun bonus/);
+  const radio=restPlayer(p,room,true);
+  assert.equal(dreamEffect(radio,"luck").player.fortune,0);
+  assert.match(dreamEffect(radio,"heal").text,/Sana → Kawaii/);
+  assert.equal(dreamEffect(radio,"heal").player.nails[0].state,"kawaii");
+});
+test("Incubo · mostra solo il danno effettivo, anche con protezioni",()=>{
+  const hit=props=>dreamEffect({activeNail:0,nails:[{state:"sana",...props}]},"damage");
+  assert.match(hit({cremaHP:2,smalto:1}).text,/Crema 2 → 1/);
+  assert.equal(hit({cremaHP:2,smalto:1}).player.nails[0].smalto,1);
+  assert.match(hit({smalto:1}).text,/Smalto 1 → 0/);
+  assert.match(hit({implant:"ferro",implantUses:2}).text,/blocca il colpo/);
+  assert.match(hit({}).text,/Sana → Graffiata/);
 });

@@ -75,11 +75,11 @@ function Clover({ petals }) {
   </svg>;
 }
 
-function RunBarImpl({ player, onCast, onDemoEvent, onRefill, onDemoLetter, onDemoLast, onDemoNails, onDemoPact, onDemoBoss, onDemoShop, onDemoCell, onDemoFight, onTickets, onPurse, onSlip, onOpenInventory, inventoryOpen = false, moneyBling = 0, hideInventoryButton = false }) {
+function RunBarImpl({ player, biome, onCast, onDemoEvent, onRefill, onDemoLetter, onDemoLast, onDemoNails, onDemoPact, onDemoBoss, onDemoShop, onDemoCell, onDemoFight, onTickets, onPurse, onSlip, onOpenInventory, inventoryOpen = false, moneyBling = 0, hideInventoryButton = false }) {
   const owned = player.scratchCards.filter(c => c.owned).length;
   const bag = (player.items?.length || 0) + (player.grattatori?.length || 0);
   const {ready,factor,reserve,title:gold,count:stamps}=goldReadout(player);
-  const chips = getStatusChips(player);
+  const chips = getStatusChips(player,biome);
   const luck = chips.find(ch => ch.key === "fortuna"), fever = chips.find(ch => ch.key === "grattamania");
   const extra = chips.filter(ch => ch !== luck && ch !== fever);
   const money = player.godMode ? player.money.toLocaleString("it-IT",{maximumFractionDigits:2}) : fmtMoney(player.money);

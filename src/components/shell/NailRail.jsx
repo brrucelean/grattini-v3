@@ -1,3 +1,4 @@
+import { duelArmor } from "../../utils/nail.js";
 import {NailIcon,nailLabel,wornImplant} from "./NailArt.jsx";
 import {DealerHand,joints} from "./DealerHand.jsx";
 import {sideGroups,usableDigit} from "../../utils/handSide.js";
@@ -42,7 +43,7 @@ function tipFor(n, info, chirurgo, meter) {
   if(n.hand==="piede")lines.push("L’alluce regge il triplo delle grattate. I danni diretti non cambiano.");
   if (chirurgo) {
     lines.push(`${chirurgo.label}: ancora ${n.implantUses} biglietti su ${chirurgo.max}`);
-    lines.push("Non si rovina, ma finiti gli usi muore.");
+    lines.push("In duello assorbe ancora "+duelArmor(n)+" danni, poi si rompe. A fine biglietti l’unghia muore.");
   } else if (wornImplant(n)) {
     lines.push(nailLabel(n),wornImplant(n).desc);
   } else if (n.state === "morta") {

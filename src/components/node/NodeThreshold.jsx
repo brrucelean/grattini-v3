@@ -21,7 +21,7 @@ import { StagePortrait } from "../desk/StagePortrait.jsx";
 const NODE_NAMES = {
   tabaccaio: "Tabaccaio", locanda: "Locanda", spacciatore: "Spacciatore", chirurgo: "Chirurgo",
   ladro: "Ladro", mendicante: "Mendicante", zaino: "Zaino abbandonato", miniboss: "Mini Boss",
-  boss: "Boss", evento: "La busta rossa", stregone: "Stregone", poliziotto: "Poliziotto", anziana: "Anziana",
+  boss: "Boss", evento: "Incontro nel vicolo", stregone: "Stregone", poliziotto: "Poliziotto", anziana: "Anziana",
   sacerdote: "Sacerdote", bambino: "Bambino", streamer: "Streamer", macellaio: "Macellaio",
   maestroTe: "Maestro del Tè", guantaio: "Guantaia", pedinaro: "Il Pedinaro", start: "Inizio",
 };
@@ -62,7 +62,7 @@ export function NodeThreshold({ node, player, preScratchCount, onPreScratch, onE
   const isBoss = node.type === "boss";
   const name = nodeTitle(node);
   const extraHp = bossGate && !bossGate.canEnter ? brokerOffer(name,player.money) : 0;
-  const desc = (node.secret ? "Dietro questa porta c'è un regalo raro. Ne scegli uno solo." : (NODE_TOOLTIPS[node.type] || ""))
+  const desc = node._sealedLetter ? "Una lettera sigillata. Decidi tu se aprirla." : (node.secret ? "Dietro questa porta c'è un regalo raro. Ne scegli uno solo." : (NODE_TOOLTIPS[node.type] || ""))
     .replace(/^\p{Extended_Pictographic}️?\s*/u, "");
   const bossKey = isBoss ? BOSS_SPRITE[node.bossName] : null;
   const spriteKey = bossKey && hasAsset(`spr-${bossKey}`) ? bossKey : node.type;

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useMemo, useCallback } from "react";
 import { C } from "../data/theme.js";
 import { FIXED_WEAR, ticketWear } from "../utils/wear.js";
-import { degradeNailObj, scratchNail, hitReceipt } from "../utils/nail.js";
+import { degradeNailObj, duelDamage, scratchNail, hitReceipt } from "../utils/nail.js";
 import { effectiveFortuneOf } from "../utils/fortune.js";
 import { spendGrattatoreUse, grattatoreGoneText } from "../utils/grattatore.js";
 
@@ -32,7 +32,7 @@ export function useNailHandlers({ player, updatePlayer, triggerNpcComment, scrat
       const nails = [...p.nails];
       const active = p.activeNail;
 
-      const threshold = ticketWear(scratchingCard?.tier, p.fastNailDegradeMeta);
+      const threshold = ticketWear(scratchingCard?.tier, p.fastNailDegradeMeta, scratchingCard?.light);
       const initial=nails[active].state;
       const nail = scratchNail(nails[active], threshold);
       nails[active] = nail;
@@ -116,7 +116,7 @@ export function useNailHandlers({ player, updatePlayer, triggerNpcComment, scrat
     updatePlayer(p => {
       const nails = [...p.nails];
       const active = p.activeNail;
-      const nail = scratchNail(nails[active], FIXED_WEAR);
+      const nail = scratchNail(nails[active], FIXED_WEAR, duelDamage);
       nails[active] = nail;
       let newActive = active;
       if (nail.state === "morta") {

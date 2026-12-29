@@ -63,13 +63,14 @@ export function favorOffer(player,node) {
     case "anziana": {
       if (!cero) break;
       const lost=player.nails.findIndex(n=>n.state==="morta");
+      if(lost<0 && player.nails.every(n=>n.implant))break;
       const threat=player.nails.every(n=>["sana","kawaii","piede"].includes(n.state))
         && (player.anzianaVisits||0)<3;
       return offer("cero",
         threat ? "Che belle mani. Dammi quel cero blu per mio marito o mi prendo due unghie."
           : "Quel cero blu era per mio marito. Se me lo lasci, ti sistemo le dita.",
         "Accendi il cero per suo marito",
-        (lost>=0?"Un’unghia morta torna Sana.": "Niente strappo. +1 Smalto su ogni unghia viva.")+" Lo Stregone resta al buio.",
+        (lost>=0?"Un’unghia morta torna Sana.": "Niente strappo. +1 Smalto su ogni unghia naturale.")+" Lo Stregone resta al buio.",
         p=>({...p,anzianaVisits:(p.anzianaVisits||0)+1,nails:p.nails.map((n,i)=>
           lost>=0 ? (lost===i ? {...n,state:"sana",scratchCount:0,implant:null,implantUses:0,smalto:0,cremaHP:0} : n)
             : n.implant?n:{...n,smalto:(n.smalto||0)+1}

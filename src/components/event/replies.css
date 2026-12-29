@@ -96,3 +96,14 @@
 .ev-room.many.ev-air .ev-answer[data-kind=danger] .ev-print {margin-left:18px}
 .ev-room.many.ev-air .ev-answer[data-kind=danger] .ev-print b {left:-10px}
 body:has(.ev-ticket:hover) .finger97>svg {scale:.68;opacity:.82}
+
+/* Il primo clic può arrivare mentre la risposta entra. Il bersaglio resta fermo. */
+@media (prefers-reduced-motion:no-preference) {
+  .ev-room .ev-ticket.k-deal {animation:ev-print-in .24s ease-out both;animation-delay:calc(min(var(--i,0),4) * 28ms)}
+  .ev-room .ev-ticket.k-deal .ev-print {animation:ev-seal-in .32s ease-out both}
+}
+@keyframes ev-print-in {from {opacity:.35} to {opacity:1}}
+@keyframes ev-seal-in {from {translate:-8px 0;opacity:.3} to {translate:0 0;opacity:1}}
+/* Le risposte nascoste conservano lo spazio, ma non intercettano «Leggi tutto». */
+.ev-room .ev-skip {z-index:2}
+.ev-room .ev-answer:has(.ev-ticket[aria-hidden="true"]) {pointer-events:none}

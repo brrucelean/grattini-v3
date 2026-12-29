@@ -32,9 +32,9 @@ function Entrance({extraHp, startCombat, furyTurn, boss, name}) {
       <div className="bk-over"><i/> {room.location}　/　{room.time}</div>
       <h1>{name}</h1>
       {rules?<div className="bk-rules">
-        <p>Leggi le mosse {room.plan}. A ogni grattata l’avversario risponde con la riga indicata. {boss==="napoletano"&&"Per annullare la quarta usa tre tipi diversi."}</p>
-        <p><b>Attacco</b> toglie vita. <b>Parata</b> ferma il colpo se centri il blu. Nel rosso fallisce. Con <b>Premio</b> accumuli il bottino da incassare se vinci.</p>
-        <p>Trascina per riordinare. Gioca 3 carte per turno. Dopo la nona ne peschi 9 nuove. Dal turno {furyTurn} il rivale picchia più forte e smette di curarsi.</p>
+        <p>Leggi le mosse {room.plan}. Ogni carta provoca una risposta. {boss==="napoletano"&&"Per annullare la quarta usa tre tipi diversi."}</p>
+        <p><b>Attacca</b>, <b>para</b> sul blu o accumula <b>premi</b>. La stampa cambia danni, contrattacco e incassi. Consunta ×0,4 · Comune ×1 · Lamina ×1,3 · Holo ×1,6.</p>
+        <p>Trascina per riordinare. Giocane 3 a turno, ripeschi a mano vuota. Dal turno {furyTurn} il rivale picchia più forte e smette di curarsi.</p>
       </div>:<blockquote aria-label={line} onClick={()=>setLetters(line.length)}><span aria-hidden>{calm?line:line.slice(0,letters)}</span></blockquote>}
       {!rules&&<div className="bk-law-intro">{extraHp>0 && <strong>Scoperto · +{extraHp} vita al Broker. </strong>}{bossRule(name,[],1,1,1)?.text}</div>}
       <button {...look(1)} className="bk-sign" onClick={startCombat}><span>{room.action}</span> <span>▶</span></button>

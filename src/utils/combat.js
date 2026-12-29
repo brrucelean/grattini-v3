@@ -1,3 +1,5 @@
+import { BOSS_MIN_MONEY } from "../data/biomes.js";
+import { availableCash } from "./counter.js";
 import { PLAYER_COMBAT_CELLS, ENEMY_COMBAT_POOLS } from "../data/combat.js";
 import { nextMarks, bossMarks } from "./duelTactics.js";
 import { pick, rng, shuffle } from "./random.js";
@@ -19,8 +21,8 @@ function playerCard(cat) {
   return { ...effect, category: cat, scratched: false };
 }
 
-// Sei mosse diverse in ogni mano, più tre pescate. La lamina è indipendente
-// dal valore nascosto e dalla probabilità di carte a doppio taglio.
+// Sei mosse diverse in ogni mano, più tre pescate. La stampa modifica la forza,
+// senza cambiare la probabilità di una carta a doppio taglio.
 export function generateCombatHand(count = 5, played = []) {
   if(count!==9)return Array.from({ length: count }, generateCombatCell);
   const marks=nextMarks(played,pick);
@@ -32,8 +34,9 @@ export function generateCombatHand(count = 5, played = []) {
 // Si imbusta solo alla distribuzione. La rarità di stampa non dipende
 // dal comando né dal risultato ancora nascosto sotto la lamina.
 function sleeve(hand){
-  const editions=shuffle(["carta","carta","carta","carta","china","china","lamina","lamina","holo"]);
-  return hand.map((card,i)=>({...card,edition:editions[i]}));
+  const editions=shuffle(["carta","carta","carta","carta","consunta","consunta","lamina","lamina","holo"]);
+  let worn=0;
+  return hand.map((card,i)=>({...card,edition:editions[i],wear:editions[i]==="consunta"?++worn:undefined}));
 }
 
 // Ogni tavolo conserva posizioni ed effetti nascosti. I vuoti sono
@@ -51,6 +54,22 @@ export function dealDuelHand(hand,played,boss){
   if(kept.some(Boolean))return kept;
   if(!boss)return sleeve(generateCombatHand(9,played.map(i=>hand[i]).filter(Boolean)));
   return sleeve(shuffle(bossMarks()).map(({category,mark})=>({...playerCard(category),mark})));
+}
+
+// Il cambio non rivela il valore coperto né fa avanzare lo scambio.
+export const CHANGE_COST=120;
+export const CHANGE_TO={COMBATTIMENTO:"DIFESA",DIFESA:"DENARO",DENARO:"COMBATTIMENTO"};
+export function canChangeCard(enemy,player){
+  return enemy.isBoss && enemy.name==="Il Napoletano" && !player.changedInNaples &&
+    availableCash(player)>=BOSS_MIN_MONEY[enemy.name]+CHANGE_COST;
+}
+export function changeCard(hand,played,index){
+  const card=hand[index];
+  if(!card || played.includes(index) || card.scratched || !CHANGE_TO[card.category])return hand;
+  const {category,mark}=pick(bossMarks().filter(m=>m.category===CHANGE_TO[card.category]));
+  const next=hand.slice();
+  next[index]={...playerCard(category),mark,edition:card.edition,wear:card.wear};
+  return next;
 }
 
 // Carte nemico — variano per tipo

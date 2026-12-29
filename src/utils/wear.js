@@ -2,9 +2,9 @@
 // precedenti, anche se la soglia nuova è più bassa. Scatta al prossimo gesto.
 export const FIXED_WEAR = 3; // duelli, muro e GrattaMania
 
-export function ticketWear(tier, fast = false) {
+export function ticketWear(tier, fast = false, light = false) {
   const base = tier >= 4 ? 2 : tier >= 3 ? 3 : 4;
-  return fast ? base - 1 : base;
+  return base - (fast ? 1 : 0) + (light ? 1 : 0);
 }
 
 // La resistenza dipende dal dito, anche dopo aver perso il premio speciale.

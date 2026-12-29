@@ -1,3 +1,4 @@
+import { readLetter } from "../utils/letters.js";
 import { cashFavor, favorHint, favorOffer, keepFavor } from "../utils/npcFavors.js";
 import { digitLabel } from "../utils/handSide.js";
 import { bless, blessingTargets, priestOffers, sellToCollector, stallFor, stripNails } from "../utils/npcEncounters.js";
@@ -8,9 +9,9 @@ import { addFortune, doubleFortune, hasFortuneBonus } from "../utils/fortune.js"
 import { C, MAX_ITEMS } from "../data/theme.js";
 import { ITEM_DEFS, MACELLAIO_IMPLANTS, CHIRURGO_OSCURO_IMPLANTS, GRATTATORE_DEFS, makeGrattatore } from "../data/items.js";
 import { CARD_TYPES } from "../data/cards.js";
-import { degradeNailObj, applyKawaii, healNail, healAliveNails, healDamagedNails, isDamagedNail, findWorstNailIdx, findWorstAliveIdx } from "../utils/nail.js";
+import { degradeNailObj, hitReceipt, healNail, healAliveNails, healDamagedNails, isDamagedNail, findWorstNailIdx, findWorstAliveIdx } from "../utils/nail.js";
 import { rng, roll, pick } from "../utils/random.js";
-import { generateCard } from "../utils/card.js";
+import { generateCard, limitedMaledetto } from "../utils/card.js";
 import { pickNewRelic } from "../utils/hasRelic.js";
 import { AudioEngine } from "../audio.js";
 import { TOKEN_RELEASE } from "../data/tokens.js";
@@ -37,11 +38,43 @@ export function useEventHandlers({
   player, currentNode, currentBiome = 0, effectiveFortune = 0,
   updatePlayer, addLog, unlockAchievement, showItemFound, discoverRelic,
   setScreen, setCombatEnemy, setGameStats, setCellaProgress,
-  setItemFoundModal, sacrifice,
+  setItemFoundModal, sacrifice, showToast,
   handleSelectCard, grantToken,
   tokenBlocksNegative, tokenTheftMult = 1, giftFromNpc,
 }) {
+  // Esiti rapidi sulla mappa. Le scelte narrative hanno una propria conferma.
+  const reply=(text,color)=>{
+    addLog(text,color);
+    showToast?.({text,ms:4100,emoji:"✦"});
+  };
+  // Mostra il danno effettivo, anche quando lo assorbe una protezione.
+  const strike=(target,hits=1)=>{
+    const nails=[...player.nails];
+    for(let i=0;i<hits;i++){
+      const index=target(nails);
+      if(index<0 || nails[index].state==="morta")break;
+      nails[index]=degradeNailObj(nails[index]);
+    }
+    const lines=hitReceipt(player.nails,nails);
+    return {nails,summary:lines.map(row=>row.text).join(" · ") || "Nessuna unghia danneggiata."};
+  };
   const handleEventChoice = (action, indices) => {
+    if(action.startsWith("vecchio_")){
+      if(!currentNode?._sealedLetter || currentNode.secret)return;
+      const result=readLetter(player,action);
+      if(!result)return;
+      if(action==="vecchio_ombra" && sacrifice)sacrifice.current=true;
+      updatePlayer(result.apply);
+      addLog(result.title+" · "+result.desc.replace("\n"," "),C.gold,"bonus");
+      setItemFoundModal({portrait:"evento",name:result.title,subtitle:"Busta rossa · "+result.visit+"/3",
+        desc:result.desc,buttonLabel:"Ripiega la lettera"});
+      if(result.visit===3){
+        giftFromNpc?.("vecchio");
+        unlockAchievement(action);
+      }
+      setScreen("map");
+      return;
+    }
     if(action.startsWith("stall_")){
       if(currentNode.type!=="mendicante")return;
       const offer=stallFor(player).offers.find(o=>"stall_"+o.id===action);
@@ -64,7 +97,7 @@ export function useEventHandlers({
       const offer=favorOffer(player,currentNode);
       if (!offer || offer.choice.action!==action) return;
       updatePlayer(p=>cashFavor(p,currentNode,action));
-      addLog(offer.choice.hint,C.green);
+      reply(offer.choice.hint,C.green);
       setScreen("map");
       return;
     }
@@ -102,28 +135,30 @@ export function useEventHandlers({
       }
       case "flee": {
         // Impianto "baddie" (Macellaio): i ladri se ne innamorano, non ti rubano nulla
-        const hasBaddie = player.nails?.some(n => n.implant === "baddie" && (n.implantUses || 0) > 0);
+        const dealer=currentNode.type==="spacciatore";
+        const who=dealer?"Lo spacciatore":"Il ladro";
+        const hasBaddie = !dealer && player.nails?.some(n => n.implant === "baddie" && (n.implantUses || 0) > 0);
         if (hasBaddie) {
-          addLog("Il ladro vede l'unghia da Baddie, si innamora e ti lascia passare.", C.magenta);
+          reply("Il ladro vede l'unghia da Baddie, si innamora e ti lascia passare.", C.magenta);
           setScreen("map");
           break;
         }
         if (roll(0.5)) {
-          addLog("Sei scappato dal ladro.", C.green);
+          reply(dealer?"Sei scappato dallo spacciatore.":"Sei scappato dal ladro.", C.green);
           setScreen("map");
         } else if (tokenBlocksNegative?.("furto")) {
-          addLog("Il ladro ti prende, ma il Santino ti protegge.", C.green);
+          reply(who+" ti prende, ma il Santino ti protegge.", C.green);
           setScreen("map");
         } else if (tokenTheftMult < 1 && roll(1 - tokenTheftMult)) {
-          addLog("Il ladro ti prende, ma il Sassolino pesa troppo: molla tutto.", C.green);
+          reply(who+" ti prende, ma il Sassolino pesa troppo: molla tutto.", C.green);
           setScreen("map");
         } else {
           if(player.items.length){
             const idx=Math.floor(rng()*player.items.length);
-            addLog("Il ladro ti ruba "+(ITEM_DEFS[player.items[idx]]?.name||"un oggetto")+".",C.red);
+            reply(who+" ti ruba "+(ITEM_DEFS[player.items[idx]]?.name||"un oggetto")+".",C.red);
             updatePlayer(p=>({...p,items:p.items.filter((_,i)=>i!==idx)}));
           }else{
-            addLog(player.grattatori?.length?"Il ladro ti prende, ma lascia stare i grattatori.":"Il ladro non trova nulla da rubare.",C.cyan);
+            reply(player.grattatori?.length?"I grattatori restano tuoi.":who+" non trova nulla da rubare.",C.cyan);
           }
           setScreen("map");
         }
@@ -131,26 +166,26 @@ export function useEventHandlers({
       }
       case "payLadro": {
         updatePlayer(p => ({...p, money: Math.max(0, p.money - 10)}));
-        addLog("Paghi €10 al ladro.", C.red);
+        reply("Paghi €10 al ladro.", C.red);
         setScreen("map");
         break;
       }
       // ── NPC VOLATILI: bribe/fuga per spacciatore e poliziotto arrabbiati ──
       case "bribeSpacciatore": {
         updatePlayer(p => ({...p, money: Math.max(0, p.money - 15)}));
-        addLog("Dai €15 allo spacciatore. Si calma.", C.green);
+        reply("Dai €15 allo spacciatore. Si calma.", C.green);
         setScreen("map");
         break;
       }
       case "bribePoliziotto": {
         updatePlayer(p => ({...p, money: Math.max(0, p.money - 25)}));
-        addLog("Dai €25 al poliziotto. Chiude un occhio.", C.green);
+        reply("Dai €25 al poliziotto. Chiude un occhio.", C.green);
         setScreen("map");
         break;
       }
       case "fleeAngry": {
         if (roll(0.6)) {
-          addLog("Sei scappato dallo spacciatore.", C.green);
+          reply("Sei scappato dallo spacciatore.", C.green);
           setScreen("map");
         } else {
           addLog("Lo spacciatore ti prende: si combatte.", C.red);
@@ -163,8 +198,8 @@ export function useEventHandlers({
         // Sfida scriptata: rifiuti di pagare/scusarti — 45% il poliziotto lascia
         // perdere (non vuole grane), 55% attacca per davvero.
         if (roll(0.45)) {
-          addLog("Il poliziotto non ha voglia di grane e se ne va.", C.green);
-          if (giftFromNpc?.("poliziotto")) addLog("Al poliziotto cade una Fiche Blu. Ora è tua.", C.cyan);
+          reply("Il poliziotto non ha voglia di grane e se ne va.", C.green);
+          giftFromNpc?.("poliziotto");
           setScreen("map");
         } else {
           addLog("Il poliziotto perde la pazienza: si combatte.", C.red);
@@ -176,7 +211,7 @@ export function useEventHandlers({
       case "giveItem": {
         if(!player.items.length)break;
         const idx=Math.floor(rng()*player.items.length);
-        addLog("Hai ceduto "+(ITEM_DEFS[player.items[idx]]?.name||"un oggetto")+".",C.orange);
+        reply("Hai ceduto "+(ITEM_DEFS[player.items[idx]]?.name||"un oggetto")+".",C.orange);
         updatePlayer(p=>({...p,items:p.items.filter((_,i)=>i!==idx)}));
         setScreen("map");
         break;
@@ -184,7 +219,7 @@ export function useEventHandlers({
       case "buyHerb": {
         if(buyHerb(player)===player)return;
         updatePlayer(buyHerb);
-        addLog("Erba nello zaino. Prova a sovrapporla a un altro pezzo.",C.green);
+        reply("Erba nello zaino. Prova a sovrapporla a un altro pezzo.",C.green);
         setScreen("map");
         break;
       }
@@ -197,7 +232,7 @@ export function useEventHandlers({
         card.isContrabbando = true;
         card.owned = true;
         updatePlayer(p => ({...p, money: p.money - 25, scratchCards: [...p.scratchCards, card]}));
-        addLog("Hai comprato un biglietto di contrabbando.", C.orange);
+        reply("Contrabbando in tasca. −€25.", C.orange);
         setScreen("map");
         break;
       }
@@ -212,8 +247,8 @@ export function useEventHandlers({
           scratchCards: [...p.scratchCards, card],
           bluffsBought: (p.bluffsBought || 0) + 1,
         }));
-        addLog("Hai comprato un biglietto «vincente garantito».", C.orange);
-        if (giftFromNpc?.("spacciatore")) addLog("Lo spacciatore ti infila in tasca una pedina nera.", C.orange);
+        reply("«Vincente garantito» in tasca. −€15.", C.orange);
+        giftFromNpc?.("spacciatore");
         setScreen("map");
         break;
       }
@@ -241,11 +276,11 @@ export function useEventHandlers({
         updatePlayer(p => {
           const nails = [...p.nails];
           const worst = findWorstNailIdx(nails);
-          nails[worst] = {...nails[worst], state:"sana", implant: impl.id, implantUses: impl.uses, scratchCount:0};
+          nails[worst] = {...nails[worst], state:"sana", implant: impl.id, implantUses: impl.uses, duelArmor:undefined, smalto:0, scratchCount:0};
           return {...p, money: p.money - implCost, nails};
         });
         setGameStats(s => ({...s,_chirurgoUses:(s._chirurgoUses||0)+1}));
-        addLog(`${impl.name} al posto dell'unghia peggiore.`, impl.id === "oro" ? C.gold : C.cyan);
+        reply(`${impl.name} su ${digitLabel(player.nails,findWorstNailIdx(player.nails))}. −€${implCost}.`, impl.id === "oro" ? C.gold : C.cyan);
         setScreen("map");
         break;
       }
@@ -303,7 +338,15 @@ export function useEventHandlers({
           setScreen("map");
         } else {
           const loot = pick(["cerotto","disinfettante","sigaretta","cremaRinforzante"]);
-          updatePlayer(p => p.items.length >= MAX_ITEMS ? p : ({...p, items: [...p.items, loot]}));
+          if(player.items.length>=MAX_ITEMS){
+            const coins=ITEM_DEFS[loot].cost;
+            updatePlayer(p=>({...p,money:p.money+coins}));
+            const desc=ITEM_DEFS[loot].name+" non entra nello zaino. Lo scambi per €"+coins+".";
+            addLog(desc,C.gold);
+            setItemFoundModal({assetId:"item-"+loot,name:"Zaino pieno",desc,subtitle:"Alla pensilina"});
+            setScreen("map");break;
+          }
+          updatePlayer(p => ({...p, items: [...p.items, loot]}));
           addLog(`Nello zaino: ${ITEM_DEFS[loot]?.name}.`, C.green);
           let bonusLine = null;
           if (roll(0.3)) {
@@ -380,23 +423,19 @@ export function useEventHandlers({
             setItemFoundModal({ emoji: chosen.emoji || "🎴", name: chosen.name, desc: "Un biglietto gratis da una mano nel buio.", subtitle: "Evento" });
           } else {
             updatePlayer(p => ({...p, money: p.money + 20}));
-            addLog("Una mano nel buio ti lascia €20.", C.gold);
+            reply("Una mano nel buio ti lascia €20.", C.gold);
           }
         } else if (outcome === "patto") {
           // 💀 Patto col diavolo — €50 ma -1 unghia degradata
           const aliveIdx = player.nails.findIndex(n => n.state !== "morta");
           if (aliveIdx >= 0) {
-            updatePlayer(p => {
-              const nails = [...p.nails];
-              nails[aliveIdx] = degradeNailObj(nails[aliveIdx]);
-              return {...p, nails, money: p.money + 50};
-            });
-            addLog("Patto: +€50, e un'unghia scende di 1 stato.", C.red);
-            setItemFoundModal({ emoji: "💀", name: "Un patto", desc: "+€50, ma un'unghia scende di 1 stato.\nNon hai firmato niente. Non serviva.", subtitle: "Evento" });
+            const {nails,summary}=strike(()=>aliveIdx);
+            updatePlayer(p=>({...p,nails,money:p.money+50}));
+            addLog("Patto · +€50. "+summary,C.red);
+            setItemFoundModal({emoji:"💀",name:"Un patto",desc:"+€50. "+summary+"\nNon hai firmato niente. Non serviva.",subtitle:"Evento"});
           } else {
-            // fallback se solo morta: solo €
             updatePlayer(p => ({...p, money: p.money + 25}));
-            addLog("Patto: le unghie sono già morte, prendi solo €25.", C.gold);
+            reply("Patto: le unghie sono già morte, prendi solo €25.", C.gold);
           }
         } else if (outcome === "luna") {
           // 🌙 Benedizione Lunare — +3 Fortuna 8 turni (forte)
@@ -426,17 +465,10 @@ export function useEventHandlers({
           addLog(`Il tipo dei Rolex ti lascia €30 e un grattatore: ${def.name}.`, C.gold);
           setItemFoundModal({ emoji: "⌚", name: "Il tipo coi Rolex falsi", desc: `«Di questi tempi, fratè, solo i falsi sono onesti.»\n+€30 e un grattatore: ${def.name}.`, subtitle: "Evento" });
         } else if (outcome === "tassista") {
-          // 🚕 Bioma 1 — Tassista Romano Strozzino (Centro Slot)
-          // Doppia faccia: +€40 ma -1 stato unghia attiva (corsa veloce e spericolata)
-          updatePlayer(p => {
-            const nails = [...p.nails];
-            if (nails[p.activeNail].state !== "morta") {
-              nails[p.activeNail] = degradeNailObj(nails[p.activeNail]);
-            }
-            return {...p, nails, money: p.money + 40};
-          });
-          addLog("Il tassista ti dà €40, ma l'unghia in uso scende di 1 stato.", C.orange);
-          setItemFoundModal({ emoji: "🚕", name: "Il tassista strozzino", desc: "«Ma che frena! Tieniti forte!»\n+€40, ma l'unghia in uso scende di 1 stato.", subtitle: "Evento" });
+          const {nails,summary}=strike(()=>player.activeNail);
+          updatePlayer(p=>({...p,nails,money:p.money+40}));
+          addLog("Il tassista ti dà €40. "+summary,C.orange);
+          setItemFoundModal({emoji:"🚕",name:"Il tassista strozzino",desc:"«Ma che frena! Tieniti forte!»\n+€40. "+summary,subtitle:"Evento"});
         } else if (outcome === "ziaCarmela") {
           // 🥐 Bioma 2 — Zia Carmela coi Cornetti (Grattanapoli)
           // Cura tutte le unghie peggiori di "graffiata" + €15 in tasca (cornetto rosso fortuna)
@@ -499,61 +531,50 @@ export function useEventHandlers({
         setScreen("map"); break;
       }
       case "acceptEventNail": {
-        updatePlayer(p => {
-          const nails = [...p.nails];
-          // Si offre prima un'unghia già rovinata, poi una Sana (mai Kawaii/Piede/Pollice Verde)
-          const idx = nails.findIndex(isDamagedNail);
-          const target = idx >= 0 ? idx : nails.findIndex(n => n.state === "sana");
-          if (target >= 0) nails[target] = degradeNailObj(nails[target]);
-          return {...addFortune(p, 2, 5, "Patto"), nails};
+        const {nails,summary}=strike(ns=>{
+          const i=ns.findIndex(isDamagedNail);
+          return i>=0?i:ns.findIndex(n=>n.state==="sana");
         });
-        addLog("+2 Fortuna per 5 tappe, ma un'unghia scende di 1 stato.", C.magenta);
-        setItemFoundModal({ emoji: "🩸", name: "Patto di sangue", desc: "+2 Fortuna per 5 tappe.\nUn'unghia scende di 1 stato.", subtitle: "Evento" });
+        updatePlayer(p=>({...addFortune(p,2,5,"Patto"),nails}));
+        const desc="+2 Fortuna per 5 tappe. "+summary;
+        addLog(desc,C.magenta);
+        setItemFoundModal({emoji:"🩸",name:"Patto di sangue",desc,subtitle:"Evento"});
         setScreen("map"); break;
       }
       case "useCappello": {
         updatePlayer(p => ({...p, items: withoutOne(p.items, "cappelloSbirro"), cappelloSbirroWorn: false}));
-        addLog("Il poliziotto vede il cappello e ti saluta. Il cappello si consuma.", C.green);
-        if (giftFromNpc?.("poliziotto")) addLog("Al poliziotto cade una Fiche Blu. Ora è tua.", C.cyan);
+        reply("Il poliziotto vede il cappello e ti saluta. Il cappello si consuma.", C.green);
+        giftFromNpc?.("poliziotto");
         setScreen("map"); break;
       }
       case "pagaMulta": {
-        if (tokenBlocksNegative?.("multa")) { setScreen("map"); break; }
+        if (tokenBlocksNegative?.("multa")) { showToast?.({text:"Il Santino annulla la multa. −1 Fortuna per 3 tappe."}); setScreen("map"); break; }
         const amount = player.giornalettoRead ? 40 : 20;
         if (player.money < amount) break;
         // La copia letta è già stata consumata. Le altre restano nello zaino.
         updatePlayer(p => keepFavor({...p,money:p.money-amount},"verbale",amount));
         const ticket=favorHint(player,"verbale");
-        addLog((player.giornalettoRead ? "Multa doppia. −€40." : "Paghi la multa. −€20.")+(ticket?" "+ticket:""), C.red);
+        reply((player.giornalettoRead ? "Multa doppia. −€40." : "Paghi la multa. −€20.")+(ticket?" "+ticket:""), C.red);
         setScreen("map"); break;
       }
       case "multaNail": {
-        if (tokenBlocksNegative?.("multa")) { setScreen("map"); break; }
-        updatePlayer(p => {
-          const nails = [...p.nails];
-          const idx = nails.findIndex(n => n.state !== "morta");
-          if (idx >= 0) nails[idx] = {...nails[idx], state: "morta", scratchCount: 0};
-          return {...p, nails};
-        });
-        addLog("Paghi la multa con un'unghia.", C.orange);
+        if (tokenBlocksNegative?.("multa")) { showToast?.({text:"Il Santino annulla la multa. −1 Fortuna per 3 tappe."}); setScreen("map"); break; }
+        const index=player.nails.findIndex(n=>n.state!=="morta");
+        if(index<0)break;
+        updatePlayer(p=>stripNails(p,1));
+        reply("Multa pagata · "+digitLabel(player.nails,index)+" → Morta.", C.orange);
         setScreen("map"); break;
       }
       case "manganellata": {
-        updatePlayer(p => {
-          const nails = [...p.nails];
-          for (let dmg = 0; dmg < 2; dmg++) {
-            const i = nails.findIndex(n => n.state !== "morta");
-            if (i >= 0) nails[i] = degradeNailObj(nails[i]);
-          }
-          return {...p, nails};
-        });
-        addLog("Due manganellate: le unghie perdono 2 stati.", C.red);
+        const {nails,summary}=strike(ns=>ns.findIndex(n=>n.state!=="morta"),2);
+        updatePlayer(p=>({...p,nails}));
+        reply("Due manganellate. "+summary,C.red);
         setScreen("map"); break;
       }
       case "fintotonto": {
         if (roll(0.20)) {
-          addLog("Sei scappato dal poliziotto.", C.green);
-          if (giftFromNpc?.("poliziotto")) addLog("Al poliziotto cade una Fiche Blu. Ora è tua.", C.cyan);
+          reply("Sei scappato dal poliziotto.", C.green);
+          giftFromNpc?.("poliziotto");
           setScreen("map");
         } else {
           addLog("Il poliziotto ti prende: finisci in cella.", C.red);
@@ -572,9 +593,9 @@ export function useEventHandlers({
           }));
           addLog("L'anziana guarisce: tutte le unghie salgono di 1 stato.", C.green);
           setItemFoundModal({portrait:"anziana",stat:"+1",name:"Oggi ha il tocco buono",desc:"Tutte le unghie vive salgono di 1 stato.",subtitle:"L'anziana"});
-          if (giftFromNpc?.("anziana")) addLog("L'anziana ti lascia anche una pedina.", C.green);
+          giftFromNpc?.("anziana");
         } else if (tokenBlocksNegative?.("maledizione")) {
-          addLog("L'anziana ti maledice, ma il Santino ti protegge.", C.green);
+          reply("L'anziana ti maledice, ma il Santino ti protegge.", C.green);
         } else {
           updatePlayer(p => ({
             ...p,
@@ -648,36 +669,30 @@ export function useEventHandlers({
         addLog(summary+(candle?" "+candle:""), C.magenta);
         const details = targets.map(i => `${digitLabel(player.nails,i)} ×${(player.nails[i].smalto || 0)+3}`).join(" · ");
         showItemFound("⛪", offer.name, summary+"\n"+details+(candle?"\n"+candle:""), "Il sacerdote");
-        if (action === "dona30" && giftFromNpc?.("sacerdote")) addLog("Il sacerdote ti dà il Santino Plastificato.", C.magenta);
+        if (action === "dona30") giftFromNpc?.("sacerdote");
         setScreen("map"); break;
       }
-      case "teVerde": {
-        updatePlayer(p => {
-          const nails = [...p.nails];
-          const worst = findWorstAliveIdx(nails);
-          if (nails[worst].state !== "morta") nails[worst] = {...nails[worst], state: healNail(nails[worst].state, "sana")};
-          return {...addFortune(p, 1, 3, "Tè verde"), money: p.money - 5, nails};
-        });
-        addLog("Tè verde: un'unghia curata, +1 Fortuna per 3 tappe.", C.green);
-        showItemFound("🍵", "Tè verde", "L'unghia peggiore torna Sana.\n+1 Fortuna per 3 tappe.", "Il maestro del tè");
-        setScreen("map"); break;
-      }
-      case "teDrago": {
-        updatePlayer(p => ({...addFortune(p, 2, 5, "Tè del drago"), money: p.money - 15, nails: healDamagedNails(p.nails, 2)}));
-        addLog("Tè del drago: 2 unghie curate, +2 Fortuna per 5 tappe.", C.gold);
-        showItemFound("🐲", "Tè del drago", "2 unghie tornano Sane.\n+2 Fortuna per 5 tappe.", "Il maestro del tè");
-        setScreen("map"); break;
-      }
+      case "teVerde":
+      case "teDrago":
       case "teOro": {
-        updatePlayer(p => {
-          const nails = healAliveNails(p.nails);
-          if (!nails[p.activeNail].implant && nails[p.activeNail].state !== "morta") {
-            nails[p.activeNail] = {...nails[p.activeNail], smalto: (nails[p.activeNail].smalto || 0) + 3};
-          }
-          return {...p, money: p.money - 40, nails};
-        });
-        addLog("Tè imperiale: tutte le unghie vive curate.", C.gold);
-        showItemFound("👑", "Tè imperiale", "Tutte le unghie vive tornano Sane.\nSe naturale, quella in uso ha 3 grattate protette.", "Il maestro del tè");
+        const [title,icon,cost,bonus,turns]={
+          teVerde:["Tè verde","🍵",5,1,3],teDrago:["Tè del drago","🐲",15,2,5],teOro:["Tè imperiale","👑",40,0,0]
+        }[action];
+        const nails=action==="teOro"?healAliveNails(player.nails):
+          action==="teDrago"?healDamagedNails(player.nails,2):[...player.nails];
+        const i=player.activeNail;
+        if(action==="teVerde"){
+          const worst=findWorstAliveIdx(nails);
+          if(isDamagedNail(nails[worst]))nails[worst]={...nails[worst],state:"sana",scratchCount:0};
+        }
+        const cured=player.nails.filter((n,j)=>isDamagedNail(n)&&nails[j].state==="sana").length;
+        const polish=action==="teOro" && !nails[i].implant && nails[i].state!=="morta";
+        if(polish)nails[i]={...nails[i],smalto:(nails[i].smalto||0)+3};
+        const desc=(cured===0?"Nessuna unghia da curare.":cured===1?"Un’unghia torna Sana.":cured+" unghie tornano Sane.")+
+          (bonus?" +"+bonus+" Fortuna per "+turns+" tappe.":polish?" +3 Smalto su "+digitLabel(nails,i)+".":" Niente smalto sull’impianto.");
+        updatePlayer(p=>({...addFortune(p,bonus,turns,title),money:p.money-cost,nails}));
+        addLog(title+" · −€"+cost+" · "+desc,C.green);
+        showItemFound(icon,title,desc,"Il maestro del tè");
         setScreen("map"); break;
       }
       case "dragoLore": {
@@ -727,35 +742,25 @@ export function useEventHandlers({
         });
         break;
       }
-      case "bambinoSwap1": {
-        const RARE_POOL = ["boccaDrago","miliardario","tredici","ruota"];
-        const rareType = pick(RARE_POOL);
-        const rareCard = generateCard(rareType, 2);
-        updatePlayer(p => {
-          const cards = [...p.scratchCards];
-          cards.splice(Math.floor(rng() * cards.length), 1);
-          cards.push(rareCard);
-          return {...p, scratchCards: cards};
-        });
-        const typeDef = CARD_TYPES.find(t => t.id === rareType);
-        addLog(`Il bambino ti dà "${typeDef.name}".`, C.gold);
-        setItemFoundModal({ emoji: "🔄", name: typeDef.name, desc: "Un pezzo raro della sua collezione.", subtitle: "Dal bambino" });
-        setScreen("map"); break;
-      }
+      case "bambinoSwap1":
       case "bambinoSwap2": {
-        const legendCard = generateCard("maledetto", 3);
-        legendCard.name = "Edizione Limitata ✨";
-        legendCard.prize = legendCard.isWinner ? Math.round(legendCard.prize * 1.5) : 0;
-        updatePlayer(p => {
-          const cards = [...p.scratchCards];
-          cards.splice(Math.floor(rng() * cards.length), 1);
-          if (cards.length > 0) cards.splice(Math.floor(rng() * cards.length), 1);
-          cards.push(legendCard);
-          return {...p, scratchCards: cards};
-        });
-        addLog("Il bambino ti dà il Maledetto in edizione limitata.", C.gold);
-        if (giftFromNpc?.("bambino")) addLog("Il bambino ti regala la sua biglia.", C.cyan);
-        setItemFoundModal({ emoji: "✨", name: "Edizione limitata", desc: "Un Maledetto fuori produzione: se vince, paga metà in più.\nMa quando lo gratti, rovina le unghie come gli altri Maledetti.", subtitle: "Dal bambino" });
+        const limited = action === "bambinoSwap2";
+        const count = limited ? 2 : 1;
+        const cards = [...player.scratchCards];
+        if (cards.length < count) return;
+        const prize = limited ? limitedMaledetto(generateCard("maledetto",3))
+          : generateCard(pick(["boccaDrago","miliardario","tredici","ruota"]),2);
+        // Fissa la scelta prima dell'aggiornamento React. La ricevuta elenca le copie cedute.
+        const given = [];
+        for(let i=0;i<count;i++) given.push(cards.splice(Math.floor(rng()*cards.length),1)[0].name);
+        cards.push({...prize,owned:true,paid:0});
+        updatePlayer(p=>({...p,scratchCards:cards}));
+        const line="Hai ceduto "+given.join(" e ")+".";
+        addLog(line+" In tasca · "+prize.name+".",C.gold);
+        if (limited) giftFromNpc?.("bambino");
+        setItemFoundModal({emoji:limited?"✨":"🔄",name:prize.name,
+          desc:line+"\n"+(limited?"Il tris paga il 50% in più. Il sacrificio è facoltativo.":"Grattalo prima della prossima tappa o dal tabaccaio."),
+          subtitle:"Dal bambino · In tasca"});
         setScreen("map"); break;
       }
       case "bambinoBuy": {
@@ -781,7 +786,7 @@ export function useEventHandlers({
         setScreen("map"); break;
       }
       case "streamerSkip": {
-        addLog("Lo streamer ti ha già dimenticato.", C.dim);
+        reply("Lo streamer ti ha già dimenticato.", C.dim);
         setScreen("map"); break;
       }
       case "macellaio_neonato":
@@ -812,32 +817,14 @@ export function useEventHandlers({
         setScreen("map"); break;
       }
       case "silentBypass": {
-        addLog("Passi in silenzio: il ladro non ti sente.", C.cyan);
+        reply("Passi in silenzio: il ladro non ti sente.", C.cyan);
         setScreen("map"); break;
       }
       case "cappelloVsLadro": {
         updatePlayer(p => ({...p, items: withoutOne(p.items, "cappelloSbirro"), cappelloSbirroWorn: false}));
-        addLog("Il cappello li fa scappare. Il cappello si consuma.", C.green);
+        reply((currentNode.type==="spacciatore"?"Lo spacciatore":"Il ladro")+" scappa. Il Cappello Sbirro si consuma.", C.green);
         setScreen("map"); break;
       }
-      case "vecchio_ascolta":
-        updatePlayer(p => ({...addFortune(p, 1, 3, "Busta rossa"), vecchioVisits: (p.vecchioVisits || 0) + 1}));
-        addLog("Busta rossa · +1 Fortuna per 3 tappe.", C.gold, "bonus");
-        setScreen("map"); break;
-      case "vecchio_dono":
-        updatePlayer(p => ({...p, vecchioVisits: (p.vecchioVisits || 0) + 1, nails: healDamagedNails(p.nails, 1)}));
-        addLog("Dentro la lettera trovi un cerotto per un’unghia.", C.green);
-        setScreen("map"); break;
-      case "vecchio_lore":
-        updatePlayer(p => ({...p, vecchioVisits: (p.vecchioVisits || 0) + 1}));
-        addLog("Sul retro leggi «Le unghie sono l'ultima cosa che resta di chi eravamo.»", C.gold);
-        setScreen("map"); break;
-      case "vecchio_luce":
-        updatePlayer(p => ({...addFortune(p, 3, 5, "Busta rossa"), vecchioVisits: 3, nails: healAliveNails(p.nails)}));
-        addLog("La luce: tutte le unghie vive sono Sane. +3 Fortuna per 5 tappe.", C.gold);
-        if (giftFromNpc?.("vecchio")) addLog("Nella busta trovi il Dado Scheggiato.", C.gold);
-        unlockAchievement("vecchio_luce");
-        setScreen("map"); break;
       case "buyGuantoBoss": {
         const def = GRATTATORE_DEFS["guantoBoss"];
         if (!def || player.money < 60) { setScreen("map"); break; }
@@ -863,21 +850,6 @@ export function useEventHandlers({
         });
         setScreen("map"); break;
       }
-      case "vecchio_ombra":
-        updatePlayer(p => {
-          const nails = [...p.nails];
-          const sacrifice = nails.findIndex(n => n.state !== "morta");
-          if (sacrifice >= 0) nails[sacrifice] = {...nails[sacrifice], state: "morta"};
-          for (let i = 0; i < nails.length; i++) {
-            if (nails[i].state !== "morta" && i !== sacrifice) nails[i] = applyKawaii(nails[i]);
-          }
-          return {...p, vecchioVisits: 3, nails, money: p.money + 200};
-        });
-        addLog("L'ombra: un'unghia muore, le altre sono Kawaii. +€200.", C.magenta);
-        if (giftFromNpc?.("vecchio")) addLog("Nell'ombra resta il Dado Scheggiato. Lo prendi.", C.magenta);
-        unlockAchievement("vecchio_ombra");
-        setScreen("map"); break;
-
       case "leave":
       default:
         setScreen("map");

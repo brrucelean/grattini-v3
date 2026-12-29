@@ -13,12 +13,54 @@
  background:repeating-linear-gradient(5deg,#0d0f2622 0 1px,transparent 1px 3px),linear-gradient(109deg,transparent 31%,#09123742 32%,#fff3 33%,transparent 34%),var(--main);
  border-radius:0;box-shadow:inset 0 0 0 2px #1c133f70}
 .cb .bank-face[data-stock=carta] .bank-scroll{opacity:.6}
-.cb .bank-face[data-stock=china] {border-radius:1%;rotate:-1deg}
-.cb .bank-face[data-stock=china] .bank-field{background:repeating-linear-gradient(#4663a338 0 1px,transparent 1px 7%),linear-gradient(90deg,transparent 11%,#f82e613b 11% 12%,transparent 12%),#f0eef9;color:var(--main);border:1.6cqw solid var(--main);border-radius:2% 5% 2% 6%;transform:rotate(1deg)}
-.cb [data-stock=china] .bank-scroll{display:none}
-.cb [data-stock=china] .bank-field :is(strong,.bank-grade,.bank-serial){text-shadow:none;color:var(--main);rotate:-4deg}
-.cb [data-stock=china] .bank-field>svg{rotate:-9deg;filter:none}
-.cb [data-stock=china] .bank-foil:not([data-ready=true]){background:#fffd;border:1px dashed var(--main);color:var(--main);rotate:1deg}
+/* Due carte da bar nello stesso mazzo. La piega segue il cartoncino anche nel cambio. */
+.cb .bank-face[data-stock=consunta]{
+ --ink:#354255;--paper:#e2d9c9;
+ background:radial-gradient(ellipse at 86% 4%,#99796166,transparent 42%),
+   linear-gradient(128deg,#b6a48e,#e5ddd1 8%,#c6b7a5 37%,#e0d9ce 72%,#95806c);
+ box-shadow:inset 0 0 0 .65cqw #70635580,inset 0 0 2.8cqw #75604d99,0 2px #847365,1px 5px 5px #080718aa;
+}
+.cb [data-stock=consunta][data-suit=COMBATTIMENTO]{--ink:#873939}
+.cb [data-stock=consunta][data-suit=DENARO]{--ink:#643c52}
+.cb [data-stock=consunta] .bank-field{
+ background:radial-gradient(ellipse at 5% 85%,#9774533d,transparent 50%),var(--paper);
+ color:var(--ink);border-radius:3%;box-shadow:inset 0 0 0 .7cqw var(--ink),inset 0 0 4cqw #59473a54}
+.cb [data-stock=consunta] .bank-scroll{display:none}
+.cb [data-stock=consunta] .bank-field::before{
+ content:"";position:absolute;inset:3% 4%;border:solid .38cqw var(--ink);opacity:.62;border-radius:2%}
+.cb [data-stock=consunta] .bank-field>svg:not(.bank-scroll){
+ filter:none;opacity:.87;transform:scale(.88)}
+.cb [data-stock=consunta] .bank-field>svg path{fill:var(--ink)}
+.cb [data-stock=consunta] .bank-field>svg path:nth-child(even){fill:var(--paper)}
+.cb [data-stock=consunta] .bank-field>svg path:last-child{display:none}
+.cb [data-stock=consunta][data-suit=COMBATTIMENTO] .bank-field svg:not(.bank-scroll) path:first-child{opacity:.22}
+.cb [data-stock=consunta][data-suit=COMBATTIMENTO] .bank-field svg:not(.bank-scroll) path:nth-child(2){fill:var(--ink)}
+.cb [data-stock=consunta][data-suit=COMBATTIMENTO] .bank-field svg:not(.bank-scroll) path:nth-child(3),
+.cb [data-stock=consunta][data-suit=DIFESA] .bank-field svg:not(.bank-scroll) path:nth-child(5){fill:var(--paper)}
+.cb [data-stock=consunta][data-suit=DIFESA] .bank-field svg:not(.bank-scroll) path:nth-child(4){fill:var(--ink)}
+.cb [data-stock=consunta] .bank-field :is(strong,.bank-serial){
+ text-shadow:none;color:var(--ink);background:var(--paper)}
+.cb [data-stock=consunta] .bank-field strong{inset-inline:4%;font-size:14.5cqw;line-height:1.04}
+.cb [data-stock=consunta] .bank-serial{left:5%;top:4%;padding:0 1.5cqw}
+.cb [data-stock=consunta] .bank-foil:not([data-ready=true]){
+ background:#d2c7b6;color:#302726;border-color:var(--ink);text-shadow:none;box-shadow:none}
+.cb .bank-face[data-stock=consunta] .bank-grade{
+ background:var(--ink);color:#fff8ec;box-shadow:none;text-shadow:none;border-radius:1cqw}
+.cb [data-stock=consunta]::after{
+ content:"";pointer-events:none;position:absolute;inset:0;border-radius:inherit;
+ background:
+  linear-gradient(42deg,transparent 0 15%,#67554330 16%,#6243325c 16.3%,#fff5de94 16.6%,transparent 17.4%),
+  linear-gradient(157deg,transparent 0 40%,#4d3a2a12 43%,#5a493849 43.4%,#fffef17a 43.7%,transparent 44.6%),
+  radial-gradient(ellipse 20% 27% at 0% 26%,#77574370,transparent 93%),
+  radial-gradient(ellipse 19% 23% at 98% 89%,#77574375,transparent 98%),
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='114' height='122'%3E%3Cfilter id='p'%3E%3CfeTurbulence baseFrequency='.55' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .22 0 0 0 0 .14 0 0 0 0 .08 0 0 0 1.7 -.77'/%3E%3C/filter%3E%3Cpath fill='%23fff' opacity='.42' filter='url(%23p)' d='M0 0H114V122H0z'/%3E%3C/svg%3E");
+ box-shadow:inset 0 0 1.5cqw #392d2559}
+.cb [data-stock=consunta][data-wear=2]::after{transform:scaleX(-1) rotate(180deg)}
+.cb [data-stock=consunta]::before{
+ content:"";position:absolute;bottom:.4%;right:.4%;width:13%;aspect-ratio:1;z-index:1;
+ clip-path:polygon(0 0,100% 0,0 100%);background:linear-gradient(135deg,#887963,#f9f2df 42%,#655745 51%);pointer-events:none}
+.cb [data-stock=consunta][data-wear=2]::before{left:.4%;right:auto;transform:scaleX(-1)}
+html .cb .cb-grid [data-stock=consunta] .bank-field .cb-card.bank-strip{box-shadow:0 0 0 .55cqw var(--ink)}
 .cb .bank-face:is([data-stock=lamina],[data-stock=holo]){
  background:var(--ray) var(--reflect) center/220% 100%}
 .cb [data-stock=lamina] .bank-field{
@@ -38,3 +80,14 @@ html .cb .cb-main[data-opening=false] .cb-move.is-next{background:linear-gradien
 html .cb .cb-main[data-opening=false] .cb-move.is-next b,.cb .bank-hint b{color:#ffcaff}
 .cb .bank-hint button{background:#242045;border-color:#9388d9;color:#edf0ff}
 html .cb .cb-grid .bank-field .cb-card.bank-strip{border-color:#918ddb;box-shadow:0 0 0 2px #d4cbff}
+
+.cb .bank-hint .naples-change{margin:0;color:#171436;background:linear-gradient(115deg,#c1dfff,#eccaff,#ffd6ea);border:1px solid white;box-shadow:0 3px #8e6dc8}
+.cb .bank-hint .naples-change small{display:block;font:15px/1.1 Tiny5;margin-top:3px;color:#43315e;letter-spacing:0;text-shadow:none}
+.cb .bank-hint .naples-change:hover{background:#fff0ff;color:#24132f}
+
+.cb .bank-grade{right:4%;top:4%;font-size:12.5cqw;letter-spacing:-.03em;line-height:1;background:#0e102ee6;padding:1.5cqw 2.5cqw;border-radius:2cqw;box-shadow:0 0 0 1px #fffdff66}
+.cb .bank-face[data-stock=holo] .bank-grade{background:#281745;color:#ffe0f5;box-shadow:0 0 0 1px #ffd9ed}
+.cb .bank-hint .duel-power{display:block;color:#ecedff;border-left:3px solid #c5bfff;padding:3px 8px;font:clamp(15px,1.9cqw,20px)/1.1 Tiny5;background:#0b0d27cf}
+.cb .bank-hint .duel-power[data-stock=holo]{color:#ffe0f4;border-color:#ff93d6;background:linear-gradient(100deg,#58264d,#191a44)}
+.cb .bank-hint{max-width:44%;gap:6px}
+.cb .bank-hint .naples-change+button{margin-top:0}

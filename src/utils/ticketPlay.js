@@ -1,3 +1,4 @@
+import { sprintReward } from "./carmelo.js";
 import {roundMoney} from "./money.js";
 import {applyVicePrizes} from "./vices.js";
 import {maniaFactor} from "./mania.js";
@@ -37,7 +38,7 @@ export function nextStep(maze) {
 
 // Usa la stessa sequenza di arrotondamenti per il visore e per il saldo.
 // Il premio locale include già unghia, impianto, attrezzo e reliquie.
-export function ticketSettlement(prize, id, {player={},currentBiome=0,returnScreen,paid=0}={}) {
+export function ticketSettlement(prize, id, {player={},currentBiome=0,returnScreen,paid=0,card,opened}={}) {
   const steps = [];
   if (returnScreen === "introScratch" || !prize) return { total:prize, steps, nextWins:0 };
   let total = prize;
@@ -68,7 +69,10 @@ export function ticketSettlement(prize, id, {player={},currentBiome=0,returnScre
   const nextWins=total>paid?(player.consecutiveWins||0)+1:0;
   const streakBonus = Math.min(.5,Math.floor(nextWins/3)*.1);
   if (streakBonus) apply("Serie",roundMoney(total*(1+streakBonus)),1+streakBonus);
-  return { total, steps, streamerMultiplied, streakBonus, nextWins };
+  // Il premio di Carmelo è fisso, fuori dalla catena dei moltiplicatori.
+  const cinquino = total>0 && card?.id===id ? sprintReward(player,card,currentBiome,opened) : 0;
+  if (cinquino) apply(cinquino===8?"Cinquino sprint":"Cinquino",total+cinquino);
+  return { total, steps, streamerMultiplied, streakBonus, nextWins, ...(cinquino?{cinquino}:{}) };
 }
 
 // Attiva solo i simboli necessari, includendo i jolly e rispettando l'ordine

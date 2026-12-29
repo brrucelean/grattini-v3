@@ -8,9 +8,10 @@ const names=["Pollice","Indice","Medio","Anulare","Mignolo"];
 const sides={sx:"Sinistra",dx:"Destra",piede:"Piede"};
 const digit=(group,i)=>group.key==="piede"?"Alluce":names[i]+" "+(group.key==="sx"?"sinistro":"destro");
 
-export function NailPickModal({item,result,nails,activeNail,canPick,onPick,onStore,onCancel,onDone}){
+export function NailPickModal({item,result,nails,activeNail,canPick,onPick,onStore,onCancel,onDone,full,onLeave}){
   const groups=sideGroups(nails);
-  const close=result?onDone:item.fromZaino?onCancel:onStore;
+  const mustChoose=!result && !item.fromZaino && full;
+  const close=result?onDone:item.fromZaino?onCancel:mustChoose?undefined:onStore;
   const after=result&&nails[result.index];
   const target=result&&groups.find(g=>g.items.includes(result.index));
   const charges=after&&(item.itemId==="smalto"?after.smalto:(after.cremaHP||0)-(result.before.cremaHP||0));
@@ -19,7 +20,7 @@ export function NailPickModal({item,result,nails,activeNail,canPick,onPick,onSto
       <header><Asset id={"item-"+item.itemId} size={86} pixel={false}/>
         <div><small>{result?digit(target,target.items.indexOf(result.index)):item.fromZaino?"Dallo zaino":"Hai trovato"}</small>
           <h2>{item.name}</h2></div>
-        <KBtn size="small" kind="plain" onClick={close}>{result?"Chiudi ×":item.fromZaino?"Annulla":"Metti nello zaino"}</KBtn>
+        <KBtn size="small" kind="plain" onClick={mustChoose?onLeave:close}>{result?"Chiudi ×":item.fromZaino?"Annulla":mustChoose?"Lascia qui":"Metti nello zaino"}</KBtn>
       </header>
       {after?<div className="care-result" role="status">
         <div className="care-sample"><NailIcon nail={result.before} size={88}/><small>Prima</small></div>
@@ -30,7 +31,7 @@ export function NailPickModal({item,result,nails,activeNail,canPick,onPick,onSto
           {item.itemId==="smalto"&&<p>Ogni colpo diretto consuma uno strato.</p>}
         </div>
       </div>:<>
-        <p>{item.desc}</p>
+        <p>{mustChoose?<strong>Zaino pieno. {nails.some(canPick)?"Usalo ora o lascialo qui.":"Nessun dito compatibile."}</strong>:item.desc}</p>
         <div className="care-hands">{groups.map(g=><fieldset key={g.key}><legend>{sides[g.key]}</legend>
           {g.items.map((index,j)=>{
             const n=nails[index],active=index===activeNail;

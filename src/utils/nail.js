@@ -267,13 +267,26 @@ export function findWorstAliveIdx(nails) {
   return worst === -1 ? 0 : worst;
 }
 
+// I biglietti consumano gli usi, i duelli consumano la corazza.
+const ARMOR = {plastica:1, ferro:2, oro:3};
+export function duelArmor(nail) {
+  return hasChirurgoImplant(nail) ? (nail.duelArmor ?? ARMOR[nail.implant]) : 0;
+}
+export function duelDamage(nail, amount=1) {
+  const armor=duelArmor(nail);
+  if (!armor) return degradeNailObj(nail,amount);
+  if (amount<armor) return {...nail,duelArmor:armor-amount};
+  const exposed={...nail, implant:null, implantUses:0, duelArmor:undefined, scratchCount:0};
+  return amount>armor ? degradeNailObj(exposed,amount-armor) : exposed;
+}
+
 // Un gesto effettivo. Anche l’anteprima usa questa funzione per distinguere
 // un cambiamento di stato dal consumo di smalto o crema.
-export function scratchNail(nail, threshold) {
+export function scratchNail(nail, threshold, damage=degradeNailObj) {
   if(nail.smalto>0 && !nail.implant && nail.state!=="morta")return {...nail,smalto:nail.smalto-1};
   let next = {...nail, scratchCount:(nail.scratchCount || 0) + 1};
   if (next.scratchCount >= wearLimit(nail, threshold)) {
-    next = {...degradeNailObj(next), scratchCount:0};
+    next = {...damage(next), scratchCount:0};
   }
   return next;
 }

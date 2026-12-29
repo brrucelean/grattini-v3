@@ -20,7 +20,7 @@ test("Ogni serie conserva la propria lastra anche con uno sconto",()=>{
 for(const boss of [true,false])test((boss?"Boss":"Miniboss")+" · la stampa è solidale alla carta",()=>{
   let h=dealDuelHand([],[],boss);
   for(let n=0;n<24;n++){
-    assert.deepEqual(h.map(c=>c.edition).sort(),["carta","carta","carta","carta","china","china","holo","lamina","lamina"]);
+    assert.deepEqual(h.map(c=>c.edition).sort(),["carta","carta","carta","carta","consunta","consunta","holo","lamina","lamina"]);
     const orig=h;
     h=swapDuelCards(h,[],1,5);
     assert.equal(h[5],orig[1]);assert.equal(h[1],orig[5]);

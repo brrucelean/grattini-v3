@@ -1,3 +1,4 @@
+import {printPower} from "./duelPrint.js";
 import {hasRelic} from "./hasRelic.js";
 import {roundMoney} from "./money.js";
 import {shuffle} from "./random.js";
@@ -9,7 +10,7 @@ const smallBonus=6;
 
 export const VICES=[
   {id:"resti",name:"Spiccioli",art:"vice-resti",desc:"Listino fino a €5? Raddoppi i primi €6 del premio. Su Banco 13 e Il Maledetto perdi il 25%."},
-  {id:"ripicca",name:"Ripicca",art:"vice-ripicca",desc:"Una parata perfetta restituisce 28 danni invece di 14. Gli attacchi diretti perdono il 5%."},
+  {id:"ripicca",name:"Ripicca",art:"vice-ripicca",desc:"Raddoppia i danni base della parata perfetta. Gli attacchi diretti perdono il 5%."},
   {id:"rito",name:"Scaramanzia",art:"vice-rito",desc:"+2 Fortuna a mani nude. −1 Fortuna con un grattatore in mano. Conta anche quando compri."},
   {id:"rosso",name:"A sangue",art:"vice-rosso",desc:"Premio ×2 se incassi a mani nude con l’unghia Sanguinante o Marcia. Con la Marcia raddoppi la cifra già ridotta."},
   {id:"scarto",name:"Carta straccia",art:"vice-scarto",desc:"Perdi un biglietto pagato almeno €5 e prendi 1 timbro d’oro. Se lo abbandoni o la tessera è piena, niente timbro."},
@@ -45,5 +46,5 @@ export function applyVicePrizes(p,id,amount,apply){
     apply("A sangue",amount*2,2);
 }
 export const viceFortune=p=>hasVice(p,"rito")?(p.equippedGrattatore?-1:2):0;
-export const viceCounter=p=>(hasVice(p,"ripicca")?28:14)+(hasRelic(p,"mirrorParry")?7:0);
+export const viceCounter=(p,edition)=>printPower(14,edition)*(hasVice(p,"ripicca")?2:1)+(hasRelic(p,"mirrorParry")?7:0);
 export const viceAttack=(p,n)=>hasVice(p,"ripicca")?Math.max(1,Math.round(n*.95)):n;

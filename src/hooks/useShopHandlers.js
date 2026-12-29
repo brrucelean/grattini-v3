@@ -1,3 +1,4 @@
+import { counterQuote } from "../utils/carmelo.js";
 import {recordMilestone} from "../utils/trophyProgress.js";
 import {seriesOffer} from "../utils/cut.js";
 import {availableCash} from "../utils/counter.js";
@@ -27,21 +28,22 @@ export function useShopHandlers({ onPurchased, player, gameStats, updatePlayer, 
   const handleBuyCard = (cardId) => {
     const type = CARD_TYPES.find(t => t.id === cardId);
     if (!type || !printStock(player,cardId)) return;
-    const finalCost = cardPrice(player, currentBiome, type);
+    const {cash:finalCost,credit,light} = counterQuote(player,cardId,cardPrice(player,currentBiome,type),currentBiome);
     if (availableCash(player) < finalCost) { AudioEngine.error(); return; }
     const riggedBonus = (cardId === "doppioOnulla" && hasRelic(player, "riggedDice")) ? 0.15 : 0;
-    const card = {...generateCard(cardId, effectiveFortune, riggedBonus), owned: true};
-    updatePlayer(p => purchaseTicket(p, card, finalCost));
+    const card = {...generateCard(cardId, effectiveFortune, riggedBonus), light, owned: true};
+    updatePlayer(p => purchaseTicket(p, card, finalCost,credit));
     AudioEngine.purchase();
     const { tag, note } = discountLabels(true);
     const mult = monopolioMult(player, type);
     const offer=seriesOffer(player,{id:cardId,paid:finalCost});
+    const coupon = credit ? " · buono −€"+fmtMoney(credit)+" · resta €"+fmtMoney(player.carmeloCredit-credit) : "";
     const monopolioSuffix = mult > 1 ? ` [monopolio ×${mult}]` : "";
-    addLog(`Comprato: ${type.name} (€${fmtMoney(finalCost)}${tag}${monopolioSuffix})`, C.green);
+    addLog(`Comprato: ${type.name} (€${fmtMoney(finalCost)}${tag}${monopolioSuffix})${coupon}`, C.green);
     (onPurchased || setItemFoundModal)?.({
       emoji: type.emoji || "🎟️", name: type.name,
       desc: `${type.desc}\nPremio massimo €${type.maxPrize}.`+(offer?"\n"+offer.name+" · "+offer.hint:""),
-      subtitle: `Comprato a €${fmtMoney(finalCost)}${note}`,
+      subtitle: `Comprato a €${fmtMoney(finalCost)}${credit?coupon:note}`,
     });
   };
 

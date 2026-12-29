@@ -33,7 +33,7 @@ export const NODE_TOOLTIPS = {
   zaino:       "🎒 Uno zaino senza padrone. Di solito è un regalo, a volte è un ladro.",
   miniboss:    "💀 Un nemico tosto. Se vinci ti fa ricco, se non te la senti puoi andartene.",
   boss:        "👹 Il padrone del quartiere. Devi batterlo per andare avanti.",
-  evento:      "❓ L’uomo con la busta rossa. Puoi tentare la sorte o tirare dritto.",
+  evento:      "❓ Una sorpresa nel vicolo. Puoi tentare la sorte o tirare dritto.",
   stregone:    "🧙 Per €200 ti fa crescere altre cinque dita.",
   start:       "🚩 Si parte da qui.",
   poliziotto:  "🚔 Vuole darti una multa. Se scappi rischi la cella.",

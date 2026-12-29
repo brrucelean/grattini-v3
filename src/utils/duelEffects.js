@@ -1,3 +1,4 @@
+import {printPower,guardPrice} from "./duelPrint.js";
 import { EFFECT_DAMAGE } from "../data/combat.js";
 import { roll, pick } from "./random.js";
 
@@ -6,22 +7,23 @@ import { roll, pick } from "./random.js";
 export function resolvePlayerCell(c, {damaged=false, loot=0}={}) {
   if(c.category==="DIFESA"){
     if(c.effect==="fortress"){
-      const cost=Math.min(loot,c.cost || 0);
-      return {guard:true,loot:-cost,log:cost ? "Fortezza, −€"+cost+" dal bottino." : "Fortezza, bottino vuoto."};
+      const cost=Math.min(loot,guardPrice(c));
+      return {guard:true,loot:-cost,log:cost ? "Fortezza, −€"+cost+" dal bottino." : guardPrice(c) ? "Fortezza, bottino vuoto." : "Fortezza Holo · blocco gratuito."};
     }
     const heals=c.effect==="adrenaline" && damaged ? 1 : 0;
     return {block:true,heals,log:heals ? "Adrenalina, un’unghia torna sana. Sei in guardia." : c.name.replace("!","")+", sei in guardia."};
   }
-  const val = Math.round(c.value || 0);
+  const scale=n=>printPower(n,c.edition);
+  const val = scale(c.value || 0);
   switch (c.effect) {
     case "lightDamage":
-      return { dmg: EFFECT_DAMAGE.lightDamage, log: null };
+      return { dmg: scale(EFFECT_DAMAGE.lightDamage), log: null };
     case "damageNail":
-      return { dmg: EFFECT_DAMAGE.damageNail, log: null };
+      return { dmg: scale(EFFECT_DAMAGE.damageNail), log: null };
     case "berserk":
-      return { dmg: EFFECT_DAMAGE.berserk, self: 1, log: "Berserk: ti rovini un'unghia." };
+      return { dmg: scale(EFFECT_DAMAGE.berserk), self: 1, log: "Berserk: ti rovini un'unghia." };
     case "stealMoney": {
-      const dmg = EFFECT_DAMAGE.stealMoney;
+      const dmg = scale(EFFECT_DAMAGE.stealMoney);
       return { dmg, loot: val, log: `Gli rubi €${val}.` };
     }
     // All-in è una carta PREMIO (DENARO): niente danni, quindi niente tempismo né combo botte
@@ -36,7 +38,7 @@ export function resolvePlayerCell(c, {damaged=false, loot=0}={}) {
         : { loot: -cost, log: cost ? `Schedina persa: −€${cost}.` : "Schedina persa. Bottino vuoto." };
     }
     case "freeCard": {
-      const prize = pick([0, 0, 8, 12, 20]);
+      const prize = scale(pick([0, 0, 8, 12, 20]));
       return prize > 0
         ? { loot: prize, log: `Grattino: +€${prize}.` }
         : { log: "Grattino: niente." };

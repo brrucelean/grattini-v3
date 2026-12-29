@@ -1,3 +1,4 @@
+import { revealedPrint, EDITIONS, printFactor } from "../utils/duelPrint.js";
 import {bossEffect,bossRule} from "../utils/bossRules.js";
 import {BIOMES} from "../data/biomes.js";
 import {cutPlan,TEAR_DAMAGE} from "../utils/cut.js";
@@ -10,8 +11,8 @@ import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import { ENEMY_STATS, DEFAULT_ENEMY_STATS } from "../data/combat.js";
 import { previewTactic, gloveShield } from "../utils/duelTactics.js";
 import { resolvePlayerCell, defenseAgainst } from "../utils/duelEffects.js";
-import { isDamagedNail, degradeNailObj } from "../utils/nail.js";
-import { swapDuelCards, dealDuelHand, generateCombatCard } from "../utils/combat.js";
+import { isDamagedNail, duelDamage, duelArmor } from "../utils/nail.js";
+import { canChangeCard, changeCard, CHANGE_COST, swapDuelCards, dealDuelHand, generateCombatCard } from "../utils/combat.js";
 import { BOSS_SPRITE } from "../data/biomes.js";
 import { AudioEngine, ParticleSystem } from "../audio.js";
 import { hasRelic } from "../utils/hasRelic.js";
@@ -127,6 +128,7 @@ export function CombatCardScratch({ cell, index = 0, onRevealed, disabled, nailS
     onLostPointerCapture: () => { drawing.current = false; },
   };
 
+  const face=isRevealed?revealedPrint(cell):null;
   const kind = KIND[cell.category] || KIND.DENARO;
   return (
     <div {...evts} role="button" aria-disabled={disabled || isRevealed} tabIndex={disabled || isRevealed ? -1 : 0}
@@ -139,10 +141,10 @@ export function CombatCardScratch({ cell, index = 0, onRevealed, disabled, nailS
         AudioEngine.scratch();
         onRevealed();
       }}
-      aria-label={isRevealed ? cell.name+" "+cell.desc : kind.word+", gratta l’argento o premi Spazio"}
+      aria-label={isRevealed ? face.name+" "+face.desc : kind.word+", gratta l’argento o premi Spazio"}
       className={"cb-card bank-strip"+(isRevealed?" is-open":"")}
       style={{ "--tone":kind.tone }}>
-      {isRevealed ? <span className="bank-result" role="status"><b>{cell.name}</b>{cell.desc}</span> : <>
+      {isRevealed ? <span className="bank-result" role="status"><b>{face.name}</b>{face.desc}</span> : <>
         <PixelIcon kind={CATEGORY_ICON[cell.category]} size={28}/>
         <canvas ref={canvasRef} width={290} height={110} />
         <span className="duel-progress" aria-hidden/>
@@ -231,7 +233,7 @@ function TimingBar({ mode = "attack", risk, speed = 1.5, onResult, perfectWiden 
 
 // ─── COMBAT COMPONENT — DUELLO HP ────────────────────────────
 // tokenCombat (G-01): { firstHitShield } Goccia di Mercurio · { stealMult } Sassolino
-export function CombatView({ onRecord, onCut, onTear, enemy, node, biome, player, onEnd, onNailDamage, onNailHeal, onCellScratch, onGrattatoreConsumed, onDoubleShield, onCombo, onEquipGrattatore, onToolLockChange, tokenCombat = {} }) {
+export function CombatView({ onRecord, onChangeCard, onCut, onTear, enemy, node, biome, player, onEnd, onNailDamage, onNailHeal, onCellScratch, onGrattatoreConsumed, onDoubleShield, onCombo, onEquipGrattatore, onToolLockChange, tokenCombat = {} }) {
   // Nome mostrato all'utente: usa il flavor (displayName) se presente, altrimenti
   // la specie. Le lookup stats/pool/sprite restano su enemy.name (la specie).
   const featured = !!BOSS_SPRITE[enemy.name];
@@ -282,11 +284,12 @@ export function CombatView({ onRecord, onCut, onTear, enemy, node, biome, player
     : baseStats;
 
   const [enemyMaxHp] = useState(stats.hp + (enemy.extraHp || 0));
-  const [enemyHp, setEnemyHp] = useState(stats.hp + (enemy.extraHp || 0));
+  const [enemyHp, setEnemyHp] = useState(enemyMaxHp);
   const [enemyShield, setEnemyShield] = useState(0);
 
   const [phase, setPhase] = useState("intro"); // intro | player | turnEnd | win
   const [turn, setTurn] = useState(1);
+  const changed=useRef(false);
   const [hand, setHand] = useState([]); // 9 carte, 3 giocate
   const [revealedIdxs, setRevealedIdxs] = useState([]); // indici già grattati
   const [loot, setLoot] = useState(0); // € bottino accumulato
@@ -326,7 +329,7 @@ export function CombatView({ onRecord, onCut, onTear, enemy, node, biome, player
   useEffect(() => { if (aliveNails <= 0) dead.current = true; }, [aliveNails]);
 
   // Refs per applicazione LIVE degli effetti (accumulo sincrono, poi mirror in state)
-  const hpRef = useRef(stats.hp);
+  const hpRef = useRef(enemyMaxHp);
   const shieldRef = useRef(0);
   const lootRef = useRef(0);
   const atkDmgRef = useRef(0);     // danno d'attacco cumulato (per combo)
@@ -389,6 +392,7 @@ export function CombatView({ onRecord, onCut, onTear, enemy, node, biome, player
       applyPlayerImmediate({loot:-tactic.cost,log:"Rilancio · −€"+tactic.cost+" dal bottino."});
     }
     const r = resolvePlayerCell(cell,{damaged:player.nails.some(isDamagedNail),loot:lootRef.current});
+    if(cell.edition)pushLog(EDITIONS[cell.edition].name+" "+printFactor(cell.edition)+" · "+revealedPrint(cell).name+(r.dmg?" · "+r.dmg+" danni base":""));
     const defense=defenseAgainst(r, tear ? null : enemyPlan[exchangeIdx], grEffect==="guaranteedParry" && guaranteedParryLeftRef.current);
     const isAttack = cell.category === "COMBATTIMENTO" && r.dmg > 0;
     const use=duelToolUse(gear,{isBoss:enemy.isBoss,attack:isAttack,perfectParry:defense==="perfect"});
@@ -510,6 +514,7 @@ export function CombatView({ onRecord, onCut, onTear, enemy, node, biome, player
       return;
     }
     const ec = enemyPlan[exchangeIdx];
+    const edition=hand[playedRef.current[exchangeIdx]]?.edition;
     const isEnemyAttack = ec && ec.category === "COMBATTIMENTO";
     if (isEnemyAttack) {
       // FORTEZZA: blocco garantito, a prescindere dal tempismo (nessun minigioco).
@@ -522,7 +527,7 @@ export function CombatView({ onRecord, onCut, onTear, enemy, node, biome, player
       // Guanto di Ferro: la prima parata della fight è automaticamente PERFETTA
       if (defense==="perfect") {
         pushLog("Guanto di Ferro: parata perfetta.");
-        applyEnemyAttack(ec, "perfect");
+        applyEnemyAttack(ec, "perfect",edition);
         setTimeout(() => finishExchange(exchangeIdx, isLast), 340);
         return;
       }
@@ -531,7 +536,7 @@ export function CombatView({ onRecord, onCut, onTear, enemy, node, biome, player
           mode: "parry", risk:duelRisk(ec,terms,lootRef.current),
           onResult: (quality) => {
             setActiveTiming(null);
-            applyEnemyAttack(ec, quality);
+            applyEnemyAttack(ec, quality,edition);
             finishExchange(exchangeIdx, isLast);
           },
           perfectWiden,
@@ -591,7 +596,7 @@ export function CombatView({ onRecord, onCut, onTear, enemy, node, biome, player
   };
 
   // Attacco nemico risolto dal tempismo di parata
-  const applyEnemyAttack = (c, quality) => {
+  const applyEnemyAttack = (c, quality, edition) => {
     const risk=duelRisk(c,{...terms,firstShield:protections.current.length>0},lootRef.current);
     const steal = requested => {
       const value = requested;
@@ -607,7 +612,8 @@ export function CombatView({ onRecord, onCut, onTear, enemy, node, biome, player
       if (value) spawnFloater(`−€${value}`, FX.bad, "loot");
     };
     if (quality === "perfect") {
-      imprint(c,"Parata perfetta","Risposta · "+viceCounter(player)+" danni","safe");
+      const counter=viceCounter(player,edition);
+      imprint(c,"Parata perfetta","Risposta · "+counter+" danni","safe");
       if (featured) {
         AudioEngine.duelParry(BOSS_SPRITE[enemy.name]);
         setReceipt(r => ({...r, jam:r.jam+1}));
@@ -617,7 +623,6 @@ export function CombatView({ onRecord, onCut, onTear, enemy, node, biome, player
       pushLog("Parata perfetta: nessun danno.");
       AudioEngine.parry?.();
       spawnFloater("PARATA!", FX.block, "player", true);
-      const counter = viceCounter(player);
       if(hasVice(player,"ripicca"))pushLog("Ripicca · contrattacco doppio.");
       if(hasRelic(player,"mirrorParry"))pushLog("Specchio di Venere · +7 danni.");
       pushLog(`Contrattacco: ${counter} danni.`);
@@ -651,13 +656,17 @@ export function CombatView({ onRecord, onCut, onTear, enemy, node, biome, player
     // Seguiamo la stessa priorità della mano per contare solo i danni effettivi,
     // compresa la seconda risposta consecutiva del Napoletano.
     const steps=partial?risk.partial:risk.full;
-    const {nails,hits}=nailImpact(latestNails.current,steps,degradeNailObj);
+    const before=latestNails.current;
+    const {nails,hits}=nailImpact(before,steps,duelDamage);
+    const broken=before.some((n,i)=>duelArmor(n) && !duelArmor(nails[i]));
+    const cracked=before.some((n,i)=>duelArmor(n)>duelArmor(nails[i]));
+    if(cracked)pushLog(broken?"Impianto rotto · unghia scoperta.":"Corazza danneggiata.");
     latestNails.current=nails;
     onNailDamage?.(partial?1:risk.baseSteps);
     const label=hits?(hits===1?"−1 stato":"−"+hits+" stati"):"Protetto";
     const why=partial?"Parata parziale":hits?"Colpo pieno":"Danno assorbito";
     imprint(c,label,why,hits?"red":"safe");
-    spawnFloater(hits?label:"SALVO!",hits?FX.bad:FX.gold,"player",!partial);
+    spawnFloater(hits?label:broken?"IMPIANTO ROTTO":cracked?"CORAZZA":"SALVO!",hits?FX.bad:FX.gold,"player",!partial);
     pushLog(hits?why+". Perdi "+hits+(hits===1?" stato.":" stati."):"Colpo assorbito.");
     if(!hits)return;
     if(partial)AudioEngine.nailCrack?.();else AudioEngine.painScream?.();
@@ -929,7 +938,18 @@ export function CombatView({ onRecord, onCut, onTear, enemy, node, biome, player
   </section> : null;
   const grid = (
     <div className="cb-grid">
-      <DuelDeck key={Math.floor((turn-1)/3)} onSwap={(from,to)=>{
+      <DuelDeck player={player} key={Math.floor((turn-1)/3)}
+        onChange={onChangeCard && canChangeCard(enemy,player) ? index=>{
+          if(changed.current || phase!=="player" || busy || resolvingRef.current || playedRef.current.length>=3)return;
+          const next=changeCard(hand,playedRef.current,index);
+          if(next===hand)return;
+          changed.current=true;
+          onChangeCard();
+          setHand(next);
+          setHoverCard(null);
+          AudioEngine.dealCards(1);
+          pushLog("Cambio · −€"+CHANGE_COST+". Nessuna mossa consumata.");
+        } : null} onSwap={(from,to)=>{
         if(phase!=="player" || busy || resolvingRef.current || playedRef.current.length>=3)return;
         setHand(swapDuelCards(hand,playedRef.current,from,to));
         setHoverCard(null);

@@ -155,7 +155,16 @@ export function normalWinPrize(type,cb=CARD_BALANCE[type.id]) {
 // riconosciuta paga il premio NORMALE del biglietto, senza riduzioni
 // (proprietario, 2026-09-19): la reliquia deve valere davvero.
 export function matchWinPrize(card) {
-  return card.prize > 0 ? card.prize : normalWinPrize(card);
+  if (card.prize > 0) return card.prize;
+  const prize = normalWinPrize(card);
+  return card.limitedEdition ? Math.round(prize * 1.5) : prize;
+}
+
+// Anche un tris ottenuto col Timbro o con la Sacra conserva il sovrapprezzo.
+export function limitedMaledetto(card) {
+  if (card.limitedEdition || card.id !== "maledetto") return card;
+  return {...card, name:"Il Maledetto · Edizione limitata", limitedEdition:true,
+    maxPrize:Math.round(card.maxPrize * 1.5), prize:Math.round(card.prize * 1.5)};
 }
 
 export function generateCard(typeId, fortune=0, relicBonus=0, forceWin=false,balance=CARD_BALANCE) {

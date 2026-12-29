@@ -1,3 +1,5 @@
+import { CHANGE_COST } from "./utils/combat.js";
+import { leaveCounter } from "./utils/carmelo.js";
 import {readTicketCollection,recordTickets} from "./utils/ticketCollection.js";
 import {hasRelic} from "./utils/hasRelic.js";
 import {PrintSettings} from "./components/cast/PrintSettings.jsx";
@@ -7,7 +9,7 @@ import {VICES,drawVices,pickVice} from "./utils/vices.js";
 import { PrintMark } from "./components/PrintMark.jsx";
 import {miniPrize,winSequence} from "./utils/ticketBeats.js";
 import { ticketSettlement } from "./utils/ticketPlay.js";
-import { canChangeScratchTool, creditLiveMinigame } from "./utils/ticketSession.js";
+import { canChangeScratchTool, creditLiveMinigame, liveOutcome } from "./utils/ticketSession.js";
 import {toothRelic} from "./utils/nightGames.js";
 import { useState, useCallback, useEffect, useRef, lazy, Suspense } from "react";
 import { C, FONT, MAX_ITEMS, W, R } from "./data/theme.js";
@@ -38,7 +40,7 @@ import { BIOMES, CEDOLE, BIOME_PALETTE, BOSS_MIN_MONEY } from "./data/biomes.js"
 import { AudioEngine } from "./audio.js";
 import { Haptics } from "./utils/haptics.js";
 import { FIXED_WEAR } from "./utils/wear.js";
-import { scratchNail, degradeNailObj, healDamagedNails, clearLostNailCoatings } from "./utils/nail.js";
+import { scratchNail, degradeNailObj, duelDamage, healDamagedNails, clearLostNailCoatings } from "./utils/nail.js";
 import { makeGrattatore } from "./data/items.js";
 import { winLiveBand } from "./utils/npcEncounters.js";
 import { generateCard, generateIntroCards } from "./utils/card.js";
@@ -317,7 +319,7 @@ export default function Grattini({ labTicket, backToLab, onPractice }) {
     setCurrentRow(0);
     setVisitedNodes([]);
     setLog([]);
-    setCarmeloLog(["Tre grattini, un premio a scelta.\nIl Bottone te lo regalo io."]);
+    setCarmeloLog(["Tre grattini. Puoi fermarti alla prima vincita.\nIl Bottone te lo regalo io."]);
     setPreScratchCount(0);
     setIntroCardsLeft(3);
     setIntroPrizes([]);
@@ -521,6 +523,11 @@ export default function Grattini({ labTicket, backToLab, onPractice }) {
       ? `${from}: ${def.name}. Ce l'hai già: vale €${r.money}.`
       : `${from}: ${def.name}. ${def.pro}.`;
     addLog(line, C.gold);
+    if (defer && withModal && r.outcome === "duplicate") {
+      setQueuedTokenModal({name:def.name, subtitle:source+" · Doppione",
+        desc:"Hai già questa pedina. Al suo posto incassi €"+fmtMoney(r.money)+".",
+        buttonLabel:"Incassati €"+fmtMoney(r.money)});
+    }
     if (withModal && r.outcome === "added") {
       const foundAt = source;
       (defer ? setQueuedTokenModal : setItemFoundModal)({
@@ -815,7 +822,7 @@ export default function Grattini({ labTicket, backToLab, onPractice }) {
     player, currentNode, currentBiome, effectiveFortune,
     updatePlayer, addLog, unlockAchievement, showItemFound, discoverRelic,
     setScreen, setCombatEnemy, setGameStats, setCellaProgress,
-    setItemFoundModal, sacrifice,
+    setItemFoundModal, sacrifice, showToast,
     handleSelectCard, grantToken,
     tokenBlocksNegative, tokenTheftMult, giftFromNpc,
   });
@@ -892,7 +899,11 @@ export default function Grattini({ labTicket, backToLab, onPractice }) {
     active.adjustments.push(...extra.lines);
     if(smokeNote(player))active.adjustments.push(smokeNote(player));
     if(active.tool?.effect==="healAll")active.adjustments.push("Autolavaggio · unghie vive curate");
-    if (live && !total) active.adjustments.push("Diretta −€"+Math.min(player.money,10));
+    if (live) {
+      const outcome=liveOutcome(player,amount);
+      active.adjustments.push(outcome.text+" · +"+outcome.followers+" follower");
+      if (total && !player.liveBandWon) active.adjustments.push("Fascia da Polso tra i grattatori");
+    }
     updatePlayer(p => {
       const paid = creditMinigame({...p,consecutiveWins:nextWins}, active.card, total);
       const next = total && p.clipViraleActive ? {...paid,clipViraleActive:false} : paid;
@@ -905,8 +916,7 @@ export default function Grattini({ labTicket, backToLab, onPractice }) {
     if(active.tool)consumeGrattatore();
     if (active.adjustments.length) addLog(active.adjustments.join(" · ") + (total?". Incasso €"+total+".":"."), total||extra.refund ? C.gold : C.red);
     if (live && total) {
-      addLog(player.items.length<MAX_ITEMS ? "Clip Virale nello zaino." : "Zaino pieno. Niente Clip Virale.", C.cyan);
-      if (giftFromNpc?.("streamer")) addLog("La chat ti regala il Gettone VHS.", C.magenta);
+      giftFromNpc?.("streamer");
     }
     recordScratch(total > 0, total);
     return true;
@@ -1185,7 +1195,7 @@ export default function Grattini({ labTicket, backToLab, onPractice }) {
 
       {/* ── HUD PERSISTENTE (tutte le screen tranne title e tutorial) ── */}
       {inRun && (
-        <RunBar onCast={()=>openCast(true)} onDemoCell={()=>{setCellaProgress(0);setScreen("cella")}}
+        <RunBar biome={currentBiome} onCast={()=>openCast(true)} onDemoCell={()=>{setCellaProgress(0);setScreen("cella")}}
           onDemoLetter={import.meta.env.VITE_SHOWCASE?()=>{
             updatePlayer(p=>({...p,vecchioVisits:0}));
             setCurrentNode({type:"evento",_sealedLetter:true,id:"prova-lettera",row:0});
@@ -1307,8 +1317,10 @@ export default function Grattini({ labTicket, backToLab, onPractice }) {
               setScratchingCard(card);
               setReturnScreen("introScratch");
             }}
-            onEmpty={() => {
-              addLog("Da Nonno Carmelo, tre biglietti senza premio.", C.dim);
+            onEmpty={(voucher) => {
+              updatePlayer(p=>leaveCounter(p,0,voucher));
+              addLog(voucher ? "Carmelo · €5 di buono per i grattini del Nord." : "Da Carmelo senza premio.", C.dim);
+              if(voucher) addLog("Cinquino · prima vincita sui tre grattini economici del Nord +€5, fino a +€8.", C.gold);
               leaveIntro();
             }}
             onRefuse={() => {
@@ -1318,7 +1330,8 @@ export default function Grattini({ labTicket, backToLab, onPractice }) {
               leaveIntro();
             }}
             onPocket={(ip) => {
-              updatePlayer(p => ({...p, money: p.money + ip.prize}));
+              updatePlayer(p => leaveCounter(p,ip.prize));
+              if(leaveCounter(player,ip.prize).cinquino) addLog("Cinquino · prima vincita sui tre grattini economici del Nord +€5, fino a +€8.", C.gold);
               setGameStats(s => ({...s, bestPrize: Math.max(s.bestPrize || 0, ip.prize)}));
               addLog(`Tieni €${fmtMoney(ip.prize)} da "${ip.cardName}".`, C.green, "win");
               leaveIntro();
@@ -1477,6 +1490,10 @@ export default function Grattini({ labTicket, backToLab, onPractice }) {
             tokenCombat={player.tokens ? { firstHitShield: firstHitShield(player.tokens), stealMult: tokenTheftMult } : undefined}
             onEquipGrattatore={handleRailEquipGrattatore}
             enemy={combatEnemy} node={currentNode} biome={currentBiome}
+            onChangeCard={()=>{
+              updatePlayer(p=>({...p,changedInNaples:true,money:roundMoney(p.money-CHANGE_COST)}));
+              addLog("Cambio dal Napoletano · −€"+CHANGE_COST+".", C.gold);
+            }}
             onCut={()=>updatePlayer({bossCut:false})}
             onTear={()=>updatePlayer({bossTear:0})}
             player={player}
@@ -1500,7 +1517,7 @@ export default function Grattini({ labTicket, backToLab, onPractice }) {
                 const effCount = p.noCombatDegradeMeta ? Math.max(0, count - 1) : count;
                 for (let d = 0; d < effCount; d++) {
                   const alive = nails.findIndex(n => n.state !== "morta");
-                  if (alive >= 0) nails[alive] = degradeNailObj(nails[alive], 1);
+                  if (alive >= 0) nails[alive] = duelDamage(nails[alive], 1);
                 }
                 return {...p, nails};
               });
@@ -1892,7 +1909,7 @@ export default function Grattini({ labTicket, backToLab, onPractice }) {
         }}/>}
       {itemFoundModal && <FoundModal found={itemFoundModal} onClose={() => setItemFoundModal(null)} />}
       {nailEquipModal && player && (
-        <NailPickModal item={nailEquipModal} result={nailEquipResult} nails={player.nails} activeNail={player.activeNail}
+        <NailPickModal full={player.items.length>=MAX_ITEMS} item={nailEquipModal} result={nailEquipResult} nails={player.nails} activeNail={player.activeNail}
           canPick={n => !!nailEquipCallbackRef.current?.nailFilter(n)}
           onPick={(i, n) => {
             const cb = nailEquipCallbackRef.current;
@@ -1902,13 +1919,15 @@ export default function Grattini({ labTicket, backToLab, onPractice }) {
           }}
           onDone={() => { setNailEquipResult(null); setNailEquipModal(null); }}
           onCancel={() => { nailEquipCallbackRef.current = null; setNailEquipModal(null); }}
+          onLeave={() => {
+            addLog("Zaino pieno · lasci qui "+nailEquipModal.name+".",C.orange);
+            nailEquipCallbackRef.current=null;
+            setNailEquipModal(null);
+          }}
           onStore={() => {
-            if (player.items.length >= MAX_ITEMS) {
-              addLog(`Zaino pieno: ${nailEquipModal.name} resta per terra.`, C.red);
-            } else {
-              updatePlayer(p => ({...p, items: [...p.items, nailEquipModal.itemId]}));
-              addLog(`${nailEquipModal.name}: nello zaino.`, C.dim);
-            }
+            if (player.items.length >= MAX_ITEMS) return;
+            updatePlayer(p => ({...p, items: [...p.items, nailEquipModal.itemId]}));
+            addLog(nailEquipModal.name+" · nello zaino.",C.dim);
             nailEquipCallbackRef.current = null;
             setNailEquipModal(null);
           }} />
@@ -1972,7 +1991,7 @@ export default function Grattini({ labTicket, backToLab, onPractice }) {
       )}
 
       {/* ═══ CUSTODIA GETTONI PIENA — scelta obbligatoria (G-01) ═══ */}
-      {pendingToken && player?.tokens && (
+      {pendingToken && !itemFoundModal && !queuedTokenModal && player?.tokens && (
         <TokenPouchModal tokens={player.tokens} newId={pendingToken.id} pay={pendingToken.pay}
           canEquip={canSwapToken(player.tokens)} onResolve={resolvePendingToken} />
       )}

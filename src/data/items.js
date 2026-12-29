@@ -47,9 +47,9 @@ export const ANZIANA_IMPLANTS = [
 // Unghie artificiali: NON sanguinano, non degradano. Hanno slot fissi;
 // a esaurimento slot l'unghia si spezza (muore).
 export const CHIRURGO_OSCURO_IMPLANTS = [
-  { id:"plastica", name:"Unghia di Plastica", emoji:"🧪", cost:6, desc:"3 biglietti, premio dimezzato. Non si rovina, poi muore.", rarity:"comune", uses:3, prizeMult:0.5 },
-  { id:"ferro",    name:"Unghia di Ferro",    emoji:"⚙️", cost:25, desc:"4 biglietti, premio pieno. Non si rovina, poi muore.", rarity:"media", uses:4, prizeMult:1.0 },
-  { id:"oro",      name:"Unghia d'Oro",       emoji:"🥇", cost:50, desc:"5 biglietti, premio +50%. Non si rovina, poi muore.", rarity:"rara", uses:5, prizeMult:1.5 },
+  { id:"plastica", name:"Unghia di Plastica", emoji:"🧪", cost:6, desc:"3 biglietti, premio dimezzato. Poi muore. In duello si rompe dopo 1 danno.", rarity:"comune", uses:3, prizeMult:0.5 },
+  { id:"ferro",    name:"Unghia di Ferro",    emoji:"⚙️", cost:25, desc:"4 biglietti, premio pieno. Poi muore. In duello si rompe dopo 2 danni.", rarity:"media", uses:4, prizeMult:1.0 },
+  { id:"oro",      name:"Unghia d'Oro",       emoji:"🥇", cost:50, desc:"5 biglietti, premio +50%. Poi muore. In duello si rompe dopo 3 danni.", rarity:"rara", uses:5, prizeMult:1.5 },
 ];
 
 // Set di id degli impianti "artificiali" del chirurgo — non sanguinano,
@@ -70,7 +70,7 @@ export const RELIC_DEFS = {
   occhioTigre:  { name:"Occhio di Tigre",  emoji:"🐯", desc:"Ferma il primo fuoco del Drago e il primo colpo alle unghie di ogni duello.", effect:"firstHitShield", rarity:"epica" },
   orologio:     { name:"Orologio di Luna", desc:"Ogni 3 tappe di fila senza duelli azzera l’usura parziale di tutte le unghie. Non cura le ferite.", effect:"quietHours", rarity:"rara" },
   chiaveNotte:  { name:"Chiave del Turno di Notte", desc:"Se trovi i 3 segnali in locanda, il +1 Fortuna di Radio Sogno dura 4 tappe invece di 2.", effect:"longDream", rarity:"rara" },
-  specchio:     { name:"Specchio di Venere", desc:"Ogni parata perfetta restituisce 7 danni in più. Con Ripicca arrivi a 35.", effect:"mirrorParry", rarity:"epica" },
+  specchio:     { name:"Specchio di Venere", desc:"Ogni parata perfetta infligge 7 danni extra dopo rarità e Ripicca.", effect:"mirrorParry", rarity:"epica" },
   dadoTruccato: { name:"Dado Truccato",    emoji:"🎲", desc:"Raddoppio dopo la vincita al 65%. Doppio o Nulla dal tabaccaio guadagna 15 punti percentuali.", effect:"riggedDice",    rarity:"rara" },
 };
 
