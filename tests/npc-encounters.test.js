@@ -182,7 +182,7 @@ test("Il bonus dell'edizione limitata si applica una volta, anche con Timbro e S
   assert.ok(ctx.scratchingCard.isWinner);
   assert.ok(ctx.scratchingCard.prize>=900 && ctx.scratchingCard.prize<=2250);
 });
-test("La Sacra lascia attivo il Cinquino sul biglietto del Nord",()=>{
+test("La Sacra conserva il prezzo e l’usura ridotta del biglietto del Nord",()=>{
   const p=run();
   p.nails[0]={state:"sana",implant:"sacra",implantUses:1};
   const ctx=encounter("shop",{...p,scratchCards:[{...generateCard("portaFortuna"),isWinner:false,light:true,paid:3,owned:true}]});

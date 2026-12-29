@@ -1320,7 +1320,6 @@ export default function Grattini({ labTicket, backToLab, onPractice }) {
             onEmpty={(voucher) => {
               updatePlayer(p=>leaveCounter(p,0,voucher));
               addLog(voucher ? "Carmelo · €5 di buono per i grattini del Nord." : "Da Carmelo senza premio.", C.dim);
-              if(voucher) addLog("Cinquino · prima vincita sui tre grattini economici del Nord +€5, fino a +€8.", C.gold);
               leaveIntro();
             }}
             onRefuse={() => {
@@ -1331,7 +1330,6 @@ export default function Grattini({ labTicket, backToLab, onPractice }) {
             }}
             onPocket={(ip) => {
               updatePlayer(p => leaveCounter(p,ip.prize));
-              if(leaveCounter(player,ip.prize).cinquino) addLog("Cinquino · prima vincita sui tre grattini economici del Nord +€5, fino a +€8.", C.gold);
               setGameStats(s => ({...s, bestPrize: Math.max(s.bestPrize || 0, ip.prize)}));
               addLog(`Tieni €${fmtMoney(ip.prize)} da "${ip.cardName}".`, C.green, "win");
               leaveIntro();

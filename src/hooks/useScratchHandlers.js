@@ -77,7 +77,7 @@ export function useScratchHandlers({
       });
     }
     const won = result.win && result.prize > 0 && !card?.isContrabbando;
-    const settlement = ticketSettlement(won ? result.prize : 0, card?.id, {player, currentBiome, returnScreen, paid:card?.paid,card,opened:result.matchedAt??result.cellsScratched});
+    const settlement = ticketSettlement(won ? result.prize : 0, card?.id, {player, currentBiome, returnScreen, paid:card?.paid});
     const creditedPrize = settlement.total;
     recordScratch(won);
 
@@ -184,7 +184,6 @@ export function useScratchHandlers({
       updatePlayer(p => {
         const newConsec = settlement.nextWins;
         p = redeemGold(p,creditedPrize);
-        if(settlement.cinquino) p={...p,cinquino:false};
         const finalPrize = creditedPrize;
         const newMoney = roundMoney(p.money + finalPrize);
         // Gettone Aura: una bella vincita accende l'aura (+1 Fortuna per 2 nodi)

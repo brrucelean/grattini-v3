@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {counterQuote,leaveCounter,sprintLimit} from "../src/utils/carmelo.js";
+import {counterQuote,leaveCounter} from "../src/utils/carmelo.js";
 import {purchaseTicket} from "../src/utils/shop.js";
 import {ticketSettlement} from "../src/utils/ticketPlay.js";
 import {ticketWear} from "../src/utils/wear.js";
@@ -11,14 +11,11 @@ import {getStatusChips} from "../src/components/shell/statusChips.js";
 
 const start={money:0,scratchCards:[{},{}]};
 const id="fortunaFlash";
-test("Incasso anticipato unico, nessun omaggio residuo né secondo Cinquino",()=>{
+test("Incasso anticipato unico, nessun omaggio residuo",()=>{
   const p=leaveCounter(start,12);
   assert.equal(p.money,12);
-  assert.equal(p.cinquino,true);
   assert.deepEqual(p.scratchCards,[]);
   assert.equal(leaveCounter(p,12),p);
-  for(const prize of [0,33,500])assert.equal(leaveCounter(start,prize).cinquino,false);
-  assert.equal(leaveCounter({...start,godMode:true},1).cinquino,false);
 });
 test("Buono frazionato, prezzo realmente pagato, scorte e saldo mai negativi",()=>{
   const p=leaveCounter(start,0,true);
@@ -39,22 +36,17 @@ test("Buono frazionato, prezzo realmente pagato, scorte e saldo mai negativi",()
   assert.equal(last.carmeloCredit,0);
   assert.equal(last.scratchCards[2].paid,.4);
   assert.equal(last.scratchCards[2].light,false);
-  assert.equal(getStatusChips(p,0).filter(c=>["buono","cinquino"].includes(c.key)).length,2);
-  assert.equal(getStatusChips(p,1).filter(c=>["buono","cinquino"].includes(c.key)).length,0);
+  assert.equal(getStatusChips(p,0).filter(c=>c.key==="buono").length,1);
+  assert.equal(getStatusChips(p,1).filter(c=>c.key==="buono").length,0);
 });
-test("Cinquino fisso dopo l’oro, mai su perdite, omaggi, biglietti fuori zona o dopo il ritiro",()=>{
-  const player={...leaveCounter(start,0,true),goldStamps:3};
-  for(const [id,n] of [["fortunaFlash",2],["setteEMezzo",2],["portaFortuna",5]]){
-    const card={id,light:true};
-    const settle=(overrides={},prize=2)=>ticketSettlement(prize,id,{player,card,opened:n,...overrides});
-    assert.equal(sprintLimit(player,card,0),n);
-    assert.equal(settle().total,12);
-    assert.equal(settle().steps.at(-1).delta,8);
-    assert.equal(settle({opened:n+1}).total,9);
-    assert.equal(settle({returnScreen:"introScratch"}).total,2);
-    assert.equal(settle({},0).total,0);
-    for(const override of [{card:{id}},{currentBiome:1},{player:{...player,cinquino:false}}])
-      assert.equal(settle(override).total,4);
+test("Al Nord le prime vincite pagano solo il premio e i moltiplicatori effettivi",()=>{
+  for (const player of [leaveCounter(start,0,true),leaveCounter(start,12)]) {
+    for(const id of ["fortunaFlash","setteEMezzo","portaFortuna"]){
+      const ctx={player,card:{id,light:true},currentBiome:0,opened:1};
+      assert.equal(ticketSettlement(2,id,ctx).total,2);
+      assert.equal(ticketSettlement(2,id,{...ctx,player:{...player,goldStamps:3}}).total,4);
+      assert.equal(ticketSettlement(0,id,ctx).total,0);
+    }
   }
   assert.equal(ticketWear(1,false,true),5);
   assert.equal(ticketWear(1,true,true),4);

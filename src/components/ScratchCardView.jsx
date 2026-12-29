@@ -1,4 +1,3 @@
-import { sprintLimit } from "../utils/carmelo.js";
 import { Asset } from "./Asset.jsx";
 import { PrintMark } from "./PrintMark.jsx";
 import { Banco13 } from "./scratch/Banco13.jsx";
@@ -74,8 +73,6 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
   const finishedRef = useRef(false);
   // Real-time win detection
   const [winFound, setWinFound] = useState(false);
-  // Cercare un oggetto dopo la combinazione vincente non annulla lo sprint.
-  const [matchedAt,setMatchedAt]=useState(null);
   const choosingGift = cat?.phase==="choose" && !winFound;
   const [winSymbol, setWinSymbol] = useState(null);
   const [winPrize, setWinPrize] = useState(0);
@@ -215,7 +212,7 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
       setFinished(false);
       setBloodyCells(new Set());
       scratchedWhileMarcia.current = false;
-      setWinFound(false);setMatchedAt(null); setWinSymbol(null); setWinPrize(0); setCancelled(false);
+      setWinFound(false);  setWinSymbol(null); setWinPrize(0); setCancelled(false);
       runningSumRef.current = 0; setRunningSum(0); setBusted(false); setBurned(null);
       takeBis(false);
       collectedRef.current = 0; setCollected(0); setHitStop(false); setShowNoWin(false);
@@ -317,7 +314,7 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
     setScratched(scratched+gift.cat.opened.length);
     AudioEngine.paperNote(4);
     const sym=checkWin(gift.cells);
-    if (sym) { setMatchedAt(scratched+gift.cat.opened.length); declareWin(matchWinPrize(card),sym); }
+    if (sym) { declareWin(matchWinPrize(card),sym); }
     else if (gift.cells.every(c=>c.scratched)) stopWithLoss();
   };
 
@@ -465,7 +462,7 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
     // ── Normal match / jolly / trap ───────────────────────────────
     // matchWinPrize: mai €0, anche su un biglietto nato perdente (Malocchio)
     const sym = checkWin(newCells);
-    if (sym && !winFound) { setMatchedAt(newScratched); declareWin(matchWinPrize(card)*stake, sym); }
+    if (sym && !winFound) { declareWin(matchWinPrize(card)*stake, sym); }
     if (newScratched >= totalCells && !sym && !winFound) stopWithLoss();
   };
 
@@ -536,7 +533,7 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
     if (claiming && winFound) {
       onDone({
         bluffFailed: bluff.current, win: !cancelled && winPrize > 0, prize: cancelled ? 0 : winPrize,
-        cellsScratched: scratched, matchedAt, message: cancelled ? CANCELLED_MSG : undefined,
+        cellsScratched: scratched, message: cancelled ? CANCELLED_MSG : undefined,
         base:winBaseRef.current, localSteps: cancelled ? [] : localRef.current.steps,
       });
       return;
@@ -590,9 +587,7 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
   const ahead = isSette && !busted && runningSum > bancoTotal;
   const invalid = cancelled || bluff.current || card.isContrabbando;
   const winning = winFound && !invalid && !night && !casino ? payingCells(cells,card,winSymbol,order.current) : [];
-  const payout = ticketSettlement(invalid?0:winPrize,card.id,{...settlement,card,opened:matchedAt??scratched});
-  const sprint=sprintLimit(settlement?.player,card,settlement?.currentBiome);
-  const sprintLive=scratched<sprint || (isSette && ahead && scratched===sprint);
+  const payout = ticketSettlement(invalid?0:winPrize,card.id,settlement);
   const extra=ticketExtras(settlement?.player,card,payout.total,{intro,base:winBaseRef.current});
   const detail = [];
   if(invalid) detail.push(cancelled?"L’unghia ha rovinato il biglietto.":"Biglietto falso. Un colpo all’unghia.");
@@ -604,7 +599,6 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
     if(isSette)detail.push(runningSum===7.5?"7½ esatto":card.bancoTotal>=6 && runningSum===card.bancoTotal+.5 && (card.baseAward??1)<2?"Di misura · mezzo punto sopra il Banco":"Banco battuto");
     if(casino||arcade)detail.push(nightReason);
     if(intro)detail.push(finalIntroTicket?"Scegli un solo premio":"Da Carmelo puoi già incassare");
-    if(payout.cinquino)detail.unshift("Cinquino"+(payout.cinquino===8?" sprint":"")+" +€"+payout.cinquino);
   }
   const beats=winFound&&!invalid?winSequence(localRef.current,payout):[];
   const close=!locked&&!winFound&&!night&&!casino&&!lane&&!scratchBlocked&&REVEAL_MECHANICS.has(card.mechanic)
@@ -778,14 +772,6 @@ export function ScratchCardView({ lanePaused=false, card, settlement, onDone, na
       {/* ═══ AVVISI NELLA COLONNA DI DESTRA ═══ */}
       {toSide(pair&&!offer&&!finished&&!winFound&&!showNoWin&&<TicketPair pair={pair} burned={burned!==null}/>)}
       {toSide(offer>0 && <div className="st-note luck-slip"><b>{remaining>3?"Lato B · Bis anticipato":"Bis · Disco Rotto"}</b>Ti manca un simbolo. Prendi €{offer} di base o continua a grattare. Valgono i moltiplicatori.</div>)}
-      {toSide(!intro && !finished && !winFound && !showNoWin && sprint>0 && (
-        <div className="st-note sprint-slip" data-fast={sprintLive}>
-          <b>Cinquino <span>{sprintLive?"+€8":"+€5"}</span></b>
-          <div className="sprint-stamps" aria-hidden="true">{Array.from({length:sprint},(_,i)=><i key={i} data-used={i<scratched}/>)}</div>
-          {banked ? "Mano chiusa. Scopri il premio." : isSette && ahead && scratched===sprint ? "Fermati per +€8. Se peschi ancora, puoi vincere +€5." :
-            sprintLive ? "Vinci entro "+sprint+(isSette?" carte":" caselle")+". Dopo, +€5." : "Vinci per incassarlo. Se perdi, resta attivo."}
-        </div>
-      ))}
       {toSide(!intro && !finished && !winFound && !showNoWin && card.paid>0 && !card.bluffCard && !card.isContrabbando && settlement?.player && petalsPerLoss(settlement.player)>0 && (
         <div className="st-note luck-slip"><b>Fortuna · {settlement.player.petals||0}/4</b>
           {(settlement.player.petals||0)+petalsPerLoss(settlement.player)>=4?"Se perdi recuperi €"+String(Math.min(card.paid,25)).replace(".",",")+".":"Se perdi, +"+petalsPerLoss(settlement.player)+(petalsPerLoss(settlement.player)===1?" petalo.":" petali.")+" A 4 recuperi fino a €25."}

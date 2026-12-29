@@ -16,10 +16,6 @@ export function getStatusChips(player,biome=0) {
     key:"buono",name:"Buono di Carmelo",label:"€"+fmtMoney(player.carmeloCredit),iconId:"hud-grattino",color:C.gold,
     tip:"Il tabaccaio del Nord lo scala automaticamente dai grattini. Vale per più acquisti, fino alla fine del quartiere.",
   });
-  if(biome===0 && player.cinquino)out.push({
-    key:"cinquino",name:"Cinquino",label:"1 vincita",iconId:"hud-soldi",color:C.gold,
-    tip:"Al Nord, +€5 alla prima vincita sui biglietti segnati. Diventano +€8 entro 2 caselle sul Poveraccio, 2 carte a Sette e Mezzo o 5 caselle su Porta Sfortuna. Il bonus si aggiunge dopo i moltiplicatori.",
-  });
   const favors=player.npcFavors || {};
   if(favors.lira)out.push({
     key:"lira",name:"Mezza lira",label:"Favore",iconId:"item-moneta_argento",color:C.green,
